@@ -253,7 +253,7 @@ You can restore the entire card or restore individual sections. Each restore aut
 | :--- | :--- |
 | **Opened card** | Automatically the first time you open a character card. Only one baseline exists per character; it is protected from deletion. It stays last in the list. |
 | **Manual save point** | When you click **Save snapshot** in the Snapshots modal. |
-| **Post-restore save point** | Automatically after a restore (full card or section) completes. This records the state right after the rollback is applied. |
+| **Pre-restore save point** | Automatically just before a restore (full card or section) replaces your draft, so you can undo the restore. |
 | **Agentic auto save point** | Automatically before the Agent writes to the card, or when you apply an Agent review. |
 :::
 

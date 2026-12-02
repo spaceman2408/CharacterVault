@@ -156,12 +156,17 @@ export class LorebookSnapshotService {
   }
 
   /**
-   * Restore a snapshot onto the live lorebook, then write a rollback snapshot of the result.
+   * Save the live lorebook as a rollback snapshot, then restore the chosen snapshot onto it.
    */
   async restore(snapshotId: string): Promise<VaultLorebook> {
     const snapshot = await characterDb.getLorebookSnapshotById(snapshotId);
     if (!snapshot) {
       throw new Error('Snapshot not found');
+    }
+
+    const current = await characterDb.getLorebook(snapshot.lorebookId);
+    if (current) {
+      await this.createFromLorebook(current, 'rollback');
     }
 
     const updated = await characterDb.updateLorebook(snapshot.lorebookId, {
@@ -172,7 +177,6 @@ export class LorebookSnapshotService {
     });
 
     await lorebookAttachmentService.writeVaultToLinkedCharacters(updated.id, updated);
-    await this.createFromLorebook(updated, 'rollback');
     return updated;
   }
 }

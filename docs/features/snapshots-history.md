@@ -7,7 +7,7 @@ Snapshots are not taken automatically as you type. One is created:
 - When you first open a card.
 - When you click **Save snapshot**.
 - Before the [Agent](/features/ai-agent) writes, and when you apply an Agent review.
-- After a restore.
+- Before a restore, holding the draft it replaces.
 
 ## Snapshot Types
 
@@ -19,7 +19,7 @@ Each snapshot is labelled with a colour-coded badge in the timeline:
 | **Manual save point** | When you click **Save snapshot** in the Snapshots modal. |
 | **Agentic auto save point** | Created by the Agent once before it writes the card (only if something changed). |
 | **Find & Replace save point** | Created just before a [Find & Replace](/features/editor#find-replace) changes the card. |
-| **Post-restore save point** | Automatically after a restore (full card or section) completes. This records the state right after the rollback is applied. |
+| **Pre-restore save point** | Automatically just before a restore (full card or section) replaces your draft, so you can undo the restore. Skipped when the draft already matches the newest snapshot. |
 
 ## Opening the Snapshots Panel
 
@@ -33,7 +33,7 @@ On mobile, the timeline appears as a horizontal scrolling strip at the top inste
 
 The left sidebar lists every snapshot for the character, ordered newest-first, with the **Opened card** baseline pinned last:
 
-- **Badge** — Shows the snapshot type (Opened card, Manual save point, Agentic auto save point, Post-restore save point).
+- **Badge** — Shows the snapshot type (Opened card, Manual save point, Agentic auto save point, Pre-restore save point).
 - **Timestamp** — The time of day the snapshot was created. The full date shows when you select it.
 - **Changed indicator** — An amber dot appears when the snapshot's content differs from your current draft. It uses the same check as the diff, so a dot always means there is something to see.
 - **Delete button** — Non-baseline snapshots can be deleted individually (the trash icon on the right). Baseline snapshots are protected and cannot be removed.
@@ -90,7 +90,7 @@ Both actions require confirmation before they are applied. The dialog explains e
 - **Full card restore**: Your current draft will be replaced with the selected snapshot.
 - **Section restore**: Only the selected section is restored from the snapshot. Other sections remain unchanged.
 
-After either restore, a **Post-restore save point** is taken of the restored state. Your draft from before the restore is **not** saved. If you might want it back, click **Save snapshot** first.
+Before either restore, your current draft is saved as a **Pre-restore save point**. To undo the restore, restore that save point.
 
 If nothing has changed between the snapshot and your current draft, the **Restore card** button is disabled with the tooltip "No changes to restore."
 
@@ -120,7 +120,7 @@ Books in the [Lorebook Vault](/features/lorebook-vault) have a separate modal, t
 | **Manual** | **Save snapshot** in the modal (only if something changed) |
 | **Auto** | Taken by the lorebook [Agent](/features/ai-agent) once before a run writes the book, and before **Open in vault** on a character replaces the book's contents |
 | **Find & Replace** | Created just before a [Find & Replace](/features/lorebook-vault#find-replace) changes the book |
-| **Rollback** | Created after a restore |
+| **Rollback** | Created just before a restore, holding the book it replaces |
 
 You can list snapshots, preview book metadata and a sample of entries, restore a snapshot over the current book, or delete individual snapshots. Restore asks for confirmation. Restoring a library book also updates every linked character. History is stored locally with the rest of the vault.
 

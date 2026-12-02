@@ -333,7 +333,7 @@ export function LorebookHistoryModal({
       <ConfirmDialog
         open={pendingConfirm?.kind === 'restore'}
         title="Restore this snapshot?"
-        message="Current lorebook content will be replaced."
+        message="Current lorebook content is saved as a Rollback snapshot, then replaced."
         confirmLabel="Restore"
         onConfirm={() => void handleConfirmRestore()}
         onCancel={() => setPendingConfirm(null)}

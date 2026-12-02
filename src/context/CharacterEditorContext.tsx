@@ -872,7 +872,7 @@ export default function CharacterEditorProvider({ children }: CharacterEditorPro
     scope: 'whole' | 'section',
     targetSection?: CharacterSection,
   ) => {
-    const character = currentCharacterRef.current;
+    let character = currentCharacterRef.current;
     if (!character) {
       return;
     }
@@ -886,6 +886,10 @@ export default function CharacterEditorProvider({ children }: CharacterEditorPro
     setSaveStatus('saving');
 
     try {
+      // Loaded first: creating this snapshot can prune the one being restored.
+      character = (await flushPendingSaves()) ?? character;
+      await createSnapshotFromCharacter(character, 'rollback');
+
       let restoredCharacter: Character;
 
       if (scope === 'whole') {
@@ -916,7 +920,9 @@ export default function CharacterEditorProvider({ children }: CharacterEditorPro
 
       setIsDirty(false);
       setSaveStatus('saved');
-      await createSnapshotFromCharacter(restoredCharacter, 'rollback');
+      if (isHistoryOpenRef.current) {
+        await refreshSnapshotsForCharacter(restoredCharacter.id);
+      }
     } catch (error) {
       console.error('Failed to restore snapshot:', error);
       setSaveStatus('error');
@@ -924,6 +930,8 @@ export default function CharacterEditorProvider({ children }: CharacterEditorPro
     }
   }, [
     createSnapshotFromCharacter,
+    flushPendingSaves,
+    refreshSnapshotsForCharacter,
     saveCharacter,
     updateSpecFieldBase,
   ]);

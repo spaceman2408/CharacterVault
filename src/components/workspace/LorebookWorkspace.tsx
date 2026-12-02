@@ -674,7 +674,9 @@ export function LorebookWorkspace(): React.ReactElement {
           </button>
           <button
             type="button"
-            onClick={() => setHistoryOpen(true)}
+            onClick={() => {
+              void flushPendingLorebook().finally(() => setHistoryOpen(true));
+            }}
             className={HEADER_ACTION_CLASS}
             title="Open revisions"
           >

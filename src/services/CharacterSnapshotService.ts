@@ -41,7 +41,7 @@ const SNAPSHOT_SOURCE_DESCRIPTIONS: Record<SnapshotSource, string> = {
   open: 'Baseline',
   auto: 'Idle snapshot',
   manual: 'Manual snapshot',
-  rollback: 'After restore',
+  rollback: 'Before restore',
   replace: 'Before Find & Replace',
 };
 
@@ -445,9 +445,15 @@ class CharacterSnapshotService {
     return snapshot ? this.hasChanges(snapshot, character, hashes.imageHash) : false;
   }
 
+  private async snapshotImage(snapshot: CharacterSnapshot): Promise<{ imageData: string; thumbnailData: string } | null> {
+    if (snapshot.payload.imageData) {
+      return { imageData: snapshot.payload.imageData, thumbnailData: snapshot.payload.thumbnailData };
+    }
+    return characterDb.resolveSnapshotImage(snapshot.imageHash);
+  }
+
   async restoreWholeCharacter(currentCharacter: Character, snapshot: CharacterSnapshot): Promise<UpdateCharacterInput> {
-    // Resolve image data from content-addressed storage
-    const resolvedImage = await characterDb.resolveSnapshotImage(snapshot.imageHash);
+    const resolvedImage = await this.snapshotImage(snapshot);
     const imageData = resolvedImage?.imageData ?? currentCharacter.imageData;
     const thumbnailData = resolvedImage?.thumbnailData ?? currentCharacter.thumbnailData;
 
@@ -462,7 +468,7 @@ class CharacterSnapshotService {
   async restoreSection(currentCharacter: Character, snapshot: CharacterSnapshot, section: CharacterSection): Promise<SnapshotRestoreAction | null> {
     switch (section) {
       case 'image': {
-        const resolvedImage = await characterDb.resolveSnapshotImage(snapshot.imageHash);
+        const resolvedImage = await this.snapshotImage(snapshot);
         const imageData = resolvedImage?.imageData ?? currentCharacter.imageData;
         return { kind: 'image', value: imageData };
       }
