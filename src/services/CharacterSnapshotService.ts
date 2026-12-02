@@ -449,6 +449,9 @@ class CharacterSnapshotService {
     if (snapshot.payload.imageData) {
       return { imageData: snapshot.payload.imageData, thumbnailData: snapshot.payload.thumbnailData };
     }
+    if (!snapshot.imageHash) {
+      return { imageData: '', thumbnailData: '' };
+    }
     return characterDb.resolveSnapshotImage(snapshot.imageHash);
   }
 
