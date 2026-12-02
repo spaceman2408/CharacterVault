@@ -27,4 +27,9 @@ export function shouldShowStagingNotes(seenVersion: string | null, version: stri
 export const STAGING_VERSION = 'v1.11.1 staging 1';
 
 /** One short line per thing you want testers to try. */
-export const STAGING_TEST_NOTES: string[] = [];
+export const STAGING_TEST_NOTES: string[] = [
+  'Export a card you imported (PNG or JSON) and open the file in a text editor: extensions no longer include "character_vault_imported".',
+  'Export a card with a non-Latin or accented name (日本, Élodie): the file name keeps those letters instead of underscores. Same for card files inside a Backup ZIP.',
+  'Export a card with an empty Version: it stays empty in the file instead of becoming "1.0".',
+  'Import a card exported from SillyTavern: Avatar stays empty instead of "none", and Version is no longer filled with the card\'s creation date.',
+];
