@@ -632,7 +632,7 @@ export class CharacterExportService {
    * Sanitize filename
    */
   private sanitizeFilename(name: string): string {
-    return name.replace(/[^a-z0-9]/gi, '_').toLowerCase();
+    return name.replace(/[^\p{L}\p{N}]/gu, '_').toLowerCase();
   }
 
   /**

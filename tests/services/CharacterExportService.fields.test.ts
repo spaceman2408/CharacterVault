@@ -55,6 +55,11 @@ describe('CharacterExportService card field coverage', () => {
     expect(card.data.physical_description).toBe(PHYSICAL_DESCRIPTION);
   });
 
+  it('keeps letters from any script in export filenames', async () => {
+    const result = await service.exportAsJSON(makeCharacter({ name: '日本 Élodie-2' }));
+    expect(result.filename).toBe('日本_élodie_2.json');
+  });
+
   it('leaves the internal import flag out of exported extensions', async () => {
     const character = makeCharacter();
     character.data.extensions = { talkativeness: '0.5', [IMPORTED_CHARACTER_FLAG]: true };
