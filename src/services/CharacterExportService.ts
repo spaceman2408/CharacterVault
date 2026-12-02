@@ -419,7 +419,7 @@ export class CharacterExportService {
       extensions,
       // V3 spec fields - use stored values or defaults
       creator: spec.creator || '',
-      character_version: spec.character_version || '1.0',
+      character_version: spec.character_version || '',
       tags: spec.tags || [],
       creator_notes: spec.creator_notes || '',
       avatar: spec.avatar || '',

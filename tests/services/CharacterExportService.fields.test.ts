@@ -55,6 +55,13 @@ describe('CharacterExportService card field coverage', () => {
     expect(card.data.physical_description).toBe(PHYSICAL_DESCRIPTION);
   });
 
+  it('exports a blank character_version as blank', async () => {
+    for (const result of [await service.exportAsJSON(makeCharacter()), await service.exportAsV2(makeCharacter())]) {
+      const card = JSON.parse(await result.blob!.text());
+      expect(card.data.character_version).toBe('');
+    }
+  });
+
   it('keeps letters from any script in export filenames', async () => {
     const result = await service.exportAsJSON(makeCharacter({ name: '日本 Élodie-2' }));
     expect(result.filename).toBe('日本_élodie_2.json');
