@@ -32,4 +32,6 @@ export const STAGING_TEST_NOTES: string[] = [
   'Export a card with a non-Latin or accented name (日本, Élodie): the file name keeps those letters instead of underscores. Same for card files inside a Backup ZIP.',
   'Export a card with an empty Version: it stays empty in the file instead of becoming "1.0".',
   'Import a card exported from SillyTavern: Avatar stays empty instead of "none", and Version is no longer filled with the card\'s creation date.',
+  'Snapshots: edit a card without saving a snapshot, then restore an older revision (whole card or one section). Your edits are kept as a "Pre-restore save point"; restore it to undo. Same for lorebooks in the Lorebook Vault ("Rollback").',
+  'Snapshots: take a snapshot on a card with no image, add an image, then restore Image from that snapshot. The image is removed, and the pre-restore save point brings it back.',
 ];
