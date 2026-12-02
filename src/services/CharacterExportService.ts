@@ -4,6 +4,7 @@
  */
 
 import JSZip from 'jszip';
+import { IMPORTED_CHARACTER_FLAG } from '../db/characterTypes';
 import type {
   Character,
   CharacterBook,
@@ -400,7 +401,9 @@ export class CharacterExportService {
   private characterDataToV2(character: Character): CharacterCardV2 {
     const spec = character.data.spec;
     const normalizedName = this.normalizeCardName(spec.name || character.name);
-    
+    const extensions = { ...character.data.extensions };
+    delete extensions[IMPORTED_CHARACTER_FLAG];
+
     return {
       name: normalizedName,
       description: spec.description,
@@ -413,7 +416,7 @@ export class CharacterExportService {
       alternate_greetings: spec.alternate_greetings,
       physical_description: spec.physical_description || '',
       character_book: this.sanitizeLorebookForExport(character.data.characterBook),
-      extensions: character.data.extensions || {},
+      extensions,
       // V3 spec fields - use stored values or defaults
       creator: spec.creator || '',
       character_version: spec.character_version || '1.0',

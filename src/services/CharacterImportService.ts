@@ -3,10 +3,11 @@
  * @module @services/CharacterImportService
  */
 
-import type { 
-  Character, 
+import { IMPORTED_CHARACTER_FLAG } from '../db/characterTypes';
+import type {
+  Character,
   CharacterBook,
-  CharacterCardV2, 
+  CharacterCardV2,
   CharacterExtensions,
   CharacterSpec,
   ImportCharacterResult,
@@ -16,8 +17,6 @@ import { characterDb } from '../db/CharacterDatabase';
 import { generateThumbnail } from '../utils/thumbnail';
 import { cardBookEntryToEntry } from './LorebookConverter';
 import { readCardV3Extras } from './cardV3Extras';
-
-const IMPORTED_CHARACTER_FLAG = 'character_vault_imported';
 
 /** Cap on a decompressed iTXt card chunk, far above any real card. */
 const MAX_INFLATED_CARD_BYTES = 64 * 1024 * 1024;
