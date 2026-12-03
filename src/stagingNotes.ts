@@ -34,4 +34,7 @@ export const STAGING_TEST_NOTES: string[] = [
   'Import a card exported from SillyTavern: Avatar stays empty instead of "none", and Version is no longer filled with the card\'s creation date.',
   'Snapshots: edit a card without saving a snapshot, then restore an older revision (whole card or one section). Your edits are kept as a "Pre-restore save point"; restore it to undo. Same for lorebooks in the Lorebook Vault ("Rollback").',
   'Snapshots: take a snapshot on a card with no image, add an image, then restore Image from that snapshot. The image is removed, and the pre-restore save point brings it back.',
+  'Type in any card field (Description, a greeting, Name) and reload or close the tab right away: the text is still there when you reopen the card.',
+  'Lorebook: type a key or rename a book in the Lorebook Vault, then reload without clicking out of the field. The key and the new name are kept.',
+  'Linked lorebooks: edit a lorebook (in the Vault or on a linked card) and reload right away. After the reload, the other side has the edit too.',
 ];
