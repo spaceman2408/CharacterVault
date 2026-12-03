@@ -224,6 +224,41 @@ export function mergeSpecField(
   };
 }
 
+export function mergeLorebookUpdate(
+  existing: VaultLorebook,
+  input: UpdateVaultLorebookInput,
+  updatedAt: string,
+): VaultLorebook {
+  const nextBook = normalizeCardBook(
+    input.book
+      ? {
+          ...input.book,
+          extensions: input.book.extensions || {},
+          entries: input.book.entries || [],
+        }
+      : existing.book,
+  );
+
+  const updated: VaultLorebook = {
+    ...existing,
+    name: input.name ?? existing.name,
+    description: input.description !== undefined ? input.description : existing.description,
+    tags: input.tags ?? existing.tags,
+    book: nextBook,
+    updatedAt,
+  };
+
+  // Keep book.name in sync with vault display name when name is updated.
+  // A book name that only differs by surrounding spaces is the editor mid-typing; keep it.
+  if (input.name !== undefined && input.book?.name?.trim() !== input.name) {
+    updated.book = { ...updated.book, name: input.name };
+  }
+  if (input.description !== undefined) {
+    updated.book = { ...updated.book, description: input.description };
+  }
+  return updated;
+}
+
 export class CharacterDatabase extends Dexie {
   /** Table storing characters */
   characters!: Table<Character, string>;
@@ -1316,40 +1351,21 @@ export class CharacterDatabase extends Dexie {
       throw new Error(`Lorebook with ID "${id}" not found`);
     }
 
-    const timestamp = new Date().toISOString();
-    const nextBook = normalizeCardBook(
-      input.book
-        ? {
-            ...input.book,
-            extensions: input.book.extensions || {},
-            entries: input.book.entries || [],
-          }
-        : existing.book,
-    );
-
-    const updated: VaultLorebook = {
-      ...existing,
-      name: input.name ?? existing.name,
-      description: input.description !== undefined ? input.description : existing.description,
-      tags: input.tags ?? existing.tags,
-      book: nextBook,
-      updatedAt: timestamp,
-    };
-
-    // Keep book.name in sync with vault display name when name is updated.
-    // A book name that only differs by surrounding spaces is the editor mid-typing; keep it.
-    if (input.name !== undefined && input.book?.name?.trim() !== input.name) {
-      updated.book = { ...updated.book, name: input.name };
-    }
-    if (input.description !== undefined) {
-      updated.book = { ...updated.book, description: input.description };
-    }
+    const updated = mergeLorebookUpdate(existing, input, new Date().toISOString());
 
     await this.transaction('rw', this.lorebooks, this.lorebookListIndex, async () => {
       await this.lorebooks.put(updated);
       await this.syncLorebookListIndex(updated);
     });
     return updated;
+  }
+
+  /** Same contract as putCharacterBeforeUnload. */
+  putLorebookBeforeUnload(lorebook: VaultLorebook): void {
+    const tx = this.backendDB().transaction(['lorebooks', 'lorebookListIndex'], 'readwrite');
+    tx.objectStore('lorebooks').put(lorebook);
+    tx.objectStore('lorebookListIndex').put(toLorebookListItem(lorebook));
+    tx.commit();
   }
 
   async deleteLorebook(id: string): Promise<void> {

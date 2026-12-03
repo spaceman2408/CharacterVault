@@ -18,6 +18,15 @@ export function nameFromLorebookFile(fileName: string): string {
   return fileName.replace(/\.json$/i, '').trim();
 }
 
+/** The vault name and description follow the book's own. */
+export function bookUpdateInput(book: CharacterBook): UpdateVaultLorebookInput {
+  return {
+    book,
+    name: book.name?.trim() || undefined,
+    description: book.description,
+  };
+}
+
 function sanitizeFilename(name: string, suffix: string): string {
   // eslint-disable-next-line no-control-regex
   let sanitized = name.replace(/[<>:"/\\|?*\u0000-\u001f]/g, '_');
@@ -51,11 +60,7 @@ export class LorebookService {
   }
 
   async updateBook(id: string, book: CharacterBook): Promise<VaultLorebook> {
-    return characterDb.updateLorebook(id, {
-      book,
-      name: book.name?.trim() || undefined,
-      description: book.description,
-    });
+    return characterDb.updateLorebook(id, bookUpdateInput(book));
   }
 
   async delete(id: string): Promise<void> {
