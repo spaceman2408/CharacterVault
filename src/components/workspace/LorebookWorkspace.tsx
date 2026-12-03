@@ -30,6 +30,7 @@ import { LinkedCharactersMenu } from './LinkedCharactersMenu';
 import { flushChatSessions } from '../../utils/chatSessionFlush';
 import { flushLorebookDraft } from '../editor/lorebook/draftFlush';
 import { registerPageHideFlush } from '../../utils/pageHideFlush';
+import { clearVaultSyncPending, markVaultSyncPending } from '../../utils/pendingLinkedSync';
 import { characterDb, mergeLorebookUpdate } from '../../db/CharacterDatabase';
 import { bookUpdateInput } from '../../services/LorebookService';
 import { estimateEntryTokens } from '../editor/lorebook/utils';
@@ -122,6 +123,7 @@ export function LorebookWorkspace(): React.ReactElement {
   const pendingSaveRef = useRef<Promise<VaultLorebook | null>>(Promise.resolve(null));
   const unsavedBookRef = useRef<{ lorebookId: string; book: CharacterBook } | null>(null);
   const linkedSyncTimerRef = useRef<number | null>(null);
+  const linkedSyncGenerationRef = useRef(0);
   const linkedSyncPromiseRef = useRef<Promise<void>>(Promise.resolve());
   currentLorebookIdRef.current = currentLorebook?.id ?? null;
   currentLorebookRef.current = currentLorebook;
@@ -352,8 +354,10 @@ export function LorebookWorkspace(): React.ReactElement {
   }, []);
 
   const syncLinkedCharacters = useCallback(async (lorebook: VaultLorebook) => {
+    const generation = linkedSyncGenerationRef.current;
     try {
       await lorebookAttachmentService.writeVaultToLinkedCharacters(lorebook.id, lorebook);
+      if (generation === linkedSyncGenerationRef.current) clearVaultSyncPending(lorebook.id);
     } catch (error) {
       console.error('Failed to sync lorebook to linked characters:', error);
     }
@@ -361,6 +365,8 @@ export function LorebookWorkspace(): React.ReactElement {
 
   const scheduleLinkedSync = useCallback(
     (lorebook: VaultLorebook) => {
+      linkedSyncGenerationRef.current += 1;
+      markVaultSyncPending(lorebook.id);
       if (linkedSyncTimerRef.current !== null) {
         window.clearTimeout(linkedSyncTimerRef.current);
       }
@@ -397,7 +403,9 @@ export function LorebookWorkspace(): React.ReactElement {
       linkedSyncTimerRef.current = null;
       const lorebook = currentLorebookRef.current;
       if (lorebook) {
-        void lorebookAttachmentService.writeVaultToLinkedCharacters(lorebook.id, lorebook);
+        void lorebookAttachmentService
+          .writeVaultToLinkedCharacters(lorebook.id, lorebook)
+          .then(() => clearVaultSyncPending(lorebook.id));
       }
     };
   }, []);
@@ -513,6 +521,7 @@ export function LorebookWorkspace(): React.ReactElement {
     if (book) next = mergeLorebookUpdate(next, bookUpdateInput(book), updatedAt);
     if (renamed) next = mergeLorebookUpdate(next, { name: title, book: { ...next.book, name: title } }, updatedAt);
     characterDb.putLorebookBeforeUnload(next);
+    markVaultSyncPending(next.id);
   }, []);
 
   useEffect(() => registerPageHideFlush(() => {

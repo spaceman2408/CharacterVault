@@ -13,6 +13,7 @@ import { StagingTesterNotes } from './components/StagingTesterNotes';
 import { ImportPage } from './pages/ImportPage';
 import { AICreationStudio } from './pages/ai-creation-studio/AICreationStudio';
 import { blockStrayFileDrop } from './utils/strayFileDrop';
+import { lorebookAttachmentService } from './services/LorebookAttachmentService';
 
 function AppContent(): React.ReactNode {
   const { isCharacterOpen, openCharacter, closeCharacter } = useCharacterContext();
@@ -20,6 +21,10 @@ function AppContent(): React.ReactNode {
   const [isReady, setIsReady] = useState(false);
   const [showTutorial, setShowTutorial] = useState(false);
   const [isInitialTutorial, setIsInitialTutorial] = useState(false);
+
+  useEffect(() => {
+    void lorebookAttachmentService.resumeInterruptedSyncs();
+  }, []);
 
   useEffect(() => {
     const completed = WelcomeTutorial.isCompleted?.() ?? false;
