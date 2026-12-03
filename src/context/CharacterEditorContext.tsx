@@ -50,6 +50,8 @@ import { loadSnapshotDiff, openHistoryAfterFlush } from '../services/historyLife
 import { lorebookAttachmentService } from '../services/LorebookAttachmentService';
 import { generateThumbnail } from '../utils/thumbnail';
 import { registerPendingSaveDiscard } from '../utils/characterPendingSaveDiscard';
+import { registerPageHideFlush } from '../utils/pageHideFlush';
+import { characterDb, mergeCharacterUpdate, mergeSpecField } from '../db/CharacterDatabase';
 import { useSaveEditorFontSize } from '../hooks/useSaveEditorFontSize';
 
 const CENTRAL_SAVE_DEBOUNCE_MS = 500;
@@ -408,6 +410,26 @@ export default function CharacterEditorProvider({ children }: CharacterEditorPro
   }, []);
 
   useEffect(() => registerPendingSaveDiscard(discardPendingSaves), [discardPendingSaves]);
+  const writePendingSavesNow = useCallback((): void => {
+    const character = currentCharacterRef.current;
+    if (!character) return;
+    const prefix = `${character.id}:`;
+    const updatedAt = new Date().toISOString();
+    let next = character;
+    const queuedInput = updateCharacterPendingInputRef.current.get(`${prefix}updateCharacter`);
+    if (queuedInput) next = mergeCharacterUpdate(next, queuedInput, updatedAt);
+    for (const [requestKey, { value }] of specPendingValueRef.current) {
+      if (!requestKey.startsWith(prefix)) continue;
+      const field = requestKey.slice(prefix.length) as keyof Character['data']['spec'];
+      next = mergeSpecField(next, field, value, updatedAt);
+    }
+    if (next !== character) characterDb.putCharacterBeforeUnload(next);
+  }, []);
+
+  useEffect(() => registerPageHideFlush(() => {
+    writePendingSavesNow();
+    void flushPendingSaves();
+  }), [flushPendingSaves, writePendingSavesNow]);
 
   const getLastGreetingIndex = useCallback(
     (characterId: string) => lastGreetingIndexRef.current.get(characterId) ?? 0,

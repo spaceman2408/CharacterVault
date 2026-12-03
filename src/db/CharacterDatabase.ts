@@ -177,6 +177,53 @@ export function toLorebookListItem(lorebook: VaultLorebook): LorebookListItem {
  * Database class for CharacterVault.
  * Single database storing all characters and settings.
  */
+export function mergeCharacterUpdate(
+  character: Character,
+  input: UpdateCharacterInput,
+  updatedAt: string,
+): Character {
+  return {
+    ...character,
+    name: input.name ?? character.name,
+    imageData: input.imageData ?? character.imageData,
+    thumbnailData: input.thumbnailData ?? character.thumbnailData,
+    data: {
+      spec: {
+        ...character.data.spec,
+        ...input.data?.spec,
+      },
+      characterBook: normalizeCardBook(
+        input.data && 'characterBook' in input.data
+          ? input.data.characterBook
+          : character.data.characterBook,
+      ),
+      extensions: input.data?.extensions ?? character.data.extensions,
+    },
+    updatedAt,
+  };
+}
+
+export function mergeSpecField(
+  character: Character,
+  field: keyof Character['data']['spec'],
+  value: string | string[],
+  updatedAt: string,
+): Character {
+  return {
+    ...character,
+    name: field === 'name' && typeof value === 'string' ? value : character.name,
+    data: {
+      ...character.data,
+      spec: {
+        ...character.data.spec,
+        [field]: value,
+      },
+      characterBook: normalizeCardBook(character.data.characterBook),
+    },
+    updatedAt,
+  };
+}
+
 export class CharacterDatabase extends Dexie {
   /** Table storing characters */
   characters!: Table<Character, string>;
@@ -670,33 +717,24 @@ export class CharacterDatabase extends Dexie {
       throw new Error(`Character with ID "${id}" not found`);
     }
 
-    const timestamp = new Date().toISOString();
-
-    const updatedCharacter: Character = {
-      ...character,
-      name: input.name ?? character.name,
-      imageData: input.imageData ?? character.imageData,
-      thumbnailData: input.thumbnailData ?? character.thumbnailData,
-      data: {
-        spec: {
-          ...character.data.spec,
-          ...input.data?.spec,
-        },
-        characterBook: normalizeCardBook(
-          input.data && 'characterBook' in input.data
-            ? input.data.characterBook
-            : character.data.characterBook,
-        ),
-        extensions: input.data?.extensions ?? character.data.extensions,
-      },
-      updatedAt: timestamp,
-    };
+    const updatedCharacter = mergeCharacterUpdate(character, input, new Date().toISOString());
 
     await this.transaction('rw', this.characters, this.characterListIndex, async () => {
       await this.characters.put(updatedCharacter);
       await this.syncCharacterListIndex(updatedCharacter);
     });
     return updatedCharacter;
+  }
+
+  /**
+   * Write a character in one synchronous, explicitly committed transaction.
+   * For page hide only: an async read-then-write is aborted when the page unloads.
+   */
+  putCharacterBeforeUnload(character: Character): void {
+    const tx = this.backendDB().transaction(['characters', 'characterListIndex'], 'readwrite');
+    tx.objectStore('characters').put(character);
+    tx.objectStore('characterListIndex').put(toCharacterListItem(character));
+    tx.commit();
   }
 
   /**
@@ -716,21 +754,7 @@ export class CharacterDatabase extends Dexie {
       throw new Error(`Character with ID "${id}" not found`);
     }
 
-    const timestamp = new Date().toISOString();
-
-    const updatedCharacter: Character = {
-      ...character,
-      name: field === 'name' && typeof value === 'string' ? value : character.name,
-      data: {
-        ...character.data,
-        spec: {
-          ...character.data.spec,
-          [field]: value,
-        },
-        characterBook: normalizeCardBook(character.data.characterBook),
-      },
-      updatedAt: timestamp,
-    };
+    const updatedCharacter = mergeSpecField(character, field, value, new Date().toISOString());
 
     await this.transaction('rw', this.characters, this.characterListIndex, async () => {
       await this.characters.put(updatedCharacter);
