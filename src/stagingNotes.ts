@@ -24,7 +24,7 @@ export function shouldShowStagingNotes(seenVersion: string | null, version: stri
 }
 
 /** Bump this every time you post new notes so testers see the popup again. */
-export const STAGING_VERSION = 'v1.11.1 staging 2';
+export const STAGING_VERSION = 'v1.11.1 staging 3';
 
 /** One short line per thing you want testers to try. */
 export const STAGING_TEST_NOTES: string[] = [
@@ -42,4 +42,5 @@ export const STAGING_TEST_NOTES: string[] = [
   'Backup: name a lorebook with symbols (e.g. "Kingdom: Lore?") or give two books the same name. After restoring a Backup, the names come back unchanged.',
   'Backup: add tags to a lorebook in the Lorebook Vault. After restoring a Backup, the restored lorebook has the same tags.',
   'Backup: add AI Context → Custom notes to a card and a lorebook (one turned off). After restoring a Backup, both notes come back with the same on/off state.',
+  'Lorebook: give entries a name and a priority in a lorebook that is not linked to a card, then Export it and import the file (or restore a Backup). The names and priorities are kept.',
 ];
