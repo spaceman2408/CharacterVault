@@ -458,4 +458,15 @@ describe('LorebookConverter', () => {
     expect(normalizeCardBook(once)).toBe(once);
     expect(normalizeCardBook(undefined)).toBeUndefined();
   });
+
+  it('reimports an empty lorebook from both ST and card-book shapes', () => {
+    const exported = convertToSTLorebook({ name: 'Empty Book', description: 'none yet', entries: [], extensions: {} });
+    const fromST = importLorebook(JSON.parse(JSON.stringify(exported)));
+    expect(fromST?.name).toBe('Empty Book');
+    expect(fromST?.description).toBe('none yet');
+    expect(fromST?.entries).toEqual([]);
+
+    expect(importLorebook({ entries: [], extensions: {} })?.entries).toEqual([]);
+    expect(importLorebook({ name: 'No entries' })).toBeNull();
+  });
 });

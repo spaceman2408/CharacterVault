@@ -290,6 +290,7 @@ export function detectLorebookFormat(data: unknown): 'sillytavern' | 'characterv
   if (d.entries && typeof d.entries === 'object' && !Array.isArray(d.entries)) {
     const entries = d.entries as Record<string, unknown>;
     const firstEntry = Object.values(entries)[0];
+    if (firstEntry === undefined) return 'sillytavern';
     if (firstEntry && typeof firstEntry === 'object') {
       const entry = firstEntry as Record<string, unknown>;
       if ('uid' in entry || 'key' in entry || 'disable' in entry) {
@@ -303,6 +304,7 @@ export function detectLorebookFormat(data: unknown): 'sillytavern' | 'characterv
   // - Entries have CV-specific fields like 'id', 'keys', 'enabled', etc.
   if (Array.isArray(d.entries)) {
     const firstEntry = d.entries[0];
+    if (firstEntry === undefined) return 'charactervault';
     if (firstEntry && typeof firstEntry === 'object') {
       const entry = firstEntry as Record<string, unknown>;
       if ('id' in entry && 'keys' in entry && 'enabled' in entry) {
