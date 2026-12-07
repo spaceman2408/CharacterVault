@@ -64,6 +64,13 @@ function mimeForCharacter(path: string): string {
   return path.toLowerCase().endsWith('.png') ? 'image/png' : 'application/json';
 }
 
+function storedLorebookName(data: unknown): string {
+  if (typeof data !== 'object' || data === null) return '';
+  const raw = data as { name?: unknown; originalData?: { name?: unknown } };
+  const name = raw.originalData?.name ?? raw.name;
+  return typeof name === 'string' ? name.trim() : '';
+}
+
 function parseLinks(input: unknown): FullBackupLink[] {
   if (!Array.isArray(input)) return [];
   return input.flatMap((link) => {
@@ -217,7 +224,10 @@ export class VaultRestoreService {
         const entry = zip.file(path);
         if (!entry) throw new Error('Entry is missing from the archive.');
         const data = JSON.parse(await entry.async('string'));
-        const lorebook = await lorebookService.importFromData(data, nameFromLorebookFile(basename(path)));
+        const lorebook = await lorebookService.importFromData(
+          data,
+          storedLorebookName(data) || nameFromLorebookFile(basename(path)),
+        );
         restoredLorebooks.set(path, lorebook);
         lorebooksImported += 1;
       } catch (err) {

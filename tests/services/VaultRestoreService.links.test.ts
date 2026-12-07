@@ -162,4 +162,31 @@ describe('vault backup lorebook links', () => {
     await vaultRestoreService.restore({ ...loaded, preview: { ...loaded.preview, settings: null } });
     expect(attach).not.toHaveBeenCalled();
   });
+
+  it('restores lorebook names from the book, not the zip file name', async () => {
+    const result = await new CharacterExportService().exportFullVaultAsZip(
+      [],
+      [makeLorebook('1', 'Kingdom: Lore?'), makeLorebook('2', 'Dup'), makeLorebook('3', 'Dup')],
+      buildSettingsBackup(savedSettings, false),
+    );
+    createLorebook.mockImplementation(async (input: { name: string }) => makeLorebook('x', input.name));
+
+    const loaded = await vaultRestoreService.loadPreview(new File([result.blob as Blob], 'backup.zip'));
+    await vaultRestoreService.restore({ ...loaded, preview: { ...loaded.preview, settings: null } });
+
+    const names = createLorebook.mock.calls.map(([input]) => (input as { name: string }).name).sort();
+    expect(names).toEqual(['Dup', 'Dup', 'Kingdom: Lore?']);
+  });
+
+  it('falls back to the file name for World Info files without a name inside', async () => {
+    const zip = new JSZip();
+    zip.file('lorebooks/Old World.json', JSON.stringify({ entries: { 0: { uid: 0, key: ['a'], content: 'A' } } }));
+    createLorebook.mockImplementation(async (input: { name: string }) => makeLorebook('x', input.name));
+
+    const loaded = await vaultRestoreService.loadPreview(
+      new File([await zip.generateAsync({ type: 'blob' })], 'backup.zip'),
+    );
+    await vaultRestoreService.restore(loaded);
+    expect((createLorebook.mock.calls[0][0] as { name: string }).name).toBe('Old World');
+  });
 });
