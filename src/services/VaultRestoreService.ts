@@ -4,10 +4,12 @@ import { characterSettingsService } from './CharacterSettingsService';
 import {
   FULL_BACKUP_KIND,
   FULL_BACKUP_VERSION,
+  type BackupCustomContext,
   type FullBackupLink,
   type FullBackupManifest,
 } from './CharacterExportService';
 import { lorebookAttachmentService } from './LorebookAttachmentService';
+import { customContextService, type CustomContextOwner } from './CustomContextService';
 import { lorebookService, nameFromLorebookFile } from './LorebookService';
 import {
   normalizeBackupData,
@@ -92,6 +94,18 @@ function parseLorebookTags(input: unknown): Record<string, string[]> {
   return tagsByPath;
 }
 
+function parseCustomContext(input: unknown): Record<string, BackupCustomContext> {
+  if (typeof input !== 'object' || input === null || Array.isArray(input)) return {};
+  const contextByPath: Record<string, BackupCustomContext> = {};
+  for (const [path, value] of Object.entries(input)) {
+    if (typeof value !== 'object' || value === null) continue;
+    const { content, enabled } = value as Record<string, unknown>;
+    if (typeof content !== 'string' || content.length === 0) continue;
+    contextByPath[cleanZipPath(path)] = { content, enabled: enabled !== false };
+  }
+  return contextByPath;
+}
+
 function parseManifest(input: unknown): FullBackupManifest {
   if (typeof input !== 'object' || input === null || Array.isArray(input)) {
     throw new Error('Backup manifest is not valid.');
@@ -118,6 +132,7 @@ function parseManifest(input: unknown): FullBackupManifest {
       : {}),
     ...(Array.isArray(raw.links) ? { links: parseLinks(raw.links) } : {}),
     ...(raw.lorebookTags !== undefined ? { lorebookTags: parseLorebookTags(raw.lorebookTags) } : {}),
+    ...(raw.customContext !== undefined ? { customContext: parseCustomContext(raw.customContext) } : {}),
   };
 }
 
@@ -251,6 +266,19 @@ export class VaultRestoreService {
     }
 
     await this.restoreLinks(preview.manifest?.links ?? [], restoredCharacterIds, restoredLorebooks);
+
+    const customContext = preview.manifest?.customContext ?? {};
+    const contextOwners: [Map<string, string>, CustomContextOwner][] = [
+      [restoredCharacterIds, 'character'],
+      [new Map([...restoredLorebooks].map(([path, lorebook]) => [path, lorebook.id])), 'lorebook'],
+    ];
+    for (const [idsByPath, owner] of contextOwners) {
+      for (const [path, ownerId] of idsByPath) {
+        const context = customContext[path];
+        if (!context) continue;
+        await customContextService.save(ownerId, context, owner).catch(() => undefined);
+      }
+    }
 
     let settingsApplied = false;
     if (preview.settings && !preview.settingsError) {

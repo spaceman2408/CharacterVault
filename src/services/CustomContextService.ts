@@ -150,6 +150,17 @@ export class CustomContextService {
     return updatedCount > 0;
   }
 
+  /** Every stored note for one owner type, keyed by owner id. */
+  async listAll(owner: CustomContextOwner): Promise<Record<string, { content: string; enabled: boolean }>> {
+    const rows: CustomContextRow[] = await tableFor(owner).toArray();
+    return Object.fromEntries(
+      rows.map((row) => [
+        'characterId' in row ? row.characterId : row.lorebookId,
+        { content: row.content, enabled: row.enabled },
+      ]),
+    );
+  }
+
   async clear(
     ownerId: string,
     owner: CustomContextOwner = 'character',

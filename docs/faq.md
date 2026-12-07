@@ -276,7 +276,7 @@ Your library is stored only in your browser, using IndexedDB. Nothing is uploade
 ::: details How do I back up my vault?
 Use **Backup** in the library header for a ZIP of every card, standalone lorebook, and your settings. **Import** that ZIP later to restore — cards and lorebooks are added as copies; settings in the backup replace settings on this device. API keys are not included unless you check **Include API keys**.
 
-For settings only, use **Settings → Backup**. Chats, custom AI context, and snapshots are not in either backup.
+For settings only, use **Settings → Backup**. Chats and snapshots are not in either backup. Custom AI context is in the vault Backup ZIP only.
 
 See [Import & Export → Vault backup](/features/import-export#vault-backup).
 :::

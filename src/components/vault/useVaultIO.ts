@@ -3,6 +3,7 @@ import { characterImportService } from '../../services/CharacterImportService';
 import { characterExportService } from '../../services/CharacterExportService';
 import { characterSettingsService } from '../../services/CharacterSettingsService';
 import { buildSettingsBackup } from '../../services/SettingsBackupService';
+import { customContextService } from '../../services/CustomContextService';
 import {
   vaultRestoreService,
   type LoadedRestore,
@@ -282,7 +283,11 @@ export function useVaultIO({
         characterDb.iterateAllCharacters(),
         characterDb.iterateAllLorebooks(),
         settings,
-        await characterDb.getLinkedCharacterIdsByLorebook(),
+        {
+          linkedCharacterIdsByLorebook: await characterDb.getLinkedCharacterIdsByLorebook(),
+          characterCustomContext: await customContextService.listAll('character'),
+          lorebookCustomContext: await customContextService.listAll('lorebook'),
+        },
       );
       if (result.success && result.blob && result.filename) {
         downloadBlob(result.blob, result.filename);

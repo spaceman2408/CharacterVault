@@ -1,7 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import type { CharacterCustomContext, LorebookCustomContext } from '../../src/db/characterTypes';
 
-const { get, put, del, update, lbGet, lbPut, lbDel, lbUpdate } = vi.hoisted(() => {
+const { get, put, del, update, toArray, lbGet, lbPut, lbDel, lbUpdate, lbToArray } = vi.hoisted(() => {
   const getFn = vi.fn();
   const putFn = vi.fn();
   const delFn = vi.fn();
@@ -11,6 +11,8 @@ const { get, put, del, update, lbGet, lbPut, lbDel, lbUpdate } = vi.hoisted(() =
   const lbDelFn = vi.fn();
   const lbUpdateFn = vi.fn();
   return {
+    toArray: vi.fn(),
+    lbToArray: vi.fn(),
     get: getFn,
     put: putFn,
     del: delFn,
@@ -29,12 +31,14 @@ vi.mock('../../src/db', () => ({
       put,
       delete: del,
       update,
+      toArray,
     },
     lorebookCustomContext: {
       get: lbGet,
       put: lbPut,
       delete: lbDel,
       update: lbUpdate,
+      toArray: lbToArray,
     },
   },
 }));
@@ -197,5 +201,17 @@ describe('CustomContextService', () => {
     lbGet.mockResolvedValue(makeLorebookRow({ content: '  notes  ', charLength: 9 }));
     await expect(service.getEnabledContent('book-1', 'lorebook')).resolves.toBe('  notes  ');
     expect(get).not.toHaveBeenCalled();
+  });
+
+  it('listAll keys notes by owner id for each owner type', async () => {
+    toArray.mockResolvedValue([makeRow(), makeRow({ characterId: 'char-2', content: 'Off', enabled: false })]);
+    lbToArray.mockResolvedValue([makeLorebookRow()]);
+    await expect(service.listAll('character')).resolves.toEqual({
+      'char-1': { content: 'Hello world', enabled: true },
+      'char-2': { content: 'Off', enabled: false },
+    });
+    await expect(service.listAll('lorebook')).resolves.toEqual({
+      'book-1': { content: 'World notes', enabled: true },
+    });
   });
 });

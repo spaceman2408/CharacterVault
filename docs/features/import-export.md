@@ -29,7 +29,7 @@ The **[SillyTavern CharacterVault Export Extension](https://github.com/spaceman2
 ## Vault backup {#vault-backup}
 
 ::: tip What is not in a vault ZIP
-Orion/Agent **chats**, notes under **AI Context → Custom**, **snapshots**, and lorebook **links** stay in this browser only. They are not written into PNG/JSON cards and are not included in vault Backup ZIPs. See [Custom Context](/features/ai-context#custom-context) and [Privacy](/privacy).
+Orion/Agent **chats** and **snapshots** stay in this browser only. They are not written into PNG/JSON cards and are not included in vault Backup ZIPs. Notes under **AI Context → Custom**, lorebook **links**, and library lorebook **tags** are not in single card or lorebook exports, but vault Backup ZIPs keep them. See [Custom Context](/features/ai-context#custom-context) and [Privacy](/privacy).
 :::
 
 From the library header, click **Backup** to download a ZIP of the whole vault:
@@ -39,7 +39,7 @@ From the library header, click **Backup** to download a ZIP of the whole vault:
 | `characters/` | Cards **with** an image as PNG (embedded data); cards **without** one as JSON (V3). |
 | `lorebooks/` | Standalone vault lorebooks as SillyTavern-oriented JSON |
 | `settings.json` | App settings (AI config, sampler, prompts, studio including favorite tags, workspace, layout) |
-| `manifest.json` | Backup kind, date, counts, favorite characters, and whether API keys were included |
+| `manifest.json` | Backup kind, date, counts, whether API keys were included, favorite characters, lorebook links and tags, and custom context notes |
 
 **Include API keys** is off by default. Turn it on only when you are moving your own setup between browsers. Anyone with that file can spend your AI quota.
 

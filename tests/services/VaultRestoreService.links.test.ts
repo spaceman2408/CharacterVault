@@ -5,6 +5,7 @@ import type { Character, CharacterVaultSettings, VaultLorebook } from '../../src
 const attach = vi.fn(async () => undefined);
 const writeEmbeddedToVault = vi.fn(async () => undefined);
 const getCharacter = vi.fn();
+const saveCustomContext = vi.fn(async () => undefined);
 const importFromFile = vi.fn();
 const createLorebook = vi.fn();
 
@@ -14,6 +15,10 @@ vi.mock('../../src/db/CharacterDatabase', () => ({
 
 vi.mock('../../src/services/CharacterImportService', () => ({
   characterImportService: { importFromFile },
+}));
+
+vi.mock('../../src/services/CustomContextService', () => ({
+  customContextService: { save: saveCustomContext },
 }));
 
 vi.mock('../../src/services/LorebookAttachmentService', () => ({
@@ -74,7 +79,7 @@ async function exportVault(links: Record<string, string[]>): Promise<File> {
     [makeCharacter('a', 'Ada'), makeCharacter('b', 'Bram'), makeCharacter('c', 'Cole')],
     [makeLorebook('book-1', 'World'), makeLorebook('book-2', 'Other')],
     buildSettingsBackup(savedSettings, false),
-    links,
+    { linkedCharacterIdsByLorebook: links },
   );
   return new File([result.blob as Blob], 'backup.zip');
 }
@@ -83,6 +88,7 @@ describe('vault backup lorebook links', () => {
   beforeEach(() => {
     attach.mockClear();
     writeEmbeddedToVault.mockClear();
+    saveCustomContext.mockClear();
     getCharacter.mockReset();
     importFromFile.mockReset();
     createLorebook.mockReset();
@@ -220,5 +226,46 @@ describe('vault backup lorebook links', () => {
     const zip = await JSZip.loadAsync(await file.arrayBuffer());
     const manifest = JSON.parse(await zip.file('manifest.json')!.async('string'));
     expect(manifest).not.toHaveProperty('lorebookTags');
+  });
+
+  it('keeps custom context notes for cards and lorebooks', async () => {
+    const result = await new CharacterExportService().exportFullVaultAsZip(
+      [makeCharacter('a', 'Ada'), makeCharacter('b', 'Bram')],
+      [makeLorebook('book-1', 'World')],
+      buildSettingsBackup(savedSettings, false),
+      {
+        characterCustomContext: { a: { content: 'Ada notes', enabled: false }, gone: { content: 'x', enabled: true } },
+        lorebookCustomContext: { 'book-1': { content: 'World notes', enabled: true } },
+      },
+    );
+    const file = new File([result.blob as Blob], 'backup.zip');
+    const zip = await JSZip.loadAsync(await file.arrayBuffer());
+    const manifest = JSON.parse(await zip.file('manifest.json')!.async('string'));
+    expect(Object.keys(manifest.customContext).sort()).toEqual(['characters/ada.json', 'lorebooks/World.json']);
+
+    importFromFile.mockImplementation(async (input: File) => ({
+      success: true,
+      character: makeCharacter(`new-${input.name}`, input.name),
+    }));
+    createLorebook.mockImplementation(async (input: { name: string }) =>
+      makeLorebook(`new-${input.name}`, input.name),
+    );
+    const loaded = await vaultRestoreService.loadPreview(file);
+    await vaultRestoreService.restore({ ...loaded, preview: { ...loaded.preview, settings: null } });
+
+    expect(saveCustomContext.mock.calls).toEqual(
+      expect.arrayContaining([
+        ['new-ada.json', { content: 'Ada notes', enabled: false }, 'character'],
+        ['new-World', { content: 'World notes', enabled: true }, 'lorebook'],
+      ]),
+    );
+    expect(saveCustomContext).toHaveBeenCalledTimes(2);
+  });
+
+  it('leaves customContext out when there are no notes', async () => {
+    const file = await exportVault({});
+    const zip = await JSZip.loadAsync(await file.arrayBuffer());
+    const manifest = JSON.parse(await zip.file('manifest.json')!.async('string'));
+    expect(manifest).not.toHaveProperty('customContext');
   });
 });

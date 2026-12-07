@@ -82,7 +82,7 @@ Pinned sections are sent in the order you pinned them, then custom context. When
 - Switching characters does not leave the previous character's text in the open editor; the full body is loaded only when you open the modal or when an AI request needs it.
 
 ::: warning Export and backup
-Vault **Backup** / card export does **not** include custom context, chats, or snapshots. If you rely on those notes, keep a separate copy or re-paste after moving machines. See [Privacy](/privacy) for how local storage works.
+Card and lorebook export do **not** include custom context. Vault **Backup** does, and restores it onto the restored cards and books. Chats and snapshots are in neither. See [Privacy](/privacy) for how local storage works.
 :::
 
 ## Token Estimation
