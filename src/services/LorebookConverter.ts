@@ -407,6 +407,30 @@ function readBookScanSettings(source: unknown): Pick<
   };
 }
 
+type STOriginalEntry = NonNullable<NonNullable<STLorebookExport['originalData']>['entries']>[number];
+
+/**
+ * ST entries have no name or priority, so the export keeps them in
+ * originalData.entries. ST can edit or reorder entries without updating that
+ * copy, so a stored entry only counts when its content and keys still match.
+ */
+function restoreNameAndPriority(entries: LorebookEntry[], original: STOriginalEntry[] | undefined): void {
+  if (!Array.isArray(original) || original.length === 0) return;
+  const unused = new Set(original.filter((item) => item && typeof item === 'object'));
+  const sameKeys = (left: unknown, right: string[]) =>
+    Array.isArray(left) && left.length === right.length && left.every((key, i) => key === right[i]);
+  for (const entry of entries) {
+    const matches = [...unused].filter(
+      (item) => item.content === entry.content && sameKeys(item.keys, entry.keys),
+    );
+    const match = matches.find((item) => item.id === entry.id) ?? matches[0];
+    if (!match) continue;
+    unused.delete(match);
+    if (typeof match.name === 'string') entry.name = match.name;
+    if (typeof match.priority === 'number' && Number.isFinite(match.priority)) entry.priority = match.priority;
+  }
+}
+
 /**
  * Convert a SillyTavern lorebook export to CharacterBook format
  * @param data - The ST export data
@@ -430,6 +454,7 @@ export function convertSTLorebook(data: STLorebookExport): CharacterBook {
   // Name/description and book scan settings live on originalData when ST
   // extracted a character_book. Some exports also put scan settings on the root.
   const originalData = data.originalData;
+  restoreNameAndPriority(entries, originalData?.entries);
   const fromOriginal = readBookScanSettings(originalData);
   const fromRoot = readBookScanSettings(data);
 

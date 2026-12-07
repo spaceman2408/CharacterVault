@@ -469,4 +469,50 @@ describe('LorebookConverter', () => {
     expect(importLorebook({ entries: [], extensions: {} })?.entries).toEqual([]);
     expect(importLorebook({ name: 'No entries' })).toBeNull();
   });
+
+  it('keeps entry names and priority through a SillyTavern lorebook file', () => {
+    const entry = (id: number, name: string, priority: number): LorebookEntry => ({
+      id,
+      keys: [`k${id}`],
+      content: `Entry ${id}`,
+      extensions: {},
+      enabled: true,
+      name,
+      priority,
+      comment: `Comment ${id}`,
+    });
+    const exported = convertToSTLorebook({ entries: [entry(0, 'Castle', 5), entry(1, 'River', 0)], extensions: {} });
+    const back = importLorebook(JSON.parse(JSON.stringify(exported)));
+    expect(back?.entries.map((e) => [e.name, e.priority, e.comment])).toEqual([
+      ['Castle', 5, 'Comment 0'],
+      ['River', 0, 'Comment 1'],
+    ]);
+  });
+
+  it('skips stored names for entries changed after export', () => {
+    const exported = convertToSTLorebook({
+      entries: [{ id: 0, keys: ['a'], content: 'Old', extensions: {}, enabled: true, name: 'Named', priority: 3 }],
+      extensions: {},
+    });
+    exported.entries['0'].content = 'Edited in SillyTavern';
+    const back = importLorebook(JSON.parse(JSON.stringify(exported)));
+    expect(back?.entries[0].name).toBe('');
+    expect(back?.entries[0].priority).toBeUndefined();
+  });
+
+  it('matches stored names by content when entry ids were reassigned', () => {
+    const entry = (content: string, name: string): LorebookEntry => ({
+      id: 4,
+      keys: ['same'],
+      content,
+      extensions: {},
+      enabled: true,
+      name,
+      priority: 1,
+    });
+    const exported = convertToSTLorebook({ entries: [entry('First', 'One'), entry('Second', 'Two')], extensions: {} });
+    const back = importLorebook(JSON.parse(JSON.stringify(exported)));
+    const nameByContent = Object.fromEntries(back!.entries.map((e) => [e.content, e.name]));
+    expect(nameByContent).toEqual({ First: 'One', Second: 'Two' });
+  });
 });
