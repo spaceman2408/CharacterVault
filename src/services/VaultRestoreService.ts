@@ -81,6 +81,17 @@ function parseLinks(input: unknown): FullBackupLink[] {
   });
 }
 
+function parseLorebookTags(input: unknown): Record<string, string[]> {
+  if (typeof input !== 'object' || input === null || Array.isArray(input)) return {};
+  const tagsByPath: Record<string, string[]> = {};
+  for (const [path, tags] of Object.entries(input)) {
+    if (!Array.isArray(tags)) continue;
+    const clean = tags.filter((tag): tag is string => typeof tag === 'string');
+    if (clean.length > 0) tagsByPath[cleanZipPath(path)] = clean;
+  }
+  return tagsByPath;
+}
+
 function parseManifest(input: unknown): FullBackupManifest {
   if (typeof input !== 'object' || input === null || Array.isArray(input)) {
     throw new Error('Backup manifest is not valid.');
@@ -106,6 +117,7 @@ function parseManifest(input: unknown): FullBackupManifest {
       ? { favorites: raw.favorites.filter((path): path is string => typeof path === 'string').map(cleanZipPath) }
       : {}),
     ...(Array.isArray(raw.links) ? { links: parseLinks(raw.links) } : {}),
+    ...(raw.lorebookTags !== undefined ? { lorebookTags: parseLorebookTags(raw.lorebookTags) } : {}),
   };
 }
 
@@ -227,6 +239,7 @@ export class VaultRestoreService {
         const lorebook = await lorebookService.importFromData(
           data,
           storedLorebookName(data) || nameFromLorebookFile(basename(path)),
+          preview.manifest?.lorebookTags?.[path],
         );
         restoredLorebooks.set(path, lorebook);
         lorebooksImported += 1;

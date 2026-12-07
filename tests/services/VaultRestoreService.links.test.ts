@@ -189,4 +189,36 @@ describe('vault backup lorebook links', () => {
     await vaultRestoreService.restore(loaded);
     expect((createLorebook.mock.calls[0][0] as { name: string }).name).toBe('Old World');
   });
+
+  it('keeps vault lorebook tags through backup and restore', async () => {
+    const tagged = { ...makeLorebook('1', 'World'), tags: ['fantasy', 'map'] };
+    const result = await new CharacterExportService().exportFullVaultAsZip(
+      [],
+      [tagged, makeLorebook('2', 'Plain')],
+      buildSettingsBackup(savedSettings, false),
+    );
+    const file = new File([result.blob as Blob], 'backup.zip');
+    const zip = await JSZip.loadAsync(await file.arrayBuffer());
+    const manifest = JSON.parse(await zip.file('manifest.json')!.async('string'));
+    expect(manifest.lorebookTags).toEqual({ 'lorebooks/World.json': ['fantasy', 'map'] });
+
+    createLorebook.mockImplementation(async (input: { name: string }) => makeLorebook('x', input.name));
+    const loaded = await vaultRestoreService.loadPreview(file);
+    await vaultRestoreService.restore({ ...loaded, preview: { ...loaded.preview, settings: null } });
+
+    const tagsByName = Object.fromEntries(
+      createLorebook.mock.calls.map(([input]) => {
+        const { name, tags } = input as { name: string; tags?: string[] };
+        return [name, tags];
+      }),
+    );
+    expect(tagsByName).toEqual({ World: ['fantasy', 'map'], Plain: undefined });
+  });
+
+  it('leaves lorebookTags out when no lorebook has tags', async () => {
+    const file = await exportVault({});
+    const zip = await JSZip.loadAsync(await file.arrayBuffer());
+    const manifest = JSON.parse(await zip.file('manifest.json')!.async('string'));
+    expect(manifest).not.toHaveProperty('lorebookTags');
+  });
 });

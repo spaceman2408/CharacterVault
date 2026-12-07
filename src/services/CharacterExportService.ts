@@ -35,6 +35,8 @@ export interface FullBackupManifest {
   favorites?: string[];
   /** Character ↔ vault lorebook links as zip paths. Older backups omit it. */
   links?: FullBackupLink[];
+  /** Vault lorebook tags by zip path. Older backups omit it. */
+  lorebookTags?: Record<string, string[]>;
 }
 
 export interface FullBackupLink {
@@ -230,6 +232,7 @@ export class CharacterExportService {
       const favorites: string[] = [];
       const characterPaths = new Map<string, string>();
       const links: FullBackupLink[] = [];
+      const lorebookTags: Record<string, string[]> = {};
 
       for await (const character of characters) {
         characterTotal += 1;
@@ -246,6 +249,7 @@ export class CharacterExportService {
         const path = await this.addLorebookToZip(zip, lorebook, 'lorebooks/', usedNames, failures);
         if (path) {
           lorebooksExported += 1;
+          if (lorebook.tags?.length) lorebookTags[path] = [...lorebook.tags];
           for (const characterId of linkedCharacterIdsByLorebook[lorebook.id] ?? []) {
             const character = characterPaths.get(characterId);
             if (character) links.push({ character, lorebook: path });
@@ -263,6 +267,7 @@ export class CharacterExportService {
         counts: { characters: charactersExported, lorebooks: lorebooksExported },
         ...(favorites.length > 0 ? { favorites } : {}),
         ...(links.length > 0 ? { links } : {}),
+        ...(Object.keys(lorebookTags).length > 0 ? { lorebookTags } : {}),
       };
       zip.file('manifest.json', JSON.stringify(manifest, null, 2));
 

@@ -80,7 +80,7 @@ export class LorebookService {
    * When preferredName is set (file import), it wins over the name inside the JSON
    * so download suffixes like "(1)" stay on the vault book.
    */
-  async importFromData(data: unknown, preferredName?: string): Promise<VaultLorebook> {
+  async importFromData(data: unknown, preferredName?: string, tags?: string[]): Promise<VaultLorebook> {
     const book = importLorebook(data);
     if (!book) {
       throw new Error('Could not recognize the lorebook format');
@@ -91,6 +91,7 @@ export class LorebookService {
     return characterDb.createLorebook({
       name,
       description: book.description || '',
+      tags,
       book: {
         ...book,
         name,
