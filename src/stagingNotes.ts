@@ -37,4 +37,9 @@ export const STAGING_TEST_NOTES: string[] = [
   'Type in any card field (Description, a greeting, Name) and reload or close the tab right away: the text is still there when you reopen the card.',
   'Lorebook: type a key or rename a book in the Lorebook Vault, then reload without clicking out of the field. The key and the new name are kept.',
   'Linked lorebooks: edit a lorebook (in the Vault or on a linked card) and reload right away. After the reload, the other side has the edit too.',
+  'Backup: make a lorebook with no entries, take a Backup, then import the ZIP. The empty lorebook restores instead of failing.',
+  'Backup: link a lorebook to a card, take a Backup, then import the ZIP. The restored card is linked to the restored lorebook, and edits on either side reach the other.',
+  'Backup: name a lorebook with symbols (e.g. "Kingdom: Lore?") or give two books the same name. After restoring a Backup, the names come back unchanged.',
+  'Backup: add tags to a lorebook in the Lorebook Vault. After restoring a Backup, the restored lorebook has the same tags.',
+  'Backup: add AI Context → Custom notes to a card and a lorebook (one turned off). After restoring a Backup, both notes come back with the same on/off state.',
 ];
