@@ -282,6 +282,7 @@ export function useVaultIO({
         characterDb.iterateAllCharacters(),
         characterDb.iterateAllLorebooks(),
         settings,
+        await characterDb.getLinkedCharacterIdsByLorebook(),
       );
       if (result.success && result.blob && result.filename) {
         downloadBlob(result.blob, result.filename);

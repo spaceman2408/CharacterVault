@@ -33,6 +33,13 @@ export interface FullBackupManifest {
   };
   /** Zip paths of favorite characters. Older backups omit it. */
   favorites?: string[];
+  /** Character ↔ vault lorebook links as zip paths. Older backups omit it. */
+  links?: FullBackupLink[];
+}
+
+export interface FullBackupLink {
+  character: string;
+  lorebook: string;
 }
 
 /**
@@ -210,6 +217,7 @@ export class CharacterExportService {
     characters: AsyncIterable<Character> | Iterable<Character>,
     lorebooks: AsyncIterable<VaultLorebook> | Iterable<VaultLorebook>,
     settings: SettingsBackupFile,
+    linkedCharacterIdsByLorebook: Record<string, string[]> = {},
   ): Promise<ExportCharacterResult> {
     try {
       const zip = new JSZip();
@@ -220,20 +228,28 @@ export class CharacterExportService {
       let lorebooksExported = 0;
       const failures: string[] = [];
       const favorites: string[] = [];
+      const characterPaths = new Map<string, string>();
+      const links: FullBackupLink[] = [];
 
       for await (const character of characters) {
         characterTotal += 1;
         const path = await this.addCharacterToZip(zip, character, 'characters/', usedNames, failures);
         if (path) {
           charactersExported += 1;
+          characterPaths.set(character.id, path);
           if (character.favorite) favorites.push(path);
         }
       }
 
       for await (const lorebook of lorebooks) {
         lorebookTotal += 1;
-        if (await this.addLorebookToZip(zip, lorebook, 'lorebooks/', usedNames, failures)) {
+        const path = await this.addLorebookToZip(zip, lorebook, 'lorebooks/', usedNames, failures);
+        if (path) {
           lorebooksExported += 1;
+          for (const characterId of linkedCharacterIdsByLorebook[lorebook.id] ?? []) {
+            const character = characterPaths.get(characterId);
+            if (character) links.push({ character, lorebook: path });
+          }
         }
       }
 
@@ -246,6 +262,7 @@ export class CharacterExportService {
         includeKeys: settings.includeKeys,
         counts: { characters: charactersExported, lorebooks: lorebooksExported },
         ...(favorites.length > 0 ? { favorites } : {}),
+        ...(links.length > 0 ? { links } : {}),
       };
       zip.file('manifest.json', JSON.stringify(manifest, null, 2));
 
@@ -306,17 +323,15 @@ export class CharacterExportService {
     prefix: string,
     usedNames: Map<string, number>,
     failures: string[],
-  ): Promise<boolean> {
+  ): Promise<string | null> {
     try {
       const { blob, filename } = lorebookService.exportToSTBlob(lorebook);
-      zip.file(
-        this.uniqueZipFilename(`${prefix}${filename}`, usedNames),
-        await blob.arrayBuffer(),
-      );
-      return true;
+      const path = this.uniqueZipFilename(`${prefix}${filename}`, usedNames);
+      zip.file(path, await blob.arrayBuffer());
+      return path;
     } catch {
       failures.push(lorebook.name || 'lorebook');
-      return false;
+      return null;
     }
   }
 
