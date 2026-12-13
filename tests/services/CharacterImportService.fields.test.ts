@@ -118,6 +118,47 @@ describe('CharacterImportService physical_description preservation', () => {
     expect(capturedInput().data?.spec?.physical_description).toBe(PHYSICAL_DESCRIPTION);
   });
 
+  it('ignores SillyTavern top-level avatar and create_date', async () => {
+    const result = await service.importFromFile(jsonFile({
+      name: 'Kisuki',
+      avatar: 'none',
+      create_date: '2024-5-12 @14h 30m 12s',
+      spec: 'chara_card_v2',
+      spec_version: '2.0',
+      data: { name: 'Kisuki', description: 'A paralegal', character_version: '' },
+    }));
+    expect(result.success).toBe(true);
+    const spec = capturedInput().data?.spec;
+    expect(spec?.avatar).toBeUndefined();
+    expect(spec?.character_version).toBeUndefined();
+  });
+
+  it('ignores avatar "none" and create_date on a flat V1 card', async () => {
+    const result = await service.importFromFile(jsonFile({
+      name: 'Kisuki',
+      avatar: 'none',
+      create_date: '2023-1-1 @1h',
+    }));
+    expect(result.success).toBe(true);
+    const spec = capturedInput().data?.spec;
+    expect(spec?.avatar).toBeUndefined();
+    expect(spec?.character_version).toBeUndefined();
+  });
+
+  it('keeps a card avatar set inside data', async () => {
+    const result = await service.importFromFile(jsonFile({
+      name: 'Kisuki',
+      avatar: 'Kisuki.png',
+      spec: 'chara_card_v3',
+      spec_version: '3.0',
+      data: { name: 'Kisuki', avatar: 'https://example.com/kisuki.png', character_version: '1.2' },
+    }));
+    expect(result.success).toBe(true);
+    const spec = capturedInput().data?.spec;
+    expect(spec?.avatar).toBe('https://example.com/kisuki.png');
+    expect(spec?.character_version).toBe('1.2');
+  });
+
   it('imports physical_description from a CharacterVault export JSON', async () => {
     const result = await service.importFromFile(jsonFile(makeCharacter()));
     expect(result.success).toBe(true);

@@ -176,7 +176,8 @@ export function VaultModals({
             </p>
             <p className="text-sm text-fg-subtle mb-4">
               Cards with images export as PNG; cards without export as JSON. Lorebooks export
-              as SillyTavern JSON. This may take a moment for large vaults.
+              as SillyTavern JSON. Snapshots and AI chats are not included. This may take a
+              moment for large vaults.
             </p>
             <label className="flex items-start gap-3 text-sm text-fg-muted cursor-pointer mb-4">
               <input

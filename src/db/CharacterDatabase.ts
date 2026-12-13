@@ -177,6 +177,88 @@ export function toLorebookListItem(lorebook: VaultLorebook): LorebookListItem {
  * Database class for CharacterVault.
  * Single database storing all characters and settings.
  */
+export function mergeCharacterUpdate(
+  character: Character,
+  input: UpdateCharacterInput,
+  updatedAt: string,
+): Character {
+  return {
+    ...character,
+    name: input.name ?? character.name,
+    imageData: input.imageData ?? character.imageData,
+    thumbnailData: input.thumbnailData ?? character.thumbnailData,
+    data: {
+      spec: {
+        ...character.data.spec,
+        ...input.data?.spec,
+      },
+      characterBook: normalizeCardBook(
+        input.data && 'characterBook' in input.data
+          ? input.data.characterBook
+          : character.data.characterBook,
+      ),
+      extensions: input.data?.extensions ?? character.data.extensions,
+    },
+    updatedAt,
+  };
+}
+
+export function mergeSpecField(
+  character: Character,
+  field: keyof Character['data']['spec'],
+  value: string | string[],
+  updatedAt: string,
+): Character {
+  return {
+    ...character,
+    name: field === 'name' && typeof value === 'string' ? value : character.name,
+    data: {
+      ...character.data,
+      spec: {
+        ...character.data.spec,
+        [field]: value,
+      },
+      characterBook: normalizeCardBook(character.data.characterBook),
+    },
+    updatedAt,
+  };
+}
+
+export function mergeLorebookUpdate(
+  existing: VaultLorebook,
+  input: UpdateVaultLorebookInput,
+  updatedAt: string,
+): VaultLorebook {
+  const nextBook = normalizeCardBook(
+    input.book
+      ? {
+          ...input.book,
+          extensions: input.book.extensions || {},
+          entries: input.book.entries || [],
+        }
+      : existing.book,
+  );
+
+  const updated: VaultLorebook = {
+    ...existing,
+    name: input.name ?? existing.name,
+    description: input.description !== undefined ? input.description : existing.description,
+    tags: input.tags ?? existing.tags,
+    book: nextBook,
+    updatedAt,
+  };
+
+  // Keep book.name in sync with vault display name when name is updated.
+  // A book name that only differs by surrounding spaces is the editor mid-typing; keep it.
+  if (input.name !== undefined && input.book?.name?.trim() !== input.name) {
+    updated.book = { ...updated.book, name: input.name };
+  }
+  if (input.description !== undefined) {
+    updated.book = { ...updated.book, description: input.description };
+  }
+  return updated;
+}
+
 export class CharacterDatabase extends Dexie {
   /** Table storing characters */
   characters!: Table<Character, string>;
@@ -670,33 +752,24 @@ export class CharacterDatabase extends Dexie {
       throw new Error(`Character with ID "${id}" not found`);
     }
 
-    const timestamp = new Date().toISOString();
-
-    const updatedCharacter: Character = {
-      ...character,
-      name: input.name ?? character.name,
-      imageData: input.imageData ?? character.imageData,
-      thumbnailData: input.thumbnailData ?? character.thumbnailData,
-      data: {
-        spec: {
-          ...character.data.spec,
-          ...input.data?.spec,
-        },
-        characterBook: normalizeCardBook(
-          input.data && 'characterBook' in input.data
-            ? input.data.characterBook
-            : character.data.characterBook,
-        ),
-        extensions: input.data?.extensions ?? character.data.extensions,
-      },
-      updatedAt: timestamp,
-    };
+    const updatedCharacter = mergeCharacterUpdate(character, input, new Date().toISOString());
 
     await this.transaction('rw', this.characters, this.characterListIndex, async () => {
       await this.characters.put(updatedCharacter);
       await this.syncCharacterListIndex(updatedCharacter);
     });
     return updatedCharacter;
+  }
+
+  /**
+   * Write a character in one synchronous, explicitly committed transaction.
+   * For page hide only: an async read-then-write is aborted when the page unloads.
+   */
+  putCharacterBeforeUnload(character: Character): void {
+    const tx = this.backendDB().transaction(['characters', 'characterListIndex'], 'readwrite');
+    tx.objectStore('characters').put(character);
+    tx.objectStore('characterListIndex').put(toCharacterListItem(character));
+    tx.commit();
   }
 
   /**
@@ -716,21 +789,7 @@ export class CharacterDatabase extends Dexie {
       throw new Error(`Character with ID "${id}" not found`);
     }
 
-    const timestamp = new Date().toISOString();
-
-    const updatedCharacter: Character = {
-      ...character,
-      name: field === 'name' && typeof value === 'string' ? value : character.name,
-      data: {
-        ...character.data,
-        spec: {
-          ...character.data.spec,
-          [field]: value,
-        },
-        characterBook: normalizeCardBook(character.data.characterBook),
-      },
-      updatedAt: timestamp,
-    };
+    const updatedCharacter = mergeSpecField(character, field, value, new Date().toISOString());
 
     await this.transaction('rw', this.characters, this.characterListIndex, async () => {
       await this.characters.put(updatedCharacter);
@@ -1292,40 +1351,21 @@ export class CharacterDatabase extends Dexie {
       throw new Error(`Lorebook with ID "${id}" not found`);
     }
 
-    const timestamp = new Date().toISOString();
-    const nextBook = normalizeCardBook(
-      input.book
-        ? {
-            ...input.book,
-            extensions: input.book.extensions || {},
-            entries: input.book.entries || [],
-          }
-        : existing.book,
-    );
-
-    const updated: VaultLorebook = {
-      ...existing,
-      name: input.name ?? existing.name,
-      description: input.description !== undefined ? input.description : existing.description,
-      tags: input.tags ?? existing.tags,
-      book: nextBook,
-      updatedAt: timestamp,
-    };
-
-    // Keep book.name in sync with vault display name when name is updated.
-    // A book name that only differs by surrounding spaces is the editor mid-typing; keep it.
-    if (input.name !== undefined && input.book?.name?.trim() !== input.name) {
-      updated.book = { ...updated.book, name: input.name };
-    }
-    if (input.description !== undefined) {
-      updated.book = { ...updated.book, description: input.description };
-    }
+    const updated = mergeLorebookUpdate(existing, input, new Date().toISOString());
 
     await this.transaction('rw', this.lorebooks, this.lorebookListIndex, async () => {
       await this.lorebooks.put(updated);
       await this.syncLorebookListIndex(updated);
     });
     return updated;
+  }
+
+  /** Same contract as putCharacterBeforeUnload. */
+  putLorebookBeforeUnload(lorebook: VaultLorebook): void {
+    const tx = this.backendDB().transaction(['lorebooks', 'lorebookListIndex'], 'readwrite');
+    tx.objectStore('lorebooks').put(lorebook);
+    tx.objectStore('lorebookListIndex').put(toLorebookListItem(lorebook));
+    tx.commit();
   }
 
   async deleteLorebook(id: string): Promise<void> {

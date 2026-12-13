@@ -1,7 +1,15 @@
 import JSZip from 'jszip';
 import { characterImportService } from './CharacterImportService';
 import { characterSettingsService } from './CharacterSettingsService';
-import { FULL_BACKUP_KIND, FULL_BACKUP_VERSION, type FullBackupManifest } from './CharacterExportService';
+import {
+  FULL_BACKUP_KIND,
+  FULL_BACKUP_VERSION,
+  type BackupCustomContext,
+  type FullBackupLink,
+  type FullBackupManifest,
+} from './CharacterExportService';
+import { lorebookAttachmentService } from './LorebookAttachmentService';
+import { customContextService, type CustomContextOwner } from './CustomContextService';
 import { lorebookService, nameFromLorebookFile } from './LorebookService';
 import {
   normalizeBackupData,
@@ -11,6 +19,7 @@ import {
 import { normalizeMacroHighlight, normalizeRoleplayHighlight } from '../db/characterTypes';
 import { isDefaultAgentSkills } from './agentSkills';
 import { characterDb } from '../db/CharacterDatabase';
+import type { VaultLorebook } from '../db/characterTypes';
 import { notifyFavoritesChanged, setFavoriteTags } from '../pages/ai-creation-studio/tags/tagData';
 
 export interface RestorePreview {
@@ -57,6 +66,46 @@ function mimeForCharacter(path: string): string {
   return path.toLowerCase().endsWith('.png') ? 'image/png' : 'application/json';
 }
 
+function storedLorebookName(data: unknown): string {
+  if (typeof data !== 'object' || data === null) return '';
+  const raw = data as { name?: unknown; originalData?: { name?: unknown } };
+  const name = raw.originalData?.name ?? raw.name;
+  return typeof name === 'string' ? name.trim() : '';
+}
+
+function parseLinks(input: unknown): FullBackupLink[] {
+  if (!Array.isArray(input)) return [];
+  return input.flatMap((link) => {
+    if (typeof link !== 'object' || link === null) return [];
+    const { character, lorebook } = link as Record<string, unknown>;
+    if (typeof character !== 'string' || typeof lorebook !== 'string') return [];
+    return [{ character: cleanZipPath(character), lorebook: cleanZipPath(lorebook) }];
+  });
+}
+
+function parseLorebookTags(input: unknown): Record<string, string[]> {
+  if (typeof input !== 'object' || input === null || Array.isArray(input)) return {};
+  const tagsByPath: Record<string, string[]> = {};
+  for (const [path, tags] of Object.entries(input)) {
+    if (!Array.isArray(tags)) continue;
+    const clean = tags.filter((tag): tag is string => typeof tag === 'string');
+    if (clean.length > 0) tagsByPath[cleanZipPath(path)] = clean;
+  }
+  return tagsByPath;
+}
+
+function parseCustomContext(input: unknown): Record<string, BackupCustomContext> {
+  if (typeof input !== 'object' || input === null || Array.isArray(input)) return {};
+  const contextByPath: Record<string, BackupCustomContext> = {};
+  for (const [path, value] of Object.entries(input)) {
+    if (typeof value !== 'object' || value === null) continue;
+    const { content, enabled } = value as Record<string, unknown>;
+    if (typeof content !== 'string' || content.length === 0) continue;
+    contextByPath[cleanZipPath(path)] = { content, enabled: enabled !== false };
+  }
+  return contextByPath;
+}
+
 function parseManifest(input: unknown): FullBackupManifest {
   if (typeof input !== 'object' || input === null || Array.isArray(input)) {
     throw new Error('Backup manifest is not valid.');
@@ -81,6 +130,9 @@ function parseManifest(input: unknown): FullBackupManifest {
     ...(Array.isArray(raw.favorites)
       ? { favorites: raw.favorites.filter((path): path is string => typeof path === 'string').map(cleanZipPath) }
       : {}),
+    ...(Array.isArray(raw.links) ? { links: parseLinks(raw.links) } : {}),
+    ...(raw.lorebookTags !== undefined ? { lorebookTags: parseLorebookTags(raw.lorebookTags) } : {}),
+    ...(raw.customContext !== undefined ? { customContext: parseCustomContext(raw.customContext) } : {}),
   };
 }
 
@@ -161,6 +213,8 @@ export class VaultRestoreService {
     let lorebooksFailed = 0;
 
     const favorites = new Set(preview.manifest?.favorites ?? []);
+    const restoredCharacterIds = new Map<string, string>();
+    const restoredLorebooks = new Map<string, VaultLorebook>();
     const total = preview.characterPaths.length + preview.lorebookPaths.length;
     let done = 0;
     const tick = () => {
@@ -177,6 +231,7 @@ export class VaultRestoreService {
         const result = await characterImportService.importFromFile(file);
         if (result.success) {
           charactersImported += 1;
+          if (result.character) restoredCharacterIds.set(path, result.character.id);
           if (result.character && favorites.has(path)) {
             await characterDb.setFavorite(result.character.id, true).catch(() => undefined);
           }
@@ -196,13 +251,33 @@ export class VaultRestoreService {
         const entry = zip.file(path);
         if (!entry) throw new Error('Entry is missing from the archive.');
         const data = JSON.parse(await entry.async('string'));
-        await lorebookService.importFromData(data, nameFromLorebookFile(basename(path)));
+        const lorebook = await lorebookService.importFromData(
+          data,
+          storedLorebookName(data) || nameFromLorebookFile(basename(path)),
+          preview.manifest?.lorebookTags?.[path],
+        );
+        restoredLorebooks.set(path, lorebook);
         lorebooksImported += 1;
       } catch (err) {
         lorebooksFailed += 1;
         errors.push({ path, error: err instanceof Error ? err.message : 'Import failed.' });
       }
       tick();
+    }
+
+    await this.restoreLinks(preview.manifest?.links ?? [], restoredCharacterIds, restoredLorebooks);
+
+    const customContext = preview.manifest?.customContext ?? {};
+    const contextOwners: [Map<string, string>, CustomContextOwner][] = [
+      [restoredCharacterIds, 'character'],
+      [new Map([...restoredLorebooks].map(([path, lorebook]) => [path, lorebook.id])), 'lorebook'],
+    ];
+    for (const [idsByPath, owner] of contextOwners) {
+      for (const [path, ownerId] of idsByPath) {
+        const context = customContext[path];
+        if (!context) continue;
+        await customContextService.save(ownerId, context, owner).catch(() => undefined);
+      }
     }
 
     let settingsApplied = false;
@@ -219,6 +294,43 @@ export class VaultRestoreService {
       settingsApplied,
       errors,
     };
+  }
+
+  /**
+   * The card file and the lorebook file come back with small format
+   * differences, and linked sync stops while the two copies differ. The card's
+   * copy is the more complete one, so it is written to the vault book.
+   */
+  private async restoreLinks(
+    links: FullBackupLink[],
+    characterIds: Map<string, string>,
+    lorebooks: Map<string, VaultLorebook>,
+  ): Promise<void> {
+    const linkedByBook = new Map<VaultLorebook, string[]>();
+    for (const link of links) {
+      const characterId = characterIds.get(link.character);
+      const lorebook = lorebooks.get(link.lorebook);
+      if (!characterId || !lorebook) continue;
+      try {
+        await lorebookAttachmentService.attach(characterId, lorebook.id);
+        linkedByBook.set(lorebook, [...(linkedByBook.get(lorebook) ?? []), characterId]);
+      } catch {
+        continue;
+      }
+    }
+
+    for (const [lorebook, linkedIds] of linkedByBook) {
+      for (const characterId of linkedIds) {
+        try {
+          const embedded = (await characterDb.getCharacter(characterId))?.data.characterBook;
+          if (!embedded) continue;
+          await lorebookAttachmentService.writeEmbeddedToVault(lorebook.id, embedded, lorebook.name, characterId);
+          break;
+        } catch {
+          continue;
+        }
+      }
+    }
   }
 
   async applySettingsBackup(backup: SettingsBackupFile): Promise<void> {

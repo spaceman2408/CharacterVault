@@ -253,7 +253,7 @@ You can restore the entire card or restore individual sections. Each restore aut
 | :--- | :--- |
 | **Opened card** | Automatically the first time you open a character card. Only one baseline exists per character; it is protected from deletion. It stays last in the list. |
 | **Manual save point** | When you click **Save snapshot** in the Snapshots modal. |
-| **Post-restore save point** | Automatically after a restore (full card or section) completes. This records the state right after the rollback is applied. |
+| **Pre-restore save point** | Automatically just before a restore (full card or section) replaces your draft, so you can undo the restore. |
 | **Agentic auto save point** | Automatically before the Agent writes to the card, or when you apply an Agent review. |
 :::
 
@@ -276,7 +276,7 @@ Your library is stored only in your browser, using IndexedDB. Nothing is uploade
 ::: details How do I back up my vault?
 Use **Backup** in the library header for a ZIP of every card, standalone lorebook, and your settings. **Import** that ZIP later to restore — cards and lorebooks are added as copies; settings in the backup replace settings on this device. API keys are not included unless you check **Include API keys**.
 
-For settings only, use **Settings → Backup**. Chats, custom AI context, and snapshots are not in either backup.
+For settings only, use **Settings → Backup**. Chats and snapshots are not in either backup. Custom AI context is in the vault Backup ZIP only.
 
 See [Import & Export → Vault backup](/features/import-export#vault-backup).
 :::

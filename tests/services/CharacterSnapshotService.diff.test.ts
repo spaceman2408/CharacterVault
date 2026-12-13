@@ -271,3 +271,66 @@ describe('CharacterSnapshotService change detection', () => {
     expect(characterDb.getSnapshotById).not.toHaveBeenCalledWith('same');
   });
 });
+
+describe('CharacterSnapshotService restore image', () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+    resolveSnapshotImage.mockResolvedValue(null);
+  });
+
+  it('restores the loaded payload image even after its stored copy is gone', async () => {
+    const service = new CharacterSnapshotService();
+    const snapshot = makeSnapshot({
+      payload: {
+        name: 'Test',
+        imageData: 'data:image/png;base64,OLD',
+        thumbnailData: 'data:image/png;base64,OLDTHUMB',
+        data: makeCharacter().data,
+      },
+      imageHash: 'old-image-hash',
+    });
+
+    const whole = await service.restoreWholeCharacter(makeCharacter(), snapshot);
+    const section = await service.restoreSection(makeCharacter(), snapshot, 'image');
+
+    expect(whole.imageData).toBe('data:image/png;base64,OLD');
+    expect(whole.thumbnailData).toBe('data:image/png;base64,OLDTHUMB');
+    expect(section).toEqual({ kind: 'image', value: 'data:image/png;base64,OLD' });
+    expect(resolveSnapshotImage).not.toHaveBeenCalled();
+  });
+});
+
+describe('CharacterSnapshotService restore from a snapshot without an image', () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+    resolveSnapshotImage.mockResolvedValue(null);
+  });
+
+  const noImageSnapshot = () => makeSnapshot({
+    payload: { name: 'Test', imageData: '', thumbnailData: '', data: makeCharacter().data },
+    imageHash: null,
+  });
+
+  it('clears the image on whole and section restore', async () => {
+    const service = new CharacterSnapshotService();
+
+    const whole = await service.restoreWholeCharacter(makeCharacter(), noImageSnapshot());
+    const section = await service.restoreSection(makeCharacter(), noImageSnapshot(), 'image');
+
+    expect(whole.imageData).toBe('');
+    expect(whole.thumbnailData).toBe('');
+    expect(section).toEqual({ kind: 'image', value: '' });
+  });
+
+  it('keeps the current image when a stored snapshot image cannot be found', async () => {
+    const service = new CharacterSnapshotService();
+    const snapshot = makeSnapshot({
+      payload: { name: 'Test', imageData: '', thumbnailData: '', data: makeCharacter().data },
+      imageHash: 'missing-image-hash',
+    });
+
+    const whole = await service.restoreWholeCharacter(makeCharacter(), snapshot);
+
+    expect(whole.imageData).toBe('data:image/png;base64,CURRENT');
+  });
+});

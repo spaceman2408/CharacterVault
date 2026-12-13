@@ -50,6 +50,9 @@ import { loadSnapshotDiff, openHistoryAfterFlush } from '../services/historyLife
 import { lorebookAttachmentService } from '../services/LorebookAttachmentService';
 import { generateThumbnail } from '../utils/thumbnail';
 import { registerPendingSaveDiscard } from '../utils/characterPendingSaveDiscard';
+import { registerPageHideFlush } from '../utils/pageHideFlush';
+import { clearCardSyncPending, markCardSyncPending } from '../utils/pendingLinkedSync';
+import { characterDb, mergeCharacterUpdate, mergeSpecField } from '../db/CharacterDatabase';
 import { useSaveEditorFontSize } from '../hooks/useSaveEditorFontSize';
 
 const CENTRAL_SAVE_DEBOUNCE_MS = 500;
@@ -159,6 +162,9 @@ export default function CharacterEditorProvider({ children }: CharacterEditorPro
   const linkedBookSyncRef = useRef<{
     characterId: string;
     book: CharacterBook | undefined;
+    /** The lorebook as of the last finished sync, and how many syncs are still queued. */
+    synced: CharacterBook | undefined;
+    pending: number;
     queue: Promise<void>;
   } | null>(null);
 
@@ -243,19 +249,25 @@ export default function CharacterEditorProvider({ children }: CharacterEditorPro
       sync = {
         characterId,
         book: before?.id === characterId ? before.data.characterBook : undefined,
+        synced: before?.id === characterId ? before.data.characterBook : undefined,
+        pending: 0,
         queue: Promise.resolve(),
       };
       linkedBookSyncRef.current = sync;
     }
     const state = sync;
     const next = saved.data.characterBook;
+    state.pending += 1;
     state.queue = state.queue.then(async () => {
       const previous = state.book;
       state.book = next;
       try {
         await lorebookAttachmentService.syncSavedEmbedded(characterId, previous, next);
+        state.synced = next;
       } catch (error) {
         console.error('Failed to sync the lorebook to the linked vault book:', error);
+      } finally {
+        state.pending -= 1;
       }
     });
     return saved;
@@ -408,6 +420,46 @@ export default function CharacterEditorProvider({ children }: CharacterEditorPro
   }, []);
 
   useEffect(() => registerPendingSaveDiscard(discardPendingSaves), [discardPendingSaves]);
+  const writePendingSavesNow = useCallback((): void => {
+    const character = currentCharacterRef.current;
+    if (!character) return;
+    const prefix = `${character.id}:`;
+    const updatedAt = new Date().toISOString();
+    let next = character;
+    const queuedInput = updateCharacterPendingInputRef.current.get(`${prefix}updateCharacter`);
+    if (queuedInput) next = mergeCharacterUpdate(next, queuedInput, updatedAt);
+    for (const [requestKey, { value }] of specPendingValueRef.current) {
+      if (!requestKey.startsWith(prefix)) continue;
+      const field = requestKey.slice(prefix.length) as keyof Character['data']['spec'];
+      next = mergeSpecField(next, field, value, updatedAt);
+    }
+    if (next !== character) characterDb.putCharacterBeforeUnload(next);
+  }, []);
+
+  // The vault push runs after the save, so unload can cut it off; the next load finishes it.
+  const markUnsyncedLorebook = useCallback((): string | null => {
+    const character = currentCharacterRef.current;
+    if (!character) return null;
+    const sync = linkedBookSyncRef.current?.characterId === character.id ? linkedBookSyncRef.current : null;
+    const queued = updateCharacterPendingInputRef.current.get(`${character.id}:updateCharacter`);
+    const bookQueued = !!queued?.data && 'characterBook' in queued.data;
+    const previous = sync ? sync.synced : character.data.characterBook;
+    if (!previous || (!bookQueued && !sync?.pending)) return null;
+    markCardSyncPending(character.id, previous);
+    return character.id;
+  }, []);
+
+  useEffect(() => registerPageHideFlush(() => {
+    const markedId = markUnsyncedLorebook();
+    writePendingSavesNow();
+    void flushPendingSaves().then(() => {
+      const sync = linkedBookSyncRef.current;
+      // A failed push is swallowed by the queue, so only a finished one may clear the mark.
+      if (markedId && sync?.characterId === markedId && sync.pending === 0 && sync.synced === sync.book) {
+        clearCardSyncPending(markedId);
+      }
+    });
+  }), [flushPendingSaves, markUnsyncedLorebook, writePendingSavesNow]);
 
   const getLastGreetingIndex = useCallback(
     (characterId: string) => lastGreetingIndexRef.current.get(characterId) ?? 0,
@@ -872,7 +924,7 @@ export default function CharacterEditorProvider({ children }: CharacterEditorPro
     scope: 'whole' | 'section',
     targetSection?: CharacterSection,
   ) => {
-    const character = currentCharacterRef.current;
+    let character = currentCharacterRef.current;
     if (!character) {
       return;
     }
@@ -886,6 +938,10 @@ export default function CharacterEditorProvider({ children }: CharacterEditorPro
     setSaveStatus('saving');
 
     try {
+      // Loaded first: creating this snapshot can prune the one being restored.
+      character = (await flushPendingSaves()) ?? character;
+      await createSnapshotFromCharacter(character, 'rollback');
+
       let restoredCharacter: Character;
 
       if (scope === 'whole') {
@@ -916,7 +972,9 @@ export default function CharacterEditorProvider({ children }: CharacterEditorPro
 
       setIsDirty(false);
       setSaveStatus('saved');
-      await createSnapshotFromCharacter(restoredCharacter, 'rollback');
+      if (isHistoryOpenRef.current) {
+        await refreshSnapshotsForCharacter(restoredCharacter.id);
+      }
     } catch (error) {
       console.error('Failed to restore snapshot:', error);
       setSaveStatus('error');
@@ -924,6 +982,8 @@ export default function CharacterEditorProvider({ children }: CharacterEditorPro
     }
   }, [
     createSnapshotFromCharacter,
+    flushPendingSaves,
+    refreshSnapshotsForCharacter,
     saveCharacter,
     updateSpecFieldBase,
   ]);

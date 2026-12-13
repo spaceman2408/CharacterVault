@@ -23,8 +23,7 @@ import {
   dropPendingChatWritesForOwner,
   pendingChatWritesForOwner,
 } from '../services/ChatHistoryService';
-
-const IMPORTED_CHARACTER_FLAG = 'character_vault_imported';
+import { IMPORTED_CHARACTER_FLAG } from '../db/characterTypes';
 
 /**
  * Result type for character operations

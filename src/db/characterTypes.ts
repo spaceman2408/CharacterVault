@@ -196,6 +196,9 @@ export interface CharacterExtensions {
   [key: string]: unknown;
 }
 
+/** Internal marker for a baseline snapshot on first open; never written to exported cards. */
+export const IMPORTED_CHARACTER_FLAG = 'character_vault_imported';
+
 export interface Character {
   id: UUID;
   name: string;

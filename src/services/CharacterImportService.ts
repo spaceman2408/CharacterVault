@@ -3,10 +3,11 @@
  * @module @services/CharacterImportService
  */
 
-import type { 
-  Character, 
+import { IMPORTED_CHARACTER_FLAG } from '../db/characterTypes';
+import type {
+  Character,
   CharacterBook,
-  CharacterCardV2, 
+  CharacterCardV2,
   CharacterExtensions,
   CharacterSpec,
   ImportCharacterResult,
@@ -16,8 +17,6 @@ import { characterDb } from '../db/CharacterDatabase';
 import { generateThumbnail } from '../utils/thumbnail';
 import { cardBookEntryToEntry } from './LorebookConverter';
 import { readCardV3Extras } from './cardV3Extras';
-
-const IMPORTED_CHARACTER_FLAG = 'character_vault_imported';
 
 /** Cap on a decompressed iTXt card chunk, far above any real card. */
 const MAX_INFLATED_CARD_BYTES = 64 * 1024 * 1024;
@@ -207,6 +206,12 @@ export class CharacterImportService {
       return val as string[] | undefined;
     };
 
+    // SillyTavern's top-level `avatar` is its own file name ("none" when unset), not the card's avatar.
+    const avatarSource = inner ?? outer;
+    const avatar = typeof avatarSource.avatar === 'string' && avatarSource.avatar && avatarSource.avatar !== 'none'
+      ? avatarSource.avatar
+      : undefined;
+
     // Build CharacterCardV2 from v3 data structure
     // Check both inner (data) and outer levels for fields
     const card: CharacterCardV2 = {
@@ -226,10 +231,10 @@ export class CharacterImportService {
                       outer.character_book as import('../db/characterTypes').CharacterBook,
       // V3 fields - check both inner and outer, with alternative field names
       creator: getString('creator') || undefined,
-      character_version: getString('character_version', 'create_date') || undefined,
+      character_version: getString('character_version') || undefined,
       tags: getArray('tags'),
       creator_notes: getString('creator_notes', 'creatorcomment') || undefined,
-      avatar: getString('avatar') || undefined,
+      avatar,
       ...readCardV3Extras(inner, outer),
     };
     return card;

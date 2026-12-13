@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import type { Character } from '../../src/db/characterTypes';
+import { IMPORTED_CHARACTER_FLAG, type Character } from '../../src/db/characterTypes';
 import { CharacterExportService } from '../../src/services/CharacterExportService';
 
 const PHYSICAL_DESCRIPTION = 'Tall, silver hair, amber eyes.';
@@ -53,6 +53,29 @@ describe('CharacterExportService card field coverage', () => {
     const card = JSON.parse(await result.blob!.text());
     expect(card.spec).toBe('chara_card_v2');
     expect(card.data.physical_description).toBe(PHYSICAL_DESCRIPTION);
+  });
+
+  it('exports a blank character_version as blank', async () => {
+    for (const result of [await service.exportAsJSON(makeCharacter()), await service.exportAsV2(makeCharacter())]) {
+      const card = JSON.parse(await result.blob!.text());
+      expect(card.data.character_version).toBe('');
+    }
+  });
+
+  it('keeps letters from any script in export filenames', async () => {
+    const result = await service.exportAsJSON(makeCharacter({ name: '日本 Élodie-2' }));
+    expect(result.filename).toBe('日本_élodie_2.json');
+  });
+
+  it('leaves the internal import flag out of exported extensions', async () => {
+    const character = makeCharacter();
+    character.data.extensions = { talkativeness: '0.5', [IMPORTED_CHARACTER_FLAG]: true };
+
+    for (const result of [await service.exportAsJSON(character), await service.exportAsV2(character)]) {
+      const card = JSON.parse(await result.blob!.text());
+      expect(card.data.extensions).toEqual({ talkativeness: '0.5' });
+    }
+    expect(character.data.extensions[IMPORTED_CHARACTER_FLAG]).toBe(true);
   });
 
   it('writes lorebook entry options where SillyTavern reads them', async () => {

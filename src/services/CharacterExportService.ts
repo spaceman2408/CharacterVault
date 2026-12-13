@@ -4,6 +4,7 @@
  */
 
 import JSZip from 'jszip';
+import { IMPORTED_CHARACTER_FLAG } from '../db/characterTypes';
 import type {
   Character,
   CharacterBook,
@@ -32,6 +33,29 @@ export interface FullBackupManifest {
   };
   /** Zip paths of favorite characters. Older backups omit it. */
   favorites?: string[];
+  /** Character ↔ vault lorebook links as zip paths. Older backups omit it. */
+  links?: FullBackupLink[];
+  /** Vault lorebook tags by zip path. Older backups omit it. */
+  lorebookTags?: Record<string, string[]>;
+  /** AI Context → Custom notes by zip path. Older backups omit it. */
+  customContext?: Record<string, BackupCustomContext>;
+}
+
+export interface BackupCustomContext {
+  content: string;
+  enabled: boolean;
+}
+
+/** Vault-local data that lives outside the card and lorebook files. */
+export interface FullBackupVaultData {
+  linkedCharacterIdsByLorebook?: Record<string, string[]>;
+  characterCustomContext?: Record<string, BackupCustomContext>;
+  lorebookCustomContext?: Record<string, BackupCustomContext>;
+}
+
+export interface FullBackupLink {
+  character: string;
+  lorebook: string;
 }
 
 /**
@@ -209,7 +233,13 @@ export class CharacterExportService {
     characters: AsyncIterable<Character> | Iterable<Character>,
     lorebooks: AsyncIterable<VaultLorebook> | Iterable<VaultLorebook>,
     settings: SettingsBackupFile,
+    vaultData: FullBackupVaultData = {},
   ): Promise<ExportCharacterResult> {
+    const {
+      linkedCharacterIdsByLorebook = {},
+      characterCustomContext = {},
+      lorebookCustomContext = {},
+    } = vaultData;
     try {
       const zip = new JSZip();
       const usedNames = new Map<string, number>();
@@ -219,20 +249,35 @@ export class CharacterExportService {
       let lorebooksExported = 0;
       const failures: string[] = [];
       const favorites: string[] = [];
+      const characterPaths = new Map<string, string>();
+      const links: FullBackupLink[] = [];
+      const lorebookTags: Record<string, string[]> = {};
+      const customContext: Record<string, BackupCustomContext> = {};
 
       for await (const character of characters) {
         characterTotal += 1;
         const path = await this.addCharacterToZip(zip, character, 'characters/', usedNames, failures);
         if (path) {
           charactersExported += 1;
+          characterPaths.set(character.id, path);
           if (character.favorite) favorites.push(path);
+          const context = characterCustomContext[character.id];
+          if (context) customContext[path] = { content: context.content, enabled: context.enabled };
         }
       }
 
       for await (const lorebook of lorebooks) {
         lorebookTotal += 1;
-        if (await this.addLorebookToZip(zip, lorebook, 'lorebooks/', usedNames, failures)) {
+        const path = await this.addLorebookToZip(zip, lorebook, 'lorebooks/', usedNames, failures);
+        if (path) {
           lorebooksExported += 1;
+          if (lorebook.tags?.length) lorebookTags[path] = [...lorebook.tags];
+          const context = lorebookCustomContext[lorebook.id];
+          if (context) customContext[path] = { content: context.content, enabled: context.enabled };
+          for (const characterId of linkedCharacterIdsByLorebook[lorebook.id] ?? []) {
+            const character = characterPaths.get(characterId);
+            if (character) links.push({ character, lorebook: path });
+          }
         }
       }
 
@@ -245,6 +290,9 @@ export class CharacterExportService {
         includeKeys: settings.includeKeys,
         counts: { characters: charactersExported, lorebooks: lorebooksExported },
         ...(favorites.length > 0 ? { favorites } : {}),
+        ...(links.length > 0 ? { links } : {}),
+        ...(Object.keys(lorebookTags).length > 0 ? { lorebookTags } : {}),
+        ...(Object.keys(customContext).length > 0 ? { customContext } : {}),
       };
       zip.file('manifest.json', JSON.stringify(manifest, null, 2));
 
@@ -305,17 +353,15 @@ export class CharacterExportService {
     prefix: string,
     usedNames: Map<string, number>,
     failures: string[],
-  ): Promise<boolean> {
+  ): Promise<string | null> {
     try {
       const { blob, filename } = lorebookService.exportToSTBlob(lorebook);
-      zip.file(
-        this.uniqueZipFilename(`${prefix}${filename}`, usedNames),
-        await blob.arrayBuffer(),
-      );
-      return true;
+      const path = this.uniqueZipFilename(`${prefix}${filename}`, usedNames);
+      zip.file(path, await blob.arrayBuffer());
+      return path;
     } catch {
       failures.push(lorebook.name || 'lorebook');
-      return false;
+      return null;
     }
   }
 
@@ -400,7 +446,9 @@ export class CharacterExportService {
   private characterDataToV2(character: Character): CharacterCardV2 {
     const spec = character.data.spec;
     const normalizedName = this.normalizeCardName(spec.name || character.name);
-    
+    const extensions = { ...character.data.extensions };
+    delete extensions[IMPORTED_CHARACTER_FLAG];
+
     return {
       name: normalizedName,
       description: spec.description,
@@ -413,10 +461,10 @@ export class CharacterExportService {
       alternate_greetings: spec.alternate_greetings,
       physical_description: spec.physical_description || '',
       character_book: this.sanitizeLorebookForExport(character.data.characterBook),
-      extensions: character.data.extensions || {},
+      extensions,
       // V3 spec fields - use stored values or defaults
       creator: spec.creator || '',
-      character_version: spec.character_version || '1.0',
+      character_version: spec.character_version || '',
       tags: spec.tags || [],
       creator_notes: spec.creator_notes || '',
       avatar: spec.avatar || '',
@@ -629,7 +677,7 @@ export class CharacterExportService {
    * Sanitize filename
    */
   private sanitizeFilename(name: string): string {
-    return name.replace(/[^a-z0-9]/gi, '_').toLowerCase();
+    return name.replace(/[^\p{L}\p{N}]/gu, '_').toLowerCase();
   }
 
   /**

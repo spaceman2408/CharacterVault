@@ -203,7 +203,7 @@ Accepted files:
 - SillyTavern World Info JSON
 - A bare V2 `character_book` object (an `entries` array)
 
-Full character cards, or wrappers with a top-level `character_book` key, are not accepted. Books with zero entries fail to import.
+Full character cards, or wrappers with a top-level `character_book` key, are not accepted.
 
 ## Linking a library book (characters)
 

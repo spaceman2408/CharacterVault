@@ -39,7 +39,7 @@ function formatSnapshotLabel(source: SnapshotMetadata['source']): string {
     case 'manual':
       return 'Manual save point';
     case 'rollback':
-      return 'Post-restore save point';
+      return 'Pre-restore save point';
     case 'replace':
       return 'Find & Replace save point';
     default:
@@ -56,7 +56,7 @@ function formatSnapshotDescription(source: SnapshotMetadata['source']): string {
     case 'manual':
       return 'Saved on demand from the revisions panel.';
     case 'rollback':
-      return 'Saved after a restore completed.';
+      return 'Saved before a restore replaced it.';
     case 'replace':
       return 'Saved before a Find & Replace.';
     default:
@@ -103,7 +103,7 @@ function ConfirmationDialog({
       ? {
         eyebrow: 'Restore card',
         title: 'Restore the full card from this revision?',
-        description: `Your current draft will be replaced with the "${formatSnapshotLabel(action.metadata.source)}" revision from ${new Date(action.metadata.createdAt).toLocaleString()}. A rollback snapshot will still be created automatically.`,
+        description: `Your current draft will be replaced with the "${formatSnapshotLabel(action.metadata.source)}" revision from ${new Date(action.metadata.createdAt).toLocaleString()}. Your current draft is saved as a snapshot first.`,
         confirmLabel: 'Restore card',
         confirmClassName: 'bg-accent text-accent-fg hover:opacity-90',
       }
@@ -111,7 +111,7 @@ function ConfirmationDialog({
         ? {
           eyebrow: 'Restore section',
           title: `Restore ${action.entry.label}?`,
-          description: `Only this section will be restored from the "${formatSnapshotLabel(action.metadata.source)}" revision. Other sections remain unchanged.`,
+          description: `Only this section will be restored from the "${formatSnapshotLabel(action.metadata.source)}" revision. Other sections remain unchanged. Your current draft is saved as a snapshot first.`,
           confirmLabel: 'Restore section',
           confirmClassName: 'bg-accent text-accent-fg hover:opacity-90',
         }

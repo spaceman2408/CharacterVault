@@ -8,6 +8,7 @@ const {
   deleteLorebookSnapshot,
   overwriteLorebookSnapshot,
   getLorebook,
+  updateLorebook,
 } = vi.hoisted(() => ({
   createLorebookSnapshot: vi.fn(),
   getLorebookSnapshotMetadata: vi.fn(),
@@ -15,6 +16,7 @@ const {
   deleteLorebookSnapshot: vi.fn(),
   overwriteLorebookSnapshot: vi.fn(),
   getLorebook: vi.fn(),
+  updateLorebook: vi.fn(),
 }));
 
 vi.mock('../../src/db/CharacterDatabase', () => ({
@@ -25,6 +27,7 @@ vi.mock('../../src/db/CharacterDatabase', () => ({
     deleteLorebookSnapshot,
     overwriteLorebookSnapshot,
     getLorebook,
+    updateLorebook,
   },
 }));
 
@@ -32,6 +35,7 @@ import {
   computeLorebookPayloadHash,
   lorebookSnapshotService,
 } from '../../src/services/LorebookSnapshotService';
+import { lorebookAttachmentService } from '../../src/services/LorebookAttachmentService';
 
 function makeLorebook(overrides: Partial<VaultLorebook> = {}): VaultLorebook {
   return {
@@ -258,5 +262,43 @@ describe('LorebookSnapshotService.snapshotBeforePush', () => {
 
     expect(snapshot).toBeNull();
     expect(createLorebookSnapshot).not.toHaveBeenCalled();
+  });
+});
+
+describe('LorebookSnapshotService.restore', () => {
+  beforeEach(() => {
+    createLorebookSnapshot.mockReset();
+    getLorebookSnapshotById.mockReset();
+    getLorebook.mockReset();
+    updateLorebook.mockReset();
+    createLorebookSnapshot.mockImplementation(async (input) => ({
+      id: 'snap-rollback',
+      createdAt: '2020-01-03T00:00:00.000Z',
+      ...input,
+    }));
+    vi.spyOn(lorebookAttachmentService, 'writeVaultToLinkedCharacters').mockResolvedValue(undefined as never);
+  });
+
+  it('saves the current book as a rollback snapshot before restoring', async () => {
+    const restoredFrom = makeLorebook({ description: 'v1' });
+    getLorebookSnapshotById.mockResolvedValue({
+      id: 'snap-v1',
+      lorebookId: restoredFrom.id,
+      source: 'manual',
+      createdAt: '2020-01-02T00:00:00.000Z',
+      payload: { name: restoredFrom.name, description: 'v1', tags: [], book: restoredFrom.book },
+      payloadHash: 'hash-v1',
+    } satisfies LorebookSnapshot);
+    getLorebook.mockResolvedValue(makeLorebook({ description: 'v2 draft' }));
+    updateLorebook.mockImplementation(async (id: string, input: Partial<VaultLorebook>) => makeLorebook({ id, ...input }));
+
+    const restored = await lorebookSnapshotService.restore('snap-v1');
+
+    expect(restored.description).toBe('v1');
+    expect(createLorebookSnapshot).toHaveBeenCalledTimes(1);
+    const [input] = createLorebookSnapshot.mock.calls[0];
+    expect(input.source).toBe('rollback');
+    expect(input.payload.description).toBe('v2 draft');
+    expect(createLorebookSnapshot.mock.invocationCallOrder[0]).toBeLessThan(updateLorebook.mock.invocationCallOrder[0]);
   });
 });

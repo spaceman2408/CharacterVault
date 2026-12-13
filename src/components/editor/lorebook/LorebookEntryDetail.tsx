@@ -26,6 +26,7 @@ import {
 } from './recursionGraph';
 import type { LorebookEntryDetailProps } from './types';
 import { registerLorebookDraftFlush } from './draftFlush';
+import { registerPageHideFlush } from '../../../utils/pageHideFlush';
 import { ToggleChip } from './ToggleChip';
 import { NumberField } from './NumberField';
 
@@ -125,6 +126,7 @@ export function LorebookEntryDetail({
   }, [flushPendingPersist, onPersistUpdate]);
 
   useEffect(() => registerLorebookDraftFlush(flushDraft), [flushDraft]);
+  useEffect(() => registerPageHideFlush(flushDraft, 'draft'), [flushDraft]);
 
   const [generatingKeys, setGeneratingKeys] = useState(false);
   const aiServiceRef = useRef<AIService | null>(null);

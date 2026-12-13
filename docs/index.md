@@ -1,7 +1,7 @@
-::: tip CharacterVault 1.11.0
-A reworked Creation Studio, Agent place names, favorite characters, and a check for common mistakes before export.
+::: tip CharacterVault 1.11.1
+Restores you can undo, no lost typing on reload, and backups that bring lorebooks back with their links, tags, and notes.
 
-[Try it](https://vault.charactervault.app) · [AI Creation Studio](/features/ai-creation-studio#regenerate-with-a-note) · [Check before export](/features/import-export#check-before-export)
+[Try it](https://vault.charactervault.app) · [Vault backup](/features/import-export#vault-backup) · [Rolling back](/features/snapshots-history#rolling-back)
 :::
 
 # CharacterVault

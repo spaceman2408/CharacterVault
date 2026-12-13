@@ -11,6 +11,12 @@ import type {
 } from '../db/characterTypes';
 import { createEmptyCharacterBook } from '../db/characterTypes';
 import { stableSerialize } from '../utils/snapshotCompare';
+import {
+  clearCardSyncPending,
+  clearVaultSyncPending,
+  pendingCardSyncs,
+  pendingVaultSyncIds,
+} from '../utils/pendingLinkedSync';
 import { normalizeCardBook } from './LorebookConverter';
 
 export interface ResolvedLorebookAttachment {
@@ -232,6 +238,28 @@ export class LorebookAttachmentService {
       if (exists) written += 1;
     }
     return written;
+  }
+
+  /** Finish linked syncs that a closed or reloaded tab cut short. */
+  async resumeInterruptedSyncs(): Promise<void> {
+    for (const [characterId, previous] of Object.entries(pendingCardSyncs())) {
+      try {
+        const character = await characterDb.getCharacter(characterId);
+        if (character) await this.syncSavedEmbedded(characterId, previous, character.data.characterBook);
+        clearCardSyncPending(characterId);
+      } catch (error) {
+        console.error('Failed to finish an interrupted lorebook sync:', error);
+      }
+    }
+    for (const lorebookId of pendingVaultSyncIds()) {
+      try {
+        const vault = await characterDb.getLorebook(lorebookId);
+        if (vault) await this.writeVaultToLinkedCharacters(lorebookId, vault);
+        clearVaultSyncPending(lorebookId);
+      } catch (error) {
+        console.error('Failed to finish an interrupted lorebook sync:', error);
+      }
+    }
   }
 }
 

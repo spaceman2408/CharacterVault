@@ -29,6 +29,10 @@ import { usePersistedPanelWidth } from '../ai/hooks/usePersistedPanelWidth';
 import { LinkedCharactersMenu } from './LinkedCharactersMenu';
 import { flushChatSessions } from '../../utils/chatSessionFlush';
 import { flushLorebookDraft } from '../editor/lorebook/draftFlush';
+import { registerPageHideFlush } from '../../utils/pageHideFlush';
+import { clearVaultSyncPending, markVaultSyncPending } from '../../utils/pendingLinkedSync';
+import { characterDb, mergeLorebookUpdate } from '../../db/CharacterDatabase';
+import { bookUpdateInput } from '../../services/LorebookService';
 import { estimateEntryTokens } from '../editor/lorebook/utils';
 import type {
   CharacterBook,
@@ -117,7 +121,9 @@ export function LorebookWorkspace(): React.ReactElement {
   const currentLorebookRef = useRef<VaultLorebook | null>(currentLorebook);
   const titleDraftRef = useRef(titleDraft);
   const pendingSaveRef = useRef<Promise<VaultLorebook | null>>(Promise.resolve(null));
+  const unsavedBookRef = useRef<{ lorebookId: string; book: CharacterBook } | null>(null);
   const linkedSyncTimerRef = useRef<number | null>(null);
+  const linkedSyncGenerationRef = useRef(0);
   const linkedSyncPromiseRef = useRef<Promise<void>>(Promise.resolve());
   currentLorebookIdRef.current = currentLorebook?.id ?? null;
   currentLorebookRef.current = currentLorebook;
@@ -348,8 +354,10 @@ export function LorebookWorkspace(): React.ReactElement {
   }, []);
 
   const syncLinkedCharacters = useCallback(async (lorebook: VaultLorebook) => {
+    const generation = linkedSyncGenerationRef.current;
     try {
       await lorebookAttachmentService.writeVaultToLinkedCharacters(lorebook.id, lorebook);
+      if (generation === linkedSyncGenerationRef.current) clearVaultSyncPending(lorebook.id);
     } catch (error) {
       console.error('Failed to sync lorebook to linked characters:', error);
     }
@@ -357,6 +365,8 @@ export function LorebookWorkspace(): React.ReactElement {
 
   const scheduleLinkedSync = useCallback(
     (lorebook: VaultLorebook) => {
+      linkedSyncGenerationRef.current += 1;
+      markVaultSyncPending(lorebook.id);
       if (linkedSyncTimerRef.current !== null) {
         window.clearTimeout(linkedSyncTimerRef.current);
       }
@@ -393,7 +403,9 @@ export function LorebookWorkspace(): React.ReactElement {
       linkedSyncTimerRef.current = null;
       const lorebook = currentLorebookRef.current;
       if (lorebook) {
-        void lorebookAttachmentService.writeVaultToLinkedCharacters(lorebook.id, lorebook);
+        void lorebookAttachmentService
+          .writeVaultToLinkedCharacters(lorebook.id, lorebook)
+          .then(() => clearVaultSyncPending(lorebook.id));
       }
     };
   }, []);
@@ -402,10 +414,16 @@ export function LorebookWorkspace(): React.ReactElement {
     async (book: CharacterBook) => {
       const lorebook = currentLorebookRef.current;
       if (!lorebook) return;
+      const unsaved = { lorebookId: lorebook.id, book };
+      unsavedBookRef.current = unsaved;
       setIsSaving(true);
       const save = (async () => {
         try {
+          // A page-hide flush calls this and then writes synchronously; yielding keeps this
+          // read-then-write from queuing ahead of that write, which unload would abort.
+          await Promise.resolve();
           const updated = await updateLorebookBook(lorebook.id, book);
+          if (unsavedBookRef.current === unsaved) unsavedBookRef.current = null;
           if (updated) {
             scheduleLinkedSync(updated);
           }
@@ -489,6 +507,27 @@ export function LorebookWorkspace(): React.ReactElement {
     await flushLinkedSync(latest);
     return latest;
   }, [updateLorebook, flushLinkedSync]);
+
+  const writeUnsavedLorebookNow = useCallback((): void => {
+    const lorebook = currentLorebookRef.current;
+    if (!lorebook) return;
+    const unsaved = unsavedBookRef.current;
+    const book = unsaved?.lorebookId === lorebook.id ? unsaved.book : null;
+    const title = titleDraftRef.current.trim();
+    const renamed = !!title && title !== (book?.name?.trim() || lorebook.name);
+    if (!book && !renamed) return;
+    const updatedAt = new Date().toISOString();
+    let next = lorebook;
+    if (book) next = mergeLorebookUpdate(next, bookUpdateInput(book), updatedAt);
+    if (renamed) next = mergeLorebookUpdate(next, { name: title, book: { ...next.book, name: title } }, updatedAt);
+    characterDb.putLorebookBeforeUnload(next);
+    markVaultSyncPending(next.id);
+  }, []);
+
+  useEffect(() => registerPageHideFlush(() => {
+    writeUnsavedLorebookNow();
+    void flushPendingLorebook();
+  }), [flushPendingLorebook, writeUnsavedLorebookNow]);
 
   const loadFindReplaceBook = useCallback(async (): Promise<FindReplaceCard | null> => {
     const lorebook = await flushPendingLorebook();
@@ -674,7 +713,9 @@ export function LorebookWorkspace(): React.ReactElement {
           </button>
           <button
             type="button"
-            onClick={() => setHistoryOpen(true)}
+            onClick={() => {
+              void flushPendingLorebook().finally(() => setHistoryOpen(true));
+            }}
             className={HEADER_ACTION_CLASS}
             title="Open revisions"
           >

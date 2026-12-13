@@ -60,6 +60,7 @@ import { ChunkString } from '../utils/chunkString';
 import { AIService, AIError, estimateTokens, type AIRequestPreview } from '../services/AIService';
 import { getProviderSelectionId } from '../services/providers';
 import { showEphemeralToast } from '../utils/ephemeralToast';
+import { registerPageHideFlush } from '../utils/pageHideFlush';
 import { AIPayloadPreviewModal } from '../components/editor/AIPayloadPreviewModal';
 
 /** Locked editor range for the current AI op (accept replaces this, not the live caret). */
@@ -582,6 +583,8 @@ export function useAIEditor(options: UseAIEditorOptions): UseAIEditorReturn {
     }
     flushPendingPersist();
   }, [flushPendingPersist]);
+
+  useEffect(() => registerPageHideFlush(flushPendingPersist, 'draft'), [flushPendingPersist]);
 
   const schedulePersist = useCallback((nextValue: string) => {
     if (!onPersistChangeRef.current) return;
