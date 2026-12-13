@@ -1,5 +1,21 @@
 # Changelog
 
+## 1.11.1 (2026-12-13)
+
+CharacterVault 1.11.1 is a fix release: cards export and import as written, snapshot restores save your draft first so you can undo them, typing survives a reload or closed tab, and vault backups bring lorebooks back with their links, names, tags, and custom context notes. Full notes: [v1.11.1 release notes](/releases/v1.11.1).
+
+### Highlights
+
+- **Cards export and import as written** — exports drop the internal import flag, keep non-Latin letters in file names, and leave a blank **Version** blank; SillyTavern cards import without `none` in **Avatar** or a date in **Version**
+- **Restores you can undo** — **Snapshots → Restore** saves your draft as a **Pre-restore save point** first (a **Rollback** in the Lorebook Vault), and restoring a snapshot with no image removes the image
+- **No lost typing on reload or close** — card fields, lorebook keys, book names, and linked lorebook syncs save when the tab closes or is hidden
+- **Backups restore everything** — **Backup** ZIPs restore empty lorebooks, card links, book names, lorebook tags, and **AI Context → Custom** notes, and entry names and priority survive SillyTavern lorebook files
+- The docs show `{{char}}` and `{{user}}` in inline code
+
+Details: [Import & Export](/features/import-export#vault-backup) · [Snapshots & Rollback](/features/snapshots-history#rolling-back) · [What's New](/whats-new)
+
+---
+
 ## 1.11.0 (2026-11-28)
 
 CharacterVault 1.11.0 reworks the AI Creation Studio with shorter prompts, a note on Regenerate, and a default perspective and tense, lets the Agent pick place names and share skills as files, and adds favorite characters and a check for common mistakes before export, plus a minimum quantization filter for OpenRouter. Full notes: [v1.11.0 release notes](/releases/v1.11.0).

@@ -75,7 +75,7 @@ The **Tags** tab is built for quick editing:
 
 ## Auto-Save
 
-All changes are saved automatically as you type. There's no need to click a save button. The workspace header shows **Saving…** / **Saved** (or **Save failed** if IndexedDB rejects a write). Press `Ctrl+S` / `⌘+S` to flush pending saves immediately.
+All changes are saved automatically as you type. There's no need to click a save button. The workspace header shows **Saving…** / **Saved** (or **Save failed** if IndexedDB rejects a write). Press `Ctrl+S` / `⌘+S` to flush pending saves immediately. Reloading or closing the tab also saves anything still pending.
 
 ## Image Support
 

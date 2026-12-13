@@ -4,6 +4,19 @@ Quick overview of recent updates to CharacterVault.
 
 ---
 
+## December 2026
+
+### 1.11.1
+
+CharacterVault 1.11.1 is a fix release: cards export and import as written, snapshot restores save your draft first so you can undo them, typing survives a reload or closed tab, and vault backups bring lorebooks back with their links, names, tags, and custom context notes.
+
+- **Cards export and import as written**: exports keep non-Latin letters in file names and a blank **Version** blank, and SillyTavern cards import without filler values
+- **Restores you can undo**: **Snapshots → Restore** saves your draft as a **Pre-restore save point** first
+- **No lost typing on reload or close**: card fields, lorebook keys, and book names save when the tab closes
+- **Backups restore everything**: **Backup** ZIPs restore empty lorebooks, card links, book names, tags, and **AI Context → Custom** notes
+
+[Release 1.11.1 →](/releases/v1.11.1) · [Vault backup →](/features/import-export#vault-backup) · [Snapshots →](/features/snapshots-history#rolling-back)
+
 ## November 2026
 
 ### 1.11.0
@@ -49,17 +62,6 @@ CharacterVault 1.9.1 gives the Agent skills: named instructions it loads when yo
 - **@mention highlights**: matching @mentions are tinted in the Agent chat box
 
 [Release 1.9.1 →](/releases/v1.9.1) · [Prompt caching →](/features/ai-agent#prompt-caching) · [AI Agent →](/features/ai-agent#skills)
-
-### 1.9.0
-
-CharacterVault 1.9.0 lets you save an endpoint and model as a named preset and switch between them from the AI Config dropdown, adds Moonshot (Kimi), Z.ai (GLM), Z.ai Coding Plan, and DeepSeek presets, and makes the library quicker to search and sort with clickable tag chips, search shortcuts, and a Created sort, plus bigger Agent batches, Agent recursion flag edits that stick and explain themselves, and fixes for thinking and reasoning models.
-
-- **Saved presets**: **Settings → AI Config → Save as preset** keeps an endpoint and model under a name in the **Saved** group of the **API Base URL** dropdown, and presets on one endpoint share its key
-- **New provider presets**: Moonshot (Kimi), Z.ai (GLM), Z.ai Coding Plan, and DeepSeek in **Settings → AI Config → API Base URL**
-- **Library search and sort**: click a tag chip on a library card to search by it, press **/** to jump to the search and **Escape** to clear it, and sort by **Created**
-- **Agent recursion flags**: flags the Agent turns off stay off, **Review agent edits** lists each changed entry setting, and the recursion map and key test explain blocked links and entries that can never activate
-
-[Release 1.9.0 →](/releases/v1.9.0) · [AI Setup →](/configuration/ai-setup#saved-presets) · [AI Agent →](/features/ai-agent#what-it-can-check)
 
 ---
 
