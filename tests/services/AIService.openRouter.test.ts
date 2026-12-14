@@ -125,16 +125,33 @@ describe('OpenRouter data-policy errors', () => {
   });
 });
 
-describe('OpenRouter reasoning toggle', () => {
+describe('Reasoning toggle off switch', () => {
+  const OPENROUTER = 'https://openrouter.ai/api/v1';
+  const NANOGPT = 'https://nano-gpt.com/api/v1';
+
   afterEach(() => {
     vi.unstubAllGlobals();
     clearCapabilityCaches();
   });
 
-  async function send(overrides: Partial<AIConfig>, baseUrl = 'https://openrouter.ai/api/v1') {
+  async function send(overrides: Partial<AIConfig>, baseUrl = OPENROUTER) {
     const bodies = captureRequests();
     await new AIService(config({ baseUrl, ...overrides }), DEFAULT_SETTINGS.sampler).chat([{ role: 'user', content: 'hi' }]);
     return bodies[0];
+  }
+
+  function rejectFirst(error: Record<string, unknown>): ChatCompletionRequestBody[] {
+    const bodies: ChatCompletionRequestBody[] = [];
+    vi.stubGlobal('fetch', vi.fn(async (_url: string, init?: RequestInit) => {
+      bodies.push(JSON.parse(String(init?.body)));
+      if (bodies.length === 1) return Response.json({ error }, { status: 400 });
+      return Response.json({ choices: [{ index: 0, message: { role: 'assistant', content: 'Hi' }, finish_reason: 'stop' }] });
+    }));
+    return bodies;
+  }
+
+  async function chat(overrides: Partial<AIConfig>, baseUrl = OPENROUTER) {
+    return new AIService(config({ baseUrl, ...overrides }), DEFAULT_SETTINGS.sampler).chat([{ role: 'user', content: 'hi' }]);
   }
 
   it('turns reasoning off explicitly when the toggle is off', async () => {
@@ -142,25 +159,50 @@ describe('OpenRouter reasoning toggle', () => {
     expect((await send({ enableReasoning: undefined })).reasoning).toEqual({ enabled: false });
     const on = await send({ enableReasoning: true, reasoningEffort: 'high' });
     expect(on.reasoning).toEqual({ enabled: true, effort: 'high' });
-    expect((await send({ enableReasoning: false }, 'https://example.com/v1')).reasoning).toBeUndefined();
+    const nano = await send({ enableReasoning: false }, NANOGPT);
+    expect(nano.reasoning_effort).toBe('none');
+    expect(nano.include_usage).toBe(true);
+    expect((await send({ enableReasoning: true, reasoningEffort: 'high' }, NANOGPT)).reasoning_effort).toBe('high');
+    const other = await send({ enableReasoning: false }, 'https://example.com/v1');
+    expect(other.reasoning).toBeUndefined();
+    expect(other.reasoning_effort).toBeUndefined();
   });
 
-  it('retries without the off switch when reasoning is mandatory', async () => {
-    const bodies: ChatCompletionRequestBody[] = [];
-    vi.stubGlobal('fetch', vi.fn(async (_url: string, init?: RequestInit) => {
-      bodies.push(JSON.parse(String(init?.body)));
-      if (bodies.length === 1) {
-        return Response.json(
-          { error: { code: 400, message: 'Reasoning is mandatory for this endpoint and cannot be disabled.' } },
-          { status: 400 },
-        );
-      }
-      return Response.json({ choices: [{ index: 0, message: { role: 'assistant', content: 'Hi' }, finish_reason: 'stop' }] });
-    }));
-    const reply = await new AIService(config({ enableReasoning: false }), DEFAULT_SETTINGS.sampler)
-      .chat([{ role: 'user', content: 'hi' }]);
-    expect(reply.content).toBe('Hi');
+  it('drops only the off switch for models that require reasoning, then stops sending it', async () => {
+    const bodies = rejectFirst({ code: 400, message: 'Reasoning is mandatory for this endpoint and cannot be disabled.' });
+    expect((await chat({ enableReasoning: false })).content).toBe('Hi');
     expect(bodies[0].reasoning).toEqual({ enabled: false });
     expect(bodies[1].reasoning).toBeUndefined();
+    await chat({ enableReasoning: false });
+    expect(bodies[2].reasoning).toBeUndefined();
+    await chat({ enableReasoning: true, reasoningEffort: 'high' });
+    expect(bodies[3].reasoning).toEqual({ enabled: true, effort: 'high' });
+  });
+
+  it('keeps usage reporting when a NanoGPT model requires reasoning', async () => {
+    const bodies = rejectFirst({
+      code: 'reasoning_required',
+      param: 'reasoning.enabled',
+      message: 'This model requires adaptive thinking. Choose low, medium, high, xhigh, or max reasoning effort.',
+    });
+    expect((await chat({ enableReasoning: false }, NANOGPT)).content).toBe('Hi');
+    expect(bodies[0].reasoning_effort).toBe('none');
+    expect(bodies[1].reasoning_effort).toBeUndefined();
+    expect(bodies[1].include_usage).toBe(true);
+    await chat({ enableReasoning: true, reasoningEffort: 'high' }, NANOGPT);
+    expect(bodies[2].reasoning_effort).toBe('high');
+  });
+
+  it('falls back to the lowest effort a model allows when it cannot turn reasoning off', async () => {
+    const bodies = rejectFirst({
+      code: 'unsupported_reasoning_effort',
+      param: 'reasoning_effort',
+      message: 'Invalid value for reasoning_effort on model "moonshotai/kimi-k3.1-pro": "none". Supported values are: low, high, max.',
+    });
+    await chat({ enableReasoning: false }, NANOGPT);
+    expect(bodies[1].reasoning_effort).toBe('low');
+    await chat({ enableReasoning: false }, NANOGPT);
+    expect(bodies).toHaveLength(3);
+    expect(bodies[2].reasoning_effort).toBe('low');
   });
 });

@@ -241,7 +241,7 @@ Three toggle switches control streaming and reasoning:
 | Option | Default | What It Does |
 | :--- | :--- | :--- |
 | **Enable streaming** | On | AI responses appear in real-time as they're generated. When off, the full response appears at once after completion. |
-| **Enable reasoning** | On | Requests thinking/reasoning from models that support it (DeepSeek, Qwen/QwQ, OpenAI o-series, OpenRouter reasoning models). Turning it off asks OpenRouter models to skip reasoning (models where it is mandatory still think). On other providers it only stops CharacterVault from asking, so models that think by default still think. |
+| **Enable reasoning** | On | Requests thinking/reasoning from models that support it (DeepSeek, Qwen/QwQ, OpenAI o-series, OpenRouter reasoning models). Turning it off asks OpenRouter and NanoGPT models to skip reasoning. Models that always think fall back to their lowest effort. On other providers it only stops CharacterVault from asking, so models that think by default still think. |
 | **Show reasoning** | On | When reasoning is enabled, the AI's thinking process is shown in a collapsible section before the response. |
 
 Some proprietary models (such as the OpenAI o-series) reason but never return their thinking text. Settings shows a note under the model when you pick one.
