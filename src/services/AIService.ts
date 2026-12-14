@@ -937,6 +937,8 @@ Provide only the generated text without any additional commentary.`;
       if (exactoModel) request.model = exactoModel;
       const providerPrefs = buildOpenRouterProviderPrefs(this.config, { exacto: !!exactoModel });
       if (providerPrefs) request.provider = providerPrefs;
+      // Leaving reasoning unset lets models that think by default keep thinking. Mandatory models 400, and the repair strips it.
+      if (!enableReasoning) request.reasoning = { enabled: false };
       if (marksClaudeCache) request.cache_control = { type: 'ephemeral' };
     }
     if (stream && options?.cachePrompt && shouldOmitNonStandardSamplers(baseUrl)) {

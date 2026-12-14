@@ -2,6 +2,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { DEFAULT_SETTINGS } from '../../src/db/characterTypes';
 import type { AIConfig } from '../../src/db/characterTypes';
 import { AIService, type ChatCompletionRequestBody } from '../../src/services/AIService';
+import { clearCapabilityCaches } from '../../src/services/chatRequestRepair';
 
 const TOOLS = [{ name: 'list_entries', description: 'List entries' }];
 
@@ -121,5 +122,45 @@ describe('OpenRouter data-policy errors', () => {
         { role: 'user', content: 'hi' },
       ])
     ).rejects.toMatchObject({ message: 'API error: Model not found' });
+  });
+});
+
+describe('OpenRouter reasoning toggle', () => {
+  afterEach(() => {
+    vi.unstubAllGlobals();
+    clearCapabilityCaches();
+  });
+
+  async function send(overrides: Partial<AIConfig>, baseUrl = 'https://openrouter.ai/api/v1') {
+    const bodies = captureRequests();
+    await new AIService(config({ baseUrl, ...overrides }), DEFAULT_SETTINGS.sampler).chat([{ role: 'user', content: 'hi' }]);
+    return bodies[0];
+  }
+
+  it('turns reasoning off explicitly when the toggle is off', async () => {
+    expect((await send({ enableReasoning: false })).reasoning).toEqual({ enabled: false });
+    expect((await send({ enableReasoning: undefined })).reasoning).toEqual({ enabled: false });
+    const on = await send({ enableReasoning: true, reasoningEffort: 'high' });
+    expect(on.reasoning).toEqual({ enabled: true, effort: 'high' });
+    expect((await send({ enableReasoning: false }, 'https://example.com/v1')).reasoning).toBeUndefined();
+  });
+
+  it('retries without the off switch when reasoning is mandatory', async () => {
+    const bodies: ChatCompletionRequestBody[] = [];
+    vi.stubGlobal('fetch', vi.fn(async (_url: string, init?: RequestInit) => {
+      bodies.push(JSON.parse(String(init?.body)));
+      if (bodies.length === 1) {
+        return Response.json(
+          { error: { code: 400, message: 'Reasoning is mandatory for this endpoint and cannot be disabled.' } },
+          { status: 400 },
+        );
+      }
+      return Response.json({ choices: [{ index: 0, message: { role: 'assistant', content: 'Hi' }, finish_reason: 'stop' }] });
+    }));
+    const reply = await new AIService(config({ enableReasoning: false }), DEFAULT_SETTINGS.sampler)
+      .chat([{ role: 'user', content: 'hi' }]);
+    expect(reply.content).toBe('Hi');
+    expect(bodies[0].reasoning).toEqual({ enabled: false });
+    expect(bodies[1].reasoning).toBeUndefined();
   });
 });
