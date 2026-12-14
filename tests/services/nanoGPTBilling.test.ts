@@ -117,7 +117,7 @@ describe('NanoGPT billing', () => {
     expect(formatCosts([billing.record.cost])).toEqual(['Cost: 0.01 USD', 'Cache cost: 0.001 USD']);
     expect(formatCosts([billing.record.cost, billing.record.cost, null, { amount: 1, currency: 'XNO', estimated: true }]))
       .toEqual(['Cost (partial): 0.02 USD', 'Estimated cost (partial): 1 XNO']);
-    expect(formatCosts([null])).toEqual(['Cost unavailable']);
+    expect(formatCosts([null])).toEqual([]);
   });
 
   it('leaves cost unknown on browser failures, invalid values or an unrelated host', async () => {

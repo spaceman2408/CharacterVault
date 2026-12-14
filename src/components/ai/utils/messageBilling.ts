@@ -56,5 +56,5 @@ export function formatCosts(costs: (RequestCost | null)[]): string[] {
       if (cache > 0) lines.push('Cache cost: ' + format(cache));
     }
   }
-  return lines.length ? lines : ['Cost unavailable'];
+  return lines;
 }

@@ -14,7 +14,7 @@ function hasAnyStat(stats: ResponseStats): boolean {
     typeof stats.tokensPerSecond === 'number' ||
     !!stats.modelId ||
     !!stats.agentRun ||
-    !!stats.costs?.length ||
+    !!stats.costs?.some(Boolean) ||
     !!stats.providerId
   );
 }
