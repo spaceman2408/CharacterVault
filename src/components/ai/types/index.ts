@@ -5,6 +5,8 @@
 
 import type { ReactNode } from 'react';
 import type {
+  AgentRunUsage,
+  StoredChatResponseStats,
   SamplerSettings,
   AIConfig,
   PromptSettings,
@@ -13,6 +15,8 @@ import type {
 } from '../../../db/characterTypes';
 
 export interface ResponseStats {
+  costs?: StoredChatResponseStats['costs'];
+  agentRun?: AgentRunUsage;
   ttft?: number;
   tokensPerSecond?: number;
   modelId?: string;

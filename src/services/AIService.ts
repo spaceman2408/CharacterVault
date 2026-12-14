@@ -15,6 +15,7 @@ import type {
   AIOperation,
   CustomToolbarOp,
 } from '../db/characterTypes';
+import { NanoGPTBilling, type BillingRecord } from './providers/nanoGPTBilling';
 import { resolvePromptTemplate } from './toolbarConfig';
 import { ReasoningParser, extractMessageReasoning, parseInlineTags } from './ReasoningParser';
 import {
@@ -351,6 +352,7 @@ export interface ChatCompletionOptions {
    * marker (Claude), and ask for token usage on streams where the host only sends it on request.
    */
   cachePrompt?: boolean;
+  onRequest?: () => void;
 }
 
 /** Input tokens the host billed for one request, and how many of them it read from its prompt cache. */
@@ -358,29 +360,44 @@ export interface PromptUsage {
   promptTokens: number;
   /** Unset when the host does not report cache reads. */
   cachedTokens?: number;
+  cacheWriteTokens?: number;
+  outputTokens?: number;
+  reasoningTokens?: number;
+  costUsd?: number;
 }
 
 function tokenCount(value: unknown): number | undefined {
   return typeof value === 'number' && Number.isFinite(value) && value >= 0 ? value : undefined;
 }
 
-export function parsePromptUsage(raw: unknown): PromptUsage | undefined {
+export function parsePromptUsage(raw: unknown, openRouter = false): PromptUsage | undefined {
   if (!raw || typeof raw !== 'object') return undefined;
   const usage = raw as Record<string, unknown>;
-  const promptTokens = tokenCount(usage.prompt_tokens);
-  if (promptTokens === undefined) return undefined;
-  const details = usage.prompt_tokens_details as Record<string, unknown> | null | undefined;
-  const cachedTokens =
-    tokenCount(usage.cache_read_input_tokens) ??
-    tokenCount(details?.cached_tokens) ??
-    tokenCount(usage.prompt_cache_hit_tokens);
-  if (cachedTokens === undefined) return { promptTokens };
-  // Anthropic-style counts leave cache reads and writes out of prompt_tokens.
-  if (cachedTokens > promptTokens) {
-    const written = tokenCount(usage.cache_creation_input_tokens) ?? 0;
-    return { promptTokens: promptTokens + cachedTokens + written, cachedTokens };
-  }
-  return { promptTokens, cachedTokens };
+  const prompt = tokenCount(usage.prompt_tokens);
+  const input = tokenCount(usage.input_tokens);
+  const base = prompt ?? input;
+  if (base === undefined) return undefined;
+
+  const details = (usage.prompt_tokens_details ?? usage.input_tokens_details) as Record<string, unknown> | undefined;
+  const output = usage.completion_tokens_details as Record<string, unknown> | undefined;
+  const reads = tokenCount(details?.cached_tokens) ??
+    tokenCount(usage.cache_read_input_tokens) ?? tokenCount(usage.prompt_cache_hit_tokens);
+  const writes = tokenCount(details?.cache_write_tokens) ?? tokenCount(usage.cache_creation_input_tokens);
+  // Native Anthropic input excludes reads and writes. Some adapters rename it to
+  // prompt_tokens, where only a subtotal exceeding the reported total proves exclusion.
+  const separate = usage.cache_read_input_tokens != null || usage.cache_creation_input_tokens != null;
+  const cachedTotal = (reads ?? 0) + (writes ?? 0);
+  const exclusive = separate && details == null && (prompt === undefined || cachedTotal > base);
+  const result: PromptUsage = { promptTokens: exclusive ? base + cachedTotal : base };
+  if (reads !== undefined) result.cachedTokens = reads;
+  if (writes !== undefined) result.cacheWriteTokens = writes;
+  const completion = tokenCount(usage.completion_tokens) ?? tokenCount(usage.output_tokens);
+  const reasoning = tokenCount(output?.reasoning_tokens);
+  const cost = openRouter ? tokenCount(usage.cost) : undefined;
+  if (completion !== undefined) result.outputTokens = completion;
+  if (reasoning !== undefined) result.reasoningTokens = reasoning;
+  if (cost !== undefined) result.costUsd = cost;
+  return result;
 }
 
 /**
@@ -440,6 +457,7 @@ interface ChatCompletionResponse {
     message: ChatMessage;
     finish_reason: string;
   }>;
+  x_nanogpt_pricing?: unknown;
   usage?: unknown;
 }
 
@@ -494,6 +512,7 @@ interface ChatCompletionChunk {
     };
   }>;
   error?: { message?: string; code?: number | string } | string;
+  x_nanogpt_pricing?: unknown;
   usage?: unknown;
 }
 
@@ -514,6 +533,7 @@ function streamChunkError(chunk: ChatCompletionChunk): AIError | null {
  * AI Service class for handling AI API communication
  */
 export class AIService {
+  onBilling?: (record: BillingRecord) => void;
   private config: AIConfig;
   private sampler: SamplerSettings;
   private prompts: PromptSettings;
@@ -909,7 +929,8 @@ Provide only the generated text without any additional commentary.`;
     if (providerAdapter instanceof NanoGPTProvider) {
       // NanoGPT caches Claude prompts with no marker; its explicit controls would only move billing to pay-as-you-go.
       if (this.config.enableCacheProviderRouting) request.caching = true;
-      if (stream && options?.cachePrompt) request.stream_options = { include_usage: true };
+      if (stream) request.stream_options = { include_usage: true };
+      else request.include_usage = true;
     }
     if (providerAdapter instanceof OpenRouterProvider) {
       const exactoModel = sendsTools ? openRouterExactoModelId(this.config) : undefined;
@@ -1061,7 +1082,11 @@ Provide only the generated text without any additional commentary.`;
         throw new AIError('Request was cancelled', 'unknown');
       }
       let currentRequest = request;
-      let response = await this.sendRequest(currentRequest, signal);
+      const send = (requestSignal: AbortSignal) => {
+        options?.onRequest?.();
+        return this.sendRequest(currentRequest, requestSignal);
+      };
+      let response = await send(signal);
       // The generic strip is a guess, so it is cached only once its retry gets through.
       let unconfirmedStrip: ReturnType<typeof stripAllNonStandardParams> | null = null;
 
@@ -1117,7 +1142,7 @@ Provide only the generated text without any additional commentary.`;
           }
           this.abortController = new AbortController();
           currentRequest = repaired.request as ChatCompletionRequest;
-          response = await this.sendRequest(currentRequest, this.abortController.signal);
+          response = await send(this.abortController.signal);
           continue;
         }
 
@@ -1133,7 +1158,7 @@ Provide only the generated text without any additional commentary.`;
           }
           this.abortController = new AbortController();
           currentRequest = fallback.request as ChatCompletionRequest;
-          response = await this.sendRequest(currentRequest, this.abortController.signal);
+          response = await send(this.abortController.signal);
           continue;
         }
 
@@ -1158,7 +1183,14 @@ Provide only the generated text without any additional commentary.`;
       }
 
       if (unconfirmedStrip && response.ok) recordRepairInCache(cache, unconfirmedStrip);
-      return await this.handleResponse(response, !!useStreaming, onChunk);
+      const billing = response.ok && this.onBilling && resolveProvider(this.getBaseUrl()) instanceof NanoGPTProvider
+        ? new NanoGPTBilling(response.headers.get('X-Request-ID'))
+        : undefined;
+      try {
+        return await this.handleResponse(response, !!useStreaming, onChunk, billing);
+      } finally {
+        if (billing) this.onBilling?.(billing.record);
+      }
     } catch (error) {
       if (error instanceof AIError) throw error;
       if (error instanceof Error && error.name === 'AbortError') {
@@ -1183,7 +1215,8 @@ Provide only the generated text without any additional commentary.`;
   private async handleResponse(
     response: Response,
     useStreaming: boolean,
-    onChunk?: (chunk: { content?: string; reasoning?: string }) => void
+    onChunk?: (chunk: { content?: string; reasoning?: string }) => void,
+    billing?: NanoGPTBilling
   ): Promise<AIResponse> {
     if (!response.ok) {
       if (response.status === 401) {
@@ -1227,10 +1260,11 @@ Provide only the generated text without any additional commentary.`;
     }
 
     if (useStreaming && response.body) {
-      return await this.handleStreamingResponse(response.body, onChunk!);
+      return await this.handleStreamingResponse(response.body, onChunk!, billing);
     }
 
     const data = await response.json() as ChatCompletionResponse;
+    billing?.read(data);
 
     if (!data.choices || data.choices.length === 0) {
       throw new AIError('No response from AI', 'unknown');
@@ -1254,7 +1288,7 @@ Provide only the generated text without any additional commentary.`;
       finishReason: choice.finish_reason ?? null,
       toolCalls: normalizeMessageToolCalls(message.tool_calls),
       provider: typeof data.provider === 'string' ? data.provider : undefined,
-      usage: parsePromptUsage(data.usage),
+      usage: parsePromptUsage(data.usage, resolveProvider(this.getBaseUrl()) instanceof OpenRouterProvider),
     };
   }
 
@@ -1286,7 +1320,8 @@ Provide only the generated text without any additional commentary.`;
    */
   private async handleStreamingResponse(
     body: ReadableStream<Uint8Array>,
-    onChunk: (chunk: { content?: string; reasoning?: string }) => void
+    onChunk: (chunk: { content?: string; reasoning?: string }) => void,
+    billing?: NanoGPTBilling
   ): Promise<AIResponse> {
     const reader = body.getReader();
     this.streamReader = reader;
@@ -1356,7 +1391,11 @@ Provide only the generated text without any additional commentary.`;
             try {
               const parsedChunk = JSON.parse(data) as ChatCompletionChunk;
               streamError = streamChunkError(parsedChunk);
-              usage = parsePromptUsage(parsedChunk.usage) ?? usage;
+              billing?.read(parsedChunk);
+              if (parsedChunk.usage) {
+                const openRouter = resolveProvider(this.getBaseUrl()) instanceof OpenRouterProvider;
+                usage = parsePromptUsage(parsedChunk.usage, openRouter) ?? usage;
+              }
               const parsed = parser.parseChunk(parsedChunk, this.config.modelId);
               emitDeltas(parsed.contentDelta, parsed.reasoningDelta);
               const choice = parsedChunk.choices?.[0];

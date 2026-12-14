@@ -15,21 +15,11 @@ export const DEFAULT_MAX_TURNS = 32;
 export const DEFAULT_MAX_ACTIONS_PER_TURN = 24;
 export const AGENT_MAX_OUTPUT_TOKENS = 16384;
 
-function appliedLabels(results: ActionResult[]): string[] {
-  const labels: string[] = [];
-  for (const result of results) {
-    if (!result.ok) continue;
-    const ok = /^ok\s+(.+)$/.exec(result.message.trim());
-    labels.push(ok?.[1] ?? result.message.trim() ?? result.toolName);
-  }
-  return labels;
-}
-
 function formatIncompleteNative(call: NativeToolCall, applied: ActionResult[]): ActionResult {
   const stub = call.arguments.replace(/\s+/g, ' ').trim().slice(0, 240);
-  const appliedText = appliedLabels(applied);
+  const completed = applied.filter((result) => result.ok).map((result) => result.toolName);
   const parts = ['incomplete_action: a tool call JSON was cut off.'];
-  if (appliedText.length > 0) parts.push(`Applied: ${appliedText.join(', ')}.`);
+  if (completed.length > 0) parts.push(`Already completed: ${completed.join(', ')}. See their results above.`);
   if (call.name) parts.push(`Unfinished: ${call.name}.`);
   if (stub) parts.push(`Stub: ${stub}`);
   parts.push('Re-emit ONLY the unfinished call as valid JSON. Do not repeat applied calls.');

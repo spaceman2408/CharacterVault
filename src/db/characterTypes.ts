@@ -277,7 +277,27 @@ export interface StoredChatToolEvent {
   call?: { headers: Record<string, string>; body: string };
 }
 
+export interface AgentRunUsage {
+  requests: number;
+  responses: number;
+  promptTokens?: number;
+  cachedTokens?: number;
+  cacheWriteTokens?: number;
+  outputTokens?: number;
+  reasoningTokens?: number;
+  costUsd?: number;
+}
+
+export interface RequestCost {
+  currency: 'USD' | 'XNO';
+  amount: number;
+  estimated?: boolean;
+  cacheCost?: number;
+}
+
 export interface StoredChatResponseStats {
+  costs?: (RequestCost | null)[];
+  agentRun?: AgentRunUsage;
   ttft?: number;
   tokensPerSecond?: number;
   modelId?: string;

@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { createMessageBilling } from '../../components/ai/utils/messageBilling';
 import type { ChatMessage, ResponseStats } from '../../components/ai/types';
 import {
   abortResponseStats,
@@ -29,7 +30,8 @@ import {
   pruneSeqById,
   storedToAgentThread,
 } from '../../services/chatHistoryMap';
-import { AIError, AIService } from '../../services/AIService';
+import { AIError, AIService, type PromptUsage } from '../../services/AIService';
+import { runUsage } from './runUsage';
 import { getProviderSelectionId } from '../../services/providers';
 import type { ChatMessage as ServiceChatMessage } from '../../services/AIService';
 import { AGENT_MAX_OUTPUT_TOKENS, runLoop } from '../core/runLoop';
@@ -762,6 +764,14 @@ export function useAgentSession(options: UseAgentSessionOptions): UseAgentSessio
 
         const isCurrent = () => isMountedRef.current && requestId === requestIdRef.current;
         let runService: AIService | null = null;
+        const config = aiConfigRef.current;
+        const billing = createMessageBilling(config, chatHistoryRef, isMountedRef, setChatHistory, persistMessage);
+        let requests = 0;
+        const responses: (PromptUsage | undefined)[] = [];
+        const responseStats = (complete: boolean): ResponseStats => ({
+          ...consumeAssistantStats(complete),
+          agentRun: runUsage(requests, responses),
+        });
         // Stop and a failed turn keep what the user already watched stream in.
         const commitStreamedPartial = () => {
           const speech = stripFences(streamContentRef.current.toString());
@@ -769,15 +779,15 @@ export function useAgentSession(options: UseAgentSessionOptions): UseAgentSessio
           if (!speech && !reasoning) return;
           const id = generateMessageId();
           lastAssistantIdRef.current = id;
-          commitMessage({
+          commitMessage(billing.attach({
             id,
             role: 'assistant' as const,
             content: speech,
             reasoning: clipCommitReasoning(reasoning),
             timestamp: Date.now(),
-            stats: consumeAssistantStats(false),
+            stats: responseStats(false),
             suppressInitialAnimation: true,
-          });
+          }));
         };
 
         try {
@@ -786,9 +796,9 @@ export function useAgentSession(options: UseAgentSessionOptions): UseAgentSessio
             return;
           }
 
-          const config = aiConfigRef.current;
           const streaming = config.enableStreaming ?? true;
           const aiService = new AIService(config, samplerSettingsRef.current, promptSettingsRef.current);
+          aiService.onBilling = billing.collect;
           runService = aiService;
           aiServiceRef.current = aiService;
 
@@ -843,6 +853,7 @@ export function useAgentSession(options: UseAgentSessionOptions): UseAgentSessio
                 {
                   maxTokens: AGENT_MAX_OUTPUT_TOKENS,
                   cachePrompt: true,
+                  onRequest: () => { requests += 1; },
                   tools: host.tools.map((tool) => ({
                     name: tool.name,
                     description: tool.description,
@@ -850,6 +861,7 @@ export function useAgentSession(options: UseAgentSessionOptions): UseAgentSessio
                   })),
                 },
               );
+              responses.push(completion.usage);
               pendingStatsRef.current = accumulateResponseStats(pendingStatsRef.current, {
                 requestStartTime,
                 firstTokenTime: firstTokenTime ?? completion.firstOutputAt ?? null,
@@ -882,10 +894,10 @@ export function useAgentSession(options: UseAgentSessionOptions): UseAgentSessio
                   content: stripFences(event.text),
                   reasoning: clipCommitReasoning(event.reasoning),
                   timestamp: Date.now(),
-                  stats: consumeAssistantStats(true),
+                  stats: responseStats(true),
                   suppressInitialAnimation: streaming,
                 };
-                commitMessage(assistantMessage);
+                commitMessage(billing.attach(assistantMessage));
                 return;
               }
               if (event.type === 'tool_result') {

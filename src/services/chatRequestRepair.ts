@@ -23,7 +23,7 @@ export const NON_STANDARD_PARAMS = [
 export type NonStandardParam = (typeof NON_STANDARD_PARAMS)[number];
 
 /** Prompt-cache markers and stream usage reporting. Dropping them never changes the reply. */
-const CACHE_EXTRA_PARAMS = ['cache_control', 'stream_options'] as const;
+const CACHE_EXTRA_PARAMS = ['cache_control', 'stream_options', 'include_usage'] as const;
 
 /** Strip candidates checked longest-first so `reasoning` does not match `reasoning_effort`. */
 const STRIPPABLE_PARAMS = [

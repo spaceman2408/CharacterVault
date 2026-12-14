@@ -517,4 +517,20 @@ Castle
     const replies = complete.mock.calls[1][0].filter((message: AgentMessage) => message.role === 'tool');
     expect(replies.map((message: AgentMessage) => message.tool_call_id)).toEqual(['call_a', 'call_b']);
   });
+
+  it('keeps successful read bodies out of a cut-off call retry', async () => {
+    const body = 'original '.repeat(100);
+    const { host } = fakeHost(async ({ name }) => ({ ok: true, toolName: name, message: body }));
+    const complete = vi.fn(scriptedComplete([{
+      content: '',
+      toolCalls: [
+        { id: 'first', name: 'list_entries', arguments: '{}' },
+        { id: 'cut', name: 'add_entry', arguments: '{"name":"' },
+      ],
+    }, 'done']));
+    await runLoop({ host, userMessage: 'go', complete });
+    const retry = complete.mock.calls[1][0].at(-1)?.content;
+    expect(retry).toContain('Already completed: list_entries');
+    expect(retry).not.toContain(body);
+  });
 });
