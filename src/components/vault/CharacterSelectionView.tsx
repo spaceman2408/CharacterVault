@@ -469,6 +469,7 @@ export function CharacterSelectionView({
             {bulkTagsOpen && (
               <BulkTagsDialog
                 items={selection.selectedItems}
+                noun={['character', 'characters']}
                 libraryTags={libraryTags}
                 isBusy={isBulkBusy}
                 onApply={(add, remove) => void handleBulkTags(add, remove)}
@@ -494,6 +495,8 @@ export function CharacterSelectionView({
           <LorebookVaultView
             searchQuery={lorebookSearch}
             onRequestCreate={() => setIsCreating(true)}
+            onBulkExport={(ids) => void io.handleBulkExport(ids, 'lorebooks')}
+            isBulkExporting={io.isBulkExporting}
           />
         )}
       </main>

@@ -367,24 +367,33 @@ export function useVaultIO({
   );
 
   const handleBulkExport = useCallback(
-    async (ids: string[]) => {
+    async (ids: string[], kind: VaultTab = 'characters') => {
       if (isBulkExporting || ids.length === 0) return;
       setIsBulkExporting(true);
       try {
-        async function* loadSelected() {
+        async function* loadCharacters() {
           for (const id of ids) {
             const character = await characterDb.getCharacter(id);
             if (character) yield character;
           }
         }
-        const result = await characterExportService.exportVaultAsZip(loadSelected());
+        async function* loadLorebooks() {
+          for (const id of ids) {
+            const lorebook = await characterDb.getLorebook(id);
+            if (lorebook) yield lorebook;
+          }
+        }
+        const isLorebooks = kind === 'lorebooks';
+        const result = isLorebooks
+          ? await characterExportService.exportVaultAsZip([], loadLorebooks())
+          : await characterExportService.exportVaultAsZip(loadCharacters());
         if (result.success && result.blob) {
           const dateStamp = new Date().toISOString().slice(0, 10);
-          downloadBlob(result.blob, `character-vault-cards-${dateStamp}.zip`);
+          downloadBlob(result.blob, `character-vault-${isLorebooks ? 'lorebooks' : 'cards'}-${dateStamp}.zip`);
           showStatus(
             result.error
               ? `ZIP downloaded. ${result.error}`
-              : `Exported ${ids.length} ${ids.length === 1 ? 'card' : 'cards'} as ZIP.`,
+              : `Exported ${ids.length} ${isLorebooks ? 'lorebook' : 'card'}${ids.length === 1 ? '' : 's'} as ZIP.`,
             result.error ? 7000 : 5000,
           );
         } else {

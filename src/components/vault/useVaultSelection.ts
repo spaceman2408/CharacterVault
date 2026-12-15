@@ -1,7 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import type { CharacterListItem } from '../../db';
-
-export function useVaultSelection(orderedItems: CharacterListItem[], allItems: CharacterListItem[]) {
+export function useVaultSelection<T extends { id: string }>(orderedItems: T[], allItems: T[]) {
   const [isSelecting, setIsSelecting] = useState(false);
   const [rawSelectedIds, setSelectedIds] = useState<Set<string>>(() => new Set());
   const anchorIdRef = useRef<string | null>(null);
@@ -22,9 +20,9 @@ export function useVaultSelection(orderedItems: CharacterListItem[], allItems: C
 
   const toggle = useCallback(
     (id: string, extendRange = false) => {
+      const anchor = anchorIdRef.current;
       setSelectedIds((prev) => {
         const next = new Set(prev);
-        const anchor = anchorIdRef.current;
         if (extendRange && anchor && anchor !== id) {
           const ids = orderedItems.map((item) => item.id);
           const from = ids.indexOf(anchor);

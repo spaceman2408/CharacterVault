@@ -5,6 +5,8 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import {
   Book,
+  Check,
+  CheckSquare,
   Copy,
   Download,
   Loader2,
@@ -18,6 +20,9 @@ import { useCharacterContext, useLorebookContext } from '../../context';
 import { lorebookAttachmentService } from '../../services/LorebookAttachmentService';
 import { showEphemeralToast } from '../../utils/ephemeralToast';
 import { ConfirmDialog } from '../ui/ConfirmDialog';
+import { useVaultSelection } from './useVaultSelection';
+import { VaultBulkBar } from './VaultBulkBar';
+import { BulkTagsDialog } from './BulkTagsDialog';
 
 function formatRelative(iso?: string): string {
   if (!iso) return '—';
@@ -95,9 +100,13 @@ function LinkedCharactersOnCard({
 export function LorebookVaultView({
   searchQuery,
   onRequestCreate,
+  onBulkExport,
+  isBulkExporting,
 }: {
   searchQuery: string;
   onRequestCreate: () => void;
+  onBulkExport: (ids: string[]) => void;
+  isBulkExporting: boolean;
 }): React.ReactElement {
   const {
     lorebookListItems,
@@ -106,6 +115,7 @@ export function LorebookVaultView({
     deleteLorebook,
     duplicateLorebook,
     exportLorebook,
+    updateLorebook,
   } = useLorebookContext();
   const { characterListItems, openCharacter } = useCharacterContext();
 
@@ -166,6 +176,79 @@ export function LorebookVaultView({
     });
   }, [lorebookListItems, searchQuery, linkedByBook]);
 
+  const selection = useVaultSelection(filtered, lorebookListItems);
+  const [bulkDeleteOpen, setBulkDeleteOpen] = useState(false);
+  const [bulkTagsOpen, setBulkTagsOpen] = useState(false);
+  const [isBulkBusy, setIsBulkBusy] = useState(false);
+
+  const libraryTags = useMemo(() => {
+    const seen = new Map<string, string>();
+    for (const item of lorebookListItems) {
+      for (const tag of item.tags) {
+        if (!seen.has(tag.toLowerCase())) seen.set(tag.toLowerCase(), tag);
+      }
+    }
+    return [...seen.values()].sort((a, b) => a.localeCompare(b, undefined, { sensitivity: 'base' }));
+  }, [lorebookListItems]);
+
+  const runBulk = async (
+    errorTitle: string,
+    ids: string[],
+    action: (id: string) => Promise<unknown>,
+  ): Promise<number> => {
+    setIsBulkBusy(true);
+    let failed = 0;
+    try {
+      for (const id of ids) {
+        try {
+          await action(id);
+        } catch (error) {
+          console.error(`${errorTitle}:`, error);
+          failed += 1;
+        }
+      }
+    } finally {
+      setIsBulkBusy(false);
+    }
+    if (failed > 0) {
+      showEphemeralToast({
+        type: 'error',
+        title: errorTitle,
+        message: `${failed} of ${ids.length} failed. Please try again.`,
+      });
+    }
+    return failed;
+  };
+
+  const handleBulkTags = async (add: string[], remove: string[]) => {
+    const removeSet = new Set(remove);
+    const updates = new Map<string, string[]>();
+    for (const item of selection.selectedItems) {
+      const current = item.tags;
+      const next = current.filter((tag) => !removeSet.has(tag));
+      const lowered = new Set(next.map((tag) => tag.toLowerCase()));
+      for (const tag of add) {
+        if (lowered.has(tag.toLowerCase())) continue;
+        lowered.add(tag.toLowerCase());
+        next.push(tag);
+      }
+      if (next.length !== current.length || next.some((tag, i) => tag !== current[i])) {
+        updates.set(item.id, next);
+      }
+    }
+    await runBulk('Failed to update tags', [...updates.keys()], (id) =>
+      updateLorebook(id, { tags: updates.get(id)! }),
+    );
+    setBulkTagsOpen(false);
+  };
+
+  const handleBulkDelete = async () => {
+    const ids = [...selection.selectedIds];
+    const failed = await runBulk('Failed to delete lorebooks', ids, deleteLorebook);
+    setBulkDeleteOpen(false);
+    if (failed === 0) selection.exit();
+  };
+
   const handleDelete = async (item: LorebookListItem) => {
     setPendingDelete(item);
   };
@@ -190,6 +273,22 @@ export function LorebookVaultView({
             ? `${lorebookListItems.length} lorebook${lorebookListItems.length === 1 ? '' : 's'}`
             : `${filtered.length} of ${lorebookListItems.length}`}
         </span>
+        {lorebookListItems.length > 0 && (
+          <button
+            type="button"
+            onClick={selection.isSelecting ? selection.exit : selection.start}
+            aria-pressed={selection.isSelecting}
+            title={selection.isSelecting ? 'Exit selection (Esc)' : 'Select multiple lorebooks'}
+            className={`inline-flex items-center gap-1.5 rounded-full border px-3 py-1.5 text-xs font-medium shadow-xs transition-colors ${
+              selection.isSelecting
+                ? 'border-accent bg-accent text-accent-fg'
+                : 'border-border bg-surface text-fg-muted hover:text-fg hover:bg-accent-soft'
+            }`}
+          >
+            <CheckSquare className="h-3.5 w-3.5" />
+            {selection.isSelecting ? 'Done' : 'Select'}
+          </button>
+        )}
       </div>
 
       {isLoading ? (
@@ -219,71 +318,137 @@ export function LorebookVaultView({
         </div>
       ) : (
         <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
-          {filtered.map((item) => (
-            <article
-              key={item.id}
-              className="group flex flex-col rounded-2xl border border-border bg-surface p-4 shadow-sm transition-colors hover:border-accent/40"
-            >
-              <button
-                type="button"
-                onClick={() => void handleOpen(item.id)}
-                className="min-w-0 flex-1 text-left"
+          {filtered.map((item) => {
+            const isSelected = selection.selectedIds.has(item.id);
+            return (
+              <article
+                key={item.id}
+                onClick={(event) => {
+                  if (selection.isSelecting) selection.toggle(item.id, event.shiftKey);
+                }}
+                role={selection.isSelecting ? 'checkbox' : undefined}
+                aria-checked={selection.isSelecting ? isSelected : undefined}
+                className={`group relative flex flex-col rounded-2xl border bg-surface p-4 shadow-sm transition-colors ${
+                  selection.isSelecting ? 'cursor-pointer select-none' : ''
+                } ${isSelected ? 'border-accent ring-2 ring-accent' : 'border-border hover:border-accent/40'}`}
               >
-                <div className="mb-2 flex items-start gap-3">
-                  <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-border bg-muted">
-                    <Book className="h-5 w-5 text-accent" />
-                  </div>
-                  <div className="min-w-0 flex-1">
-                    <h3 className="truncate text-sm font-semibold text-fg group-hover:text-accent">
-                      {item.name}
-                    </h3>
-                    <p className="mt-0.5 line-clamp-2 text-xs text-fg-muted">
-                      {item.description || 'No description'}
-                    </p>
-                  </div>
-                </div>
-                <div className="flex flex-wrap gap-x-3 gap-y-1 text-[11px] text-fg-subtle">
-                  <span>
-                    {item.entryCount} entr{item.entryCount === 1 ? 'y' : 'ies'}
+                {selection.isSelecting && (
+                  <span
+                    aria-hidden="true"
+                    className={`absolute top-3 right-3 flex h-5 w-5 items-center justify-center rounded-md border-2 transition-colors ${
+                      isSelected ? 'border-accent bg-accent text-accent-fg' : 'border-border-strong bg-surface'
+                    }`}
+                  >
+                    {isSelected && <Check className="h-3.5 w-3.5" strokeWidth={3} />}
                   </span>
-                  <span>{item.totalTokens.toLocaleString()} tokens</span>
-                  <span>Updated {formatRelative(item.updatedAt)}</span>
+                )}
+                <button
+                  type="button"
+                  onClick={() => {
+                    if (!selection.isSelecting) void handleOpen(item.id);
+                  }}
+                  className="min-w-0 flex-1 text-left"
+                >
+                  <div className="mb-2 flex items-start gap-3">
+                    <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-border bg-muted">
+                      <Book className="h-5 w-5 text-accent" />
+                    </div>
+                    <div className="min-w-0 flex-1">
+                      <h3 className="truncate text-sm font-semibold text-fg group-hover:text-accent">
+                        {item.name}
+                      </h3>
+                      <p className="mt-0.5 line-clamp-2 text-xs text-fg-muted">
+                        {item.description || 'No description'}
+                      </p>
+                    </div>
+                  </div>
+                  <div className="flex flex-wrap gap-x-3 gap-y-1 text-[11px] text-fg-subtle">
+                    <span>
+                      {item.entryCount} entr{item.entryCount === 1 ? 'y' : 'ies'}
+                    </span>
+                    <span>{item.totalTokens.toLocaleString()} tokens</span>
+                    <span>Updated {formatRelative(item.updatedAt)}</span>
+                  </div>
+                </button>
+                <div className={selection.isSelecting ? 'pointer-events-none' : undefined}>
+                  <LinkedCharactersOnCard
+                    characters={linkedByBook.get(item.id) ?? []}
+                    onOpenCharacter={(characterId) => void openCharacter(characterId)}
+                  />
                 </div>
-              </button>
-              <LinkedCharactersOnCard
-                characters={linkedByBook.get(item.id) ?? []}
-                onOpenCharacter={(characterId) => void openCharacter(characterId)}
-              />
-              <div className="mt-3 flex items-center gap-1 border-t border-border pt-3">
-                <button
-                  type="button"
-                  onClick={() => void exportLorebook(item.id)}
-                  className="rounded-lg p-2 text-fg-muted hover:bg-hover hover:text-fg"
-                  title="Export"
+                <div
+                  className={`mt-3 flex items-center gap-1 border-t border-border pt-3 ${
+                    selection.isSelecting ? 'invisible' : ''
+                  }`}
                 >
-                  <Download className="h-3.5 w-3.5" />
-                </button>
-                <button
-                  type="button"
-                  onClick={() => void duplicateLorebook(item.id, `${item.name} (Copy)`)}
-                  className="rounded-lg p-2 text-fg-muted hover:bg-hover hover:text-fg"
-                  title="Duplicate"
-                >
-                  <Copy className="h-3.5 w-3.5" />
-                </button>
-                <button
-                  type="button"
-                  onClick={() => void handleDelete(item)}
-                  className="ml-auto rounded-lg p-2 text-fg-muted hover:bg-danger-soft hover:text-danger"
-                  title="Delete"
-                >
-                  <Trash2 className="h-3.5 w-3.5" />
-                </button>
-              </div>
-            </article>
-          ))}
+                  <button
+                    type="button"
+                    onClick={() => void exportLorebook(item.id)}
+                    className="rounded-lg p-2 text-fg-muted hover:bg-hover hover:text-fg"
+                    title="Export"
+                  >
+                    <Download className="h-3.5 w-3.5" />
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => void duplicateLorebook(item.id, `${item.name} (Copy)`)}
+                    className="rounded-lg p-2 text-fg-muted hover:bg-hover hover:text-fg"
+                    title="Duplicate"
+                  >
+                    <Copy className="h-3.5 w-3.5" />
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => void handleDelete(item)}
+                    className="ml-auto rounded-lg p-2 text-fg-muted hover:bg-danger-soft hover:text-danger"
+                    title="Delete"
+                  >
+                    <Trash2 className="h-3.5 w-3.5" />
+                  </button>
+                </div>
+              </article>
+            );
+          })}
         </div>
       )}
+      {selection.isSelecting && (
+        <VaultBulkBar
+          selectedCount={selection.selectedIds.size}
+          visibleCount={filtered.length}
+          allVisibleSelected={selection.allVisibleSelected}
+          isBusy={isBulkBusy || isBulkExporting}
+          isExporting={isBulkExporting}
+          onSelectAll={selection.selectAll}
+          onClear={selection.clear}
+          onTags={() => setBulkTagsOpen(true)}
+          onExport={() => onBulkExport(selection.selectedItems.map((item) => item.id))}
+          onDelete={() => setBulkDeleteOpen(true)}
+          onDone={selection.exit}
+        />
+      )}
+      {bulkTagsOpen && (
+        <BulkTagsDialog
+          items={selection.selectedItems}
+          noun={['lorebook', 'lorebooks']}
+          libraryTags={libraryTags}
+          isBusy={isBulkBusy}
+          onApply={(add, remove) => void handleBulkTags(add, remove)}
+          onCancel={() => setBulkTagsOpen(false)}
+        />
+      )}
+      <ConfirmDialog
+        open={bulkDeleteOpen}
+        title={`Delete ${selection.selectedIds.size} ${selection.selectedIds.size === 1 ? 'lorebook' : 'lorebooks'}?`}
+        message="They're detached from any characters, and their snapshots and chats are deleted. This can't be undone."
+        confirmLabel={isBulkBusy ? 'Deleting…' : 'Delete'}
+        variant="danger"
+        onConfirm={() => {
+          if (!isBulkBusy) void handleBulkDelete();
+        }}
+        onCancel={() => {
+          if (!isBulkBusy) setBulkDeleteOpen(false);
+        }}
+      />
       <ConfirmDialog
         open={pendingDelete !== null}
         title={`Delete lorebook "${pendingDelete?.name ?? ''}"?`}

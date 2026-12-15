@@ -8,12 +8,12 @@ export interface VaultBulkBarProps {
   selectedCount: number;
   visibleCount: number;
   allVisibleSelected: boolean;
-  allSelectedAreFavorites: boolean;
+  allSelectedAreFavorites?: boolean;
   isBusy: boolean;
   isExporting: boolean;
   onSelectAll: () => void;
   onClear: () => void;
-  onFavorite: () => void;
+  onFavorite?: () => void;
   onTags: () => void;
   onExport: () => void;
   onDelete: () => void;
@@ -24,7 +24,7 @@ export function VaultBulkBar({
   selectedCount,
   visibleCount,
   allVisibleSelected,
-  allSelectedAreFavorites,
+  allSelectedAreFavorites = false,
   isBusy,
   isExporting,
   onSelectAll,
@@ -57,16 +57,18 @@ export function VaultBulkBar({
           {allVisibleSelected ? 'Clear' : `Select all (${visibleCount})`}
         </button>
         <span className="mx-0.5 h-5 w-px bg-border" aria-hidden="true" />
-        <button
-          type="button"
-          onClick={onFavorite}
-          disabled={disabled}
-          aria-label={allSelectedAreFavorites && !none ? 'Unfavorite' : 'Favorite'}
-          className={`${barBtnClass} text-fg-muted hover:bg-accent-soft hover:text-warning`}
-        >
-          <Star className={`h-4 w-4 ${allSelectedAreFavorites && !none ? 'fill-current text-warning' : ''}`} />
-          <span className="hidden sm:inline">{allSelectedAreFavorites && !none ? 'Unfavorite' : 'Favorite'}</span>
-        </button>
+        {onFavorite && (
+          <button
+            type="button"
+            onClick={onFavorite}
+            disabled={disabled}
+            aria-label={allSelectedAreFavorites && !none ? 'Unfavorite' : 'Favorite'}
+            className={`${barBtnClass} text-fg-muted hover:bg-accent-soft hover:text-warning`}
+          >
+            <Star className={`h-4 w-4 ${allSelectedAreFavorites && !none ? 'fill-current text-warning' : ''}`} />
+            <span className="hidden sm:inline">{allSelectedAreFavorites && !none ? 'Unfavorite' : 'Favorite'}</span>
+          </button>
+        )}
         <button
           type="button"
           onClick={onTags}

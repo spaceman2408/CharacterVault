@@ -1,10 +1,10 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { Plus, Undo2, X } from 'lucide-react';
-import type { CharacterListItem } from '../../db';
 
 export interface BulkTagsDialogProps {
-  items: CharacterListItem[];
+  items: { tags?: string[] }[];
+  noun: [singular: string, plural: string];
   libraryTags: string[];
   isBusy: boolean;
   onApply: (add: string[], remove: string[]) => void;
@@ -20,6 +20,7 @@ function parseTags(raw: string): string[] {
 
 export function BulkTagsDialog({
   items,
+  noun,
   libraryTags,
   isBusy,
   onApply,
@@ -104,7 +105,7 @@ export function BulkTagsDialog({
         className="w-full max-w-md rounded-2xl border border-border bg-surface p-5 shadow-xl"
       >
         <h2 className="text-base font-semibold text-fg">
-          Tags for {count} {count === 1 ? 'character' : 'characters'}
+          Tags for {count} {count === 1 ? noun[0] : noun[1]}
         </h2>
 
         <form
