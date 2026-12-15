@@ -419,7 +419,7 @@ ${preset.modelId ?? ''}`}
               <button
                 type="button"
                 onClick={() => setIsModelOpen(true)}
-                className={`${fieldClass} flex-1 text-left flex items-center justify-between gap-2 hover:border-accent/40 hover:bg-accent-soft/40`}
+                className={`${fieldClass} flex-1 min-w-0 text-left flex items-center justify-between gap-2 hover:border-accent/40 hover:bg-accent-soft/40`}
               >
                 <span className="flex items-center gap-2 min-w-0">
                   {selectedModelId ? (

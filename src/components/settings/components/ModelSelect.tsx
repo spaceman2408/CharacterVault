@@ -218,7 +218,7 @@ export const ModelSelect: React.FC<ModelSelectProps> = ({
           type="button"
           onClick={() => !disabled && setIsOpen(true)}
           disabled={disabled}
-          className={`${fieldClass} flex-1 text-left flex items-center justify-between gap-2 ${
+          className={`${fieldClass} flex-1 min-w-0 text-left flex items-center justify-between gap-2 ${
             disabled
               ? 'bg-muted text-fg-subtle cursor-not-allowed border-border'
               : 'hover:border-accent/40 hover:bg-accent-soft/40'
