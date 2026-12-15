@@ -16,13 +16,13 @@ import { SettingsCard } from './SettingsCard';
 
 const nanoProvider = new NanoGPTProvider();
 
-/** Manual refresh cooldown (also protects NanoGPT + free proxy quotas). */
+/** Manual refresh cooldown (also protects NanoGPT rate limits). */
 const MANUAL_REFRESH_COOLDOWN_MS = 30_000;
 /** Skip auto-refetch when reopening settings with the same key within this window. */
 const AUTO_CACHE_TTL_MS = 60_000;
 
 /**
- * Module-level cache so close/reopen Settings does not re-hit NanoGPT / the free proxy.
+ * Module-level cache so close/reopen Settings does not re-hit NanoGPT.
  * Component unmount must not reset cooldown or TTL.
  */
 interface AccountSessionCache {

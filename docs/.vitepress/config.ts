@@ -62,10 +62,6 @@ nav: [
           { text: 'Reasoning Effort', link: '/configuration/reasoning-effort' },
           { text: 'Sampler Settings', link: '/configuration/sampler-settings' },
           { text: 'Section Layout', link: '/configuration/section-layout' },
-          {
-            text: 'NanoGPT Usage Proxy',
-            link: '/configuration/nanogpt-usage-proxy',
-          },
         ],
       },
 

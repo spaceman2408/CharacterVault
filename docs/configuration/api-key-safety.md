@@ -20,7 +20,7 @@ So CharacterVault keeps keys local, sends them only to the provider you set up, 
 ## What CharacterVault does
 
 - Keys stay in this browser's storage for the CharacterVault site. They are never sent to a CharacterVault server.
-- AI requests go straight from your browser to your provider. The one exception is the NanoGPT usage check, which goes through a proxy that doesn't log or store your key. See [Privacy](/privacy#nanogpt-usage-check).
+- AI requests go straight from your browser to your provider.
 - Backups leave keys out unless you check **Include API keys**. A backup that includes them is as sensitive as the keys themselves.
 - **Clear AI Settings** at the top of **Settings → AI Config** removes the saved keys for every provider.
 - Scripts in imported cards' Creator Notes never run, so a card can't read your settings.

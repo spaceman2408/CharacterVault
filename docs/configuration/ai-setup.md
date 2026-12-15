@@ -176,8 +176,6 @@ When the Nano-GPT preset is selected, a **NanoGPT Account** card shows:
 
 Refresh is rate-limited (about 30 seconds). Closing and reopening Settings within about a minute reuses the last result so the APIs are not hit again.
 
-**Subscription status and weekly tokens:** On the **official hosted app** and on **localhost** (`npm run dev`), this works with no extra setup. You only need a small proxy if you **self-host a production build** of CharacterVault. Full walkthrough: [NanoGPT Usage Proxy (Self-Hosted Production)](/configuration/nanogpt-usage-proxy).
-
 ### Synthetic Usage
 
 When the **Synthetic** preset is selected, a **Synthetic Usage** card shows live subscription limits from Synthetic’s `/v2/quotas` API:

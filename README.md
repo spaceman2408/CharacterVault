@@ -78,7 +78,7 @@
 
 Every AI feature is optional. The editor, lorebooks, import, export, and snapshots all work without it.
 
-To turn AI on, add any OpenAI-compatible endpoint in **Settings → AI Config**. Presets are included for NanoGPT (with sign-in), OpenRouter, Synthetic, and local servers like LM Studio. Requests go straight from your browser to your provider. CharacterVault has no AI server of its own. The one exception is the NanoGPT subscription-usage check: NanoGPT blocks it in browsers, so the official site sends it through a small proxy on CharacterVault's Cloudflare hosting that forwards your key to NanoGPT and does not log or store it. See [Privacy](https://vault.charactervault.app/docs/privacy). See [AI Setup](https://vault.charactervault.app/docs/configuration/ai-setup).
+To turn AI on, add any OpenAI-compatible endpoint in **Settings → AI Config**. Presets are included for NanoGPT (with sign-in), OpenRouter, Synthetic, and local servers like LM Studio. Requests go straight from your browser to your provider. CharacterVault has no AI server of its own. See [Privacy](https://vault.charactervault.app/docs/privacy). See [AI Setup](https://vault.charactervault.app/docs/configuration/ai-setup).
 
 ---
 
