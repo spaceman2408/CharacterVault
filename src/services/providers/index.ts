@@ -3,7 +3,7 @@
  * @module @services/providers
  */
 
-export { NanoGPTProvider } from './NanoGPTProvider';
+export { NanoGPTProvider, subscriptionPicksProvider } from './NanoGPTProvider';
 export { OpenAICompatProvider } from './OpenAICompatProvider';
 export {
   OpenRouterProvider,
@@ -52,7 +52,7 @@ export type {
   SyntheticWeeklyTokenLimit,
 } from './types';
 
-import { NanoGPTProvider } from './NanoGPTProvider';
+import { NanoGPTProvider, subscriptionPicksProvider } from './NanoGPTProvider';
 import { OpenAICompatProvider } from './OpenAICompatProvider';
 import { OpenRouterProvider } from './OpenRouterProvider';
 import { SyntheticProvider } from './SyntheticProvider';
@@ -96,6 +96,9 @@ export function getProviderSelectionId(
     return servedProvider || undefined;
   }
   if (!provider.maySupportProviderSelection(config.modelId)) {
+    return undefined;
+  }
+  if (provider instanceof NanoGPTProvider && subscriptionPicksProvider(config)) {
     return undefined;
   }
 

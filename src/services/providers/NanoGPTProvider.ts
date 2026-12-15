@@ -55,6 +55,13 @@ interface NanoGPTProviderResponse {
   }>;
 }
 
+/** A pinned provider bills pay-as-you-go, so it is only sent when the user opted into that. */
+export function subscriptionPicksProvider(
+  config: Pick<AIConfig, 'subscriptionModelsOnly' | 'billingMode'>
+): boolean {
+  return !!config.subscriptionModelsOnly && config.billingMode !== 'paygo';
+}
+
 /**
  * NanoGPT-specific provider adapter.
  * Handles provider selection, subscription models, and billing mode.
@@ -248,14 +255,15 @@ export class NanoGPTProvider implements IProviderAdapter {
    * Get headers for chat completion requests
    * 
    * Adds:
-   * - X-Provider: when a specific provider is selected for the model
+   * - X-Provider: when a specific provider is selected for the model, unless
+   *   the subscription is picking it (see subscriptionPicksProvider)
    * - X-Billing-Mode: paygo when billingMode is 'paygo'
    */
   getChatHeaders(config: AIConfig): Record<string, string> {
     const headers: Record<string, string> = {};
 
     // Add provider header if one is selected for the current model
-    if (config.modelId) {
+    if (config.modelId && !subscriptionPicksProvider(config)) {
       const selectedProvider =
         config.providerByModelId?.[config.modelId] ?? config.selectedProvider;
 
