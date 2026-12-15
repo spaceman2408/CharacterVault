@@ -8,6 +8,7 @@ export interface VaultGridProps<T extends { id: string }> {
   sortedItems: T[];
   visibleItems: T[];
   searchQuery: string;
+  isFiltered: boolean;
   safeCurrentPage: number;
   totalPages: number;
   onPageChange: (page: number | ((prev: number) => number)) => void;
@@ -26,6 +27,7 @@ export function VaultGrid<T extends { id: string }>({
   sortedItems,
   visibleItems,
   searchQuery,
+  isFiltered,
   safeCurrentPage,
   totalPages,
   onPageChange,
@@ -52,9 +54,13 @@ export function VaultGrid<T extends { id: string }>({
         </div>
         <h3 className="text-lg font-medium text-fg">No {noun[1]} found</h3>
         <p className="text-fg-muted mt-2 mb-8 max-w-sm">
-          {searchQuery ? `No results for “${searchQuery}”` : emptyMessage}
+          {searchQuery.trim()
+            ? `No results for “${searchQuery}”`
+            : isFiltered
+              ? 'Nothing has all the selected tags.'
+              : emptyMessage}
         </p>
-        {!searchQuery && emptyAction}
+        {!isFiltered && emptyAction}
       </div>
     );
   }

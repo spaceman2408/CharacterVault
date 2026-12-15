@@ -2,6 +2,8 @@ import { describe, expect, it } from 'vitest';
 import {
   applyTagEdits,
   collectLibraryTags,
+  countTags,
+  filterByTags,
   filterVaultItems,
   matchesNameOrTags,
   mostRecentlyOpened,
@@ -128,5 +130,42 @@ describe('collectLibraryTags', () => {
     expect(
       collectLibraryTags([item('x', { tags: ['beta', 'Alpha'] }), item('y', { tags: ['alpha', 'Gamma'] })]),
     ).toEqual(['Alpha', 'beta', 'Gamma']);
+  });
+});
+
+describe('filterByTags', () => {
+  const items = [
+    item('a', { tags: ['Fantasy', 'Dark'] }),
+    item('b', { tags: ['fantasy'] }),
+    item('c'),
+  ];
+
+  it('returns the same list when no tags are selected', () => {
+    expect(filterByTags(items, [])).toBe(items);
+  });
+
+  it('matches case-insensitively', () => {
+    expect(filterByTags(items, ['FANTASY']).map((i) => i.id)).toEqual(['a', 'b']);
+  });
+
+  it('requires every selected tag', () => {
+    expect(filterByTags(items, ['fantasy', 'dark']).map((i) => i.id)).toEqual(['a']);
+    expect(filterByTags(items, ['fantasy', 'missing'])).toEqual([]);
+  });
+});
+
+describe('countTags', () => {
+  it('counts each item once per tag, merges casing, most used first', () => {
+    expect(
+      countTags([
+        item('a', { tags: ['Fantasy', 'fantasy', 'Dark'] }),
+        item('b', { tags: ['fantasy', 'alpha'] }),
+        item('c'),
+      ]),
+    ).toEqual([
+      { tag: 'Fantasy', count: 2 },
+      { tag: 'alpha', count: 1 },
+      { tag: 'Dark', count: 1 },
+    ]);
   });
 });

@@ -11,7 +11,7 @@ export interface VaultToolbarProps {
   noun: [singular: string, plural: string];
   totalCount: number;
   filteredCount: number;
-  searchQuery: string;
+  isFiltered: boolean;
   sortMode: VaultSortMode;
   onSortChange: (mode: VaultSortMode) => void;
   lastActive?: { id: string; name: string; avatar: React.ReactNode };
@@ -24,7 +24,7 @@ export function VaultToolbar({
   noun,
   totalCount,
   filteredCount,
-  searchQuery,
+  isFiltered,
   sortMode,
   onSortChange,
   lastActive,
@@ -40,7 +40,7 @@ export function VaultToolbar({
       <div>
         <h2 className="text-2xl font-bold tracking-tight text-fg">Library</h2>
         <p className="text-fg-muted text-sm mt-1">
-          {searchQuery
+          {isFiltered
             ? `${filteredCount} of ${totalCount} ${countNoun}`
             : `${totalCount} ${countNoun} stored locally`}
         </p>
@@ -81,7 +81,7 @@ export function VaultToolbar({
           ))}
         </div>
 
-        {!searchQuery && !isSelecting && lastActive && onContinue && (
+        {!isFiltered && !isSelecting && lastActive && onContinue && (
           <button
             type="button"
             onClick={() => onContinue(lastActive.id)}

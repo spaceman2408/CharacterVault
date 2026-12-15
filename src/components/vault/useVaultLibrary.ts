@@ -1,7 +1,9 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import type { VaultSortMode } from './types';
 import { getVaultPageSize } from './utils';
 import {
+  countTags,
+  filterByTags,
   filterVaultItems,
   matchesNameOrTags,
   mostRecentlyOpened,
@@ -29,6 +31,7 @@ export function useVaultLibrary<T extends VaultLibraryItem>(
   },
 ) {
   const [searchQuery, setSearchQuery] = useState('');
+  const [selectedTags, setSelectedTags] = useState<string[]>([]);
   const [sortMode, setSortMode] = useState<VaultSortMode>(() => readSortMode(sortStorageKey));
   const pageSize = getVaultPageSize();
   const [currentPage, setCurrentPage] = useState(1);
@@ -38,7 +41,24 @@ export function useVaultLibrary<T extends VaultLibraryItem>(
       setCurrentPage(1);
     }, 0);
     return () => clearTimeout(timeoutId);
-  }, [searchQuery, sortMode]);
+  }, [searchQuery, sortMode, selectedTags]);
+
+  const toggleTag = useCallback((tag: string) => {
+    setSelectedTags((prev) => {
+      const key = tag.toLowerCase();
+      return prev.some((t) => t.toLowerCase() === key)
+        ? prev.filter((t) => t.toLowerCase() !== key)
+        : [...prev, tag];
+    });
+  }, []);
+
+  const addTag = useCallback((tag: string) => {
+    setSelectedTags((prev) =>
+      prev.some((t) => t.toLowerCase() === tag.toLowerCase()) ? prev : [...prev, tag],
+    );
+  }, []);
+
+  const clearTags = useCallback(() => setSelectedTags([]), []);
 
   const handleSortChange = (mode: VaultSortMode) => {
     setSortMode(mode);
@@ -50,9 +70,11 @@ export function useVaultLibrary<T extends VaultLibraryItem>(
   };
 
   const sortedItems = useMemo(
-    () => sortVaultItems(filterVaultItems(items, searchQuery, matches), sortMode),
-    [items, searchQuery, matches, sortMode],
+    () => sortVaultItems(filterByTags(filterVaultItems(items, searchQuery, matches), selectedTags), sortMode),
+    [items, searchQuery, matches, selectedTags, sortMode],
   );
+
+  const tagCounts = useMemo(() => countTags(items), [items]);
 
   const lastActive = useMemo(() => mostRecentlyOpened(items), [items]);
 
@@ -69,6 +91,12 @@ export function useVaultLibrary<T extends VaultLibraryItem>(
     totalCount: items.length,
     searchQuery,
     setSearchQuery,
+    isFiltered: searchQuery.trim() !== '' || selectedTags.length > 0,
+    selectedTags,
+    toggleTag,
+    addTag,
+    clearTags,
+    tagCounts,
     sortMode,
     handleSortChange,
     sortedItems,

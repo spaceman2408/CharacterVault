@@ -7,6 +7,7 @@ import { useVaultSelection } from './useVaultSelection';
 import { VaultToolbar } from './VaultToolbar';
 import { VaultGrid } from './VaultGrid';
 import { VaultBulkBar } from './VaultBulkBar';
+import { VaultTagFilter } from './VaultTagFilter';
 import { BulkTagsDialog } from './BulkTagsDialog';
 import { applyTagEdits, collectLibraryTags, sameTags, type VaultLibraryItem } from './vaultLibrary';
 
@@ -174,7 +175,7 @@ export function VaultLibraryView<T extends VaultLibraryItem>({
         noun={noun}
         totalCount={library.totalCount}
         filteredCount={library.sortedItems.length}
-        searchQuery={library.searchQuery}
+        isFiltered={library.isFiltered}
         sortMode={library.sortMode}
         onSortChange={library.handleSortChange}
         lastActive={
@@ -187,6 +188,15 @@ export function VaultLibraryView<T extends VaultLibraryItem>({
         onToggleSelecting={selection.isSelecting ? selection.exit : selection.start}
       />
 
+      {library.totalCount > 0 && (
+        <VaultTagFilter
+          tagCounts={library.tagCounts}
+          selectedTags={library.selectedTags}
+          onToggle={library.toggleTag}
+          onClear={library.clearTags}
+        />
+      )}
+
       {beforeGrid}
 
       <VaultGrid
@@ -196,6 +206,7 @@ export function VaultLibraryView<T extends VaultLibraryItem>({
         sortedItems={library.sortedItems}
         visibleItems={library.visibleItems}
         searchQuery={library.searchQuery}
+        isFiltered={library.isFiltered}
         safeCurrentPage={library.safeCurrentPage}
         totalPages={library.totalPages}
         onPageChange={library.setCurrentPage}
@@ -212,7 +223,7 @@ export function VaultLibraryView<T extends VaultLibraryItem>({
             onToggleFavorite: toggleFavorite,
             onRequestDuplicate: (id, name) => setCopyTarget({ id, name }),
             onRequestDelete: (id, name) => setDeleteTarget({ id, name }),
-            onTagClick: library.setSearchQuery,
+            onTagClick: library.addTag,
           })
         }
       />

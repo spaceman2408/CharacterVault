@@ -79,3 +79,37 @@ export function collectLibraryTags(items: VaultLibraryItem[]): string[] {
   }
   return [...seen.values()].sort((a, b) => a.localeCompare(b, undefined, { sensitivity: 'base' }));
 }
+
+/** Keeps items that have every selected tag (case-insensitive). */
+export function filterByTags<T extends VaultLibraryItem>(items: T[], selectedTags: string[]): T[] {
+  if (selectedTags.length === 0) return items;
+  const wanted = selectedTags.map((tag) => tag.toLowerCase());
+  return items.filter((item) => {
+    const own = new Set((item.tags ?? []).map((tag) => tag.toLowerCase()));
+    return wanted.every((tag) => own.has(tag));
+  });
+}
+
+export interface TagCount {
+  tag: string;
+  count: number;
+}
+
+/** Tag usage across items, deduped case-insensitively, most used first. */
+export function countTags(items: VaultLibraryItem[]): TagCount[] {
+  const counts = new Map<string, TagCount>();
+  for (const item of items) {
+    const seen = new Set<string>();
+    for (const tag of item.tags ?? []) {
+      const key = tag.toLowerCase();
+      if (seen.has(key)) continue;
+      seen.add(key);
+      const entry = counts.get(key);
+      if (entry) entry.count += 1;
+      else counts.set(key, { tag, count: 1 });
+    }
+  }
+  return [...counts.values()].sort(
+    (a, b) => b.count - a.count || a.tag.localeCompare(b.tag, undefined, { sensitivity: 'base', numeric: true }),
+  );
+}
