@@ -31,7 +31,7 @@ export interface FullBackupManifest {
     characters: number;
     lorebooks: number;
   };
-  /** Zip paths of favorite characters. Older backups omit it. */
+  /** Zip paths of favorite characters and lorebooks. Older backups omit it. */
   favorites?: string[];
   /** Character ↔ vault lorebook links as zip paths. Older backups omit it. */
   links?: FullBackupLink[];
@@ -271,6 +271,7 @@ export class CharacterExportService {
         const path = await this.addLorebookToZip(zip, lorebook, 'lorebooks/', usedNames, failures);
         if (path) {
           lorebooksExported += 1;
+          if (lorebook.favorite) favorites.push(path);
           if (lorebook.tags?.length) lorebookTags[path] = [...lorebook.tags];
           const context = lorebookCustomContext[lorebook.id];
           if (context) customContext[path] = { content: context.content, enabled: context.enabled };

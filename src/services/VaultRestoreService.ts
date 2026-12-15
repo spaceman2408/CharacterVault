@@ -258,6 +258,9 @@ export class VaultRestoreService {
         );
         restoredLorebooks.set(path, lorebook);
         lorebooksImported += 1;
+        if (favorites.has(path)) {
+          await characterDb.setLorebookFavorite(lorebook.id, true).catch(() => undefined);
+        }
       } catch (err) {
         lorebooksFailed += 1;
         errors.push({ path, error: err instanceof Error ? err.message : 'Import failed.' });

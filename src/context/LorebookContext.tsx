@@ -28,6 +28,7 @@ interface LorebookContextValue {
   refreshLorebooks: () => Promise<void>;
   importLorebookFile: (file: File) => Promise<VaultLorebook>;
   exportLorebook: (id: string) => Promise<void>;
+  setLorebookFavorite: (id: string, favorite: boolean) => Promise<void>;
 }
 
 const LorebookContext = createContext<LorebookContextValue | null>(null);
@@ -51,6 +52,7 @@ export function LorebookProvider({ children }: { children: ReactNode }): React.R
     refreshLorebooks: operations.refreshLorebooks,
     importLorebookFile: operations.importLorebookFile,
     exportLorebook: operations.exportLorebook,
+    setLorebookFavorite: operations.setLorebookFavorite,
   };
 
   return <LorebookContext.Provider value={value}>{children}</LorebookContext.Provider>;

@@ -169,7 +169,9 @@ export function toLorebookListItem(lorebook: VaultLorebook): LorebookListItem {
     entryCount: lorebook.book?.entries?.length ?? 0,
     totalTokens: estimateLorebookTokens(lorebook.book ?? createEmptyCharacterBook()),
     updatedAt: lorebook.updatedAt,
+    createdAt: lorebook.createdAt,
     lastOpenedAt: lorebook.lastOpenedAt,
+    favorite: lorebook.favorite,
   };
 }
 
@@ -578,6 +580,35 @@ export class CharacterDatabase extends Dexie {
           .toCollection()
           .each(async (character) => {
             await indexTable.update(character.id, { createdAt: character.createdAt });
+          });
+      });
+
+    this.version(15)
+      .stores({
+        characters: 'id, name, updatedAt, createdAt',
+        settings: 'id',
+        snapshots: 'id, characterId, createdAt, [characterId+createdAt]',
+        snapshotIndex: 'id, characterId, createdAt, [characterId+createdAt]',
+        storedImages: 'id',
+        spellDictionaryCache: 'id',
+        characterListIndex: 'id, name, updatedAt, lastOpenedAt',
+        characterCustomContext: 'characterId',
+        lorebooks: 'id, name, updatedAt, createdAt',
+        lorebookListIndex: 'id, name, updatedAt, lastOpenedAt',
+        lorebookSnapshots: 'id, lorebookId, createdAt, [lorebookId+createdAt]',
+        lorebookSnapshotIndex: 'id, lorebookId, createdAt, [lorebookId+createdAt]',
+        characterLorebookAttachments: 'characterId',
+        lorebookCustomContext: 'lorebookId',
+        chatMessages:
+          'id, [ownerType+ownerId], [ownerType+ownerId+panel], &[ownerType+ownerId+panel+seq]',
+      })
+      .upgrade(async (tx) => {
+        const indexTable = tx.table<LorebookListItem, string>('lorebookListIndex');
+        await tx
+          .table<VaultLorebook, string>('lorebooks')
+          .toCollection()
+          .each(async (lorebook) => {
+            await indexTable.update(lorebook.id, { createdAt: lorebook.createdAt });
           });
       });
   }
@@ -1436,6 +1467,7 @@ export class CharacterDatabase extends Dexie {
       createdAt: timestamp,
       updatedAt: timestamp,
       lastOpenedAt: timestamp,
+      favorite: undefined,
     };
 
     await this.transaction(
@@ -1458,6 +1490,16 @@ export class CharacterDatabase extends Dexie {
       },
     );
     return duplicated;
+  }
+
+  async setLorebookFavorite(id: string, favorite: boolean): Promise<void> {
+    await this.transaction('rw', this.lorebooks, this.lorebookListIndex, async () => {
+      await this.lorebooks.update(id, { favorite });
+      const existing = await this.lorebookListIndex.get(id);
+      if (existing) {
+        await this.lorebookListIndex.put({ ...existing, favorite });
+      }
+    });
   }
 
   async updateLorebookLastOpened(id: string): Promise<string> {

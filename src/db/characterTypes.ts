@@ -75,6 +75,7 @@ export interface VaultLorebook {
   createdAt: Timestamp;
   updatedAt: Timestamp;
   lastOpenedAt?: Timestamp;
+  favorite?: boolean;
 }
 
 /** Lightweight row for the lorebook vault grid. */
@@ -86,7 +87,9 @@ export interface LorebookListItem {
   entryCount: number;
   totalTokens: number;
   updatedAt: Timestamp;
+  createdAt?: Timestamp;
   lastOpenedAt?: Timestamp;
+  favorite?: boolean;
 }
 
 export interface LorebookSnapshotPayload {
