@@ -3,6 +3,7 @@
  * @module @services/providers/OpenAICompatProvider
  */
 
+import { sortModelsByName } from '../../utils/modelSearch';
 import type {
   IProviderAdapter,
   FetchModelsOptions,
@@ -95,8 +96,7 @@ export class OpenAICompatProvider implements IProviderAdapter {
       name: model.id,
     }));
 
-    // Sort models alphabetically by ID
-    return models.sort((a, b) => a.id.localeCompare(b.id));
+    return sortModelsByName(models);
   }
 
   /**

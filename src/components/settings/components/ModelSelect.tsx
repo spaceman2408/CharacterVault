@@ -19,6 +19,7 @@ import {
 import type { AIModelInfo } from '../../../db/characterTypes';
 import { useFocusOnOpen, useModalSheet } from '../hooks/useModalSheet';
 import { isImeComposing } from '../../../utils/imeComposing';
+import { filterModels } from '../../../utils/modelSearch';
 
 interface ModelSelectProps {
   models: AIModelInfo[];
@@ -58,11 +59,7 @@ export const ModelSelect: React.FC<ModelSelectProps> = ({
     models.find((m) => m.id === selectedModelId) ??
     (selectedModelId ? { id: selectedModelId, name: selectedModelId } : undefined);
 
-  const filteredModels = models.filter(
-    (model) =>
-      model.name.toLowerCase().includes(searchTerm.toLowerCase()) ||
-      model.id.toLowerCase().includes(searchTerm.toLowerCase())
-  );
+  const filteredModels = filterModels(models, searchTerm);
 
   const handleSelect = (modelId: string) => {
     onSelect(modelId);

@@ -3,6 +3,7 @@
  * @module @services/providers/NanoGPTProvider
  */
 
+import { sortModelsByName } from '../../utils/modelSearch';
 import type {
   IProviderAdapter,
   FetchModelsOptions,
@@ -156,8 +157,7 @@ export class NanoGPTProvider implements IProviderAdapter {
       supportsProviderSelection: model.supportsProviderSelection ?? false,
     }));
 
-    // Sort models alphabetically by ID
-    return models.sort((a, b) => a.id.localeCompare(b.id));
+    return sortModelsByName(models);
   }
 
   /**
