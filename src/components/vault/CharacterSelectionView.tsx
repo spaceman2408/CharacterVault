@@ -1,4 +1,4 @@
-import React, { useRef, useState } from 'react';
+import React, { useMemo, useRef, useState } from 'react';
 import { Book, Coffee, Upload, User, X } from 'lucide-react';
 import { useCharacterContext, useLorebookContext } from '../../context';
 import { PromoBanner } from '../PromoBanner';
@@ -14,6 +14,10 @@ import { VaultModals } from './VaultModals';
 import { LorebookVaultView } from './LorebookVaultView';
 import { CharacterSettingsPanel } from '../settings/CharacterSettingsPanel';
 import { ExportChecklistDialog } from '../ui/ExportChecklistDialog';
+import { ConfirmDialog } from '../ui/ConfirmDialog';
+import { useVaultSelection } from './useVaultSelection';
+import { VaultBulkBar } from './VaultBulkBar';
+import { BulkTagsDialog } from './BulkTagsDialog';
 
 const VAULT_TAB_KEY = 'characterVaultActiveTab';
 
@@ -30,6 +34,7 @@ export function CharacterSelectionView({
     deleteCharacter,
     duplicateCharacter,
     setCharacterFavorite,
+    updateSpecField,
     refreshCharacters,
     settings,
   } = useCharacterContext();
@@ -60,6 +65,7 @@ export function CharacterSelectionView({
 
   const selectTab = (tab: VaultTab) => {
     setVaultTab(tab);
+    selection.exit();
     setIsCreating(false);
     setNewItemName('');
     try {
@@ -79,6 +85,10 @@ export function CharacterSelectionView({
   });
 
   const library = useVaultLibrary(characterListItems);
+  const selection = useVaultSelection(library.sortedCharacters, characterListItems);
+  const [bulkDeleteOpen, setBulkDeleteOpen] = useState(false);
+  const [bulkTagsOpen, setBulkTagsOpen] = useState(false);
+  const [isBulkBusy, setIsBulkBusy] = useState(false);
   const io = useVaultIO({
     characterCount: characterListItems.length,
     lorebookCount: lorebookListItems.length,
@@ -115,6 +125,84 @@ export function CharacterSelectionView({
     } finally {
       confirmBusyRef.current = false;
     }
+  };
+
+  const libraryTags = useMemo(() => {
+    const seen = new Map<string, string>();
+    for (const item of characterListItems) {
+      for (const tag of item.tags ?? []) {
+        if (!seen.has(tag.toLowerCase())) seen.set(tag.toLowerCase(), tag);
+      }
+    }
+    return [...seen.values()].sort((a, b) => a.localeCompare(b, undefined, { sensitivity: 'base' }));
+  }, [characterListItems]);
+
+  const allSelectedAreFavorites =
+    selection.selectedItems.length > 0 && selection.selectedItems.every((item) => item.favorite === true);
+
+  const runBulk = async (
+    errorTitle: string,
+    ids: string[],
+    action: (id: string) => Promise<void>,
+  ): Promise<number> => {
+    setIsBulkBusy(true);
+    let failed = 0;
+    try {
+      for (const id of ids) {
+        try {
+          await action(id);
+        } catch {
+          failed += 1;
+        }
+      }
+    } finally {
+      setIsBulkBusy(false);
+    }
+    if (failed > 0) {
+      showEphemeralToast({
+        type: 'error',
+        title: errorTitle,
+        message: `${failed} of ${ids.length} failed. Please try again.`,
+      });
+    }
+    return failed;
+  };
+
+  const handleBulkFavorite = () => {
+    const favorite = !allSelectedAreFavorites;
+    const ids = selection.selectedItems
+      .filter((item) => (item.favorite === true) !== favorite)
+      .map((item) => item.id);
+    void runBulk('Failed to update favorites', ids, (id) => setCharacterFavorite(id, favorite));
+  };
+
+  const handleBulkTags = async (add: string[], remove: string[]) => {
+    const removeSet = new Set(remove);
+    const updates = new Map<string, string[]>();
+    for (const item of selection.selectedItems) {
+      const current = item.tags ?? [];
+      const next = current.filter((tag) => !removeSet.has(tag));
+      const lowered = new Set(next.map((tag) => tag.toLowerCase()));
+      for (const tag of add) {
+        if (lowered.has(tag.toLowerCase())) continue;
+        lowered.add(tag.toLowerCase());
+        next.push(tag);
+      }
+      if (next.length !== current.length || next.some((tag, i) => tag !== current[i])) {
+        updates.set(item.id, next);
+      }
+    }
+    await runBulk('Failed to update tags', [...updates.keys()], async (id) => {
+      await updateSpecField(id, 'tags', updates.get(id)!);
+    });
+    setBulkTagsOpen(false);
+  };
+
+  const handleBulkDelete = async () => {
+    const ids = [...selection.selectedIds];
+    const failed = await runBulk('Failed to delete characters', ids, deleteCharacter);
+    setBulkDeleteOpen(false);
+    if (failed === 0) selection.exit();
   };
 
   const handleCreate = async (e: React.FormEvent) => {
@@ -321,6 +409,8 @@ export function CharacterSelectionView({
               onSortChange={library.handleSortChange}
               lastActive={library.lastActive}
               onContinue={(id) => void handleOpenCharacter(id)}
+              isSelecting={selection.isSelecting}
+              onToggleSelecting={selection.isSelecting ? selection.exit : selection.start}
             />
 
             {!isPromoDismissed && !isLoading && (
@@ -353,6 +443,51 @@ export function CharacterSelectionView({
               onToggleFavorite={(id, favorite) => void setCharacterFavorite(id, favorite).catch(() => undefined)}
               exportingCardId={io.exportingCardId}
               onImportClick={io.openFilePicker}
+              isSelecting={selection.isSelecting}
+              selectedIds={selection.selectedIds}
+              onToggleSelect={selection.toggle}
+            />
+
+            {selection.isSelecting && (
+              <VaultBulkBar
+                selectedCount={selection.selectedIds.size}
+                visibleCount={library.sortedCharacters.length}
+                allVisibleSelected={selection.allVisibleSelected}
+                allSelectedAreFavorites={allSelectedAreFavorites}
+                isBusy={isBulkBusy || io.isBulkExporting}
+                isExporting={io.isBulkExporting}
+                onSelectAll={selection.selectAll}
+                onClear={selection.clear}
+                onFavorite={handleBulkFavorite}
+                onTags={() => setBulkTagsOpen(true)}
+                onExport={() => void io.handleBulkExport(selection.selectedItems.map((item) => item.id))}
+                onDelete={() => setBulkDeleteOpen(true)}
+                onDone={selection.exit}
+              />
+            )}
+
+            {bulkTagsOpen && (
+              <BulkTagsDialog
+                items={selection.selectedItems}
+                libraryTags={libraryTags}
+                isBusy={isBulkBusy}
+                onApply={(add, remove) => void handleBulkTags(add, remove)}
+                onCancel={() => setBulkTagsOpen(false)}
+              />
+            )}
+
+            <ConfirmDialog
+              open={bulkDeleteOpen}
+              title={`Delete ${selection.selectedIds.size} ${selection.selectedIds.size === 1 ? 'character' : 'characters'}?`}
+              message="Their snapshots and chats are deleted too. This can't be undone."
+              confirmLabel={isBulkBusy ? 'Deleting…' : 'Delete'}
+              variant="danger"
+              onConfirm={() => {
+                if (!isBulkBusy) void handleBulkDelete();
+              }}
+              onCancel={() => {
+                if (!isBulkBusy) setBulkDeleteOpen(false);
+              }}
             />
           </>
         ) : (

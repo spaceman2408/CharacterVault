@@ -22,6 +22,9 @@ export interface VaultGridProps {
   onToggleFavorite: (id: string, favorite: boolean) => void;
   exportingCardId: string | null;
   onImportClick: () => void;
+  isSelecting?: boolean;
+  selectedIds?: ReadonlySet<string>;
+  onToggleSelect?: (id: string, extendRange: boolean) => void;
 }
 
 export function VaultGrid({
@@ -41,6 +44,9 @@ export function VaultGrid({
   onToggleFavorite,
   exportingCardId,
   onImportClick,
+  isSelecting = false,
+  selectedIds,
+  onToggleSelect,
 }: VaultGridProps): React.ReactElement {
   if (isLoading) {
     return (
@@ -157,6 +163,9 @@ export function VaultGrid({
             onTagClick={onTagClick}
             onToggleFavorite={onToggleFavorite}
             isExporting={exportingCardId === char.id}
+            isSelecting={isSelecting}
+            isSelected={selectedIds?.has(char.id) ?? false}
+            onToggleSelect={onToggleSelect}
           />
         ))}
       </div>

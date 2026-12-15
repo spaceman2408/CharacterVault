@@ -57,6 +57,7 @@ export function useVaultIO({
   const [isImporting, setIsImporting] = useState(false);
   const [isExportingVault, setIsExportingVault] = useState(false);
   const [exportingCardId, setExportingCardId] = useState<string | null>(null);
+  const [isBulkExporting, setIsBulkExporting] = useState(false);
   const [cardExportCheck, setCardExportCheck] = useState<{
     id: string;
     name: string;
@@ -365,6 +366,39 @@ export function useVaultIO({
     [exportingCardId, showStatus, checkBeforeExport]
   );
 
+  const handleBulkExport = useCallback(
+    async (ids: string[]) => {
+      if (isBulkExporting || ids.length === 0) return;
+      setIsBulkExporting(true);
+      try {
+        async function* loadSelected() {
+          for (const id of ids) {
+            const character = await characterDb.getCharacter(id);
+            if (character) yield character;
+          }
+        }
+        const result = await characterExportService.exportVaultAsZip(loadSelected());
+        if (result.success && result.blob) {
+          const dateStamp = new Date().toISOString().slice(0, 10);
+          downloadBlob(result.blob, `character-vault-cards-${dateStamp}.zip`);
+          showStatus(
+            result.error
+              ? `ZIP downloaded. ${result.error}`
+              : `Exported ${ids.length} ${ids.length === 1 ? 'card' : 'cards'} as ZIP.`,
+            result.error ? 7000 : 5000,
+          );
+        } else {
+          showStatus(result.error || 'Export failed.', 7000);
+        }
+      } catch {
+        showStatus('Export failed.');
+      } finally {
+        setIsBulkExporting(false);
+      }
+    },
+    [isBulkExporting, showStatus],
+  );
+
   const confirmCardExport = () => {
     if (!cardExportCheck) return;
     const { id, format } = cardExportCheck;
@@ -459,6 +493,8 @@ export function useVaultIO({
     cancelRestore,
     dismissRestoreResult,
     handleCardExport,
+    handleBulkExport,
+    isBulkExporting,
     cardExportCheck,
     confirmCardExport,
     cancelCardExport: () => setCardExportCheck(null),

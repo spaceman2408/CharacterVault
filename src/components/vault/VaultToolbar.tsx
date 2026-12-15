@@ -1,4 +1,4 @@
-import { ArrowUpDown, Play, User } from 'lucide-react';
+import { ArrowUpDown, CheckSquare, Play, User } from 'lucide-react';
 import type { CharacterListItem } from '../../db';
 import type { VaultSortMode } from './types';
 
@@ -16,6 +16,8 @@ export interface VaultToolbarProps {
   onSortChange: (mode: VaultSortMode) => void;
   lastActive?: CharacterListItem;
   onContinue?: (id: string) => void;
+  isSelecting: boolean;
+  onToggleSelecting: () => void;
 }
 
 export function VaultToolbar({
@@ -26,6 +28,8 @@ export function VaultToolbar({
   onSortChange,
   lastActive,
   onContinue,
+  isSelecting,
+  onToggleSelecting,
 }: VaultToolbarProps): React.ReactElement | null {
   if (totalCount === 0) return null;
 
@@ -41,6 +45,20 @@ export function VaultToolbar({
       </div>
 
       <div className="flex flex-wrap items-center justify-end gap-2 sm:gap-3">
+        <button
+          type="button"
+          onClick={onToggleSelecting}
+          aria-pressed={isSelecting}
+          title={isSelecting ? 'Exit selection (Esc)' : 'Select multiple characters'}
+          className={`inline-flex items-center gap-1.5 rounded-full border px-3 py-1.5 text-xs font-medium shadow-xs transition-colors ${
+            isSelecting
+              ? 'border-accent bg-accent text-accent-fg'
+              : 'border-border bg-surface text-fg-muted hover:text-fg hover:bg-accent-soft'
+          }`}
+        >
+          <CheckSquare className="w-3.5 h-3.5" />
+          {isSelecting ? 'Done' : 'Select'}
+        </button>
         <div className="inline-flex items-center gap-1 rounded-full border border-border bg-surface p-1 shadow-xs">
           <ArrowUpDown className="w-3.5 h-3.5 text-fg-subtle ml-2" />
           {SORT_OPTIONS.map(({ mode, label, title }) => (
@@ -60,7 +78,7 @@ export function VaultToolbar({
           ))}
         </div>
 
-        {!searchQuery && lastActive && onContinue && (
+        {!searchQuery && !isSelecting && lastActive && onContinue && (
           <button
             type="button"
             onClick={() => onContinue(lastActive.id)}
