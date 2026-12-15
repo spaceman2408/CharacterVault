@@ -275,12 +275,6 @@ export class NanoGPTProvider implements IProviderAdapter {
   /**
    * Fetch subscription status and weekly/daily quota windows.
    * GET /api/subscription/v1/usage
-   *
-   * Note: This path currently lacks browser CORS headers on nano-gpt.com
-   * (unlike /api/v1/models and /api/check-balance). In Vite dev/preview we
-   * route through the same-origin `/__nanogpt` proxy (see vite.config.ts).
-   * Official hosted builds already use a proxy. Self-hosted production can set
-   * VITE_NANOGPT_PROXY.
    */
   async fetchSubscriptionUsage(
     baseUrl: string,
@@ -292,11 +286,8 @@ export class NanoGPTProvider implements IProviderAdapter {
     }
 
     const normalizedUrl = this.normalizeBaseUrl(baseUrl);
-    const directUrl = `${normalizedUrl}/api/subscription/v1/usage`;
-    const url = resolveCorsSafeNanoGptUrl(directUrl);
+    const url = `${normalizedUrl}/api/subscription/v1/usage`;
 
-    // Prefer x-api-key (same as check-balance); avoid Content-Type on GET
-    // so we don't add unnecessary preflight surface when calling direct.
     let response: Response;
     try {
       response = await fetch(url, {
@@ -309,9 +300,7 @@ export class NanoGPTProvider implements IProviderAdapter {
       });
     } catch (err) {
       if (err instanceof Error && err.name === 'AbortError') throw err;
-      throw new Error(
-        'Subscription usage blocked by browser CORS (NanoGPT does not allow this endpoint from web apps). Balance still works. Local dev uses a Vite proxy — restart `npm run dev` after updating.'
-      );
+      throw new Error('Could not reach NanoGPT for subscription usage');
     }
 
     if (!response.ok) {
@@ -390,39 +379,6 @@ export class NanoGPTProvider implements IProviderAdapter {
 
     return { usdBalance: usd, nanoBalance: nano };
   }
-}
-
-/**
- * Rewrite NanoGPT URLs that lack browser CORS to a same-origin or configured proxy.
- * Dev/preview: `/__nanogpt` → vite.config.ts proxy → https://nano-gpt.com
- * Official hosted app: proxy is provided for you.
- * Self-hosted production: set VITE_NANOGPT_PROXY if you need subscription usage.
- */
-function resolveCorsSafeNanoGptUrl(absoluteUrl: string): string {
-  if (typeof window === 'undefined') return absoluteUrl;
-
-  let parsed: URL;
-  try {
-    parsed = new URL(absoluteUrl);
-  } catch {
-    return absoluteUrl;
-  }
-
-  if (!parsed.hostname.includes('nano-gpt.com')) return absoluteUrl;
-
-  // Only paths confirmed missing Access-Control-Allow-Origin in browser preflight
-  if (!parsed.pathname.includes('/subscription/v1/usage')) {
-    return absoluteUrl;
-  }
-
-  const env = import.meta.env as ImportMetaEnv & { VITE_NANOGPT_PROXY?: string };
-  const configuredProxy = env.VITE_NANOGPT_PROXY?.trim();
-  if (configuredProxy) {
-    return `${configuredProxy.replace(/\/$/, '')}${parsed.pathname}${parsed.search}`;
-  }
-
-  // Vite `/__nanogpt` in dev/preview; Cloudflare Pages Function in production.
-  return `/__nanogpt${parsed.pathname}${parsed.search}`;
 }
 
 function asNumber(value: unknown): number | null {
