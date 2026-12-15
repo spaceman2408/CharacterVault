@@ -1,7 +1,6 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import {
-  Check,
   Clock,
   Copy,
   Download,
@@ -11,7 +10,6 @@ import {
   Info,
   Loader2,
   Pencil,
-  Star,
   Trash2,
   User,
 } from 'lucide-react';
@@ -20,19 +18,15 @@ import type { CharacterListItem } from '../../db';
 import type { CardExportFormat } from './types';
 import { formatRelativeTime } from './utils';
 import { CharacterCardDetailsSheet } from './CharacterCardDetailsSheet';
+import {
+  cardActionBtnClass,
+  cardActionBtnDangerClass,
+  FavoriteButton,
+  SelectionCheck,
+  TagChips,
+} from './VaultCardParts';
 
 const TAG_CHIP_LIMIT = 3;
-
-const cardActionBtnBase =
-  'inline-flex items-center justify-center min-h-9 min-w-9 sm:min-h-8 sm:min-w-8 p-2 sm:p-1.5 ' +
-  'bg-surface/95 backdrop-blur-sm rounded-lg shadow-sm ' +
-  'active:scale-95 transition-colors disabled:opacity-50 touch-manipulation';
-
-const cardActionBtnClass =
-  `${cardActionBtnBase} text-fg-muted hover:bg-accent-soft hover:text-accent`;
-
-const cardActionBtnDangerClass =
-  `${cardActionBtnBase} text-fg-muted hover:bg-danger-soft hover:text-danger`;
 
 export interface CharacterCardProps {
   character: CharacterListItem;
@@ -70,8 +64,6 @@ export function CharacterCard({
   const hasImage = Boolean(character.thumbnailData);
   const isFavorite = character.favorite === true;
   const tags = character.tags ?? [];
-  const visibleTags = tags.slice(0, TAG_CHIP_LIMIT);
-  const overflowTagCount = Math.max(0, tags.length - TAG_CHIP_LIMIT);
 
   const openDetails = (e: React.SyntheticEvent) => {
     e.stopPropagation();
@@ -176,89 +168,71 @@ export function CharacterCard({
         <div className="absolute inset-0 bg-linear-to-t from-vault-950/60 via-transparent to-vault-950/15 sm:from-vault-950/70 sm:to-transparent opacity-100 sm:opacity-0 sm:group-hover:opacity-100 transition-opacity duration-300" />
 
         {isSelecting ? (
-          <span
-            aria-hidden="true"
-            className={`absolute top-2 left-2 flex h-6 w-6 items-center justify-center rounded-md border-2 shadow-sm transition-colors ${
-              isSelected ? 'border-accent bg-accent text-accent-fg' : 'border-white/80 bg-surface/70 backdrop-blur-sm'
-            }`}
-          >
-            {isSelected && <Check className="h-4 w-4" strokeWidth={3} />}
-          </span>
+          <SelectionCheck isSelected={isSelected} className="absolute top-2 left-2" />
         ) : (
           <>
-          <button
-            type="button"
-            onClick={(e) => {
-              e.stopPropagation();
-              onToggleFavorite(character.id, !isFavorite);
-            }}
-            className={`absolute bottom-1.5 right-1.5 sm:bottom-auto sm:right-auto sm:top-2 sm:left-2 ${cardActionBtnBase} ${
-              isFavorite
-                ? 'text-warning hover:bg-accent-soft'
-                : 'text-fg-muted hover:bg-accent-soft hover:text-warning sm:opacity-0 sm:group-hover:opacity-100 sm:focus-visible:opacity-100'
-            }`}
-            title={isFavorite ? 'Remove from favorites' : 'Add to favorites'}
-            aria-label={isFavorite ? `Remove ${character.name} from favorites` : `Add ${character.name} to favorites`}
-            aria-pressed={isFavorite}
-          >
-            <Star className={`w-4 h-4 sm:w-3.5 sm:h-3.5 ${isFavorite ? 'fill-current' : ''}`} />
-          </button>
+            <FavoriteButton
+              name={character.name}
+              isFavorite={isFavorite}
+              onToggle={(favorite) => onToggleFavorite(character.id, favorite)}
+              className="absolute bottom-1.5 right-1.5 sm:bottom-auto sm:right-auto sm:top-2 sm:left-2"
+            />
 
-          <div
-            className="absolute top-1.5 right-1.5 sm:top-2 sm:right-2 flex flex-row gap-1 transition-all duration-200 opacity-100 translate-y-0 sm:opacity-0 sm:-translate-y-2 sm:group-hover:opacity-100 sm:group-hover:translate-y-0 sm:group-focus-within:opacity-100 sm:group-focus-within:translate-y-0"
-            onClick={(e) => e.stopPropagation()}
-          >
-            <button
-              type="button"
-              onClick={openDetails}
-              className={cardActionBtnClass}
-              title="Card details"
-              aria-label={`Details for ${character.name}`}
+            <div
+              className="absolute top-1.5 right-1.5 sm:top-2 sm:right-2 flex flex-row gap-1 transition-all duration-200 opacity-100 translate-y-0 sm:opacity-0 sm:-translate-y-2 sm:group-hover:opacity-100 sm:group-hover:translate-y-0 sm:group-focus-within:opacity-100 sm:group-focus-within:translate-y-0"
+              onClick={(e) => e.stopPropagation()}
             >
-              <Info className="w-4 h-4 sm:w-3.5 sm:h-3.5" />
-            </button>
-            <button
-              ref={exportBtnRef}
-              type="button"
-              onClick={openExportMenu}
-              disabled={isExporting}
-              className={cardActionBtnClass}
-              title="Export"
-              aria-label={`Export ${character.name}`}
-              aria-expanded={exportMenuOpen}
-              aria-haspopup="menu"
-            >
-              {isExporting ? (
-                <Loader2 className="w-4 h-4 sm:w-3.5 sm:h-3.5 animate-spin" />
-              ) : (
-                <Download className="w-4 h-4 sm:w-3.5 sm:h-3.5" />
-              )}
-            </button>
-            <button
-              type="button"
-              onClick={(e) => {
-                e.stopPropagation();
-                onDuplicate(character.id, character.name);
-              }}
-              className={cardActionBtnClass}
-              title="Duplicate"
-              aria-label={`Duplicate ${character.name}`}
-            >
-              <Copy className="w-4 h-4 sm:w-3.5 sm:h-3.5" />
-            </button>
-            <button
-              type="button"
-              onClick={(e) => {
-                e.stopPropagation();
-                onDelete(character.id, character.name);
-              }}
-              className={cardActionBtnDangerClass}
-              title="Delete"
-              aria-label={`Delete ${character.name}`}
-            >
-              <Trash2 className="w-4 h-4 sm:w-3.5 sm:h-3.5" />
-            </button>
-          </div>
+              <button
+                type="button"
+                onClick={openDetails}
+                className={cardActionBtnClass}
+                title="Card details"
+                aria-label={`Details for ${character.name}`}
+              >
+                <Info className="w-4 h-4 sm:w-3.5 sm:h-3.5" />
+              </button>
+              <button
+                ref={exportBtnRef}
+                type="button"
+                onClick={openExportMenu}
+                disabled={isExporting}
+                className={cardActionBtnClass}
+                title="Export"
+                aria-label={`Export ${character.name}`}
+                aria-expanded={exportMenuOpen}
+                aria-haspopup="menu"
+              >
+                {isExporting ? (
+                  <Loader2 className="w-4 h-4 sm:w-3.5 sm:h-3.5 animate-spin" />
+                ) : (
+                  <Download className="w-4 h-4 sm:w-3.5 sm:h-3.5" />
+                )}
+              </button>
+              <button
+                type="button"
+                onClick={(e) => {
+                  e.stopPropagation();
+                  onDuplicate(character.id, character.name);
+                }}
+                className={cardActionBtnClass}
+                title="Duplicate"
+                aria-label={`Duplicate ${character.name}`}
+              >
+                <Copy className="w-4 h-4 sm:w-3.5 sm:h-3.5" />
+              </button>
+              <button
+                type="button"
+                onClick={(e) => {
+                  e.stopPropagation();
+                  onDelete(character.id, character.name);
+                }}
+                className={cardActionBtnDangerClass}
+                title="Delete"
+                aria-label={`Delete ${character.name}`}
+              >
+                <Trash2 className="w-4 h-4 sm:w-3.5 sm:h-3.5" />
+              </button>
+            </div>
           </>
         )}
       </div>
@@ -270,35 +244,18 @@ export function CharacterCard({
         </h3>
 
         <div className={`hidden sm:flex flex-col gap-2.5 flex-1 ${isSelecting ? 'pointer-events-none' : ''}`}>
-          {(visibleTags.length > 0 || overflowTagCount > 0) ? (
+          {tags.length > 0 ? (
             <div
               onClick={openDetails}
               className="flex flex-wrap gap-1 rounded-lg -mx-0.5 px-0.5 py-0.5"
             >
-              {visibleTags.map((tag) => (
-                <button
-                  key={tag}
-                  type="button"
-                  onClick={(e) => {
-                    e.stopPropagation();
-                    onTagClick(tag);
-                  }}
-                  title={`Filter library by “${tag}”`}
-                  className="inline-flex max-w-full items-center px-2 py-0.5 rounded-md text-[11px] font-medium bg-accent-soft text-accent border border-accent/25 truncate hover:border-accent/60 hover:bg-accent/15 transition-colors touch-manipulation"
-                >
-                  <span className="truncate">{tag}</span>
-                </button>
-              ))}
-              {overflowTagCount > 0 && (
-                <button
-                  type="button"
-                  onClick={openDetails}
-                  aria-label={`Show all tags for ${character.name}`}
-                  className="inline-flex items-center px-2 py-0.5 rounded-md text-[11px] font-medium bg-muted text-fg-muted border border-border hover:text-accent hover:border-accent/40 transition-colors touch-manipulation"
-                >
-                  +{overflowTagCount}
-                </button>
-              )}
+              <TagChips
+                name={character.name}
+                tags={tags}
+                limit={TAG_CHIP_LIMIT}
+                onTagClick={onTagClick}
+                onOverflowClick={openDetails}
+              />
             </div>
           ) : (
             <button

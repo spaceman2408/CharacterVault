@@ -3,6 +3,7 @@ export type CardExportFormat = 'png' | 'json';
 export type VaultTab = 'characters' | 'lorebooks';
 
 export const VAULT_SORT_STORAGE_KEY = 'characterVaultSort';
+export const VAULT_LOREBOOK_SORT_STORAGE_KEY = 'characterVaultLorebookSort';
 
 export interface ConfirmTarget {
   id: string;

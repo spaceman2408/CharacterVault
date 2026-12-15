@@ -1,6 +1,5 @@
-import { AlertCircle, Copy, Download, Loader2, Trash2, Upload, X } from 'lucide-react';
+import { AlertCircle, Download, Loader2, Upload, X } from 'lucide-react';
 import { IconButton } from './IconButton';
-import type { ConfirmTarget } from './types';
 import type {
   RestorePreview,
   RestoreResult,
@@ -12,12 +11,6 @@ export interface VaultModalsProps {
   onNewCharacterNameChange: (value: string) => void;
   onCreateSubmit: (e: React.FormEvent) => void;
   onCreateCancel: () => void;
-  deleteConfirm: ConfirmTarget | null;
-  onDeleteConfirm: () => void;
-  onDeleteCancel: () => void;
-  copyConfirm: ConfirmTarget | null;
-  onCopyConfirm: () => void;
-  onCopyCancel: () => void;
   backupConfirmOpen: boolean;
   isExportingVault: boolean;
   onBackupConfirm: () => void;
@@ -40,12 +33,6 @@ export function VaultModals({
   onNewCharacterNameChange,
   onCreateSubmit,
   onCreateCancel,
-  deleteConfirm,
-  onDeleteConfirm,
-  onDeleteCancel,
-  copyConfirm,
-  onCopyConfirm,
-  onCopyCancel,
   backupConfirmOpen,
   isExportingVault,
   onBackupConfirm,
@@ -92,73 +79,6 @@ export function VaultModals({
               </button>
             </div>
           </form>
-        </div>
-      )}
-
-      {deleteConfirm && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-overlay backdrop-blur-sm animate-in fade-in">
-          <div className="bg-surface rounded-2xl shadow-2xl max-w-sm w-full p-6 border border-border animate-in zoom-in-95">
-            <div className="flex items-center gap-3 mb-4">
-              <div className="p-3 bg-danger-soft rounded-full">
-                <Trash2 className="w-6 h-6 text-danger" />
-              </div>
-              <h3 className="text-lg font-semibold text-fg">Delete Character?</h3>
-            </div>
-            <p className="text-fg-muted mb-6">
-              Are you sure you want to delete{' '}
-              <span className="font-medium text-fg">{deleteConfirm.name}</span>? This action
-              cannot be undone.
-            </p>
-            <div className="flex gap-3 justify-end">
-              <button
-                type="button"
-                onClick={onDeleteCancel}
-                className="px-4 py-2 text-sm font-medium text-fg-muted hover:bg-accent-soft hover:text-accent rounded-lg transition-colors"
-              >
-                Cancel
-              </button>
-              <button
-                type="button"
-                onClick={onDeleteConfirm}
-                className="px-4 py-2 text-sm font-medium text-white bg-danger hover:opacity-90 rounded-lg transition-opacity"
-              >
-                Delete
-              </button>
-            </div>
-          </div>
-        </div>
-      )}
-
-      {copyConfirm && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-overlay backdrop-blur-sm animate-in fade-in">
-          <div className="bg-surface rounded-2xl shadow-2xl max-w-sm w-full p-6 border border-border animate-in zoom-in-95">
-            <div className="flex items-center gap-3 mb-4">
-              <div className="p-3 bg-accent-soft rounded-full">
-                <Copy className="w-6 h-6 text-accent" />
-              </div>
-              <h3 className="text-lg font-semibold text-fg">Copy Character?</h3>
-            </div>
-            <p className="text-fg-muted mb-6">
-              Create a copy of{' '}
-              <span className="font-medium text-fg">{copyConfirm.name}</span>?
-            </p>
-            <div className="flex gap-3 justify-end">
-              <button
-                type="button"
-                onClick={onCopyCancel}
-                className="px-4 py-2 text-sm font-medium text-fg-muted hover:bg-accent-soft hover:text-accent rounded-lg transition-colors"
-              >
-                Cancel
-              </button>
-              <button
-                type="button"
-                onClick={onCopyConfirm}
-                className="px-4 py-2 text-sm font-medium bg-accent text-accent-fg hover:opacity-90 rounded-lg transition-opacity"
-              >
-                Copy
-              </button>
-            </div>
-          </div>
         </div>
       )}
 

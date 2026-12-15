@@ -1,7 +1,7 @@
 import { Download, Loader2, Star, Tags, Trash2, X } from 'lucide-react';
 
 const barBtnClass =
-  'inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-sm font-medium transition-colors ' +
+  'inline-flex items-center gap-1.5 rounded-full px-2.5 sm:px-3 py-1.5 text-sm font-medium transition-colors ' +
   'disabled:opacity-40 disabled:pointer-events-none touch-manipulation';
 
 export interface VaultBulkBarProps {
@@ -45,7 +45,7 @@ export function VaultBulkBar({
         aria-label="Bulk actions"
         className="pointer-events-auto flex max-w-full flex-wrap items-center justify-center gap-1 rounded-2xl border border-border bg-surface/95 p-1.5 shadow-2xl backdrop-blur-sm animate-in slide-in-from-bottom-2"
       >
-        <span className="px-2.5 text-sm font-semibold tabular-nums text-fg" aria-live="polite">
+        <span className="px-2 sm:px-2.5 text-sm font-semibold tabular-nums text-fg" aria-live="polite">
           {selectedCount} selected
         </span>
         <button
@@ -54,9 +54,16 @@ export function VaultBulkBar({
           disabled={isBusy || visibleCount === 0}
           className={`${barBtnClass} text-fg-muted hover:bg-accent-soft hover:text-accent`}
         >
-          {allVisibleSelected ? 'Clear' : `Select all (${visibleCount})`}
+          {allVisibleSelected ? (
+            'Clear'
+          ) : (
+            <>
+              <span className="sm:hidden">All</span>
+              <span className="hidden sm:inline">Select all ({visibleCount})</span>
+            </>
+          )}
         </button>
-        <span className="mx-0.5 h-5 w-px bg-border" aria-hidden="true" />
+        <span className="mx-0.5 hidden h-5 w-px bg-border sm:block" aria-hidden="true" />
         {onFavorite && (
           <button
             type="button"
@@ -100,7 +107,7 @@ export function VaultBulkBar({
           <Trash2 className="h-4 w-4" />
           <span className="hidden sm:inline">Delete</span>
         </button>
-        <span className="mx-0.5 h-5 w-px bg-border" aria-hidden="true" />
+        <span className="mx-0.5 hidden h-5 w-px bg-border sm:block" aria-hidden="true" />
         <button
           type="button"
           onClick={onDone}

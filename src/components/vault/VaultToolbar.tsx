@@ -1,5 +1,4 @@
-import { ArrowUpDown, CheckSquare, Play, User } from 'lucide-react';
-import type { CharacterListItem } from '../../db';
+import { ArrowUpDown, CheckSquare, Play } from 'lucide-react';
 import type { VaultSortMode } from './types';
 
 const SORT_OPTIONS: { mode: VaultSortMode; label: string; title: string }[] = [
@@ -9,18 +8,20 @@ const SORT_OPTIONS: { mode: VaultSortMode; label: string; title: string }[] = [
 ];
 
 export interface VaultToolbarProps {
+  noun: [singular: string, plural: string];
   totalCount: number;
   filteredCount: number;
   searchQuery: string;
   sortMode: VaultSortMode;
   onSortChange: (mode: VaultSortMode) => void;
-  lastActive?: CharacterListItem;
+  lastActive?: { id: string; name: string; avatar: React.ReactNode };
   onContinue?: (id: string) => void;
   isSelecting: boolean;
   onToggleSelecting: () => void;
 }
 
 export function VaultToolbar({
+  noun,
   totalCount,
   filteredCount,
   searchQuery,
@@ -32,6 +33,7 @@ export function VaultToolbar({
   onToggleSelecting,
 }: VaultToolbarProps): React.ReactElement | null {
   if (totalCount === 0) return null;
+  const countNoun = totalCount === 1 ? noun[0] : noun[1];
 
   return (
     <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-4 mb-8">
@@ -39,8 +41,8 @@ export function VaultToolbar({
         <h2 className="text-2xl font-bold tracking-tight text-fg">Library</h2>
         <p className="text-fg-muted text-sm mt-1">
           {searchQuery
-            ? `${filteredCount} of ${totalCount} ${totalCount === 1 ? 'character' : 'characters'}`
-            : `${totalCount} ${totalCount === 1 ? 'character' : 'characters'} stored locally`}
+            ? `${filteredCount} of ${totalCount} ${countNoun}`
+            : `${totalCount} ${countNoun} stored locally`}
         </p>
       </div>
 
@@ -49,7 +51,7 @@ export function VaultToolbar({
           type="button"
           onClick={onToggleSelecting}
           aria-pressed={isSelecting}
-          title={isSelecting ? 'Exit selection (Esc)' : 'Select multiple characters'}
+          title={isSelecting ? 'Exit selection (Esc)' : `Select multiple ${noun[1]}`}
           className={`inline-flex items-center gap-1.5 rounded-full border px-3 py-1.5 text-xs font-medium shadow-xs transition-colors ${
             isSelecting
               ? 'border-accent bg-accent text-accent-fg'
@@ -59,6 +61,7 @@ export function VaultToolbar({
           <CheckSquare className="w-3.5 h-3.5" />
           {isSelecting ? 'Done' : 'Select'}
         </button>
+
         <div className="inline-flex items-center gap-1 rounded-full border border-border bg-surface p-1 shadow-xs">
           <ArrowUpDown className="w-3.5 h-3.5 text-fg-subtle ml-2" />
           {SORT_OPTIONS.map(({ mode, label, title }) => (
@@ -93,17 +96,7 @@ export function VaultToolbar({
               </p>
             </div>
             <div className="relative w-9 h-9 rounded-full overflow-hidden bg-muted border border-border shrink-0 group-hover:border-accent transition-colors">
-              {lastActive.thumbnailData ? (
-                <img
-                  src={lastActive.thumbnailData}
-                  alt=""
-                  className="w-full h-full object-cover"
-                />
-              ) : (
-                <div className="flex items-center justify-center w-full h-full text-fg-subtle">
-                  <User className="w-4 h-4" />
-                </div>
-              )}
+              {lastActive.avatar}
               <div className="absolute inset-0 flex items-center justify-center bg-overlay/0 group-hover:bg-overlay/40 transition-colors">
                 <Play className="w-3.5 h-3.5 text-white opacity-0 group-hover:opacity-100 fill-current transition-opacity" />
               </div>
