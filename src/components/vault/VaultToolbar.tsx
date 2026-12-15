@@ -1,4 +1,4 @@
-import { ArrowUpDown, CheckSquare, Play } from 'lucide-react';
+import { ArrowRight, ArrowUpDown, CheckSquare } from 'lucide-react';
 import type { VaultSortMode } from './types';
 
 const SORT_OPTIONS: { mode: VaultSortMode; label: string; title: string }[] = [
@@ -52,7 +52,7 @@ export function VaultToolbar({
           onClick={onToggleSelecting}
           aria-pressed={isSelecting}
           title={isSelecting ? 'Exit selection (Esc)' : `Select multiple ${noun[1]}`}
-          className={`inline-flex items-center gap-1.5 rounded-full border px-3 py-1.5 text-xs font-medium shadow-xs transition-colors ${
+          className={`inline-flex items-center gap-1.5 rounded-full border px-3 py-2 text-xs font-medium shadow-xs transition-colors ${
             isSelecting
               ? 'border-accent bg-accent text-accent-fg'
               : 'border-border bg-surface text-fg-muted hover:text-fg hover:bg-accent-soft'
@@ -85,22 +85,15 @@ export function VaultToolbar({
           <button
             type="button"
             onClick={() => onContinue(lastActive.id)}
-            className="group flex items-center gap-3 pl-3 pr-2 py-1.5 bg-surface border border-border rounded-full hover:border-accent/40 hover:shadow-md transition-all"
+            title={`Continue ${lastActive.name}`}
+            aria-label={`Continue ${lastActive.name}`}
+            className="group inline-flex items-center gap-2 rounded-full border border-border bg-surface p-1 pr-3 text-xs font-medium text-fg shadow-xs transition-colors hover:border-accent/40 hover:bg-accent-soft hover:text-accent"
           >
-            <div className="text-right min-w-0">
-              <p className="text-[10px] font-bold text-fg-subtle uppercase tracking-wider">
-                Continue
-              </p>
-              <p className="text-sm font-semibold max-w-36 truncate text-fg">
-                {lastActive.name}
-              </p>
-            </div>
-            <div className="relative w-9 h-9 rounded-full overflow-hidden bg-muted border border-border shrink-0 group-hover:border-accent transition-colors">
+            <span className="relative h-6 w-6 shrink-0 overflow-hidden rounded-full border border-border bg-muted">
               {lastActive.avatar}
-              <div className="absolute inset-0 flex items-center justify-center bg-overlay/0 group-hover:bg-overlay/40 transition-colors">
-                <Play className="w-3.5 h-3.5 text-white opacity-0 group-hover:opacity-100 fill-current transition-opacity" />
-              </div>
-            </div>
+            </span>
+            <span className="max-w-36 truncate">{lastActive.name}</span>
+            <ArrowRight className="w-3.5 h-3.5 shrink-0 text-fg-subtle transition-transform group-hover:translate-x-0.5 group-hover:text-accent" />
           </button>
         )}
       </div>
