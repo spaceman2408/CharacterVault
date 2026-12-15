@@ -24,7 +24,7 @@ export function shouldShowStagingNotes(seenVersion: string | null, version: stri
 }
 
 /** Bump this every time you post new notes so testers see the popup again. */
-export const STAGING_VERSION = 'v1.11.2 staging 3';
+export const STAGING_VERSION = 'v1.11.2 staging 4';
 
 /** One short line per thing you want testers to try. */
 export const STAGING_TEST_NOTES: string[] = [
@@ -35,4 +35,5 @@ export const STAGING_TEST_NOTES: string[] = [
   'NanoGPT with a subscription: turn on Subscription models only. The Provider picker grays out and your subscription picks the provider. Also turn on Pay-as-you-go billing and the picker works again, with your saved provider.',
   'Sign in with NanoGPT: the approval screen now also asks to read your balance and usage. After you allow it, the NanoGPT Account card loads both.',
   'Settings → AI Config → Model: search with words in any order, e.g. "deepseek 4" or "flash thinking 4.1". Click Fetch models once and the list is sorted by model name, so the same model from different makers sits together.',
+  'Vault: click Select (Characters next to the sort buttons, Lorebooks next to the count), pick cards and use the bar at the bottom to favorite, tag, export as one ZIP, or delete them together. Shift-click selects a range, Esc leaves selection.',
 ];
