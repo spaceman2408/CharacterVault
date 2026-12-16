@@ -23,15 +23,23 @@ From the **Lorebooks** tab you can:
 
 | Action | Description |
 | :--- | :--- |
-| **Search** | Filter by name, description, or linked character name |
+| **Search** | Filter by name, tags, description, or linked character name |
 | **Create** | New empty book; opens in the lorebook workspace |
 | **Import** | One or more SillyTavern / CharacterVault lorebook JSON files |
 | **Open** | Click a row to edit the book |
 | **Export** | Download that book as JSON |
-| **Duplicate** | Copy the book in the vault (no confirmation) |
+| **Duplicate** | Copy the book in the vault after confirmation |
 | **Delete** | Remove the book after confirmation. Its snapshots, chats, and links go too. Linked characters keep their current entries. |
 
-Each card shows the name, description (if any), entry count, total tokens, **Updated …** time, and avatars of linked characters. Click an avatar to open that character. The list is sorted by most recently updated.
+Each card shows the name, description (if any), tags, entry count, total tokens, **Edited …** time, and avatars of linked characters. Click an avatar to open that character.
+
+The library works like the character grid ([Vault Organization](/features/vault-organization)):
+
+- **Favorites**: star a book to pin it to the top. Full [vault backups](/features/import-export#vault-backup) keep the star.
+- **Sort**: **Name**, **Recent** (last opened), or **Created**. The choice is remembered separately from the Characters tab.
+- **Continue**: opens the book you used last.
+- **Tags**: click tags in the row under the toolbar, or on a card, to [filter by tag](/features/vault-organization#filter-by-tag).
+- **Select**: [bulk select](/features/vault-organization#bulk-select) books to favorite, tag, export as one ZIP, or delete.
 
 ## Workspace
 

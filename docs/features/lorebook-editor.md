@@ -55,6 +55,17 @@ Each row shows a title (entry title / memo, or a fallback), key count, the token
 
 Filter by title, internal notes, content, or primary keys. A result count appears when search is active.
 
+### Bulk edit {#bulk-edit}
+
+Click **Select** next to the search box, then tick entries. **Select all** ticks every entry the search shows, and **Clear** unticks them. The detail pane becomes a bulk editor with the same cards as [Options](#options), plus **Status** (**Enabled**, **Constant**, **In AI context**):
+
+- Set **On**, **Off**, or a value only for the settings you want to change. Each card's summary shows the current values across the selection, or **mixed**.
+- **Apply** writes the changes to every ticked entry. Nothing changes until then. Above 25 entries, Apply asks you to click again to confirm.
+- **Discard** clears the pending changes. Leaving selection with changes not applied asks first.
+- **Duplicate** and **Delete** act on the whole selection.
+
+On a phone, tap **Edit N entries** to open the bulk editor.
+
 ### AI context (Character Vault)
 
 A compact **AI context** block shows how many entries are included and a token usage bar (book token budget when set, otherwise sampler context length).
@@ -75,7 +86,7 @@ Bottom of the sidebar:
 
 ## Entry detail
 
-The header title is the ST entry title (memo). It is not sent as content. Next to it: **Attach** (characters only), **Options**, **Duplicate**, and **Delete**. **Options** shows a small accent dot when this entry has non-default settings.
+The header title is the ST entry title (memo). It is not sent as content. Next to it: the linked library book (characters only), **Options**, **Duplicate**, and **Delete**. A linked book, and **Options** when this entry has non-default settings, show as a blue button. In a narrow pane the buttons shrink to icons so the title and token count stay readable.
 
 Always on screen:
 
@@ -88,28 +99,26 @@ Always on screen:
 
 Enabled and Constant are pressable chips (accent when on).
 
-### Options
+### Options {#options}
 
-Click **Options** to cover the content editor. **Done** or **Escape** closes it. Fields inside:
+Click **Options** to cover the content editor. **Done** or **Escape** closes it. Pick another entry and Options stays open. On a phone it opens full screen.
 
-| Field | Description |
+Settings are grouped into cards, two columns when there is room. Each card shows a one-line summary of its values; on a phone the cards fold to that summary until you tap them.
+
+| Card | Fields |
 | :--- | :--- |
-| **Secondary keys** | Optional filter keys when **Selective** is on |
-| **Selective** + logic | AND ANY / NOT ALL / NOT ANY / AND ALL (ST selectiveLogic) |
-| **Insertion order** | Higher numbers insert later / closer to the end of context |
-| **Position** | Where content injects (before/after char, before/after example, or at depth) |
-| **Depth / role** | For **at depth**: chat depth and system / user / assistant role |
-| **Case sensitive** | Exact letter case for keys |
-| **Match whole words** | Whole-word style matching for plain keys |
-| **Probability %** / **Use %** | Chance the entry is inserted after it would activate |
-| **Non-recursable** | Other entries cannot unlock this one via recursive scanning |
-| **Prevent further recursion** | When this activates, it will not unlock further entries |
-| **Delay until recursion** | Only activates on recursive passes, not the first chat scan |
-| **Internal notes** | Optional notes (stored as the entry name field; not ST memo). Not included in standalone lorebook JSON, so they are lost on re-import. In card exports they fill the title if the entry has no title. |
+| **Triggers** | **Secondary keys** with the selective logic (Off, AND ANY, AND ALL, NOT ANY, NOT ALL), **Case sensitive**, **Match whole words** |
+| **Placement** | **Position** (before/after char, before/after example, or at depth), **Order** (higher numbers insert later, closer to the end of context), and for **at depth** the chat depth and system / user / assistant role |
+| **Timing** | **Sticky**, **Cooldown**, and **Delay**, in messages |
+| **Recursion** | **Non-recursable**, **Prevent further recursion**, **Delay until recursion**, plus **Map** |
+| **Chance** | **Use probability** and **Probability %**: the chance the entry is inserted after it would activate |
+| **Notes** | Internal notes (stored as the entry name field; not ST memo). Not included in standalone lorebook JSON, so they are lost on re-import. In card exports they fill the title if the entry has no title. |
+
+**Timing** works as in SillyTavern: **Sticky** keeps the entry active for that many messages after it triggers, **Cooldown** blocks it for that many messages after it was active, and **Delay** keeps it from triggering until the chat has that many messages. 0 is off. All three are kept in SillyTavern JSON and card exports.
 
 SillyTavern positions such as Author's Note top/bottom and outlet show here as Before or After Character. They are kept on export unless you change **Position**.
 
-Sticky, cooldown, delay, group, triggers, character filter, automation ID, outlet name, and per-entry scan depth survive standalone JSON round-trips, but you can't edit them here.
+Group, triggers, character filter, automation ID, outlet name, and per-entry scan depth survive standalone JSON round-trips, but you can't edit them here.
 
 At-a-glance counts: **Triggers N · Triggered by M** (or “No recursion links”), plus **Map**.
 

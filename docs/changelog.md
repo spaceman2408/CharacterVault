@@ -1,5 +1,21 @@
 # Changelog
 
+## 1.12.0 (2026-12-16)
+
+CharacterVault 1.12.0 lets you select many characters or lorebooks at once to favorite, tag, export, or delete, filters either library by tags, and gives lorebooks the same library as characters. Lorebook entry options are regrouped with Sticky, Cooldown, and Delay plus bulk edit, and replies show token usage and cost. Full notes: [v1.12.0 release notes](/releases/v1.12.0).
+
+### Highlights
+
+- **Bulk select and tag filters in the vault** — **Select** next to the sort buttons favorites, tags, exports as one ZIP, or deletes many cards at once, and the tag row under the toolbar shows only cards with every picked tag, on **Characters** and **Lorebooks**
+- **Lorebooks library works like Characters** — star a book to pin it, sort by **Name**, **Recent**, or **Created**, **Continue**, tags, and paging; favorites survive a full **Backup**
+- **Lorebook entry options, timing, and bulk edit** — **Options** groups settings into cards with summaries, **Timing** sets **Sticky**, **Cooldown**, and **Delay**, and **Select** next to the entry search bulk-edits entries with **Apply** and **Discard**
+- **Usage and cost on replies** — **Run so far** on the last Agent reply, request costs on OpenRouter and NanoGPT, word-order-free model search sorted by name, and a steadier **NanoGPT Account** card
+- **Enable reasoning** off now works on OpenRouter and NanoGPT, and NanoGPT usage loads without the Cloudflare proxy
+
+Details: [Vault Organization](/features/vault-organization#bulk-select) · [Lorebook Editor](/features/lorebook-editor#options) · [AI Agent](/features/ai-agent#run-usage) · [What's New](/whats-new)
+
+---
+
 ## 1.11.1 (2026-12-13)
 
 CharacterVault 1.11.1 is a fix release: cards export and import as written, snapshot restores save your draft first so you can undo them, typing survives a reload or closed tab, and vault backups bring lorebooks back with their links, names, tags, and custom context notes. Full notes: [v1.11.1 release notes](/releases/v1.11.1).

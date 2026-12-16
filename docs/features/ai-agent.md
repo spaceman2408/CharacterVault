@@ -242,6 +242,10 @@ An Agent run resends the same prompt on every turn, so the provider can read mos
 
 On OpenRouter, **Always use Exacto for the Agent** can switch hosts partway through a run, which loses cache hits. Pin a host or set **Host priority** to **Cheapest** when cache hits matter more. See [AI Setup → Exacto and the Agent](/configuration/ai-setup#exacto-and-the-agent).
 
+## Run usage {#run-usage}
+
+The info button (i) on the last Agent reply of a run shows **Run so far** with the number of requests and the input, cached, and output tokens summed over the whole run. On OpenRouter and NanoGPT it also shows what the run cost. When some requests reported no usage, it says how many responses the totals cover.
+
 ## Model for Agent
 
 On **Settings → Prompts**, the **Agent** card at the top uses the same picker as toolbar ops:

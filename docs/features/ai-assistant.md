@@ -91,7 +91,7 @@ Orion works with models that output reasoning/thinking content (DeepSeek R1, Qwe
 - While a reply is streaming, **Thinking** starts **expanded**
 - After the reply, it is collapsed; expand it if you want to read the committed thinking
 
-To enable and configure reasoning, see [AI Setup → Advanced Options](/configuration/ai-setup#advanced-options). The (i) **Response stats** button on a finished reply shows **TTFT** (time to first token), speed in t/s, the model, and the provider.
+To enable and configure reasoning, see [AI Setup → Advanced Options](/configuration/ai-setup#advanced-options). The (i) **Response stats** button on a finished reply shows **TTFT** (time to first token), speed in t/s, the model, and the provider. On NanoGPT it also shows what the reply cost. A reply you stopped early shows no cost line.
 
 ## Next Steps
 

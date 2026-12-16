@@ -33,9 +33,15 @@ Use the search bar (in the header on desktop, below the header on mobile) to fil
 
 Search matches **character name** and **tags**.
 
-- **Tag chips**: click a tag on a library card to fill the search with that tag. The **+N** chip still opens the card details.
+- **Tag chips**: click a tag on a library card to add it to the [tag filter](#filter-by-tag). The **+N** chip still opens the card details.
 - **Clear**: click the **×** in the search box, or press **Escape**. Press **Escape** again to leave the box.
 - **Jump to search**: press **/** anywhere on the library, except while typing in a field.
+
+## Filter by tag {#filter-by-tag}
+
+The row of tags under the toolbar lists every tag in the library with its card count. Click tags to show only cards that have all of them. Click a selected tag again to drop it, or **Clear** to reset. **+N more** shows the rest of a long list.
+
+The filter works with search and sort, and the **Lorebooks** tab has its own.
 
 ## Sort
 
@@ -63,6 +69,19 @@ Uses the same byte-based estimator as the AI context panel. Click the **active /
 ## Continue
 
 When you have at least one character, a **Continue** pill appears in the library toolbar next to sort. It is hidden while you search. It jumps straight to the character you most recently opened (or most recently updated), so you can pick up right where you left off.
+
+## Bulk select {#bulk-select}
+
+Click **Select** next to the sort buttons, then click cards to pick them. **Shift-click** selects a range. A bar at the bottom acts on every selected card:
+
+| Action | Description |
+| :--- | :--- |
+| **Star** | Favorite the selection, or unfavorite it when every selected card is already a favorite |
+| **Tags** | Add tags to every selected card, or pick current tags to remove from all of them |
+| **Export** | Download the selected cards as one ZIP |
+| **Delete** | Remove the selected cards after confirmation |
+
+Press **Esc** or click **×** on the bar to leave selection. Bulk select works the same on the **Lorebooks** tab.
 
 ## Quick Actions
 
@@ -105,7 +124,7 @@ The character library paginates automatically (12 cards per page). Page numbers 
 
 ## Lorebook library
 
-For create / import / open / export / delete of standalone books, see [Lorebook Vault](/features/lorebook-vault).
+The **Lorebooks** tab uses the same library: search, sort, favorites, tag filter, **Continue**, bulk select, and paging. For create / import / open / export / delete of standalone books, see [Lorebook Vault](/features/lorebook-vault).
 
 ## Loading
 

@@ -1,7 +1,7 @@
-::: tip CharacterVault 1.11.1
-Restores you can undo, no lost typing on reload, and backups that bring lorebooks back with their links, tags, and notes.
+::: tip CharacterVault 1.12.0
+Select many cards or lorebooks at once, filter by tags, and bulk-edit lorebook entries with Sticky, Cooldown, and Delay.
 
-[Try it](https://vault.charactervault.app) · [Vault backup](/features/import-export#vault-backup) · [Rolling back](/features/snapshots-history#rolling-back)
+[Try it](https://vault.charactervault.app) · [Bulk select](/features/vault-organization#bulk-select) · [Entry options](/features/lorebook-editor#options)
 :::
 
 # CharacterVault
@@ -21,6 +21,7 @@ CharacterVault is a browser-based tool for building character cards with the V2/
 - **Give the Agent skills** — named instructions it loads on demand when your request matches, so asks like writing greetings or tightening prose follow your own rules
 - **Save snapshots** at any point and roll back to them later, section by section
 - **Import and export** PNG cards with embedded data and JSON files, compatible with SillyTavern, TavernAI, and other tools
+- **Organize in bulk**: select many characters or lorebooks to favorite, tag, export, or delete at once, and filter either library by tags
 - **Back up the vault** as a ZIP of cards, lorebooks, and settings, and restore it later without wiping what you already have
 - **Stay in control** with local IndexedDB storage, dark and light themes, and no cloud dependencies
 
