@@ -7,6 +7,7 @@ import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import {
   AlertCircle,
   Book,
+  CheckSquare,
   ChevronDown,
   ChevronLeft,
   ChevronUp,
@@ -33,6 +34,14 @@ import {
   LorebookAttachmentProvider,
 } from '../CharacterLorebookAttachments';
 import { LorebookEntryDetail } from './LorebookEntryDetail';
+import { LorebookBulkEditor } from './LorebookBulkEditor';
+import {
+  applyBulkPatch,
+  BULK_ARM_THRESHOLD,
+  describeBulkPatch,
+  EMPTY_BULK_PATCH,
+  type BulkPatch,
+} from './bulkEdit';
 import { ConfirmDeleteDialog } from '../ConfirmDeleteDialog';
 import { ConfirmDialog } from '../../ui/ConfirmDialog';
 import { MemoizedLorebookEntryListItem } from './LorebookEntryListItem';
@@ -40,6 +49,7 @@ import { RecursionMapModal } from './RecursionMapModal';
 import {
   applyEntryFlagPatch,
   buildRecursionGraph,
+  entryDisplayName,
   type RecursionEntryPatch,
 } from './recursionGraph';
 import { flushLorebookDraft } from './draftFlush';
@@ -57,6 +67,22 @@ import {
 } from './utils';
 
 export type { LorebookEditorProps } from './types';
+
+function copyEntry(entry: LorebookEntry, id: number): LorebookEntry {
+  return {
+    ...entry,
+    id,
+    keys: [...(entry.keys || [])],
+    secondary_keys: entry.secondary_keys ? [...entry.secondary_keys] : undefined,
+    extensions: entry.extensions ? { ...entry.extensions } : {},
+  };
+}
+
+function namePreview(entries: LorebookEntry[]): string {
+  const names = entries.slice(0, 3).map((entry) => `“${entryDisplayName(entry)}”`);
+  const more = entries.length - names.length;
+  return more > 0 ? `${names.join(', ')} and ${more} more` : names.join(', ');
+}
 
 export function LorebookEditor(props: LorebookEditorProps): React.ReactElement {
   return <LorebookEditorInner {...props} />;
@@ -94,9 +120,15 @@ function LorebookEditorInner({
   const [isMobileViewOpen, setIsMobileViewOpen] = useState(false);
   const [isRecursionMapOpen, setIsRecursionMapOpen] = useState(false);
   const [isOptionsOpen, setIsOptionsOpen] = useState(false);
+  const optionsScrollTopRef = useRef(0);
   const [searchQuery, setSearchQuery] = useState('');
   const [pendingDeleteId, setPendingDeleteId] = useState<number | null>(null);
   const [pendingDuplicateId, setPendingDuplicateId] = useState<number | null>(null);
+  const [isSelecting, setIsSelecting] = useState(false);
+  const [checkedIds, setCheckedIds] = useState<Set<number>>(() => new Set());
+  const [bulkPatch, setBulkPatch] = useState<BulkPatch>(EMPTY_BULK_PATCH);
+  const [bulkApplyArmed, setBulkApplyArmed] = useState(false);
+  const [pendingBulkAction, setPendingBulkAction] = useState<'delete' | 'duplicate' | 'exit' | null>(null);
 
   useEffect(() => {
     const timeoutId = setTimeout(() => {
@@ -127,14 +159,16 @@ function LorebookEditorInner({
   const selectedEntry = entries[safeSelectedIndex];
 
   useEffect(() => {
-    setIsOptionsOpen(false);
-  }, [selectedEntry?.id]);
+    if (!isOptionsOpen) optionsScrollTopRef.current = 0;
+  }, [isOptionsOpen]);
 
   useEffect(() => {
     if (!focusEntry) return;
     const index = entriesRef.current.findIndex((entry) => entry.id === focusEntry.id);
     if (index < 0) return;
     setSelectedEntryIndex(index);
+    setIsSelecting(false);
+    setIsOptionsOpen(false);
     setIsMobileViewOpen(true);
   }, [focusEntry]);
 
@@ -153,6 +187,7 @@ function LorebookEditorInner({
   useEffect(() => {
     if (entries.length === 0) {
       setIsRecursionMapOpen(false);
+      setIsSelecting(false);
     }
   }, [entries.length]);
 
@@ -207,6 +242,7 @@ function LorebookEditorInner({
     const newEntries = [...entries, newEntry];
     persistLorebook(buildUpdatedLorebook(newEntries, bookName, bookDescription));
     setSelectedEntryIndex(newEntries.length - 1);
+    setIsOptionsOpen(false);
     setIsMobileViewOpen(true);
   }, [entries, bookName, bookDescription, buildUpdatedLorebook, persistLorebook]);
 
@@ -226,14 +262,7 @@ function LorebookEditorInner({
     const index = entries.findIndex((entry) => entry.id === id);
     if (index < 0) return;
     const entry = entries[index];
-    const newId = nextAvailableEntryId(entries);
-    const duplicated: LorebookEntry = {
-      ...entry,
-      id: newId,
-      keys: [...(entry.keys || [])],
-      secondary_keys: entry.secondary_keys ? [...entry.secondary_keys] : undefined,
-      extensions: entry.extensions ? { ...entry.extensions } : {},
-    };
+    const duplicated = copyEntry(entry, nextAvailableEntryId(entries));
     const newEntries = [...entries];
     newEntries.splice(index + 1, 0, duplicated);
     persistLorebook(buildUpdatedLorebook(newEntries, bookName, bookDescription));
@@ -319,8 +348,136 @@ function LorebookEditorInner({
       onDelete: (id: number) => rowActionsRef.current?.remove(indexOf(id)),
       onDuplicate: (id: number) => rowActionsRef.current?.duplicate(indexOf(id)),
       onToggleContext: (id: number) => rowActionsRef.current?.toggleContext(indexOf(id)),
+      onToggleCheck: (id: number) => {
+        setCheckedIds((prev) => {
+          const next = new Set(prev);
+          if (next.has(id)) next.delete(id);
+          else next.add(id);
+          return next;
+        });
+        setBulkApplyArmed(false);
+      },
     };
   }, []);
+
+  const checkedEntries = useMemo(
+    () => entries.filter((entry) => checkedIds.has(entry.id)),
+    [entries, checkedIds],
+  );
+  const bulkChangeCount = describeBulkPatch(bulkPatch).length;
+
+  const startSelecting = useCallback(() => {
+    flushLorebookDraft();
+    setIsOptionsOpen(false);
+    setCheckedIds(new Set());
+    setBulkPatch(EMPTY_BULK_PATCH);
+    setBulkApplyArmed(false);
+    setIsMobileViewOpen(false);
+    setIsSelecting(true);
+  }, []);
+
+  const exitSelecting = useCallback(() => {
+    setPendingBulkAction(null);
+    setIsSelecting(false);
+    setCheckedIds(new Set());
+    setBulkPatch(EMPTY_BULK_PATCH);
+    setBulkApplyArmed(false);
+    setIsMobileViewOpen(false);
+  }, []);
+
+  const handleFinishSelecting = useCallback(() => {
+    if (bulkChangeCount > 0) setPendingBulkAction('exit');
+    else exitSelecting();
+  }, [bulkChangeCount, exitSelecting]);
+
+  const handleBulkPatchChange = useCallback((patch: BulkPatch) => {
+    setBulkPatch(patch);
+    setBulkApplyArmed(false);
+  }, []);
+
+  const handleDiscardBulk = useCallback(() => {
+    setBulkPatch(EMPTY_BULK_PATCH);
+    setBulkApplyArmed(false);
+  }, []);
+
+  const keepSelectedEntry = useCallback(
+    (newEntries: LorebookEntry[]) => {
+      const keepId = entries[safeSelectedIndex]?.id;
+      setSelectedEntryIndex(Math.max(0, newEntries.findIndex((entry) => entry.id === keepId)));
+    },
+    [entries, safeSelectedIndex],
+  );
+
+  const handleApplyBulk = useCallback(() => {
+    if (checkedEntries.length === 0 || bulkChangeCount === 0) return;
+    if (checkedEntries.length > BULK_ARM_THRESHOLD && !bulkApplyArmed) {
+      setBulkApplyArmed(true);
+      return;
+    }
+    const newEntries = applyBulkPatch(
+      entries,
+      checkedEntries.map((entry) => entry.id),
+      bulkPatch,
+    );
+    persistLorebook(buildUpdatedLorebook(newEntries, bookName, bookDescription));
+    setBulkPatch(EMPTY_BULK_PATCH);
+    setBulkApplyArmed(false);
+  }, [
+    checkedEntries,
+    bulkChangeCount,
+    bulkApplyArmed,
+    entries,
+    bulkPatch,
+    persistLorebook,
+    buildUpdatedLorebook,
+    bookName,
+    bookDescription,
+  ]);
+
+  const handleConfirmBulkDelete = useCallback(() => {
+    setPendingBulkAction(null);
+    if (checkedEntries.length === 0) return;
+    const newEntries = entries.filter((entry) => !checkedIds.has(entry.id));
+    persistLorebook(buildUpdatedLorebook(newEntries, bookName, bookDescription));
+    keepSelectedEntry(newEntries);
+    setCheckedIds(new Set());
+    setBulkApplyArmed(false);
+  }, [
+    checkedEntries.length,
+    entries,
+    checkedIds,
+    persistLorebook,
+    buildUpdatedLorebook,
+    bookName,
+    bookDescription,
+    keepSelectedEntry,
+  ]);
+
+  const handleConfirmBulkDuplicate = useCallback(() => {
+    setPendingBulkAction(null);
+    if (checkedEntries.length === 0) return;
+    const newEntries: LorebookEntry[] = [];
+    for (const entry of entries) {
+      newEntries.push(entry);
+      if (checkedIds.has(entry.id)) {
+        newEntries.push(copyEntry(entry, nextAvailableEntryId([...entries, ...newEntries])));
+      }
+    }
+    persistLorebook(buildUpdatedLorebook(newEntries, bookName, bookDescription));
+    keepSelectedEntry(newEntries);
+  }, [
+    checkedEntries.length,
+    entries,
+    checkedIds,
+    persistLorebook,
+    buildUpdatedLorebook,
+    bookName,
+    bookDescription,
+    keepSelectedEntry,
+  ]);
+
+  const allVisibleChecked =
+    filteredEntries.length > 0 && filteredEntries.every((entry) => checkedIds.has(entry.id));
 
   const handleUpdateRecursionFlags = useCallback(
     (
@@ -579,22 +736,43 @@ function LorebookEditorInner({
           <div className="shrink-0 space-y-1.5 border-b border-border px-3 py-2">
             {entries.length > 0 && (
               <>
-                <div className="relative">
-                  <Search className="absolute left-2.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-fg-subtle" />
-                  <input
-                    type="text"
-                    value={searchQuery}
-                    onChange={(e) => setSearchQuery(e.target.value)}
-                    placeholder={`Search ${entries.length} entries...`}
-                    className="w-full rounded-lg border border-border bg-surface py-2 pl-8 pr-7 text-xs text-fg placeholder:text-fg-subtle outline-none focus:ring-2 focus:ring-accent/20"
-                  />
-                  {searchQuery && (
+                <div className="flex gap-1.5">
+                  <div className="relative min-w-0 flex-1">
+                    <Search className="absolute left-2.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-fg-subtle" />
+                    <input
+                      type="text"
+                      value={searchQuery}
+                      onChange={(e) => setSearchQuery(e.target.value)}
+                      placeholder={`Search ${entries.length} entries...`}
+                      className="w-full rounded-lg border border-border bg-surface py-2 pl-8 pr-7 text-xs text-fg placeholder:text-fg-subtle outline-none focus:ring-2 focus:ring-accent/20"
+                    />
+                    {searchQuery && (
+                      <button
+                        type="button"
+                        onClick={() => setSearchQuery('')}
+                        className="absolute right-2 top-1/2 -translate-y-1/2 text-fg-subtle hover:text-fg"
+                      >
+                        <X className="h-3.5 w-3.5" />
+                      </button>
+                    )}
+                  </div>
+                  {isSelecting ? (
                     <button
                       type="button"
-                      onClick={() => setSearchQuery('')}
-                      className="absolute right-2 top-1/2 -translate-y-1/2 text-fg-subtle hover:text-fg"
+                      onClick={handleFinishSelecting}
+                      className="inline-flex shrink-0 items-center rounded-lg bg-accent px-3 text-xs font-semibold text-accent-fg transition-opacity hover:opacity-90 touch-manipulation"
                     >
-                      <X className="h-3.5 w-3.5" />
+                      Done
+                    </button>
+                  ) : (
+                    <button
+                      type="button"
+                      onClick={startSelecting}
+                      className="inline-flex shrink-0 items-center gap-1 rounded-lg border border-border bg-surface px-2.5 text-xs font-medium text-fg-muted transition-colors hover:bg-hover hover:text-fg touch-manipulation"
+                      title="Select entries to edit together"
+                    >
+                      <CheckSquare className="h-3.5 w-3.5" />
+                      Select
                     </button>
                   )}
                 </div>
@@ -603,9 +781,44 @@ function LorebookEditorInner({
                     {filteredEntries.length} of {entries.length} entries
                   </p>
                 )}
+                {isSelecting && (
+                  <div className="flex items-center justify-between gap-2">
+                    <p className="text-xs font-semibold text-fg" aria-live="polite">
+                      {checkedEntries.length} selected
+                    </p>
+                    <div className="flex items-center">
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setCheckedIds(new Set(filteredEntries.map((entry) => entry.id)));
+                          setBulkApplyArmed(false);
+                        }}
+                        disabled={allVisibleChecked}
+                        className="rounded-md px-2 py-1.5 text-xs font-medium text-accent transition-colors hover:bg-accent-soft disabled:pointer-events-none disabled:opacity-40 touch-manipulation"
+                      >
+                        Select all ({filteredEntries.length})
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setCheckedIds(new Set());
+                          setBulkApplyArmed(false);
+                        }}
+                        disabled={checkedEntries.length === 0}
+                        className="rounded-md px-2 py-1.5 text-xs font-medium text-accent transition-colors hover:bg-accent-soft disabled:pointer-events-none disabled:opacity-40 touch-manipulation"
+                      >
+                        Clear
+                      </button>
+                    </div>
+                  </div>
+                )}
               </>
             )}
-            <div className="space-y-1.5 rounded-lg border border-border/80 bg-surface/80 px-2.5 py-1.5">
+            <div
+              className={`space-y-1.5 rounded-lg border border-border/80 bg-surface/80 px-2.5 py-1.5 ${
+                isSelecting ? 'hidden' : ''
+              }`}
+            >
               {entries.length > 0 && (
                 <>
                   <div className="flex items-center justify-between gap-2">
@@ -716,6 +929,9 @@ function LorebookEditorInner({
                   onDelete={rowHandlers.onDelete}
                   onDuplicate={rowHandlers.onDuplicate}
                   onToggleContext={rowHandlers.onToggleContext}
+                  selectMode={isSelecting}
+                  isChecked={checkedIds.has(entry.id)}
+                  onToggleCheck={rowHandlers.onToggleCheck}
                 />
               );
             })
@@ -723,6 +939,39 @@ function LorebookEditorInner({
         </div>
 
         <div className="shrink-0 border-t border-border p-2.5 pb-[max(0.75rem,env(safe-area-inset-bottom))]">
+          {isSelecting ? (
+            <div className="flex gap-2">
+              <button
+                type="button"
+                onClick={() => setIsMobileViewOpen(true)}
+                disabled={checkedEntries.length === 0}
+                className="inline-flex min-h-11 flex-1 items-center justify-center gap-1.5 rounded-xl bg-accent px-3 py-2 text-sm font-semibold text-accent-fg transition-opacity hover:opacity-90 disabled:opacity-40 md:hidden touch-manipulation"
+              >
+                <SlidersHorizontal className="h-4 w-4" />
+                Edit {checkedEntries.length} {checkedEntries.length === 1 ? 'entry' : 'entries'}
+              </button>
+              <button
+                type="button"
+                onClick={() => setPendingBulkAction('duplicate')}
+                disabled={checkedEntries.length === 0}
+                aria-label="Duplicate selected entries"
+                className="inline-flex min-h-11 items-center justify-center gap-1.5 rounded-xl border border-border bg-surface px-3 py-2 text-sm font-medium text-fg-muted transition-colors hover:bg-hover hover:text-fg disabled:cursor-not-allowed disabled:opacity-40 md:min-h-10 md:flex-1 touch-manipulation"
+              >
+                <Copy className="h-4 w-4" />
+                <span className="hidden md:inline">Duplicate</span>
+              </button>
+              <button
+                type="button"
+                onClick={() => setPendingBulkAction('delete')}
+                disabled={checkedEntries.length === 0}
+                aria-label="Delete selected entries"
+                className="inline-flex min-h-11 items-center justify-center gap-1.5 rounded-xl border border-danger/30 bg-surface px-3 py-2 text-sm font-medium text-danger transition-colors hover:bg-danger-soft disabled:cursor-not-allowed disabled:opacity-40 md:min-h-10 md:flex-1 touch-manipulation"
+              >
+                <Trash2 className="h-4 w-4" />
+                <span className="hidden md:inline">Delete</span>
+              </button>
+            </div>
+          ) : (
           <div className="flex gap-2">
             <button
               type="button"
@@ -744,6 +993,7 @@ function LorebookEditorInner({
               <span className="sm:hidden">New</span>
             </button>
           </div>
+          )}
         </div>
       </div>
 
@@ -753,9 +1003,19 @@ function LorebookEditorInner({
           ${!isMobileViewOpen ? 'hidden md:flex md:flex-col' : 'flex flex-col'}
         `}
       >
-        {selectedEntry ? (
+        {isSelecting ? (
+          <LorebookBulkEditor
+            selectedEntries={checkedEntries}
+            patch={bulkPatch}
+            onPatchChange={handleBulkPatchChange}
+            applyArmed={bulkApplyArmed}
+            onApply={handleApplyBulk}
+            onDiscard={handleDiscardBulk}
+            onBack={() => setIsMobileViewOpen(false)}
+          />
+        ) : selectedEntry ? (
           <div className="flex min-h-0 flex-1 flex-col overflow-hidden">
-            <div className="mb-0 flex shrink-0 items-center justify-between gap-2 border-b border-border px-3 py-2.5 sm:px-4 md:px-6 kb-open:py-1">
+            <div className="@container mb-0 flex shrink-0 items-center justify-between gap-2 border-b border-border px-3 py-2.5 sm:px-4 md:px-6 kb-open:py-1">
               <button
                 type="button"
                 onClick={() => setIsMobileViewOpen(false)}
@@ -777,20 +1037,22 @@ function LorebookEditorInner({
                   className="w-full min-w-0 truncate bg-transparent text-sm font-semibold text-fg outline-none placeholder:text-fg-subtle focus:ring-0"
                 />
                 {selectedEntryTokenCount !== null && (
-                  <p className="text-xs text-fg-muted kb-open:hidden">
+                  <p className="truncate text-xs text-fg-muted kb-open:hidden">
                     {selectedEntryTokenCount.toLocaleString()} tokens
                   </p>
                 )}
               </div>
-              <div className="flex shrink-0 items-center gap-1 md:gap-1.5">
+              <div className="flex shrink-0 items-center gap-1 @lg:gap-1.5">
                 {attachment ? <LorebookAttachmentButton /> : null}
                 <button
                   type="button"
                   onClick={() => setIsOptionsOpen((open) => !open)}
-                  className={`inline-flex items-center justify-center gap-0 rounded-lg border p-2 text-xs font-medium transition-colors touch-manipulation md:gap-1.5 md:px-2.5 md:py-1.5 ${
+                  className={`inline-flex items-center justify-center gap-0 rounded-lg border p-2 text-xs font-medium transition-colors touch-manipulation @lg:gap-1.5 @lg:px-2.5 @lg:py-1.5 ${
                     isOptionsOpen
                       ? 'border-accent bg-accent text-accent-fg'
-                      : 'border-border text-fg-muted hover:bg-hover hover:text-fg'
+                      : hasNonDefaultOptions(selectedEntry)
+                        ? 'border-accent/40 bg-accent-soft text-accent hover:border-accent/70'
+                        : 'border-border text-fg-muted hover:bg-hover hover:text-fg'
                   }`}
                   aria-expanded={isOptionsOpen}
                   aria-controls="lorebook-entry-options"
@@ -798,33 +1060,27 @@ function LorebookEditorInner({
                   title="Entry options"
                 >
                   <SlidersHorizontal className="h-3.5 w-3.5" />
-                  <span className="hidden md:inline">Options</span>
-                  {!isOptionsOpen && hasNonDefaultOptions(selectedEntry) ? (
-                    <span
-                      className="h-1.5 w-1.5 rounded-full bg-accent"
-                      aria-label="Non-default options"
-                    />
-                  ) : null}
+                  <span className="hidden @lg:inline">Options</span>
                 </button>
                 <button
                   type="button"
                   onClick={() => handleDuplicateEntry(safeSelectedIndex)}
-                  className="inline-flex shrink-0 items-center justify-center gap-0 rounded-lg border p-2 text-xs font-medium text-fg-muted transition-colors hover:border-accent/40 hover:bg-accent-soft hover:text-accent touch-manipulation md:gap-1.5 md:px-2.5 md:py-1.5"
+                  className="inline-flex shrink-0 items-center justify-center gap-0 rounded-lg border p-2 text-xs font-medium text-fg-muted transition-colors hover:border-accent/40 hover:bg-accent-soft hover:text-accent touch-manipulation @lg:gap-1.5 @lg:px-2.5 @lg:py-1.5"
                   aria-label="Duplicate entry"
                   title="Duplicate entry"
                 >
                   <Copy className="h-3.5 w-3.5" />
-                  <span className="hidden md:inline">Duplicate</span>
+                  <span className="hidden @lg:inline">Duplicate</span>
                 </button>
                 <button
                   type="button"
                   onClick={() => handleDeleteEntry(safeSelectedIndex)}
-                  className="inline-flex shrink-0 items-center justify-center gap-0 rounded-lg border p-2 text-xs font-medium text-fg-muted transition-colors hover:border-danger/40 hover:bg-danger-soft hover:text-danger touch-manipulation md:gap-1.5 md:px-2.5 md:py-1.5"
+                  className="inline-flex shrink-0 items-center justify-center gap-0 rounded-lg border p-2 text-xs font-medium text-fg-muted transition-colors hover:border-danger/40 hover:bg-danger-soft hover:text-danger touch-manipulation @lg:gap-1.5 @lg:px-2.5 @lg:py-1.5"
                   aria-label="Delete entry"
                   title="Delete entry"
                 >
                   <Trash2 className="h-3.5 w-3.5" />
-                  <span className="hidden md:inline">Delete</span>
+                  <span className="hidden @lg:inline">Delete</span>
                 </button>
               </div>
             </div>
@@ -849,13 +1105,14 @@ function LorebookEditorInner({
                 roleplayHighlight={roleplayHighlight}
                 isOptionsOpen={isOptionsOpen}
                 onOptionsOpenChange={setIsOptionsOpen}
+                optionsScrollTopRef={optionsScrollTopRef}
               />
             </div>
           </div>
         ) : (
           <div className="flex h-full min-h-0 flex-col">
             {attachment ? (
-              <div className="flex shrink-0 justify-end border-b border-border px-3 py-2.5 sm:px-4 md:px-6">
+              <div className="@container flex shrink-0 justify-end border-b border-border px-3 py-2.5 sm:px-4 md:px-6">
                 <LorebookAttachmentButton />
               </div>
             ) : null}
@@ -912,6 +1169,30 @@ function LorebookEditorInner({
         confirmLabel="Duplicate"
         onConfirm={handleConfirmDuplicateEntry}
         onCancel={() => setPendingDuplicateId(null)}
+      />
+      <ConfirmDeleteDialog
+        open={pendingBulkAction === 'delete'}
+        title={`Delete ${checkedEntries.length} ${checkedEntries.length === 1 ? 'entry' : 'entries'}?`}
+        message={`${namePreview(checkedEntries)} will be removed immediately. This cannot be undone.`}
+        onConfirm={handleConfirmBulkDelete}
+        onCancel={() => setPendingBulkAction(null)}
+      />
+      <ConfirmDialog
+        open={pendingBulkAction === 'duplicate'}
+        title={`Duplicate ${checkedEntries.length} ${checkedEntries.length === 1 ? 'entry' : 'entries'}?`}
+        message={`Each copy of ${namePreview(checkedEntries)} goes right after its original with the next free entry ID.`}
+        confirmLabel="Duplicate"
+        onConfirm={handleConfirmBulkDuplicate}
+        onCancel={() => setPendingBulkAction(null)}
+      />
+      <ConfirmDialog
+        open={pendingBulkAction === 'exit'}
+        title="Discard unapplied changes?"
+        message={`${bulkChangeCount} ${bulkChangeCount === 1 ? 'change has' : 'changes have'} not been applied.`}
+        confirmLabel="Discard"
+        cancelLabel="Keep editing"
+        onConfirm={exitSelecting}
+        onCancel={() => setPendingBulkAction(null)}
       />
     </div>
   );

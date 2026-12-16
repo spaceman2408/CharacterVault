@@ -62,6 +62,15 @@ export const FIELD_HELP = {
   delayUntilRecursion:
     'Only activates on recursive passes, not from the initial chat scan. Useful for layered lore that should unlock after another entry. (SillyTavern: Delay until recursion.)',
 
+  sticky:
+    'Stays active for this many messages after it triggers, even when its keys stop matching. 0 = off. (SillyTavern: Sticky.)',
+
+  cooldown:
+    'After it has been active, it cannot trigger again for this many messages. 0 = off. (SillyTavern: Cooldown.)',
+
+  delay:
+    'Cannot trigger until the chat has at least this many messages. 0 = off. (SillyTavern: Delay.)',
+
   content:
     'Text inserted into the prompt when the entry activates. Titles and keys are not inserted; put everything the model should see here, written as standalone text. (SillyTavern: Entry Content.)',
 

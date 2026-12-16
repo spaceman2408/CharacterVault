@@ -63,6 +63,9 @@ export interface LorebookEntryListItemProps {
   onDelete: (entryId: number) => void;
   onDuplicate: (entryId: number) => void;
   onToggleContext: (entryId: number) => void;
+  selectMode?: boolean;
+  isChecked?: boolean;
+  onToggleCheck?: (entryId: number) => void;
 }
 
 export interface LorebookEntryDetailProps {
@@ -85,6 +88,8 @@ export interface LorebookEntryDetailProps {
   roleplayHighlight?: RoleplayHighlightSettings;
   isOptionsOpen: boolean;
   onOptionsOpenChange: (open: boolean) => void;
+  /** Options scroll offset, kept while switching entries with Options open. */
+  optionsScrollTopRef: { current: number };
 }
 
 export type ContextUsageStatus = 'good' | 'warning' | 'danger';

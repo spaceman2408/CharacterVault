@@ -1,21 +1,10 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
-import { GitFork, Sparkles, Square, X } from 'lucide-react';
+import { Sparkles, Square } from 'lucide-react';
 import { AIService } from '../../../services/AIService';
 import { resolveConfigForOperation } from '../../../services/resolveOperationConfig';
-import { getEntryOrder } from '../../../services/LorebookConverter';
 import { useAIEditor } from '../../../hooks';
-import type {
-  LorebookDepthRole,
-  LorebookEntry,
-  LorebookPosition,
-  LorebookSelectiveLogic,
-} from '../../../db/characterTypes';
-import {
-  DEPTH_ROLE_OPTIONS,
-  FIELD_CLASS,
-  POSITION_OPTIONS,
-  SELECTIVE_LOGIC_OPTIONS,
-} from './constants';
+import type { LorebookEntry, LorebookPosition } from '../../../db/characterTypes';
+import { FIELD_CLASS } from './constants';
 import { FIELD_HELP } from './fieldHelp';
 import { FieldInfoTip, FieldLabel } from './FieldInfoTip';
 import {
@@ -28,7 +17,7 @@ import type { LorebookEntryDetailProps } from './types';
 import { registerLorebookDraftFlush } from './draftFlush';
 import { registerPageHideFlush } from '../../../utils/pageHideFlush';
 import { ToggleChip } from './ToggleChip';
-import { NumberField } from './NumberField';
+import { EntryOptionsPanel } from './EntryOptionsPanel';
 
 export function LorebookEntryDetail({
   entry,
@@ -49,6 +38,7 @@ export function LorebookEntryDetail({
   roleplayHighlight,
   isOptionsOpen,
   onOptionsOpenChange,
+  optionsScrollTopRef,
 }: LorebookEntryDetailProps): React.ReactElement {
   const [draftEntry, setDraftEntry] = useState(entry);
   const draftEntryRef = useRef(entry);
@@ -389,255 +379,20 @@ export function LorebookEntryDetail({
         />
 
         {isOptionsOpen && (
-          <div
-            id="lorebook-entry-options"
-            role="dialog"
-            aria-label="Entry options"
-            className="absolute inset-0 z-30 flex flex-col overflow-hidden rounded-xl border border-border bg-surface shadow-xl"
-          >
-            <div className="flex shrink-0 items-center justify-between gap-2 border-b border-border px-3 py-2">
-              <p className="text-sm font-semibold text-fg">Entry options</p>
-              <button
-                type="button"
-                onClick={() => onOptionsOpenChange(false)}
-                className="inline-flex items-center gap-1 rounded-lg px-2 py-1.5 text-xs font-medium text-fg-muted transition-colors hover:bg-hover hover:text-fg touch-manipulation"
-              >
-                <X className="h-3.5 w-3.5" />
-                Done
-              </button>
-            </div>
-            <div className="min-h-0 flex-1 space-y-3 overflow-y-auto overscroll-contain px-3 py-3 [-webkit-overflow-scrolling:touch]">
-          <div>
-            <div className="mb-1.5 flex flex-wrap items-center gap-2">
-              <FieldLabel
-                help={FIELD_HELP.secondaryKeys}
-                className="mb-0 flex items-center gap-1 text-xs font-semibold uppercase tracking-wider text-fg-subtle"
-              >
-                Secondary Keys
-              </FieldLabel>
-              <ToggleChip
-                pressed={draftEntry.selective ?? false}
-                onPressedChange={(next) => persistPatch({ selective: next })}
-              >
-                Selective
-              </ToggleChip>
-              <FieldInfoTip text={FIELD_HELP.selective} label="About Selective" />
-              {(draftEntry.selective ?? false) && (
-                <>
-                  <select
-                    value={draftEntry.selectiveLogic ?? 0}
-                    onChange={(e) =>
-                      persistPatch({
-                        selectiveLogic: Number(e.target.value) as LorebookSelectiveLogic,
-                      })
-                    }
-                    className="rounded-lg border border-border bg-bg px-2 py-1.5 text-xs text-fg outline-none focus:ring-2 focus:ring-accent/20"
-                  >
-                    {SELECTIVE_LOGIC_OPTIONS.map((opt) => (
-                      <option key={opt.value} value={opt.value}>
-                        {opt.label}
-                      </option>
-                    ))}
-                  </select>
-                  <FieldInfoTip
-                    text={
-                      FIELD_HELP.selectiveLogic[
-                        (draftEntry.selectiveLogic ?? 0) as 0 | 1 | 2 | 3
-                      ]
-                    }
-                    label="About selective logic"
-                  />
-                </>
-              )}
-            </div>
-            <input
-              type="text"
-              value={secondaryKeysInput}
-              onChange={(e) => setSecondaryKeysInput(e.target.value)}
-              onBlur={handleSecondaryKeysBlur}
-              placeholder="optional filter keys"
-              disabled={!(draftEntry.selective ?? false)}
-              className={`${FIELD_CLASS} disabled:cursor-not-allowed disabled:opacity-50`}
-            />
-          </div>
-
-          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-            <div>
-              <FieldLabel help={FIELD_HELP.insertionOrder}>Insertion Order</FieldLabel>
-              <NumberField
-                value={getEntryOrder(draftEntry)}
-                fallback={0}
-                onCommit={(insertion_order) => persistPatch({ insertion_order })}
-                className={FIELD_CLASS}
-              />
-            </div>
-            <div>
-              <FieldLabel help={FIELD_HELP.position}>Position</FieldLabel>
-              <select
-                value={draftEntry.position || 'before_char'}
-                onChange={(e) => handlePositionChange(e.target.value as LorebookPosition)}
-                className={FIELD_CLASS}
-              >
-                {POSITION_OPTIONS.map((opt) => (
-                  <option key={opt.value} value={opt.value}>
-                    {opt.label}
-                  </option>
-                ))}
-              </select>
-            </div>
-          </div>
-
-          {(draftEntry.position || 'before_char') === 'at_depth' && (
-            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-              <div>
-                <FieldLabel help={FIELD_HELP.depth}>Depth</FieldLabel>
-                <NumberField
-                  value={draftEntry.depth ?? 4}
-                  fallback={0}
-                  min={0}
-                  onCommit={(depth) => persistPatch({ depth })}
-                  className={FIELD_CLASS}
-                />
-              </div>
-              <div>
-                <FieldLabel help={FIELD_HELP.role}>Role</FieldLabel>
-                <select
-                  value={draftEntry.role ?? 0}
-                  onChange={(e) =>
-                    persistPatch({ role: Number(e.target.value) as LorebookDepthRole })
-                  }
-                  className={FIELD_CLASS}
-                >
-                  {DEPTH_ROLE_OPTIONS.map((opt) => (
-                    <option key={opt.value} value={opt.value}>
-                      {opt.label}
-                    </option>
-                  ))}
-                </select>
-              </div>
-            </div>
-          )}
-
-          <div>
-            <p className="mb-1.5 text-xs font-semibold uppercase tracking-wider text-fg-subtle">
-              Matching
-            </p>
-            <div className="flex flex-wrap items-center gap-1.5">
-              <ToggleChip
-                pressed={draftEntry.case_sensitive ?? false}
-                onPressedChange={(next) => persistPatch({ case_sensitive: next })}
-              >
-                Case sensitive
-              </ToggleChip>
-              <FieldInfoTip text={FIELD_HELP.caseSensitive} label="About Case Sensitive" />
-              <ToggleChip
-                pressed={draftEntry.matchWholeWords ?? false}
-                onPressedChange={(next) => persistPatch({ matchWholeWords: next })}
-              >
-                Match whole words
-              </ToggleChip>
-              <FieldInfoTip text={FIELD_HELP.matchWholeWords} label="About Match Whole Words" />
-            </div>
-          </div>
-
-          <div>
-            <FieldLabel help={FIELD_HELP.probability}>Probability %</FieldLabel>
-            <div className="flex items-center gap-3">
-              <NumberField
-                value={draftEntry.probability ?? 100}
-                fallback={100}
-                min={0}
-                max={100}
-                onCommit={(probability) =>
-                  persistPatch({
-                    probability,
-                    useProbability:
-                      probability < 100 ? true : (draftEntry.useProbability ?? false),
-                  })
-                }
-                className={FIELD_CLASS}
-              />
-              <ToggleChip
-                pressed={draftEntry.useProbability ?? (draftEntry.probability ?? 100) < 100}
-                onPressedChange={(next) => persistPatch({ useProbability: next })}
-              >
-                Use %
-              </ToggleChip>
-              <FieldInfoTip text={FIELD_HELP.useProbability} label="About Use %" />
-            </div>
-          </div>
-
-          <div className="space-y-2">
-            <div className="flex flex-wrap items-center justify-between gap-2">
-              <p className="text-[11px] font-semibold uppercase tracking-wide text-fg-subtle">
-                Recursion
-              </p>
-              <div className="flex flex-wrap items-center gap-2">
-                <span className="text-[11px] tabular-nums text-fg-muted">
-                  {egoStats.triggers === 0 && egoStats.triggeredBy === 0 ? (
-                    'No recursion links'
-                  ) : (
-                    <>
-                      Triggers {egoStats.triggers}
-                      <span className="text-fg-subtle"> · </span>
-                      Triggered by {egoStats.triggeredBy}
-                    </>
-                  )}
-                </span>
-                <button
-                  type="button"
-                  onClick={onOpenRecursionMap}
-                  className="inline-flex items-center gap-1 rounded-lg border border-border bg-surface px-2 py-1 text-[11px] font-medium text-fg-muted transition-colors hover:bg-hover hover:text-fg touch-manipulation"
-                  title="Open recursion map"
-                >
-                  <GitFork className="h-3.5 w-3.5" />
-                  Map
-                </button>
-              </div>
-            </div>
-            <div className="flex flex-wrap items-center gap-1.5">
-              <ToggleChip
-                pressed={draftEntry.excludeRecursion ?? false}
-                onPressedChange={(next) => persistPatch({ excludeRecursion: next })}
-              >
-                Non-recursable
-              </ToggleChip>
-              <FieldInfoTip text={FIELD_HELP.excludeRecursion} label="About Non-recursable" />
-              <ToggleChip
-                pressed={draftEntry.preventRecursion ?? false}
-                onPressedChange={(next) => persistPatch({ preventRecursion: next })}
-              >
-                Prevent further
-              </ToggleChip>
-              <FieldInfoTip
-                text={FIELD_HELP.preventRecursion}
-                label="About Prevent further recursion"
-              />
-              <ToggleChip
-                pressed={draftEntry.delayUntilRecursion ?? false}
-                onPressedChange={(next) => persistPatch({ delayUntilRecursion: next })}
-              >
-                Delay until recursion
-              </ToggleChip>
-              <FieldInfoTip
-                text={FIELD_HELP.delayUntilRecursion}
-                label="About Delay until recursion"
-              />
-            </div>
-          </div>
-
-          <div>
-            <FieldLabel help={FIELD_HELP.internalNotes}>Internal notes</FieldLabel>
-            <input
-              type="text"
-              value={draftEntry.name || ''}
-              onChange={(e) => handleNameChange(e.target.value)}
-              placeholder="Optional notes (not used in output)"
-              className={FIELD_CLASS}
-            />
-          </div>
-            </div>
-          </div>
+          <EntryOptionsPanel
+            entry={draftEntry}
+            entryTitle={draftEntry.comment || draftEntry.name || `Entry #${draftEntry.id}`}
+            secondaryKeysInput={secondaryKeysInput}
+            onSecondaryKeysInputChange={setSecondaryKeysInput}
+            onSecondaryKeysBlur={handleSecondaryKeysBlur}
+            onPatch={persistPatch}
+            onPositionChange={handlePositionChange}
+            onNameChange={handleNameChange}
+            egoStats={egoStats}
+            onOpenRecursionMap={onOpenRecursionMap}
+            onClose={() => onOptionsOpenChange(false)}
+            scrollTopRef={optionsScrollTopRef}
+          />
         )}
       </div>
 
