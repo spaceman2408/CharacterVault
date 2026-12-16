@@ -18,7 +18,7 @@ import { flushLorebookDraft } from '../editor/lorebook/draftFlush';
 import { ContextPanel } from '../ai/ContextPanel';
 import { AIChatPanel } from '../ai/AIChatPanel';
 import { ChatModeSwitch } from '../ai/ChatModeSwitch';
-import { usePersistedPanelWidth } from '../ai/hooks';
+import { usePersistedDockOpen, usePersistedPanelWidth } from '../ai/hooks';
 import { CharacterSettingsPanel } from '../settings/CharacterSettingsPanel';
 import { CharacterHistoryModal } from '../history/CharacterHistoryModal';
 import { FindReplaceModal } from '../editor/FindReplaceModal';
@@ -870,26 +870,18 @@ function CharacterWorkspaceContent(): React.ReactElement {
   const [isSettingsOpen, setIsSettingsOpen] = useState(false);
 
   const [isMobile, setIsMobile] = useState(getIsMobileViewport);
-  const [isContextOpen, setIsContextOpen] = useState(() => !getIsMobileViewport());
-  const [isChatOpen, setIsChatOpen] = useState(() => !getIsMobileViewport());
+  const [isContextOpen, setIsContextOpen] = usePersistedDockOpen(
+    'charactervault.ui.contextPanelOpen',
+    isMobile
+  );
+  const [isChatOpen, setIsChatOpen] = usePersistedDockOpen(
+    'charactervault.ui.aiChatPanelOpen',
+    isMobile
+  );
 
   useEffect(() => {
     const mql = window.matchMedia(`(max-width: ${DESKTOP_MIN_WIDTH_PX - 1}px)`);
-    let lastMobile: boolean | null = null;
-
-    const apply = (mobile: boolean) => {
-      if (lastMobile === mobile) return;
-      lastMobile = mobile;
-
-      setIsMobile(mobile);
-      if (mobile) {
-        setIsContextOpen(false);
-        setIsChatOpen(false);
-      } else {
-        setIsContextOpen(true);
-        setIsChatOpen(true);
-      }
-    };
+    const apply = (mobile: boolean) => setIsMobile(mobile);
 
     apply(mql.matches);
     const onChange = (event: MediaQueryListEvent) => apply(event.matches);
