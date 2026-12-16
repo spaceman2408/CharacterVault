@@ -1,4 +1,5 @@
 import type { CharacterBook, LorebookEntry } from '../../../db/characterTypes';
+import { getEntryTiming, TIMING_KEYS } from '../../../components/editor/lorebook/utils';
 import type { ActionResult, ParsedAction } from '../../core/types';
 import { parseCommaList } from '../commaList';
 import { parseReplaceAll, replaceText, replacementText, searchText } from '../replaceText';
@@ -308,7 +309,8 @@ function applyUpdateEntry(book: CharacterBook, action: ParsedAction): UpdateEntr
     Boolean(nextEntry.useProbability) === Boolean(existing.useProbability) &&
     Boolean(nextEntry.excludeRecursion) === Boolean(existing.excludeRecursion) &&
     Boolean(nextEntry.preventRecursion) === Boolean(existing.preventRecursion) &&
-    Boolean(nextEntry.delayUntilRecursion) === Boolean(existing.delayUntilRecursion);
+    Boolean(nextEntry.delayUntilRecursion) === Boolean(existing.delayUntilRecursion) &&
+    TIMING_KEYS.every((key) => getEntryTiming(nextEntry, key) === getEntryTiming(existing, key));
   if (unchanged) {
     return {
       book,

@@ -63,6 +63,12 @@ const ENTRY_SETTING_LABELS: Record<string, string> = {
   delayUntilRecursion: 'Delay until recursion',
 };
 
+const EXTENSION_SETTING_LABELS: Record<string, string> = {
+  sticky: 'Sticky',
+  cooldown: 'Cooldown',
+  delay: 'Delay',
+};
+
 const BOOK_SETTING_LABELS: Record<string, string> = {
   name: 'Book name',
   description: 'Description',
@@ -181,7 +187,7 @@ function settingChanges(
         if (IGNORED_EXTENSION_KEYS.has(extensionKey)) continue;
         if (snapshotValuesMatch(beforeExtensions[extensionKey], afterExtensions[extensionKey])) continue;
         changes.push(settingChange(
-          `extensions.${extensionKey}`,
+          EXTENSION_SETTING_LABELS[extensionKey] ?? `extensions.${extensionKey}`,
           formatSetting(extensionKey, beforeExtensions[extensionKey]),
           formatSetting(extensionKey, afterExtensions[extensionKey]),
         ));
