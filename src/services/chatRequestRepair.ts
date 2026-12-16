@@ -23,7 +23,7 @@ export const NON_STANDARD_PARAMS = [
 export type NonStandardParam = (typeof NON_STANDARD_PARAMS)[number];
 
 /** Prompt-cache markers and stream usage reporting. Dropping them never changes the reply. */
-const CACHE_EXTRA_PARAMS = ['cache_control', 'stream_options'] as const;
+const CACHE_EXTRA_PARAMS = ['cache_control', 'stream_options', 'include_usage'] as const;
 
 /** Strip candidates checked longest-first so `reasoning` does not match `reasoning_effort`. */
 const STRIPPABLE_PARAMS = [
@@ -83,6 +83,7 @@ export interface ModelCapabilityCache {
   rejectedParams: Set<string>;
   effortAllowlist?: string[];
   useMaxCompletionTokens?: boolean;
+  reasoningRequired?: boolean;
 }
 
 export interface RepairResult {
@@ -388,6 +389,27 @@ export function stripAllNonStandardParams(request: ChatRequestLike): RepairResul
   return { request: cleaned, removed, remapped: {} };
 }
 
+function sendsReasoningOff(request: ChatRequestLike): boolean {
+  const { reasoning } = request;
+  return request.reasoning_effort === 'none' || (typeof reasoning === 'object' && reasoning?.enabled === false);
+}
+
+/** A model that always thinks rejected the off switch: drop only that switch, so usage reporting and efforts survive. */
+export function dropRejectedReasoningOff(
+  request: ChatRequestLike,
+  errorData: Record<string, unknown>
+): ChatRequestLike | null {
+  if (!sendsReasoningOff(request)) return null;
+  const required =
+    extractErrorCode(errorData) === 'reasoning_required' ||
+    /reasoning is mandatory/i.test(extractErrorMessage(errorData));
+  if (!required) return null;
+  const cleaned = cloneRequest(request);
+  if (cleaned.reasoning_effort === 'none') delete cleaned.reasoning_effort;
+  if (typeof cleaned.reasoning === 'object' && cleaned.reasoning.enabled === false) delete cleaned.reasoning;
+  return cleaned;
+}
+
 /** Apply cached rejections / effort allowlist before first send. */
 export function applyCapabilityCache(
   request: ChatRequestLike,
@@ -413,7 +435,7 @@ export function applyCapabilityCache(
     const requested = getRequestedEffort(cleaned);
     if (requested) {
       const mapped = mapEffortToSupported(requested, cache.effortAllowlist, {
-        allowNone: false,
+        allowNone: requested === 'none',
       });
       if (mapped) {
         setEffortOnRequest(cleaned, mapped);

@@ -4,7 +4,8 @@
  */
 
 import { useState, useCallback, useRef, useMemo, useEffect } from 'react';
-import { AIService, AIError } from '../../../services/AIService';
+import { createMessageBilling } from '../utils/messageBilling';
+import { AIService, AIError, type PromptUsage } from '../../../services/AIService';
 import { getProviderSelectionId } from '../../../services/providers';
 import type {
   AIConfig,
@@ -140,6 +141,7 @@ function buildAssistantMessage(
     providerId: string | undefined;
     requestStartTime: number;
     firstTokenTime: number | null;
+    usage?: PromptUsage;
   }
 ): ChatMessage {
   return {
@@ -149,6 +151,7 @@ function buildAssistantMessage(
     reasoning: clipCommitReasoning(reasoning),
     timestamp: Date.now(),
     stats: computeResponseStats({
+      usage: options.usage,
       requestStartTime: options.requestStartTime,
       firstTokenTime: options.firstTokenTime,
       content,
@@ -592,11 +595,10 @@ export function useAIChat(options: UseAIChatOptions): UseAIChatReturn {
     async (args: {
       question: string;
       historyForContext: ChatMessage[];
-      historyToKeep: ChatMessage[];
     }) => {
       const run = (async () => {
         if (leavingRef.current) return;
-      const { question, historyForContext, historyToKeep } = args;
+      const { question, historyForContext } = args;
       const config = aiConfigRef.current;
       const streaming = enableStreamingRef.current;
 
@@ -627,6 +629,7 @@ export function useAIChat(options: UseAIChatOptions): UseAIChatReturn {
       const requestStartTime = Date.now();
       let firstTokenTime: number | null = null;
       let contextArray: string[] = [];
+      const billing = createMessageBilling(config, chatHistoryRef, isMountedRef, setChatHistory, persistMessage);
 
       try {
         const aiService = new AIService(
@@ -638,6 +641,7 @@ export function useAIChat(options: UseAIChatOptions): UseAIChatReturn {
           aiService.dispose();
           return;
         }
+        aiService.onBilling = billing.collect;
         aiServiceRef.current = aiService;
 
         const conversationContext: ConversationMessage[] = historyForContext.map(msg => ({
@@ -690,16 +694,17 @@ export function useAIChat(options: UseAIChatOptions): UseAIChatReturn {
             ? streamReasoningRef.current.toString() || undefined
             : result.reasoning;
 
-        const assistantMessage = buildAssistantMessage(content, reasoning, {
+        const assistantMessage = billing.attach(buildAssistantMessage(content, reasoning, {
+          usage: result.usage,
           enableStreaming: streaming,
           modelId: config.modelId,
           providerId: getProviderSelectionId(config, result.provider),
           requestStartTime,
           firstTokenTime,
-        });
+        }));
 
         persistMessage(assistantMessage);
-        setChatHistory(applyVisible([...historyToKeep, assistantMessage]));
+        setChatHistory(applyVisible([...chatHistoryRef.current, assistantMessage]));
       } catch (err) {
         if (
           !shouldCommitCancelledPartial(
@@ -728,8 +733,9 @@ export function useAIChat(options: UseAIChatOptions): UseAIChatReturn {
             }
           );
           if (partial) {
-            persistMessage(partial);
-            setChatHistory(applyVisible([...historyToKeep, partial]));
+            const message = billing.attach(partial);
+            persistMessage(message);
+            setChatHistory(applyVisible([...chatHistoryRef.current, message]));
           }
         } else {
           console.error('AI request failed:', err);
@@ -804,7 +810,6 @@ export function useAIChat(options: UseAIChatOptions): UseAIChatReturn {
     await runAssistantTurn({
       question: lastUserMessage,
       historyForContext: historyToKeep.slice(0, -1),
-      historyToKeep,
     });
   }, [isAIConfigured, runAssistantTurn]);
 
@@ -860,7 +865,6 @@ export function useAIChat(options: UseAIChatOptions): UseAIChatReturn {
       await runAssistantTurn({
         question: trimmedQuestion,
         historyForContext: priorHistory,
-        historyToKeep,
       });
       return true;
     },

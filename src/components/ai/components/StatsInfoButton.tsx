@@ -1,6 +1,7 @@
 import React, { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { Info } from 'lucide-react';
+import { formatCosts } from '../utils/messageBilling';
 import type { ResponseStats } from '../types';
 
 const STATS_TOOLTIP_MAX_WIDTH = 280;
@@ -12,7 +13,33 @@ function hasAnyStat(stats: ResponseStats): boolean {
     typeof stats.ttft === 'number' ||
     typeof stats.tokensPerSecond === 'number' ||
     !!stats.modelId ||
+    !!stats.agentRun ||
+    !!stats.costs?.some(Boolean) ||
     !!stats.providerId
+  );
+}
+
+function AgentRunStats({ run, costs }: { run: NonNullable<ResponseStats['agentRun']>; costs: ResponseStats['costs'] }) {
+  const { requests, responses, promptTokens, cachedTokens, outputTokens, reasoningTokens, costUsd } = run;
+  return (
+    <div className="my-1 border-y border-border py-1">
+      <div className="font-medium">Run so far · {requests} {requests === 1 ? 'request' : 'requests'}</div>
+      {responses < requests && <div>Usage covers {responses} completed responses</div>}
+      {promptTokens != null && <div>Input {promptTokens.toLocaleString()} tokens</div>}
+      {cachedTokens != null && (
+        <div>
+          Cached {cachedTokens.toLocaleString()}
+          {promptTokens != null && promptTokens > 0 && ` (${(100 * cachedTokens / promptTokens).toFixed(1)}%)`}
+        </div>
+      )}
+      {run.cacheWriteTokens != null && run.cacheWriteTokens > 0 && (
+        <div>Cache writes {run.cacheWriteTokens.toLocaleString()}</div>
+      )}
+      {outputTokens != null && <div>Output {outputTokens.toLocaleString()} tokens</div>}
+      {reasoningTokens != null && <div>Reasoning {reasoningTokens.toLocaleString()}</div>}
+      {costs?.length ? formatCosts(costs).map((line) => <div className="font-medium" key={line}>{line}</div>) : null}
+      {costUsd != null && <div className="font-medium">Reported cost ${costUsd.toFixed(6)}</div>}
+    </div>
   );
 }
 
@@ -108,10 +135,15 @@ export function StatsInfoButton({ stats }: { stats: ResponseStats }): React.Reac
           {typeof stats.tokensPerSecond === 'number' && (
             <div>Speed: {stats.tokensPerSecond.toFixed(2)} t/s</div>
           )}
-          {typeof stats.cachedTokens === 'number' && (
+          {stats.agentRun && <AgentRunStats run={stats.agentRun} costs={stats.costs} />}
+          {!stats.agentRun && stats.costs?.length ? formatCosts(stats.costs).map((line) => <div key={line}>{line}</div>) : null}
+          {!stats.agentRun && typeof stats.cachedTokens === 'number' && (
             <div>
               <span className="text-fg-muted">Cache: </span>
               {stats.cachedTokens > 0 ? `hit (${stats.cachedTokens.toLocaleString()} tokens)` : 'miss'}
+              {stats.costs && stats.promptTokens && stats.cachedTokens > 0 && stats.cachedTokens <= stats.promptTokens
+                ? ` (${Math.round(100 * stats.cachedTokens / stats.promptTokens)}% of input)`
+                : null}
             </div>
           )}
           {stats.modelId && (

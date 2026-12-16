@@ -307,6 +307,14 @@ describe('capability cache', () => {
     expect(next.reasoning).toEqual({ enabled: true, effort: 'high' });
   });
 
+  it('keeps an off switch the allowlist accepts', () => {
+    const cache = getCapabilityCache('https://example.com/v1', 'model-b');
+    cache.effortAllowlist = ['none', 'high', 'max'];
+    expect(applyCapabilityCache({ reasoning_effort: 'none' }, cache).reasoning_effort).toBe('none');
+    cache.effortAllowlist = ['low', 'high', 'max'];
+    expect(applyCapabilityCache({ reasoning_effort: 'none' }, cache).reasoning_effort).toBe('low');
+  });
+
   it('keeps sending max_completion_tokens after a rename', () => {
     const cache = getCapabilityCache('https://example.com/v1', 'gpt-5.4');
     recordRepairInCache(cache, {

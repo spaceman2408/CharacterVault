@@ -9,7 +9,6 @@ CharacterVault is open source under the [GNU General Public License v3.0](https:
 - Character cards and settings are stored **in your browser** (IndexedDB and related local storage).
 - CharacterVault does **not** provide accounts, cloud sync, or a backend that stores your cards.
 - Optional **AI features** send content to the provider **you** configure; that is outside CharacterVault’s control.
-- The NanoGPT subscription-usage check passes through a small CharacterVault proxy that does not log or store your key. See [NanoGPT usage check](#nanogpt-usage-check).
 - The Creator Notes preview can load images, fonts, and styles from other sites. See [Imported cards and remote content](#imported-cards-and-remote-content).
 - The public app is served from **Cloudflare Pages**; Cloudflare may process standard website access data under their policies.
 
@@ -39,17 +38,6 @@ When you use those features, text and context you send (for example selected sec
 
 - Your provider’s privacy policy and terms apply to that traffic.
 - API keys and related credentials are stored **locally** in your browser settings, not on CharacterVault servers.
-- If you self-host optional helpers (for example a NanoGPT usage proxy), traffic and logs for that component follow **your** deployment and configuration.
-
-### NanoGPT usage check
-
-There is one exception. With the NanoGPT preset, the **NanoGPT Account** card in **Settings → AI Config** checks your subscription usage automatically. NanoGPT does not allow that call from browsers, so on the official site it goes through a small proxy that CharacterVault runs on its Cloudflare hosting.
-
-- Your NanoGPT API key is forwarded to NanoGPT for that one request.
-- The proxy does not log or store your key.
-- The proxy only allows the subscription-usage lookup. It cannot be used for other NanoGPT requests.
-
-All other AI requests, including chat and generation with NanoGPT, go straight from your browser to the provider.
 
 ## Imported cards and remote content
 

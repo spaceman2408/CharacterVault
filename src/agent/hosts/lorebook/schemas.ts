@@ -21,6 +21,9 @@ const ACTIVATION_PROPERTIES = {
   excludeRecursion: { type: 'boolean', description: 'Other entries cannot unlock this one' },
   preventRecursion: { type: 'boolean', description: 'This entry does not unlock others' },
   delayUntilRecursion: { type: 'boolean', description: 'Activates only on recursive passes' },
+  sticky: { type: 'integer', description: 'Messages it stays active after triggering; 0 = off' },
+  cooldown: { type: 'integer', description: 'Messages before it can trigger again once it ends; 0 = off' },
+  delay: { type: 'integer', description: 'Chat messages needed before it can trigger; 0 = off' },
 };
 
 const REPLACE_PROPERTIES = {

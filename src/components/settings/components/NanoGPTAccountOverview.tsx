@@ -16,13 +16,13 @@ import { SettingsCard } from './SettingsCard';
 
 const nanoProvider = new NanoGPTProvider();
 
-/** Manual refresh cooldown (also protects NanoGPT + free proxy quotas). */
+/** Manual refresh cooldown (also protects NanoGPT rate limits). */
 const MANUAL_REFRESH_COOLDOWN_MS = 30_000;
 /** Skip auto-refetch when reopening settings with the same key within this window. */
 const AUTO_CACHE_TTL_MS = 60_000;
 
 /**
- * Module-level cache so close/reopen Settings does not re-hit NanoGPT / the free proxy.
+ * Module-level cache so close/reopen Settings does not re-hit NanoGPT.
  * Component unmount must not reset cooldown or TTL.
  */
 interface AccountSessionCache {
@@ -430,255 +430,253 @@ export const NanoGPTAccountOverview: React.FC<NanoGPTAccountOverviewProps> = ({
           <Wallet className="w-4 h-4 text-fg-muted" />
           NanoGPT Account
         </h3>
-        {apiKey.trim() && (
-          <button
-            type="button"
-            onClick={() => void fetchAccount({ manual: true })}
-            disabled={refreshDisabled}
-            title={
-              cooldownSec > 0
-                ? `Wait ${cooldownSec}s before refreshing again`
-                : 'Refresh balance and subscription usage'
-            }
-            className="inline-flex items-center gap-1.5 px-2 py-1 text-xs font-medium text-fg-muted hover:bg-hover rounded-md transition-colors disabled:opacity-50 disabled:cursor-not-allowed focus:outline-none focus:ring-2 focus:ring-accent/50"
-            aria-label={
-              cooldownSec > 0
-                ? `Refresh available in ${cooldownSec} seconds`
-                : 'Refresh NanoGPT account'
-            }
+        <div className="flex items-center gap-1">
+          <a
+            href="https://nano-gpt.com/usage"
+            target="_blank"
+            rel="noopener noreferrer"
+            className="px-2 py-1 text-xs font-medium text-info hover:underline rounded-md focus:outline-none focus:ring-2 focus:ring-accent/50"
           >
-            <RefreshCw
-              className={`w-3.5 h-3.5 ${isRefreshing || status === 'loading' ? 'animate-spin' : ''}`}
-            />
-            {cooldownSec > 0 ? `Refresh (${cooldownSec}s)` : 'Refresh'}
-          </button>
-        )}
-      </div>
-
-      {!apiKey.trim() && (
-        <div className="flex items-start gap-3 p-3 rounded-lg bg-bg/40 border border-border">
-          <KeyRound className="w-4 h-4 text-fg-muted shrink-0 mt-0.5" />
-          <div>
-            <p className="text-sm font-medium text-fg">
-              Add your API key to view account info
-            </p>
-            <p className="text-xs text-fg-muted mt-0.5">
-              Enter a key above or use Sign in with NanoGPT to see balance and subscription usage.
-            </p>
-          </div>
-        </div>
-      )}
-
-      {apiKey.trim() && bothFailed && (
-        <div className="flex items-start gap-3 p-3 rounded-lg bg-danger-soft border border-danger/30">
-          <AlertCircle className="w-4 h-4 text-danger shrink-0 mt-0.5" />
-          <div className="min-w-0 flex-1">
-            <p className="text-sm font-medium text-danger-soft-fg">
-              Could not load account info
-            </p>
-            <p className="text-xs text-danger mt-0.5">
-              {usageError || balanceError || 'Unknown error'}
-            </p>
+            Usage ↗
+          </a>
+          {apiKey.trim() && (
             <button
               type="button"
               onClick={() => void fetchAccount({ manual: true })}
-              className="mt-2 text-xs font-medium text-danger-soft-fg hover:underline"
+              disabled={refreshDisabled}
+              title={
+                cooldownSec > 0
+                  ? `Wait ${cooldownSec}s before refreshing again`
+                  : 'Refresh balance and subscription usage'
+              }
+              className="inline-flex items-center gap-1.5 px-2 py-1 text-xs font-medium text-fg-muted hover:bg-hover rounded-md transition-colors disabled:opacity-50 disabled:cursor-not-allowed focus:outline-none focus:ring-2 focus:ring-accent/50"
+              aria-label={
+                cooldownSec > 0
+                  ? `Refresh available in ${cooldownSec} seconds`
+                  : 'Refresh NanoGPT account'
+              }
             >
-              Try again
+              <RefreshCw
+                className={`w-3.5 h-3.5 ${isRefreshing || status === 'loading' ? 'animate-spin' : ''}`}
+              />
+              {cooldownSec > 0 ? `Refresh (${cooldownSec}s)` : 'Refresh'}
             </button>
-          </div>
+          )}
         </div>
-      )}
+      </div>
 
-      {/*
-        Always reserve the loaded layout height when a key is present so settings
-        below (e.g. reasoning effort) do not jump when usage/balance finish loading.
-      */}
-      {apiKey.trim() && !bothFailed && (
-        <div
-          className="space-y-4"
-          aria-busy={status === 'loading' && !showContent}
-          aria-live="polite"
-        >
-          {/* Hero: balance + status */}
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-            <div className="p-3 rounded-lg bg-surface border border-border min-h-[88px]">
-              <div className="text-xs font-medium text-fg-muted mb-1">
-                Balance
-              </div>
-              {showContent && balance ? (
-                <>
-                  <div className="text-xl font-bold text-fg tabular-nums tracking-tight">
-                    {formatUsd(balance.usdBalance)}
-                  </div>
-                  <div className="text-xs text-fg-muted mt-0.5">
-                    {formatNano(balance.nanoBalance)} XNO
-                  </div>
-                </>
-              ) : showContent && balanceError ? (
-                <div className="flex items-start gap-1.5 text-xs text-fg-muted">
-                  <AlertCircle className="w-3.5 h-3.5 text-amber-500 shrink-0 mt-0.5" />
-                  <span>{balanceError}</span>
-                </div>
-              ) : showContent ? (
-                <span className="text-fg-subtle text-xs">—</span>
-              ) : (
-                <div className="animate-pulse space-y-2" aria-hidden>
-                  <div className="h-7 w-24 rounded bg-hover" />
-                  <div className="h-3 w-16 rounded bg-hover/80" />
-                </div>
-              )}
-            </div>
-
-            <div className="p-3 rounded-lg bg-surface border border-border min-h-[88px]">
-              <div className="text-xs font-medium text-fg-muted mb-1">
-                Subscription
-              </div>
-              {showContent && usage && badge && subState ? (
-                <>
-                  <div className="flex items-center gap-2 flex-wrap">
-                    <span
-                      className={`inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full text-xs font-semibold border ${badge.className}`}
-                    >
-                      <span className={`w-1.5 h-1.5 rounded-full ${badge.dot}`} />
-                      {badge.label}
-                    </span>
-                  </div>
-                  {subState === 'inactive' && (
-                    <p className="text-xs text-fg-muted mt-1.5 leading-relaxed">
-                      No active subscription. Requests use your balance (pay-as-you-go).
-                    </p>
-                  )}
-                  {subState === 'active' && periodEnd && (
-                    <div className="text-xs text-fg-muted mt-1.5">
-                      Period ends {periodEnd}
-                    </div>
-                  )}
-                  {subState === 'grace' && (
-                    <>
-                      {usage.graceUntil && (
-                        <div className="text-xs text-warning mt-1.5">
-                          Grace until{' '}
-                          {new Date(usage.graceUntil).toLocaleDateString(undefined, {
-                            month: 'short',
-                            day: 'numeric',
-                          })}
-                        </div>
-                      )}
-                      {periodEnd && !usage.graceUntil && (
-                        <div className="text-xs text-fg-muted mt-1.5">
-                          Period ends {periodEnd}
-                        </div>
-                      )}
-                    </>
-                  )}
-                </>
-              ) : showContent && usageError ? (
-                <div className="flex items-start gap-1.5 text-xs text-fg-muted">
-                  <AlertCircle className="w-3.5 h-3.5 text-amber-500 shrink-0 mt-0.5" />
-                  <span>
-                    {/cors/i.test(usageError)
-                      ? 'Subscription status unavailable (NanoGPT blocks this API in browsers). Localhost and the official Cloudflare host proxy this automatically. Self-hosted production: see docs → NanoGPT Usage Proxy.'
-                      : usageError}
-                  </span>
-                </div>
-              ) : showContent ? (
-                <span className="text-fg-subtle text-xs">—</span>
-              ) : (
-                <div className="animate-pulse space-y-2" aria-hidden>
-                  <div className="h-6 w-20 rounded-full bg-hover" />
-                  <div className="h-3 w-28 rounded bg-hover/80" />
-                </div>
-              )}
+      <div className="min-h-[344px] sm:min-h-[236px]">
+        {!apiKey.trim() && (
+          <div className="flex items-start gap-3 p-3 rounded-lg bg-bg/40 border border-border">
+            <KeyRound className="w-4 h-4 text-fg-muted shrink-0 mt-0.5" />
+            <div>
+              <p className="text-sm font-medium text-fg">
+                Add your API key to view account info
+              </p>
+              <p className="text-xs text-fg-muted mt-0.5">
+                Enter a key above or use Sign in with NanoGPT to see balance and subscription usage.
+              </p>
             </div>
           </div>
+        )}
 
-          {/*
-            Lower section: real quota / inactive CTA when loaded; skeleton otherwise.
-            min-height matches ~1 quota bar + footnote so active subs don't shove content down.
-          */}
-          <div className="min-h-[7.5rem]">
-            {showContent && usage && showQuotaBars && (
-              <div className="space-y-3">
-                {usage.weeklyInputTokens && (
-                  <QuotaBar
-                    label="Weekly input tokens"
-                    window={usage.weeklyInputTokens}
-                    unitLabel="tokens"
-                  />
+        {apiKey.trim() && bothFailed && (
+          <div className="flex items-start gap-3 p-3 rounded-lg bg-danger-soft border border-danger/30">
+            <AlertCircle className="w-4 h-4 text-danger shrink-0 mt-0.5" />
+            <div className="min-w-0 flex-1">
+              <p className="text-sm font-medium text-danger-soft-fg">
+                Could not load account info
+              </p>
+              <p className="text-xs text-danger mt-0.5">
+                {usageError || balanceError || 'Unknown error'}
+              </p>
+              <button
+                type="button"
+                onClick={() => void fetchAccount({ manual: true })}
+                className="mt-2 text-xs font-medium text-danger-soft-fg hover:underline"
+              >
+                Try again
+              </button>
+            </div>
+          </div>
+        )}
+
+        {/*
+          Always reserve the loaded layout height when a key is present so settings
+          below (e.g. reasoning effort) do not jump when usage/balance finish loading.
+        */}
+        {apiKey.trim() && !bothFailed && (
+          <div
+            className="space-y-4"
+            aria-busy={status === 'loading' && !showContent}
+            aria-live="polite"
+          >
+            {/* Hero: balance + status */}
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <div className="p-3 rounded-lg bg-surface border border-border min-h-[96px]">
+                <div className="text-xs font-medium text-fg-muted mb-1">
+                  Balance
+                </div>
+                {showContent && balance ? (
+                  <>
+                    <div className="text-xl font-bold text-fg tabular-nums tracking-tight">
+                      {formatUsd(balance.usdBalance)}
+                    </div>
+                    <div className="text-xs text-fg-muted mt-0.5">
+                      {formatNano(balance.nanoBalance)} XNO
+                    </div>
+                  </>
+                ) : showContent && balanceError ? (
+                  <div className="flex items-start gap-1.5 text-xs text-fg-muted">
+                    <AlertCircle className="w-3.5 h-3.5 text-amber-500 shrink-0 mt-0.5" />
+                    <span>{balanceError}</span>
+                  </div>
+                ) : showContent ? (
+                  <span className="text-fg-subtle text-xs">—</span>
+                ) : (
+                  <div className="animate-pulse space-y-2" aria-hidden>
+                    <div className="h-7 w-24 rounded bg-hover" />
+                    <div className="h-3 w-16 rounded bg-hover/80" />
+                  </div>
                 )}
-                {usage.dailyInputTokens && (
-                  <QuotaBar
-                    label="Daily input tokens"
-                    window={usage.dailyInputTokens}
-                    unitLabel="tokens"
-                  />
+              </div>
+
+              <div className="p-3 rounded-lg bg-surface border border-border min-h-[96px]">
+                <div className="text-xs font-medium text-fg-muted mb-1">
+                  Subscription
+                </div>
+                {showContent && usage && badge && subState ? (
+                  <>
+                    <div className="flex items-center gap-2 flex-wrap">
+                      <span
+                        className={`inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full text-xs font-semibold border ${badge.className}`}
+                      >
+                        <span className={`w-1.5 h-1.5 rounded-full ${badge.dot}`} />
+                        {badge.label}
+                      </span>
+                    </div>
+                    {subState === 'inactive' && (
+                      <p className="text-xs text-fg-muted mt-1.5 leading-relaxed">
+                        No active subscription. Requests use your balance (pay-as-you-go).
+                      </p>
+                    )}
+                    {subState === 'active' && periodEnd && (
+                      <div className="text-xs text-fg-muted mt-1.5">
+                        Period ends {periodEnd}
+                      </div>
+                    )}
+                    {subState === 'grace' && (
+                      <>
+                        {usage.graceUntil && (
+                          <div className="text-xs text-warning mt-1.5">
+                            Grace until{' '}
+                            {new Date(usage.graceUntil).toLocaleDateString(undefined, {
+                              month: 'short',
+                              day: 'numeric',
+                            })}
+                          </div>
+                        )}
+                        {periodEnd && !usage.graceUntil && (
+                          <div className="text-xs text-fg-muted mt-1.5">
+                            Period ends {periodEnd}
+                          </div>
+                        )}
+                      </>
+                    )}
+                  </>
+                ) : showContent && usageError ? (
+                  <div className="flex items-start gap-1.5 text-xs text-fg-muted">
+                    <AlertCircle className="w-3.5 h-3.5 text-amber-500 shrink-0 mt-0.5" />
+                    <span>{usageError}</span>
+                  </div>
+                ) : showContent ? (
+                  <span className="text-fg-subtle text-xs">—</span>
+                ) : (
+                  <div className="animate-pulse space-y-2" aria-hidden>
+                    <div className="h-6 w-20 rounded-full bg-hover" />
+                    <div className="h-3 w-28 rounded bg-hover/80" />
+                  </div>
                 )}
-                {usage.dailyImages && (
-                  <QuotaBar
-                    label="Daily images"
-                    window={usage.dailyImages}
-                    unitLabel="images"
-                    formatUsed={(n) => n.toLocaleString()}
-                  />
-                )}
-                {!usage.weeklyInputTokens &&
-                  !usage.dailyInputTokens &&
-                  !usage.dailyImages && (
+              </div>
+            </div>
+
+            {/*
+              Lower section: real quota / inactive CTA when loaded; skeleton otherwise.
+              min-height matches ~1 quota bar + footnote so active subs don't shove content down.
+            */}
+            <div className="min-h-[7.75rem]">
+              {showContent && usage && showQuotaBars && (
+                <div className="space-y-3">
+                  {usage.weeklyInputTokens && (
+                    <QuotaBar
+                      label="Weekly input tokens"
+                      window={usage.weeklyInputTokens}
+                      unitLabel="tokens"
+                    />
+                  )}
+                  {usage.dailyInputTokens && (
+                    <QuotaBar
+                      label="Daily input tokens"
+                      window={usage.dailyInputTokens}
+                      unitLabel="tokens"
+                    />
+                  )}
+                  {!usage.weeklyInputTokens && !usage.dailyInputTokens && (
                     <p className="text-xs text-fg-muted">
                       No quota windows reported for this account.
                     </p>
                   )}
-                {usage.allowOverage && (
-                  <p className="text-xs text-fg-muted">
-                    Overage enabled — after included limits, usage bills to your balance.
+                  {usage.allowOverage && (
+                    <p className="text-xs text-fg-muted">
+                      Overage enabled — after included limits, usage bills to your balance.
+                    </p>
+                  )}
+                  <p className="text-fg-subtle">
+                    Weekly input tokens are subscription-covered input only (not $ spend).
                   </p>
-                )}
-                <p className="text-fg-subtle">
-                  Weekly input tokens are subscription-covered input only (not $ spend).
-                </p>
-              </div>
-            )}
+                </div>
+              )}
 
-            {showContent && usage && subState === 'inactive' && (
-              <div className="p-3 rounded-lg bg-bg/40 border-dashed border-border-strong">
-                <p className="text-sm font-medium text-fg">
-                  Subscription not active
-                </p>
-                <p className="text-xs text-fg-muted mt-1 leading-relaxed">
-                  You don&apos;t have an active NanoGPT subscription, so included weekly token
-                  limits don&apos;t apply. Your balance above is used for pay-as-you-go models.
-                </p>
-                <a
-                  href="https://nano-gpt.com/subscription"
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="inline-block mt-2 text-xs font-medium text-info hover:underline"
-                >
-                  View NanoGPT subscription ↗
-                </a>
-              </div>
-            )}
+              {showContent && usage && subState === 'inactive' && (
+                <div className="p-3 rounded-lg bg-bg/40 border-dashed border-border-strong">
+                  <p className="text-sm font-medium text-fg">
+                    Subscription not active
+                  </p>
+                  <p className="text-xs text-fg-muted mt-1 leading-relaxed">
+                    You don&apos;t have an active NanoGPT subscription, so included weekly token
+                    limits don&apos;t apply. Your balance above is used for pay-as-you-go models.
+                  </p>
+                  <a
+                    href="https://nano-gpt.com/subscription"
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="inline-block mt-2 text-xs font-medium text-info hover:underline"
+                  >
+                    View NanoGPT subscription ↗
+                  </a>
+                </div>
+              )}
 
-            {!showContent && (
-              <div className="space-y-3" aria-hidden>
-                <div className="p-3 rounded-lg bg-bg/40 border border-border animate-pulse">
-                  <div className="flex items-center justify-between mb-2">
-                    <div className="h-3 w-32 rounded bg-hover" />
-                    <div className="h-3 w-8 rounded bg-hover" />
+              {!showContent && (
+                <div className="space-y-3" aria-hidden>
+                  <div className="p-3 rounded-lg bg-bg/40 border border-border animate-pulse">
+                    <div className="flex items-center justify-between mb-2">
+                      <div className="h-3 w-32 rounded bg-hover" />
+                      <div className="h-3 w-8 rounded bg-hover" />
+                    </div>
+                    <div className="h-2 rounded-full bg-hover mb-2" />
+                    <div className="h-3 w-48 rounded bg-hover/80" />
                   </div>
-                  <div className="h-2 rounded-full bg-hover mb-2" />
-                  <div className="h-3 w-48 rounded bg-hover/80" />
+                  <div className="flex items-center gap-2 text-xs text-fg-muted">
+                    <Loader2 className="w-3.5 h-3.5 animate-spin shrink-0" />
+                    Loading account…
+                  </div>
                 </div>
-                <div className="flex items-center gap-2 text-xs text-fg-muted">
-                  <Loader2 className="w-3.5 h-3.5 animate-spin shrink-0" />
-                  Loading account…
-                </div>
-              </div>
-            )}
+              )}
+            </div>
           </div>
-        </div>
-      )}
+        )}
+      </div>
     </SettingsCard>
   );
 };

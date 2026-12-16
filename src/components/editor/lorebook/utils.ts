@@ -7,6 +7,26 @@ export function isEntryContextEnabled(entry: LorebookEntry): boolean {
   return entry.extensions?.context_enabled !== false;
 }
 
+/** SillyTavern timed effects. Both ST JSON and V2 cards keep them under these `extensions` keys. */
+export const TIMING_KEYS = ['sticky', 'cooldown', 'delay'] as const;
+export type TimingKey = (typeof TIMING_KEYS)[number];
+
+export function getEntryTiming(entry: LorebookEntry, key: TimingKey): number {
+  const value = entry.extensions?.[key];
+  return typeof value === 'number' && Number.isFinite(value) && value > 0 ? Math.floor(value) : 0;
+}
+
+export function withEntryTiming(entry: LorebookEntry, key: TimingKey, value: number): LorebookEntry {
+  const extensions = { ...(entry.extensions || {}) };
+  if (Number.isFinite(value) && value > 0) extensions[key] = Math.floor(value);
+  else delete extensions[key];
+  return { ...entry, extensions };
+}
+
+export function isProbabilityOn(entry: LorebookEntry): boolean {
+  return entry.useProbability ?? (entry.probability ?? 100) < 100;
+}
+
 export function hasNonDefaultActivation(entry: LorebookEntry): boolean {
   return (
     (entry.probability !== undefined && entry.probability !== 100) ||
@@ -26,6 +46,7 @@ export function hasNonDefaultOptions(entry: LorebookEntry): boolean {
     getEntryOrder(entry) !== 0 ||
     entry.case_sensitive === true ||
     entry.matchWholeWords === true ||
+    TIMING_KEYS.some((key) => getEntryTiming(entry, key) > 0) ||
     Boolean(entry.name?.trim())
   );
 }

@@ -75,6 +75,7 @@ export interface VaultLorebook {
   createdAt: Timestamp;
   updatedAt: Timestamp;
   lastOpenedAt?: Timestamp;
+  favorite?: boolean;
 }
 
 /** Lightweight row for the lorebook vault grid. */
@@ -86,7 +87,9 @@ export interface LorebookListItem {
   entryCount: number;
   totalTokens: number;
   updatedAt: Timestamp;
+  createdAt?: Timestamp;
   lastOpenedAt?: Timestamp;
+  favorite?: boolean;
 }
 
 export interface LorebookSnapshotPayload {
@@ -277,7 +280,27 @@ export interface StoredChatToolEvent {
   call?: { headers: Record<string, string>; body: string };
 }
 
+export interface AgentRunUsage {
+  requests: number;
+  responses: number;
+  promptTokens?: number;
+  cachedTokens?: number;
+  cacheWriteTokens?: number;
+  outputTokens?: number;
+  reasoningTokens?: number;
+  costUsd?: number;
+}
+
+export interface RequestCost {
+  currency: 'USD' | 'XNO';
+  amount: number;
+  estimated?: boolean;
+  cacheCost?: number;
+}
+
 export interface StoredChatResponseStats {
+  costs?: (RequestCost | null)[];
+  agentRun?: AgentRunUsage;
   ttft?: number;
   tokensPerSecond?: number;
   modelId?: string;

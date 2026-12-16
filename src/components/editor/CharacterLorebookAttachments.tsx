@@ -496,12 +496,14 @@ export function LorebookAttachmentButton(): React.ReactElement | null {
         if (menuOpen) closeMenu();
         else openMenu(event.currentTarget);
       }}
-      className={`inline-flex items-center justify-center gap-0 rounded-lg border p-2 text-xs font-medium transition-colors touch-manipulation disabled:cursor-not-allowed disabled:opacity-40 md:max-w-40 md:gap-1.5 md:px-2.5 md:py-1.5 ${
+      className={`inline-flex items-center justify-center gap-0 rounded-lg border p-2 text-xs font-medium transition-colors touch-manipulation disabled:cursor-not-allowed disabled:opacity-40 @2xl:max-w-40 @2xl:gap-1.5 @2xl:px-2.5 @2xl:py-1.5 ${
         menuOpen
           ? 'border-accent bg-accent text-accent-fg'
           : attached?.missing
             ? 'border-danger/40 text-danger hover:bg-danger-soft'
-            : 'border-border text-fg-muted hover:bg-hover hover:text-fg'
+            : attached
+              ? 'border-accent/40 bg-accent-soft text-accent hover:border-accent/70'
+              : 'border-border text-fg-muted hover:bg-hover hover:text-fg'
       }`}
       aria-expanded={menuOpen}
       aria-haspopup="dialog"
@@ -509,10 +511,7 @@ export function LorebookAttachmentButton(): React.ReactElement | null {
       title={attached && !attached.missing ? `Attached: ${label}` : 'Attached lorebook'}
     >
       <Link2 className="h-3.5 w-3.5 shrink-0" />
-      <span className="hidden min-w-0 truncate md:inline">{label}</span>
-      {attached && !attached.missing && !menuOpen ? (
-        <span className="h-1.5 w-1.5 shrink-0 rounded-full bg-accent" aria-hidden />
-      ) : null}
+      <span className="hidden min-w-0 truncate @2xl:inline">{label}</span>
     </button>
   );
 }

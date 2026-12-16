@@ -35,6 +35,7 @@ interface LorebookOperations {
   refreshLorebooks: () => Promise<void>;
   importLorebookFile: (file: File) => Promise<VaultLorebook>;
   exportLorebook: (id: string) => Promise<void>;
+  setLorebookFavorite: (id: string, favorite: boolean) => Promise<void>;
 }
 
 export function useLorebook(): [LorebookResult, LorebookOperations] {
@@ -161,6 +162,14 @@ export function useLorebook(): [LorebookResult, LorebookOperations] {
     return imported;
   }, [refreshLorebooks]);
 
+  const setLorebookFavorite = useCallback(async (id: string, favorite: boolean) => {
+    await lorebookService.setFavorite(id, favorite);
+    setLorebookListItems((prev) =>
+      prev.map((item) => (item.id === id ? { ...item, favorite } : item)),
+    );
+    setCurrentLorebook((prev) => (prev?.id === id ? { ...prev, favorite } : prev));
+  }, []);
+
   const exportLorebook = useCallback(async (id: string) => {
     const book = await lorebookService.get(id);
     if (!book) throw new Error('Lorebook not found');
@@ -188,6 +197,7 @@ export function useLorebook(): [LorebookResult, LorebookOperations] {
     refreshLorebooks,
     importLorebookFile,
     exportLorebook,
+    setLorebookFavorite,
   };
 
   return [result, operations];

@@ -32,6 +32,7 @@ import {
 } from '../config/aiBaseUrlPresets';
 import { useFocusOnOpen, useModalSheet } from '../hooks/useModalSheet';
 import { isImeComposing } from '../../../utils/imeComposing';
+import { filterModels } from '../../../utils/modelSearch';
 
 const DEFAULT_ENDPOINT = '__default__';
 
@@ -181,11 +182,7 @@ export const PromptModelBindingSelect: React.FC<PromptModelBindingSelectProps> =
     models.find((m) => m.id === selectedModelId) ??
     (selectedModelId ? { id: selectedModelId, name: selectedModelId } : undefined);
 
-  const filteredModels = models.filter(
-    (model) =>
-      model.name.toLowerCase().includes(searchTerm.toLowerCase()) ||
-      model.id.toLowerCase().includes(searchTerm.toLowerCase())
-  );
+  const filteredModels = filterModels(models, searchTerm);
 
   const closeModelPicker = useCallback(() => {
     setIsModelOpen(false);
@@ -422,7 +419,7 @@ ${preset.modelId ?? ''}`}
               <button
                 type="button"
                 onClick={() => setIsModelOpen(true)}
-                className={`${fieldClass} flex-1 text-left flex items-center justify-between gap-2 hover:border-accent/40 hover:bg-accent-soft/40`}
+                className={`${fieldClass} flex-1 min-w-0 text-left flex items-center justify-between gap-2 hover:border-accent/40 hover:bg-accent-soft/40`}
               >
                 <span className="flex items-center gap-2 min-w-0">
                   {selectedModelId ? (

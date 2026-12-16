@@ -1,4 +1,5 @@
 import type { CharacterBook, LorebookEntry, LorebookPosition } from '../../../db/characterTypes';
+import { getEntryTiming, TIMING_KEYS, withEntryTiming } from '../../../components/editor/lorebook/utils';
 import { estimateTokens } from '../../../services/AIService';
 import { getEntryOrder } from '../../../services/LorebookConverter';
 import { parseBoolText } from '../boolText';
@@ -15,6 +16,7 @@ export const ENTRY_FLAG_KEYS = [
   'excludeRecursion',
   'preventRecursion',
   'delayUntilRecursion',
+  ...TIMING_KEYS,
 ] as const;
 
 const POSITIONS = new Set<string>([
@@ -37,6 +39,9 @@ export type EntryFlagPatch = {
   excludeRecursion?: boolean;
   preventRecursion?: boolean;
   delayUntilRecursion?: boolean;
+  sticky?: number;
+  cooldown?: number;
+  delay?: number;
 };
 
 export function hasHeader(headers: Record<string, string>, key: string): boolean {
@@ -179,12 +184,19 @@ export function parseEntryFlags(
     patch.delayUntilRecursion = parsed.value;
   }
 
+  for (const key of TIMING_KEYS) {
+    if (!hasHeader(headers, key)) continue;
+    const parsed = parseIntValue(headers[key], key, { min: 0 });
+    if (!parsed.ok) return { error: parsed.message };
+    patch[key] = parsed.value;
+  }
+
   return { patch };
 }
 
 export function applyEntryFlagPatch(entry: LorebookEntry, patch: EntryFlagPatch): LorebookEntry {
   if (Object.keys(patch).length === 0) return entry;
-  const next: LorebookEntry = { ...entry };
+  let next: LorebookEntry = { ...entry };
   if (patch.enabled !== undefined) next.enabled = patch.enabled;
   if (patch.position !== undefined) next.position = patch.position;
   if (patch.depth !== undefined) next.depth = patch.depth;
@@ -197,6 +209,10 @@ export function applyEntryFlagPatch(entry: LorebookEntry, patch: EntryFlagPatch)
   applyBoolFlag(next, 'preventRecursion', patch.preventRecursion);
   applyBoolFlag(next, 'delayUntilRecursion', patch.delayUntilRecursion);
   if (next.position === 'at_depth' && next.depth == null) next.depth = 4;
+  for (const key of TIMING_KEYS) {
+    const value = patch[key];
+    if (value !== undefined && getEntryTiming(next, key) !== value) next = withEntryTiming(next, key, value);
+  }
   return next;
 }
 
@@ -234,6 +250,10 @@ export function formatEntryFlagLines(entry: LorebookEntry): string[] {
   if (entry.excludeRecursion) lines.push('excludeRecursion: true');
   if (entry.preventRecursion) lines.push('preventRecursion: true');
   if (entry.delayUntilRecursion) lines.push('delayUntilRecursion: true');
+  for (const key of TIMING_KEYS) {
+    const value = getEntryTiming(entry, key);
+    if (value > 0) lines.push(`${key}: ${value}`);
+  }
   return lines;
 }
 
@@ -248,6 +268,7 @@ const ECHOED_FIELDS = [
   'excludeRecursion',
   'preventRecursion',
   'delayUntilRecursion',
+  ...TIMING_KEYS,
 ] as const;
 type EchoedField = (typeof ECHOED_FIELDS)[number];
 
@@ -267,6 +288,10 @@ function echoedValue(entry: LorebookEntry, field: EchoedField): string {
       return String(entry.selective === true);
     case 'probability':
       return String(entry.probability ?? 100);
+    case 'sticky':
+    case 'cooldown':
+    case 'delay':
+      return String(getEntryTiming(entry, field));
     default:
       return String(entry[field] === true);
   }
@@ -308,6 +333,10 @@ export function formatEntryFlagSuffix(entry: LorebookEntry): string {
   if (entry.excludeRecursion) parts.push('excludeRecursion');
   if (entry.preventRecursion) parts.push('preventRecursion');
   if (entry.delayUntilRecursion) parts.push('delayUntilRecursion');
+  for (const key of TIMING_KEYS) {
+    const value = getEntryTiming(entry, key);
+    if (value > 0) parts.push(`${key} ${value}`);
+  }
   return parts.join(', ');
 }
 

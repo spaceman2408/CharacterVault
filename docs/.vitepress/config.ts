@@ -62,10 +62,6 @@ nav: [
           { text: 'Reasoning Effort', link: '/configuration/reasoning-effort' },
           { text: 'Sampler Settings', link: '/configuration/sampler-settings' },
           { text: 'Section Layout', link: '/configuration/section-layout' },
-          {
-            text: 'NanoGPT Usage Proxy',
-            link: '/configuration/nanogpt-usage-proxy',
-          },
         ],
       },
 
@@ -77,11 +73,11 @@ nav: [
           { text: 'FAQ', link: '/faq' },
           { text: 'Privacy', link: '/privacy' },
           { text: 'Changelog', link: '/changelog' },
+          { text: 'Release 1.12.0', link: '/releases/v1.12.0' },
           { text: 'Release 1.11.1', link: '/releases/v1.11.1' },
           { text: 'Release 1.11.0', link: '/releases/v1.11.0' },
           { text: 'Release 1.10.0', link: '/releases/v1.10.0' },
           { text: 'Release 1.9.2', link: '/releases/v1.9.2' },
-          { text: 'Release 1.9.1', link: '/releases/v1.9.1' },
           { text: 'Older releases', link: 'https://github.com/spaceman2408/CharacterVault/releases' },
         ],
       },

@@ -6,6 +6,17 @@ Quick overview of recent updates to CharacterVault.
 
 ## December 2026
 
+### 1.12.0
+
+CharacterVault 1.12.0 lets you select many characters or lorebooks at once to favorite, tag, export, or delete, filters either library by tags, and gives lorebooks the same library as characters. Lorebook entry options are regrouped with Sticky, Cooldown, and Delay plus bulk edit, and replies show token usage and cost.
+
+- **Bulk select and tag filters in the vault**: **Select** next to the sort buttons favorites, tags, exports, or deletes many cards at once, and the tag row filters either library
+- **Lorebooks library works like Characters**: favorites, **Name** / **Recent** / **Created** sort, **Continue**, tags, and paging
+- **Lorebook entry options, timing, and bulk edit**: **Options** in cards, **Sticky** / **Cooldown** / **Delay** under **Timing**, and **Select** to edit many entries with **Apply**
+- **Usage and cost on replies**: **Run so far** on Agent replies and request costs on OpenRouter and NanoGPT
+
+[Release 1.12.0 →](/releases/v1.12.0) · [Vault Organization →](/features/vault-organization#bulk-select) · [Lorebook Editor →](/features/lorebook-editor#options)
+
 ### 1.11.1
 
 CharacterVault 1.11.1 is a fix release: cards export and import as written, snapshot restores save your draft first so you can undo them, typing survives a reload or closed tab, and vault backups bring lorebooks back with their links, names, tags, and custom context notes.
@@ -49,19 +60,6 @@ CharacterVault 1.9.2 makes the Creator Notes preview render the way SillyTavern 
 - **Phone editing that fits**: no iPhone focus zoom, toolbars that fit, and more lines visible while the keyboard is open
 
 [Release 1.9.2 →](/releases/v1.9.2) · [Creator Notes →](/features/creator-notes#match-sillytavern) · [Editor Controls →](/features/editor-controls)
-
-### 1.9.1
-
-CharacterVault 1.9.1 gives the Agent skills: named instructions it loads when your request matches, with three that ship and your own in a new Agent Skills settings tab. Claude runs in the Agent now hit the provider's prompt cache and the reply tooltip shows the measured hit rate. Settings save automatically, saved presets show up in the Prompts tab model pickers, and the Agent chat shows what the Agent read, searched, and checked and highlights @mentions, plus a fix for settings changes not reaching the lorebook Agent until a reload.
-
-- **Claude runs hit the prompt cache**: Claude models on OpenRouter are marked cacheable on every Agent request, a run keeps one cut of older turns instead of moving it every turn, and the info button on a reply shows **Cached: N% of M input tokens**
-- **Agent skills**: the Agent loads a skill when your request matches and shows **Used skill** on its reply; three ship, and **Settings → Agent Skills** adds your own and lists the tools a skill can name
-- **Autosaved settings**: no more **Save Settings** button; changes save on their own and **Close** saves anything still waiting
-- **Saved presets in model routing**: pick a saved preset in any endpoint list on **Settings → Prompts** to set its endpoint and model
-- **What the Agent looked at**: each Agent reply lists what it read, searched, or checked; click a read to open it
-- **@mention highlights**: matching @mentions are tinted in the Agent chat box
-
-[Release 1.9.1 →](/releases/v1.9.1) · [Prompt caching →](/features/ai-agent#prompt-caching) · [AI Agent →](/features/ai-agent#skills)
 
 ---
 

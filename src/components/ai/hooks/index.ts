@@ -11,6 +11,7 @@ export {
   type UseAIChatReturn,
 } from './useAIChat';
 export { useEditLastMessage } from './useEditLastMessage';
+export { usePersistedDockOpen } from './usePersistedDockOpen';
 export {
   usePersistedPanelWidth,
   type UsePersistedPanelWidthOptions,

@@ -139,7 +139,24 @@ describe('AIService prompt usage', () => {
         cache_read_input_tokens: 900,
         cache_creation_input_tokens: 50,
       }),
-    ).toEqual({ promptTokens: 1000, cachedTokens: 900 });
+    ).toEqual({ promptTokens: 1000, cachedTokens: 900, cacheWriteTokens: 50 });
+  });
+
+  it('counts separate native cache buckets even when the uncached part is larger', () => {
+    expect(parsePromptUsage({
+      input_tokens: 5000, cache_read_input_tokens: 3000, cache_creation_input_tokens: 2000,
+    })).toEqual({ promptTokens: 10000, cachedTokens: 3000, cacheWriteTokens: 2000 });
+  });
+
+  it('keeps OpenAI-compatible totals inclusive and unknown currencies unset', () => {
+    expect(parsePromptUsage({
+      prompt_tokens: 5000, prompt_tokens_details: { cached_tokens: 3000, cache_write_tokens: 2000 },
+      cost: 9, completion_tokens: 12, completion_tokens_details: { reasoning_tokens: 4 },
+    })).toEqual({
+      promptTokens: 5000, cachedTokens: 3000, cacheWriteTokens: 2000, outputTokens: 12, reasoningTokens: 4,
+    });
+    expect(parsePromptUsage({ prompt_tokens: 20, cost: 0 }, true)).toEqual({ promptTokens: 20, costUsd: 0 });
+    expect(parsePromptUsage({ prompt_tokens: 20, cost: -1 }, true)).toEqual({ promptTokens: 20 });
   });
 
   it('returns usage from a non-streamed reply', async () => {
@@ -157,7 +174,7 @@ describe('AIService prompt usage', () => {
   it('returns usage from a trailing stream chunk with no choices', async () => {
     const chunks = [
       { choices: [{ index: 0, delta: { content: 'hi' }, finish_reason: 'stop' }] },
-      { choices: [], usage: { prompt_tokens: 400, prompt_tokens_details: { cached_tokens: 300 } } },
+      { choices: [], usage: { prompt_tokens: 400, cost: 0.002, prompt_tokens_details: { cached_tokens: 300, cache_write_tokens: 40 } } },
     ];
     const text = chunks.map((chunk) => 'data: ' + JSON.stringify(chunk) + '\n\n').join('') + 'data: [DONE]\n\n';
     vi.stubGlobal(
@@ -167,7 +184,7 @@ describe('AIService prompt usage', () => {
     const service = new AIService(config({ enableStreaming: true }), DEFAULT_SETTINGS.sampler);
     const reply = await service.chat([{ role: 'user', content: 'hi' }], undefined, () => {});
     expect(reply.content).toBe('hi');
-    expect(reply.usage).toEqual({ promptTokens: 400, cachedTokens: 300 });
+    expect(reply.usage).toEqual({ promptTokens: 400, cachedTokens: 300, cacheWriteTokens: 40, costUsd: 0.002 });
   });
 
   it('times the first output of a stream that only makes tool calls', async () => {

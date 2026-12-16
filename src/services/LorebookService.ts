@@ -71,6 +71,10 @@ export class LorebookService {
     return characterDb.duplicateLorebook(id, newName);
   }
 
+  async setFavorite(id: string, favorite: boolean): Promise<void> {
+    return characterDb.setLorebookFavorite(id, favorite);
+  }
+
   async markOpened(id: string): Promise<string> {
     return characterDb.updateLorebookLastOpened(id);
   }

@@ -48,6 +48,7 @@ import {
   getOpenRouterPinnedHost,
   isOpenRouterBaseUrl,
   meetsOpenRouterQuantFilter,
+  subscriptionPicksProvider,
 } from '../../../services/providers';
 import { getHiddenChainOfThoughtNote } from '../../../services/reasoning/hiddenChainOfThought';
 import type { SettingsTabProps } from '../types';
@@ -98,6 +99,7 @@ export const AIConfigTab: React.FC<SettingsTabProps> = ({ draft, setDraft, helpe
   const localAIConfig = draft.ai;
   const hiddenCotNote = getHiddenChainOfThoughtNote(localAIConfig.modelId);
   const isOpenRouter = isOpenRouterBaseUrl(localAIConfig.baseUrl);
+  const nanoSubscriptionOnly = !isOpenRouter && subscriptionPicksProvider(localAIConfig);
   const openRouterPin = isOpenRouter ? getOpenRouterPinnedHost(localAIConfig) : undefined;
   const quantOptions = isOpenRouter ? localAIConfig.openRouter : undefined;
   const quantFloor = quantOptions?.minQuantization;
@@ -491,12 +493,22 @@ ${preset.modelId ?? ''}`}
               <ProviderSelect
                 providers={hostOptions}
                 selectedProvider={
-                  isOpenRouter ? (openRouterPin ?? '') : (localAIConfig.selectedProvider ?? '')
+                  isOpenRouter
+                    ? (openRouterPin ?? '')
+                    : nanoSubscriptionOnly
+                      ? ''
+                      : (localAIConfig.selectedProvider ?? '')
                 }
                 onSelect={handleProviderChange}
                 isLoading={isFetchingProviders}
+                disabled={nanoSubscriptionOnly}
                 platformName={isOpenRouter ? 'OpenRouter' : 'NanoGPT'}
               />
+              {nanoSubscriptionOnly && (
+                <p className="mt-1.5 text-xs text-fg-muted">
+                  Your subscription picks the provider.
+                </p>
+              )}
               {isOpenRouter && (
                 <p className="mt-1.5 text-xs text-fg-muted">
                   Lists every host, including ones your OpenRouter account, key, or privacy options

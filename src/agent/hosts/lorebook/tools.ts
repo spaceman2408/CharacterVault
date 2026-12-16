@@ -1,4 +1,5 @@
 import type { CharacterBook, LorebookEntry } from '../../../db/characterTypes';
+import { getEntryTiming, TIMING_KEYS } from '../../../components/editor/lorebook/utils';
 import type { ActionResult, ParsedAction } from '../../core/types';
 import { parseCommaList } from '../commaList';
 import { parseReplaceAll, replaceText, replacementText, searchText } from '../replaceText';
@@ -11,6 +12,7 @@ import {
 } from '../search';
 import { formatBookAudit } from './audit';
 import { formatEntryCatalog } from './catalog';
+import { entryName } from './entryName';
 import { formatKeyTest } from './keyTest';
 import { entryLabel, formatRecursionMap, neverActivatesReason } from './recursion';
 import {
@@ -130,10 +132,7 @@ export function findEntryByName(
 ): LorebookEntry | undefined {
   const needle = name.trim().toLowerCase();
   if (!needle) return undefined;
-  return entries.find((entry) => {
-    const label = (entry.name?.trim() || entry.keys?.[0] || '').toLowerCase();
-    return label === needle;
-  });
+  return entries.find((entry) => entryName(entry).toLowerCase() === needle);
 }
 
 export function parseEntryId(raw: string | undefined): number | null {
@@ -153,7 +152,7 @@ export function findEntryById(
 }
 
 export function formatEntryRead(entry: LorebookEntry): string {
-  const name = entry.name?.trim() || '(unnamed)';
+  const name = entryName(entry) || '(unnamed)';
   const keys = entry.keys?.length ? entry.keys.join(', ') : '(none)';
   const lines = [`#${entry.id} ${name}`, `keys: ${keys}`, ...formatEntryFlagLines(entry)];
   lines.push('---', entry.content ?? '');
@@ -270,12 +269,12 @@ function applyUpdateEntry(book: CharacterBook, action: ParsedAction): UpdateEntr
     return updateEntryError(book, 'error: non-constant entries need at least one key');
   }
 
-  const displayName = (name ?? '').trim() || keys[0] || '';
+  const displayName = entryName({ name, comment: existing.comment, keys });
   const collision = findEntryByName(entries, displayName);
   if (collision && collision.id !== existing.id) {
     return updateEntryError(
       book,
-      `exists: #${collision.id} ${collision.name || displayName} — pick a different name`,
+      `exists: #${collision.id} ${entryName(collision) || displayName} — pick a different name`,
     );
   }
 
@@ -310,14 +309,15 @@ function applyUpdateEntry(book: CharacterBook, action: ParsedAction): UpdateEntr
     Boolean(nextEntry.useProbability) === Boolean(existing.useProbability) &&
     Boolean(nextEntry.excludeRecursion) === Boolean(existing.excludeRecursion) &&
     Boolean(nextEntry.preventRecursion) === Boolean(existing.preventRecursion) &&
-    Boolean(nextEntry.delayUntilRecursion) === Boolean(existing.delayUntilRecursion);
+    Boolean(nextEntry.delayUntilRecursion) === Boolean(existing.delayUntilRecursion) &&
+    TIMING_KEYS.every((key) => getEntryTiming(nextEntry, key) === getEntryTiming(existing, key));
   if (unchanged) {
     return {
       book,
       result: {
         ok: true,
         toolName: 'update_entry',
-        message: `ok #${existing.id} ${existing.name || displayName || '(unnamed)'}`,
+        message: `ok #${existing.id} ${entryName(existing) || '(unnamed)'}`,
       },
       changed: false,
       entry: existing,
@@ -332,7 +332,7 @@ function applyUpdateEntry(book: CharacterBook, action: ParsedAction): UpdateEntr
     result: {
       ok: true,
       toolName: 'update_entry',
-      message: `ok #${existing.id} ${nextEntry.name?.trim() || displayName || '(unnamed)'}`,
+      message: `ok #${existing.id} ${displayName || '(unnamed)'}`,
     },
     changed: true,
     entry: nextEntry,
@@ -361,7 +361,7 @@ export function replaceInEntry(book: CharacterBook, action: ParsedAction): Updat
     return updateEntryError(book, applied.message, 'replace_in_entry');
   }
 
-  const displayName = existing.name?.trim() || existing.keys?.[0] || '(unnamed)';
+  const displayName = entryName(existing) || '(unnamed)';
   if (applied.text === (existing.content ?? '')) {
     return {
       book,
@@ -384,7 +384,7 @@ export function replaceInEntry(book: CharacterBook, action: ParsedAction): Updat
     result: {
       ok: true,
       toolName: 'replace_in_entry',
-      message: `ok #${existing.id} ${nextEntry.name?.trim() || displayName} — replaced ${applied.count}`,
+      message: `ok #${existing.id} ${displayName} — replaced ${applied.count}`,
     },
     changed: true,
     entry: nextEntry,
@@ -456,14 +456,14 @@ function applyAddEntry(
     if (!revisableIds.has(existing.id)) {
       return addEntryError(
         book,
-        `exists: #${existing.id} ${existing.name || name} — will not update existing entries`,
+        `exists: #${existing.id} ${entryName(existing) || name} — will not update existing entries`,
       );
     }
 
     const okResult = {
       ok: true,
       toolName: 'add_entry' as const,
-      message: `ok #${existing.id} ${existing.name || name || '(unnamed)'}`,
+      message: `ok #${existing.id} ${entryName(existing) || name || '(unnamed)'}`,
     };
 
     if (content.length <= existing.content.trim().length) {
@@ -559,7 +559,7 @@ export function deleteEntry(book: CharacterBook, action: ParsedAction): DeleteEn
     };
   }
 
-  const label = existing.name?.trim() || existing.keys?.[0] || '(unnamed)';
+  const label = entryName(existing) || '(unnamed)';
   return {
     book: {
       ...book,

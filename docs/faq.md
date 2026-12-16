@@ -159,8 +159,6 @@ See [AI Context → Custom Context](/features/ai-context#custom-context).
 ::: details Is my API key secure?
 Your API key is stored locally in your browser's storage. AI requests go straight from your browser to your provider.
 
-One exception: the NanoGPT subscription-usage check in **Settings → AI Config** (the NanoGPT Account card). NanoGPT does not allow that call from browsers, so on the official site it goes through a small proxy run by CharacterVault on its Cloudflare hosting. Your NanoGPT key is forwarded to NanoGPT for that one request. The proxy does not log or store it, and it only allows the usage lookup.
-
 Also be aware that:
 
 - Malicious browser extensions could potentially access it

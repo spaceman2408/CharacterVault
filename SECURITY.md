@@ -26,7 +26,6 @@ In scope:
 
 - **The web app** (`src/`): for example, script injection through an imported card, a lorebook, Creator Notes, or AI replies; a way around the Creator Notes preview sandbox; or a crafted PNG, JSON, or ZIP file that crashes or takes over the app.
 - **API key handling**: keys leaking to anyone other than the provider you set up, or into exports when you didn't opt in.
-- **The NanoGPT usage proxy** (`functions/__nanogpt/` on the hosted site, `workers/nanogpt-usage-proxy/` for self-hosting): for example, forwarding to any path other than the usage endpoint, or exposing a key that passes through it.
 - **The docs and landing sites**, if a bug there could affect users.
 
 Out of scope:

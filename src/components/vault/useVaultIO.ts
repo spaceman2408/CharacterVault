@@ -57,6 +57,7 @@ export function useVaultIO({
   const [isImporting, setIsImporting] = useState(false);
   const [isExportingVault, setIsExportingVault] = useState(false);
   const [exportingCardId, setExportingCardId] = useState<string | null>(null);
+  const [isBulkExporting, setIsBulkExporting] = useState(false);
   const [cardExportCheck, setCardExportCheck] = useState<{
     id: string;
     name: string;
@@ -365,6 +366,48 @@ export function useVaultIO({
     [exportingCardId, showStatus, checkBeforeExport]
   );
 
+  const handleBulkExport = useCallback(
+    async (ids: string[], kind: VaultTab = 'characters') => {
+      if (isBulkExporting || ids.length === 0) return;
+      setIsBulkExporting(true);
+      try {
+        async function* loadCharacters() {
+          for (const id of ids) {
+            const character = await characterDb.getCharacter(id);
+            if (character) yield character;
+          }
+        }
+        async function* loadLorebooks() {
+          for (const id of ids) {
+            const lorebook = await characterDb.getLorebook(id);
+            if (lorebook) yield lorebook;
+          }
+        }
+        const isLorebooks = kind === 'lorebooks';
+        const result = isLorebooks
+          ? await characterExportService.exportVaultAsZip([], loadLorebooks())
+          : await characterExportService.exportVaultAsZip(loadCharacters());
+        if (result.success && result.blob) {
+          const dateStamp = new Date().toISOString().slice(0, 10);
+          downloadBlob(result.blob, `character-vault-${isLorebooks ? 'lorebooks' : 'cards'}-${dateStamp}.zip`);
+          showStatus(
+            result.error
+              ? `ZIP downloaded. ${result.error}`
+              : `Exported ${ids.length} ${isLorebooks ? 'lorebook' : 'card'}${ids.length === 1 ? '' : 's'} as ZIP.`,
+            result.error ? 7000 : 5000,
+          );
+        } else {
+          showStatus(result.error || 'Export failed.', 7000);
+        }
+      } catch {
+        showStatus('Export failed.');
+      } finally {
+        setIsBulkExporting(false);
+      }
+    },
+    [isBulkExporting, showStatus],
+  );
+
   const confirmCardExport = () => {
     if (!cardExportCheck) return;
     const { id, format } = cardExportCheck;
@@ -459,6 +502,8 @@ export function useVaultIO({
     cancelRestore,
     dismissRestoreResult,
     handleCardExport,
+    handleBulkExport,
+    isBulkExporting,
     cardExportCheck,
     confirmCardExport,
     cancelCardExport: () => setCardExportCheck(null),

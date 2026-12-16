@@ -11,6 +11,9 @@ function LorebookEntryListItem({
   onDelete,
   onDuplicate,
   onToggleContext,
+  selectMode = false,
+  isChecked = false,
+  onToggleCheck,
 }: LorebookEntryListItemProps): React.ReactElement {
   const handleDelete = (e: React.MouseEvent) => {
     e.stopPropagation();
@@ -26,19 +29,30 @@ function LorebookEntryListItem({
   };
 
   const label = (entry.comment || entry.name || '').trim();
+  const highlighted = selectMode ? isChecked : isSelected;
 
   return (
     <div
-      onClick={() => onSelect(entry.id)}
+      onClick={() => (selectMode ? onToggleCheck?.(entry.id) : onSelect(entry.id))}
       className={`
         relative cursor-pointer rounded-xl border p-2.5 transition-colors touch-manipulation
-        ${isSelected
+        ${highlighted
           ? 'border-accent bg-accent-soft ring-1 ring-accent'
           : 'border-border bg-surface hover:border-accent/40 hover:bg-accent-soft/60'
         }
       `}
     >
-      <div className="flex items-start gap-2">
+      <div className={`flex gap-2 ${selectMode ? 'items-center' : 'items-start'}`}>
+        {selectMode ? (
+          <input
+            type="checkbox"
+            checked={isChecked}
+            onChange={() => onToggleCheck?.(entry.id)}
+            onClick={(e) => e.stopPropagation()}
+            aria-label={`Select ${label || `entry #${entry.id}`}`}
+            className="h-5 w-5 shrink-0 cursor-pointer accent-accent"
+          />
+        ) : null}
         <div className="min-w-0 flex-1">
           <div className="flex min-w-0 items-baseline gap-1.5">
             <span
@@ -62,7 +76,7 @@ function LorebookEntryListItem({
           </div>
         </div>
 
-        <div className="flex shrink-0 items-center gap-0.5">
+        <div className={`shrink-0 items-center gap-0.5 ${selectMode ? 'hidden' : 'flex'}`}>
           <button
             type="button"
             onClick={handleToggleContext}

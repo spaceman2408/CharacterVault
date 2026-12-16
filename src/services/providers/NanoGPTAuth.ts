@@ -18,7 +18,7 @@
 
 const NANOGPT_AUTH_ENDPOINT = 'https://nano-gpt.com/auth';
 const NANOGPT_TOKEN_ENDPOINT = 'https://nano-gpt.com/api/v1/auth/keys';
-const DEFAULT_SCOPE = 'api.use models.read';
+const DEFAULT_SCOPE = 'api.use models.read balance.read usage.read';
 const CALLBACK_PAGE = 'nanogpt-callback.html';
 
 /** sessionStorage key holding the in-flight PKCE verifier + state. */

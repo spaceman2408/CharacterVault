@@ -121,7 +121,8 @@ The key sign-in creates is a normal NanoGPT API key: the app can spend from your
 
 Click the model field (or **Fetch models**) to load and choose a model. Selection opens a **sheet** (bottom sheet on phones, centered dialog on larger screens) so the list is not clipped by the settings panel:
 
-- **Search** — Type in the filter field to narrow models by name or ID. On mobile, the search field uses a large enough font to avoid iOS zoom.
+- **Search** — Type in the filter field to narrow models by name or ID. Words match in any order, so `deepseek 4` or `flash thinking 4.1` finds the model. On mobile, the search field uses a large enough font to avoid iOS zoom.
+- **Order** — After **Fetch models**, the list is sorted by model name rather than maker, so the same model from different makers sits together.
 - **Keyboard** — Press `Enter` to select the first match, `Escape` to close the sheet only (not the whole Settings panel).
 - **Tap outside / Close** — Dismiss without changing the selection.
 
@@ -174,9 +175,9 @@ When the Nano-GPT preset is selected, a **NanoGPT Account** card shows:
 - **Balance** (USD / Nano) from NanoGPT’s check-balance API  
 - **Subscription status** (active / grace / not active) and weekly input-token quota when available  
 
-Refresh is rate-limited (about 30 seconds). Closing and reopening Settings within about a minute reuses the last result so the APIs are not hit again.
+**Usage ↗** in the card header opens your NanoGPT usage page. The card keeps its size while it loads, so the settings below do not jump. **Sign in with NanoGPT** asks to read your balance and usage so the card can load both.
 
-**Subscription status and weekly tokens:** On the **official hosted app** and on **localhost** (`npm run dev`), this works with no extra setup. You only need a small proxy if you **self-host a production build** of CharacterVault. Full walkthrough: [NanoGPT Usage Proxy (Self-Hosted Production)](/configuration/nanogpt-usage-proxy).
+Refresh is rate-limited (about 30 seconds). Closing and reopening Settings within about a minute reuses the last result so the APIs are not hit again.
 
 ### Synthetic Usage
 
@@ -231,7 +232,7 @@ Agent runs for Claude models on OpenRouter are marked cacheable, so the provider
 When the NanoGPT preset is selected, three additional toggles appear:
 
 - **Subscription models only** — When on, clicking **Fetch** only returns models included in your NanoGPT subscription. When off, paid models are also listed.
-- **Pay-as-you-go billing** — Force pay-as-you-go pricing even with an active subscription. This is required for provider selection on subscription-covered models.
+- **Pay-as-you-go billing** — Force pay-as-you-go pricing even with an active subscription. This is required for provider selection on subscription-covered models: with **Subscription models only** on and this off, the **Provider** picker is grayed out and your subscription picks the provider.
 - **Cache-capable provider routing** — Route each request to a provider that supports prompt caching for lower cost and latency. When on, CharacterVault sends `caching: true` on chat completions, and NanoGPT sticks to a matching cache-capable provider across follow-up requests by default. This is capability-based routing: if no cache-capable provider is available for a model, the request **fails** rather than silently falling back — so leave it off for models you aren't sure about. It works alongside a selected provider; an explicit **Provider** choice (if set) still sends `X-Provider`.
 
 ### Advanced Options
@@ -241,7 +242,7 @@ Three toggle switches control streaming and reasoning:
 | Option | Default | What It Does |
 | :--- | :--- | :--- |
 | **Enable streaming** | On | AI responses appear in real-time as they're generated. When off, the full response appears at once after completion. |
-| **Enable reasoning** | On | Requests thinking/reasoning from models that support it (DeepSeek, Qwen/QwQ, OpenAI o-series, OpenRouter reasoning models). Turning it off only stops CharacterVault from asking; models that think by default still think. |
+| **Enable reasoning** | On | Requests thinking/reasoning from models that support it (DeepSeek, Qwen/QwQ, OpenAI o-series, OpenRouter reasoning models). Turning it off asks OpenRouter and NanoGPT models to skip reasoning. Models that always think fall back to their lowest effort. On other providers it only stops CharacterVault from asking, so models that think by default still think. |
 | **Show reasoning** | On | When reasoning is enabled, the AI's thinking process is shown in a collapsible section before the response. |
 
 Some proprietary models (such as the OpenAI o-series) reason but never return their thinking text. Settings shows a note under the model when you pick one.

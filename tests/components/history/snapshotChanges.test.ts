@@ -96,6 +96,18 @@ describe('diffLorebook', () => {
     ]);
   });
 
+  it('names the timed effects', () => {
+    const [change] = diffLorebook(
+      book([entry(0, { extensions: { sticky: 2 } })]),
+      book([entry(0, { extensions: { cooldown: 3 } })]),
+    );
+    if (change.kind !== 'entry') throw new Error('expected an entry change');
+    expect(change.settings.map((setting) => `${setting.label}: ${setting.before} -> ${setting.after}`)).toEqual([
+      'Cooldown:  -> 3',
+      'Sticky: 2 -> ',
+    ]);
+  });
+
   it('reads an unset on/off setting as its default', () => {
     const [cleared] = diffLorebook(
       book([entry(0, { constant: true, excludeRecursion: true })]),
