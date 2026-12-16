@@ -5,6 +5,7 @@ import {
   type RecursionEdge,
   type RecursionGraph,
 } from '../../../components/editor/lorebook/recursionGraph';
+import { entryName } from './entryName';
 import { recursiveScanningLabel } from './flags';
 
 const MAX_SOURCE_LINES = 80;
@@ -26,7 +27,7 @@ export function neverActivatesReason(entry: LorebookEntry, recursiveScanning: bo
 }
 
 export function entryLabel(entry: LorebookEntry): string {
-  return `#${entry.id} ${entry.name?.trim() || entry.comment?.trim() || entry.keys?.[0] || '(unnamed)'}`;
+  return `#${entry.id} ${entryName(entry) || '(unnamed)'}`;
 }
 
 function labelFor(

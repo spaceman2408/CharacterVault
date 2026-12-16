@@ -1,8 +1,9 @@
 import type { CharacterBook, LorebookEntry } from '../../../db/characterTypes';
+import { entryName } from './entryName';
 import { formatBookSettings, formatEntryFlagSuffix } from './flags';
 
 function entryLabel(entry: LorebookEntry): string {
-  const name = entry.name?.trim() || entry.comment?.trim() || '(unnamed)';
+  const name = entryName(entry) || '(unnamed)';
   const keys = entry.keys?.length ? entry.keys.join(', ') : '(none)';
   return `#${entry.id} ${name} — keys: ${keys} — ${formatEntryFlagSuffix(entry)}`;
 }

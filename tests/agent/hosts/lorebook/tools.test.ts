@@ -1383,3 +1383,35 @@ describe('readRecursion', () => {
     expect(result.message).toBe('error: no entry #9');
   });
 });
+
+describe('entries with a title but no name', () => {
+  function titledBook() {
+    const book = createEmptyCharacterBook('World');
+    book.entries = [
+      { id: 4, keys: ['andreta'], content: 'French teacher.', extensions: {}, enabled: true, name: '', comment: 'Andreta La Parte' },
+      { id: 5, keys: ['kiyomi'], content: 'Student.', extensions: {}, enabled: true, name: 'Kiyomi', comment: 'Kiyomi (main)' },
+    ];
+    return book;
+  }
+
+  it('reads and lists them by title, and keeps name first when both are set', () => {
+    const book = titledBook();
+    expect(readEntry(book, action('read_entry', { id: '4' })).message).toContain('#4 Andreta La Parte');
+    expect(readEntry(book, action('read_entry', { id: '5' })).message).toContain('#5 Kiyomi\n');
+    const list = listEntries(book).message;
+    expect(list).toContain('#4 Andreta La Parte');
+    expect(list).not.toContain('(unnamed)');
+  });
+
+  it('finds them by title instead of adding a duplicate, and leaves the fields as they were', () => {
+    const book = titledBook();
+    const { book: next, result } = addEntry(
+      book,
+      action('add_entry', { name: 'andreta la parte', keys: 'andreta' }, 'Another teacher.'),
+    );
+    expect(result.ok).toBe(false);
+    expect(result.message).toContain('exists: #4 Andreta La Parte');
+    expect(next.entries).toHaveLength(2);
+    expect(next.entries[0]).toMatchObject({ name: '', comment: 'Andreta La Parte' });
+  });
+});

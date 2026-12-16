@@ -1,6 +1,7 @@
 import type { CharacterBook } from '../../db/characterTypes';
 import type { ActionResult, ParsedAction } from '../core/types';
 import { parseCommaList } from './commaList';
+import { entryName } from './lorebook/entryName';
 import { parseReplaceAll, replaceText, replacementText, searchInText, searchText } from './replaceText';
 
 export const MAX_SEARCH_PLACES = 40;
@@ -31,7 +32,7 @@ export function collectBookTargets(book: CharacterBook): TextTarget[] {
     });
   }
   for (const entry of book.entries ?? []) {
-    const label = entry.name?.trim() || entry.keys?.[0] || '(unnamed)';
+    const label = entryName(entry) || '(unnamed)';
     const prefix = `#${entry.id} ${label}`;
     targets.push({
       id: `entry:${entry.id}:content`,
