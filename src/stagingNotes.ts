@@ -24,7 +24,7 @@ export function shouldShowStagingNotes(seenVersion: string | null, version: stri
 }
 
 /** Bump this every time you post new notes so testers see the popup again. */
-export const STAGING_VERSION = 'v1.11.2 staging 4';
+export const STAGING_VERSION = 'v1.11.2 staging 5';
 
 /** One short line per thing you want testers to try. */
 export const STAGING_TEST_NOTES: string[] = [
@@ -38,4 +38,8 @@ export const STAGING_TEST_NOTES: string[] = [
   'Vault: click Select next to the sort buttons, pick cards and use the bar at the bottom to favorite, tag, export as one ZIP, or delete them together. Shift-click selects a range, Esc leaves selection. Works on Characters and Lorebooks.',
   'Vault: click tags in the row under the toolbar to show only cards with all of them. Clicking a tag on a card adds it too. Clear resets.',
   'Vault → Lorebooks now works like Characters: star a book to pin it to the top, sort by Name, Recent or Created, and use Continue. Favorites come back when you restore a full backup.',
+  'Lorebook → Options on an entry: settings are grouped into cards with a one-line summary each, two columns when there is room. On a phone Options opens full screen and the cards fold to their summary. Pick another entry and Options stays open.',
+  'Lorebook → Options → Timing: set Sticky, Cooldown and Delay in messages, as in SillyTavern. They are kept in SillyTavern JSON and card exports.',
+  'Lorebook: click Select next to the search box, tick entries, set On, Off or a number for the settings you want to change, then click Apply. Nothing changes until Apply, and Discard clears it. Duplicate and Delete work on the whole selection. On a phone, tap Edit N entries.',
+  'Lorebook entry header: a linked library book and an entry with changed Options now show as a blue button instead of a dot. In a narrow pane the buttons shrink to icons so the title and token count stay readable.',
 ];
