@@ -317,7 +317,7 @@ function ChatView({ characterId, chatId }: { characterId: string; chatId: string
               />
             </div>
             <div className={`${width} mx-auto px-4 sm:px-6 pb-3 pt-1`}>
-            <div className="flex items-end gap-1 rounded-2xl border border-border bg-surface p-1.5 focus-within:border-accent transition-colors">
+            <div className="flex items-end gap-1 rounded-2xl border border-border bg-surface p-1.5 focus-within:border-accent focus-within:ring-2 focus-within:ring-accent/25 transition-colors">
               <div className="p-1.5" title={names.user}>
                 <ChatAvatar name={names.user} tone="user" className="w-7 h-7 rounded-lg" />
               </div>
@@ -343,7 +343,7 @@ function ChatView({ characterId, chatId }: { characterId: string; chatId: string
                 }}
                 rows={1}
                 placeholder={`Message ${names.char}`}
-                className="flex-1 resize-none bg-transparent px-2 py-2 text-sm leading-relaxed focus:outline-none"
+                className="flex-1 resize-none bg-transparent px-2 py-2 text-sm leading-relaxed outline-none!"
                 aria-label="Message"
               />
               {busy ? (
