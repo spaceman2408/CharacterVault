@@ -1,10 +1,11 @@
-import React, { useState } from 'react';
+import React, { useRef, useState } from 'react';
 import { v4 as uuidv4 } from 'uuid';
 import {
   ArrowDown,
   ArrowUp,
   BookOpen,
   Copy,
+  Download,
   Hash,
   ListOrdered,
   MessageCircleMore,
@@ -13,10 +14,21 @@ import {
   Sliders,
   Thermometer,
   Trash2,
+  Upload,
   UserRound,
 } from 'lucide-react';
 import type { ChatPersona, ChatPreset, ChatWorldInfoSettings, SamplerSettings } from '../../../db/characterTypes';
 import { activeChatPreset, CHAT_BLOCK_LABELS, CHAT_MAX_TOKENS_LIMIT } from '../../../services/chat/chatPresets';
+import {
+  buildChatPresetExport,
+  buildChatPresetExportFilename,
+  downloadChatPresetExport,
+  findChatPresetConflicts,
+  mergeImportedChatPresets,
+  parseChatPresetExport,
+  type ChatPresetImportStrategy,
+  type PortableChatPreset,
+} from '../../../services/chat/chatPresetTransfer';
 import { ConfirmDialog } from '../../ui/ConfirmDialog';
 import { ContextLengthControl } from '../components/ContextLengthControl';
 import { SettingsCard } from '../components/SettingsCard';
@@ -52,9 +64,54 @@ const WORLD_INFO_TOGGLES: { key: WorldInfoToggleKey; label: string }[] = [
 const iconBtnClass =
   'p-2 rounded-lg text-fg-muted hover:text-accent hover:bg-accent-soft disabled:opacity-30 disabled:hover:bg-transparent disabled:hover:text-fg-muted transition-colors';
 
-export const ChatTab: React.FC<SettingsTabProps> = ({ draft, setDraft }) => {
+const linkBtnClass =
+  'inline-flex items-center gap-1.5 rounded-lg px-2.5 py-1.5 text-sm text-fg-muted hover:text-accent hover:bg-accent-soft transition-colors';
+
+export const ChatTab: React.FC<SettingsTabProps> = ({ draft, setDraft, addToast }) => {
   const preset = activeChatPreset(draft.chat);
   const [confirmDelete, setConfirmDelete] = useState(false);
+  const [pendingImport, setPendingImport] = useState<{ presets: PortableChatPreset[]; conflicts: string[] } | null>(
+    null,
+  );
+  const fileRef = useRef<HTMLInputElement>(null);
+
+  const exportPresets = (presets: ChatPreset[]) => {
+    try {
+      downloadChatPresetExport(buildChatPresetExport(presets), buildChatPresetExportFilename(presets));
+    } catch {
+      addToast?.('error', 'Failed to export presets');
+    }
+  };
+
+  const applyImport = (incoming: PortableChatPreset[], strategy: ChatPresetImportStrategy) => {
+    const result = mergeImportedChatPresets(draft.chat, incoming, strategy);
+    setDraft((prev) => ({ ...prev, chat: mergeImportedChatPresets(prev.chat, incoming, strategy).chat }));
+    const total = result.added + result.replaced;
+    addToast?.(
+      'success',
+      `Imported ${total} ${total === 1 ? 'preset' : 'presets'}${result.replaced ? ` (${result.replaced} replaced)` : ''}.`,
+    );
+  };
+
+  const handleImportFile = async (file: File) => {
+    try {
+      const text = await file.text();
+      let parsed: unknown;
+      try {
+        parsed = JSON.parse(text);
+      } catch {
+        throw new Error('Could not parse that file as JSON.');
+      }
+      const incoming = parseChatPresetExport(parsed);
+      const conflicts = findChatPresetConflicts(draft.chat.presets, incoming);
+      if (conflicts.length > 0) setPendingImport({ presets: incoming, conflicts });
+      else applyImport(incoming, 'keep-both');
+    } catch (err) {
+      addToast?.('error', err instanceof Error ? err.message : 'Could not read that preset file.');
+    } finally {
+      if (fileRef.current) fileRef.current.value = '';
+    }
+  };
 
   const updatePreset = (patch: Partial<ChatPreset>) => {
     setDraft((prev) => ({
@@ -132,6 +189,28 @@ export const ChatTab: React.FC<SettingsTabProps> = ({ draft, setDraft }) => {
         onConfirm={deletePreset}
         onCancel={() => setConfirmDelete(false)}
       />
+      {pendingImport && (
+        <ConfirmDialog
+          open
+          title={
+            pendingImport.conflicts.length === 1
+              ? `Preset "${pendingImport.conflicts[0]}" already exists`
+              : `${pendingImport.conflicts.length} presets already exist`
+          }
+          message="Replace overwrites the preset with the same name. Keep both adds a copy with a new name."
+          confirmLabel="Replace"
+          secondaryLabel="Keep both"
+          onConfirm={() => {
+            applyImport(pendingImport.presets, 'replace');
+            setPendingImport(null);
+          }}
+          onSecondary={() => {
+            applyImport(pendingImport.presets, 'keep-both');
+            setPendingImport(null);
+          }}
+          onCancel={() => setPendingImport(null)}
+        />
+      )}
 
       <SettingsCard title="Persona" icon={<UserRound className="w-4 h-4 text-fg-muted" />}>
         <label className="block text-sm font-medium text-fg-muted mb-2" htmlFor="chat-persona-name">
@@ -192,6 +271,33 @@ export const ChatTab: React.FC<SettingsTabProps> = ({ draft, setDraft }) => {
           onChange={(e) => updatePreset({ name: e.target.value })}
           className={inputClass}
         />
+        <div className="mt-3 flex flex-wrap gap-1 -ml-2.5">
+          <button onClick={() => exportPresets([preset])} className={linkBtnClass}>
+            <Download className="w-4 h-4" />
+            Export this preset
+          </button>
+          {draft.chat.presets.length > 1 && (
+            <button onClick={() => exportPresets(draft.chat.presets)} className={linkBtnClass}>
+              <Download className="w-4 h-4" />
+              Export all
+            </button>
+          )}
+          <button onClick={() => fileRef.current?.click()} className={linkBtnClass}>
+            <Upload className="w-4 h-4" />
+            Import
+          </button>
+          <input
+            ref={fileRef}
+            type="file"
+            accept=".json,application/json"
+            className="hidden"
+            aria-label="Choose a chat preset file"
+            onChange={(e) => {
+              const file = e.target.files?.[0];
+              if (file) void handleImportFile(file);
+            }}
+          />
+        </div>
       </SettingsCard>
 
       <SettingsCard title="Sampler" icon={<Sliders className="w-4 h-4 text-fg-muted" />}>

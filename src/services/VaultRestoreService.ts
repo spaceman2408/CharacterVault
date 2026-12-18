@@ -386,6 +386,7 @@ export class VaultRestoreService {
       hiddenSections: data.hiddenSections,
       contextSectionIds: data.contextSectionIds,
       studio: data.studio,
+      ...(data.chat ? { chat: data.chat } : {}),
       ...(data.agentSkills
         ? { agentSkills: isDefaultAgentSkills(data.agentSkills) ? undefined : data.agentSkills }
         : {}),

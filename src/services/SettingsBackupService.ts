@@ -3,6 +3,7 @@ import type {
   AIConfig,
   CharacterSection,
   CharacterVaultSettings,
+  ChatSettings,
   DefaultChatPanel,
   MacroHighlightSettings,
   OpenRouterOptions,
@@ -41,6 +42,7 @@ import {
 } from '../utils/aiBaseUrl';
 import { MAX_FONT_SIZE, MIN_FONT_SIZE } from '../editor/extensions/fontSizeControl';
 import { normalizeAgentSkills, resolveAgentSkills } from './agentSkills';
+import { normalizeChatSettings } from './chat/chatPresets';
 import { persistableAIConfig } from './CharacterSettingsService';
 import { normalizeModelBinding, normalizePromptModelMap } from './resolveOperationConfig';
 import { prunePromptModelsForToolbar } from './toolbarConfig';
@@ -68,6 +70,8 @@ export interface SettingsBackupData {
   contextSectionIds: CharacterSection[];
   /** Missing in backups made before skills existed; restoring one keeps the current skills. */
   agentSkills?: AgentSkill[];
+  /** Chat presets and persona. Missing in older backups; restoring one keeps the current chat settings. */
+  chat?: ChatSettings;
 }
 
 export interface SettingsBackupFile {
@@ -291,6 +295,7 @@ export function normalizeBackupData(value: unknown): SettingsBackupData {
     hiddenSections: normalizeSectionList(raw.hiddenSections),
     contextSectionIds: normalizeSectionList(raw.contextSectionIds),
     agentSkills: normalizeAgentSkills(raw.agentSkills),
+    chat: isRecord(raw.chat) ? normalizeChatSettings(raw.chat) : undefined,
   };
 }
 
@@ -316,6 +321,7 @@ export function buildSettingsBackup(
     hiddenSections: saved.hiddenSections,
     contextSectionIds: saved.contextSectionIds,
     agentSkills: resolveAgentSkills(saved.agentSkills),
+    chat: normalizeChatSettings(saved.chat),
   });
   data.ai.availableModels = [];
   return {
@@ -394,6 +400,7 @@ export interface BackupDraftTarget {
   contextSectionIds: CharacterSection[];
   studioFavorites: StudioFavoriteRef[];
   studio: StudioSettings;
+  chat: ChatSettings;
 }
 
 export function applyBackupToDraft<T extends BackupDraftTarget>(
@@ -445,6 +452,7 @@ export function applyBackupToDraft<T extends BackupDraftTarget>(
     hiddenSections: [...settings.hiddenSections],
     contextSectionIds: [...settings.contextSectionIds],
     studioFavorites: settings.studioFavorites.map((f) => ({ ...f })),
+    chat: settings.chat ? normalizeChatSettings(settings.chat) : prev.chat,
     studio: {
       enabledFields: { ...settings.studio.enabledFields },
       prompts: { ...settings.studio.prompts },

@@ -82,8 +82,8 @@ export const BackupTab: React.FC<SettingsTabProps> = ({ setDraft, addToast }) =>
           Export settings
         </h3>
         <p className="text-xs text-fg-muted mb-4 leading-relaxed">
-          Downloads AI config, sampler, prompts, studio, favorited studio tags, workspace,
-          and layout preferences as a JSON file.
+          Downloads AI config, sampler, prompts, chat presets and persona, studio, favorited
+          studio tags, workspace, and layout preferences as a JSON file.
         </p>
         <SettingsToggle
           stacked

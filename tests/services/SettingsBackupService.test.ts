@@ -14,6 +14,7 @@ import {
   parseSettingsBackup,
   type BackupDraftTarget,
 } from '../../src/services/SettingsBackupService';
+import { normalizeChatSettings } from '../../src/services/chat/chatPresets';
 
 function makeSaved(): CharacterVaultSettings {
   return {
@@ -74,6 +75,7 @@ function makeDraft(): BackupDraftTarget {
     contextSectionIds: [],
     studioFavorites: [],
     studio: { ...DEFAULT_STUDIO_SETTINGS },
+    chat: normalizeChatSettings(undefined),
   };
 }
 
@@ -392,5 +394,36 @@ describe('buildBackupFilename', () => {
     expect(buildBackupFilename(new Date('2026-09-05T12:00:00Z'))).toBe(
       'charactervault-settings-2026-09-05.json'
     );
+  });
+});
+
+describe('chat settings in the settings backup', () => {
+  const chat = normalizeChatSettings({
+    presets: [{ id: 'p1', name: 'Spicy', sampler: { temperature: 1.3 } }],
+    activePresetId: 'p1',
+    persona: { name: 'Sam', description: 'A deckhand.' },
+  });
+
+  it('exports the chat presets and persona', () => {
+    const file = buildSettingsBackup({ ...makeSaved(), chat }, false);
+    expect(file.settings.chat?.presets.map((p) => p.name)).toEqual(['Spicy']);
+    expect(file.settings.chat?.persona).toEqual({ name: 'Sam', description: 'A deckhand.' });
+  });
+
+  it('restores them into the draft', () => {
+    const backup = parseSettingsBackup(JSON.parse(JSON.stringify(buildSettingsBackup({ ...makeSaved(), chat }, false))));
+    const next = applyBackupToDraft(makeDraft(), backup);
+    expect(next.chat.activePresetId).toBe('p1');
+    expect(next.chat.presets[0].sampler.temperature).toBe(1.3);
+    expect(next.chat.persona.name).toBe('Sam');
+  });
+
+  it('keeps the current chat settings when an older backup has none', () => {
+    const file = buildSettingsBackup(makeSaved(), false);
+    const { chat: _omitted, ...older } = file.settings;
+    void _omitted;
+    const draft = { ...makeDraft(), chat };
+    const next = applyBackupToDraft(draft, parseSettingsBackup({ ...file, settings: older }));
+    expect(next.chat).toBe(chat);
   });
 });
