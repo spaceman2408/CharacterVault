@@ -4,7 +4,7 @@
  */
 
 import React, { useRef, useState } from 'react';
-import { AlertCircle, ArrowDown, ArrowUp, Bot, ChevronDown, ChevronUp, Lock, MessageSquare, Plus, RotateCcw, SlidersHorizontal, Sparkles, Target, Trash2 } from 'lucide-react';
+import { AlertCircle, ArrowDown, ArrowUp, ChevronDown, ChevronUp, Lock, MessageSquare, Plus, RotateCcw, SlidersHorizontal, Sparkles, Target, Trash2 } from 'lucide-react';
 import type { CustomToolbarOp, PromptModelBinding, PromptSettings, ToolbarConfig } from '../../../db/characterTypes';
 import { DEFAULT_CUSTOM_BUTTON_COLOR, DEFAULT_SETTINGS, TOOLBAR_COLOR_PALETTE, normalizeToolbarConfig } from '../../../db/characterTypes';
 import {
@@ -373,7 +373,7 @@ const ToolbarButtonsSection: React.FC<{
   const selectedBuiltins = selectedButtons.filter((b) => !b.isCustom);
 
   return (
-    <SettingsCard>
+    <SettingsCard id="prompts-toolbar">
       <div className="mb-2 flex items-center justify-between gap-2">
         <h3 className="text-xs font-bold text-fg-muted uppercase tracking-wider flex items-center gap-2">
           <SlidersHorizontal className="w-4 h-4" />
@@ -786,41 +786,7 @@ export const PromptsTab: React.FC<SettingsTabProps> = ({ draft, setDraft, helper
         helpers={helpers}
         globalAi={draft.ai}
       />
-      <SettingsCard>
-        <h3 className="text-xs font-bold text-fg-muted uppercase tracking-wider mb-4 flex items-center gap-2">
-          <Bot className="w-4 h-4" />
-          Agent
-        </h3>
-        <p className="text-xs text-fg-muted mb-3">
-          Uses the default AI Config model unless you pick another endpoint and model. Keys stay on
-          the AI Config tab.
-        </p>
-        {helpers && (
-          <PromptModelBindingSelect
-            heading="Model for Agent"
-            bare
-            binding={draft.agentModel}
-            globalAi={draft.ai}
-            modelsByBaseUrl={helpers.modelsByBaseUrl}
-            onChange={(binding) =>
-              setDraft((prev) => ({ ...prev, agentModel: binding }))
-            }
-            onFetch={helpers.fetchModelsForUrl}
-            isFetching={
-              draft.agentModel?.baseUrl
-                ? helpers.isFetchingModelsForUrl(draft.agentModel.baseUrl)
-                : false
-            }
-            fetchError={
-              draft.agentModel?.baseUrl
-                ? helpers.modelFetchErrorForUrl(draft.agentModel.baseUrl)
-                : null
-            }
-          />
-        )}
-      </SettingsCard>
-
-      <SettingsCard>
+      <SettingsCard id="prompts-primary">
         <h3 className="text-xs font-bold text-fg-muted uppercase tracking-wider mb-4 flex items-center gap-2">
           <Target className="w-4 h-4" />
           Primary Operations
@@ -845,7 +811,7 @@ export const PromptsTab: React.FC<SettingsTabProps> = ({ draft, setDraft, helper
         ))}
       </SettingsCard>
 
-      <SettingsCard>
+      <SettingsCard id="prompts-polish">
         <h3 className="text-xs font-bold text-fg-muted uppercase tracking-wider mb-4 flex items-center gap-2">
           <Sparkles className="w-4 h-4" />
           Polish Operations (More Menu)

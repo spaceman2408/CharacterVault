@@ -35,7 +35,7 @@ export function CharacterSettingsPanel({
   const [isClearing, setIsClearing] = useState(false);
   const panelRef = useRef<HTMLDivElement>(null);
   const contentRef = useRef<HTMLDivElement>(null);
-  const navRef = useRef<HTMLDivElement>(null);
+  const navRef = useRef<HTMLElement>(null);
   const backRef = useRef<HTMLButtonElement>(null);
   const closingRef = useRef(false);
   const toastTimeoutsRef = useRef<Map<string, number>>(new Map());
@@ -149,7 +149,15 @@ export function CharacterSettingsPanel({
     requestAnimationFrame(() => backRef.current?.focus());
   };
 
-  const handleNavKeyDown = (e: React.KeyboardEvent<HTMLDivElement>) => {
+  const jumpToGroup = (groupId: string) => {
+    const target = contentRef.current?.querySelector<HTMLElement>(`#${CSS.escape(groupId)}`);
+    if (!target) return;
+    const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    target.scrollIntoView({ behavior: reduceMotion ? 'auto' : 'smooth', block: 'start' });
+  };
+
+  const handleNavKeyDown = (e: React.KeyboardEvent<HTMLElement>) => {
+    if (!(e.target as HTMLElement).dataset.tabId) return;
     const ids = SETTINGS_TABS.map((t) => t.id);
     const index = ids.indexOf(activeTab);
     let next: number | null = null;
@@ -337,10 +345,8 @@ export function CharacterSettingsPanel({
           </div>
 
           <div className="flex min-h-0 flex-1">
-            <div
+            <nav
               ref={navRef}
-              role="tablist"
-              aria-orientation="vertical"
               aria-label="Settings sections"
               onKeyDown={handleNavKeyDown}
               className={`${
@@ -351,31 +357,44 @@ export function CharacterSettingsPanel({
                 const Icon = tab.icon;
                 const isActive = activeTab === tab.id;
                 return (
-                  <button
-                    key={tab.id}
-                    type="button"
-                    role="tab"
-                    data-tab-id={tab.id}
-                    aria-selected={isActive}
-                    aria-controls="settings-tabpanel"
-                    tabIndex={isActive ? 0 : -1}
-                    onClick={() => selectTab(tab.id)}
-                    className={`flex min-h-12 w-full shrink-0 items-center gap-3 rounded-lg px-3 text-left text-[15px] text-fg transition-colors hover:bg-hover focus:outline-none focus-visible:ring-2 focus-visible:ring-accent/50 md:min-h-9 md:text-sm ${
-                      isActive ? 'md:bg-hover md:font-medium' : 'md:text-fg-muted md:hover:text-fg'
-                    }`}
-                  >
-                    <Icon className="h-4 w-4 shrink-0" />
-                    <span className="min-w-0 flex-1 truncate">{tab.label}</span>
-                    <ChevronRight className="h-4 w-4 shrink-0 text-fg-muted md:hidden" />
-                  </button>
+                  <React.Fragment key={tab.id}>
+                    <button
+                      type="button"
+                      data-tab-id={tab.id}
+                      aria-current={isActive ? 'page' : undefined}
+                      aria-controls="settings-content"
+                      onClick={() => selectTab(tab.id)}
+                      className={`flex min-h-12 w-full shrink-0 items-center gap-3 rounded-lg px-3 text-left text-[15px] text-fg transition-colors hover:bg-hover focus:outline-none focus-visible:ring-2 focus-visible:ring-accent/50 md:min-h-9 md:text-sm ${
+                        isActive ? 'md:bg-hover md:font-medium' : 'md:text-fg-muted md:hover:text-fg'
+                      }`}
+                    >
+                      <Icon className="h-4 w-4 shrink-0" />
+                      <span className="min-w-0 flex-1 truncate">{tab.label}</span>
+                      <ChevronRight className="h-4 w-4 shrink-0 text-fg-muted md:hidden" />
+                    </button>
+                    {isActive && tab.groups && (
+                      <div className="mb-1 hidden flex-col md:flex">
+                        {tab.groups.map((group) => (
+                          <button
+                            key={group.id}
+                            type="button"
+                            onClick={() => jumpToGroup(group.id)}
+                            className="flex min-h-7 w-full items-center rounded-md pl-10 pr-3 text-left text-xs text-fg-muted transition-colors hover:bg-hover hover:text-fg focus:outline-none focus-visible:ring-2 focus-visible:ring-accent/50"
+                          >
+                            <span className="truncate">{group.label}</span>
+                          </button>
+                        ))}
+                      </div>
+                    )}
+                  </React.Fragment>
                 );
               })}
-            </div>
+            </nav>
 
             <div
               ref={contentRef}
-              id="settings-tabpanel"
-              role="tabpanel"
+              id="settings-content"
+              role="region"
               aria-label={activeModule?.label}
               className={`${
                 mobileView === 'section' ? 'block' : 'hidden'

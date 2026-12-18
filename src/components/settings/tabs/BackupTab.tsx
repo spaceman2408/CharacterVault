@@ -77,7 +77,7 @@ export const BackupTab: React.FC<SettingsTabProps> = ({ setDraft, addToast }) =>
 
   return (
     <div className="space-y-6">
-      <SettingsGroup title="Export settings">
+      <SettingsGroup id="backup-export" title="Export settings">
         <SettingsToggle
           trailing
           checked={includeKeys}
@@ -117,7 +117,7 @@ export const BackupTab: React.FC<SettingsTabProps> = ({ setDraft, addToast }) =>
         </SettingsRow>
       </SettingsGroup>
 
-      <SettingsGroup title="Import settings">
+      <SettingsGroup id="backup-import" title="Import settings">
         <SettingsRow
           label="Backup file"
           description="Replaces your settings after you confirm. A backup without keys keeps your keys."

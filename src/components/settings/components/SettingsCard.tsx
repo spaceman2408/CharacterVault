@@ -13,6 +13,8 @@ interface SettingsCardProps {
   icon?: React.ReactNode;
   /** @deprecated Kept for call-site compatibility; both variants use flat surface chrome */
   variant?: 'default' | 'gradient';
+  /** Anchor for sidebar jumps. */
+  id?: string;
 }
 
 export const SettingsCard: React.FC<SettingsCardProps> = ({
@@ -20,10 +22,12 @@ export const SettingsCard: React.FC<SettingsCardProps> = ({
   className = '',
   title,
   icon,
+  id,
 }) => {
   return (
     <div
-      className={`rounded-xl border border-border bg-surface p-4 sm:p-5 shadow-sm ${className}`}
+      id={id}
+      className={`scroll-mt-4 rounded-xl border border-border bg-surface p-4 sm:p-5 shadow-sm ${className}`}
     >
       {title != null && (
         <h3 className="mb-4 flex items-center gap-2 text-sm font-semibold text-fg">

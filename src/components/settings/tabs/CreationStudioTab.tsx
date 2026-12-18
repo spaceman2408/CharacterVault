@@ -139,7 +139,7 @@ export const CreationStudioTab: React.FC<SettingsTabProps> = ({ draft, setDraft 
 
   return (
     <div className="space-y-5">
-      <SettingsCard>
+      <SettingsCard id="studio-fields">
         <h3 className="text-xs font-bold text-fg-muted uppercase tracking-wider mb-4 flex items-center gap-2">
           <SlidersHorizontal className="w-4 h-4" />
           Generation Fields
@@ -169,7 +169,7 @@ export const CreationStudioTab: React.FC<SettingsTabProps> = ({ draft, setDraft 
         </div>
       </SettingsCard>
 
-      <SettingsCard>
+      <SettingsCard id="studio-tags">
         <h3 className="text-xs font-bold text-fg-muted uppercase tracking-wider mb-4 flex items-center gap-2">
           <Tag className="w-4 h-4" />
           Tag Browser
@@ -228,7 +228,7 @@ export const CreationStudioTab: React.FC<SettingsTabProps> = ({ draft, setDraft 
         </div>
       </SettingsCard>
 
-      <SettingsCard>
+      <SettingsCard id="studio-prompts">
         <div className="flex items-center justify-between mb-4">
           <h3 className="text-xs font-bold text-fg-muted uppercase tracking-wider flex items-center gap-2">
             <Wand2 className="w-4 h-4" />
@@ -272,7 +272,7 @@ export const CreationStudioTab: React.FC<SettingsTabProps> = ({ draft, setDraft 
         />
       </SettingsCard>
 
-      <SettingsCard>
+      <SettingsCard id="studio-vortex">
         <h3 className="text-xs font-bold text-fg-muted uppercase tracking-wider mb-4 flex items-center gap-2">
           <Wand2 className="w-4 h-4" />
           Lucky vortex
