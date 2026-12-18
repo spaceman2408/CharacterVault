@@ -23,7 +23,7 @@ import type {
 import type { ModelProvider } from '../../services/providers';
 import type { StudioFavoriteRef } from '../../services/SettingsBackupService';
 
-export type SettingsTabId = 'ai' | 'sampler' | 'prompts' | 'agent' | 'editor' | 'studio' | 'sections' | 'backup';
+export type SettingsTabId = 'ai' | 'prompts' | 'agent' | 'editor' | 'studio' | 'sections' | 'backup';
 
 export interface ToastNotification {
   id: string;
@@ -114,6 +114,11 @@ export interface SettingsTabProps {
   addToast?: AddToast;
 }
 
+export interface SettingsGroupLink {
+  id: string;
+  label: string;
+}
+
 export interface SettingsTabModule {
   id: SettingsTabId;
   label: string;
@@ -121,7 +126,7 @@ export interface SettingsTabModule {
   /** Optional visibility gate (default: always visible). */
   isVisible?: (ctx: { source?: 'workspace' | 'studio' }) => boolean;
   /** Groups listed under the open section in the sidebar; `id` must match an element id in the tab. */
-  groups?: Array<{ id: string; label: string }>;
+  groups?: SettingsGroupLink[] | ((draft: SettingsDraft) => SettingsGroupLink[]);
   Component: React.ComponentType<SettingsTabProps>;
 }
 

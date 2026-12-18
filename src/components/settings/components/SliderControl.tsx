@@ -9,7 +9,9 @@ import { AlertCircle } from 'lucide-react';
 export interface SliderControlProps {
   id: string;
   label: React.ReactNode;
-  icon: React.ReactNode;
+  icon?: React.ReactNode;
+  /** The surrounding row supplies the label; `label` becomes the accessible name. */
+  hideLabel?: boolean;
   value: number;
   min: number;
   max: number;
@@ -32,24 +34,28 @@ export const SliderControl: React.FC<SliderControlProps> = ({
   formatValue = (v) => v.toString(),
   showWarning = false,
   warningMessage = '',
+  hideLabel = false,
 }) => {
   const percentage = ((value - min) / (max - min)) * 100;
 
   return (
     <div className="space-y-2">
-      <label
-        htmlFor={id}
-        className="flex items-center gap-2 text-sm font-medium text-fg-muted"
-      >
-        <span className="p-1.5 rounded-md bg-muted text-fg-muted">
-          {icon}
-        </span>
-        {label}
-      </label>
+      {!hideLabel && (
+        <label
+          htmlFor={id}
+          className="flex items-center gap-2 text-sm font-medium text-fg-muted"
+        >
+          <span className="p-1.5 rounded-md bg-muted text-fg-muted">
+            {icon}
+          </span>
+          {label}
+        </label>
+      )}
       <div className="relative">
         <input
           id={id}
           type="range"
+          aria-label={hideLabel && typeof label === 'string' ? label : undefined}
           min={min}
           max={max}
           step={step}

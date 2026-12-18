@@ -13,7 +13,7 @@ export const AgentTab: React.FC<SettingsTabProps> = (props) => {
       <SettingsGroup id="agent-model" title="Model">
         <div className="px-4 py-3">
           <p className="mb-3 text-xs text-fg-muted">
-            Uses the AI Config model unless you pick another. Keys stay in AI Config.
+            Uses the model from AI unless you pick another. Keys stay in AI.
           </p>
           {helpers && (
             <PromptModelBindingSelect

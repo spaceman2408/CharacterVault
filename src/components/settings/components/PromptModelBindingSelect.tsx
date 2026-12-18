@@ -92,7 +92,7 @@ export const PromptModelBindingSelect: React.FC<PromptModelBindingSelectProps> =
 
   const endpointOptions = useMemo(() => {
     const options: { value: string; label: string }[] = [
-      { value: DEFAULT_ENDPOINT, label: 'Default (AI Config)' },
+      { value: DEFAULT_ENDPOINT, label: 'Default (AI settings)' },
     ];
 
     for (const preset of AI_BASE_URL_PRESETS) {

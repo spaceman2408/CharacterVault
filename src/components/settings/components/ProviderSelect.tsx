@@ -17,6 +17,8 @@ interface ProviderSelectProps {
   isLoading: boolean;
   disabled?: boolean;
   platformName?: string;
+  /** The surrounding row supplies the label. */
+  hideLabel?: boolean;
 }
 
 const fieldClass =
@@ -29,6 +31,7 @@ export const ProviderSelect: React.FC<ProviderSelectProps> = ({
   isLoading,
   disabled = false,
   platformName = 'NanoGPT',
+  hideLabel = false,
 }) => {
   const [isOpen, setIsOpen] = useState(false);
   const titleId = useId();
@@ -231,12 +234,14 @@ export const ProviderSelect: React.FC<ProviderSelectProps> = ({
 
   return (
     <div className="space-y-2">
-      <label className="flex items-center gap-2 text-sm font-semibold text-fg">
-        <span className="p-1.5 rounded-md bg-muted text-fg-muted">
-          <Zap className="w-4 h-4" />
-        </span>
-        Provider
-      </label>
+      {!hideLabel && (
+        <label className="flex items-center gap-2 text-sm font-semibold text-fg">
+          <span className="p-1.5 rounded-md bg-muted text-fg-muted">
+            <Zap className="w-4 h-4" />
+          </span>
+          Provider
+        </label>
+      )}
       <button
         type="button"
         onClick={() => canOpen && setIsOpen(true)}

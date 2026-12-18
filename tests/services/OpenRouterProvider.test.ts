@@ -312,13 +312,13 @@ describe('OpenRouter provider routing', () => {
     };
     expect(
       openRouterDataPolicyHint(openRouterConfig({ openRouter: { zdrOnly: true } }), strictPin)
-    ).toBe('Zero data retention only is on in Settings → AI Config → OpenRouter Options.');
+    ).toBe('Zero data retention only is on in Settings → AI.');
     expect(
       openRouterDataPolicyHint(
         openRouterConfig({ openRouter: { denyDataCollection: true } }),
         { error: { message: 'x', metadata: { failed_routing_step: 'Filter by Data Policy' } } }
       )
-    ).toBe('No training on prompts is on in Settings → AI Config → OpenRouter Options.');
+    ).toBe('No training on prompts is on in Settings → AI.');
     expect(openRouterDataPolicyHint(openRouterConfig(), strictPin)).toBeUndefined();
     expect(
       openRouterDataPolicyHint(openRouterConfig({ openRouter: { zdrOnly: true } }), null)
@@ -440,14 +440,14 @@ describe('OpenRouter provider routing', () => {
         openRouterConfig({ openRouter: { minQuantization: 'fp8', zdrOnly: true } }),
         quantError
       )
-    ).toBe('Minimum quantization is on in Settings → AI Config → OpenRouter Options.');
+    ).toBe('Minimum quantization is on in Settings → AI.');
     expect(
       openRouterDataPolicyHint(
         openRouterConfig({ openRouter: { minQuantization: 'fp8', hideUnknownQuant: true } }),
         quantError
       )
     ).toBe(
-      'Minimum quantization and Hide unknown are on in Settings → AI Config → OpenRouter Options.'
+      'Minimum quantization and Hide unknown are on in Settings → AI.'
     );
     expect(openRouterDataPolicyHint(openRouterConfig(), quantError)).toBeUndefined();
     expect(

@@ -9,6 +9,8 @@ interface SettingsRowProps {
   htmlFor?: string;
   /** Depends on the row above: indented, no divider. */
   indent?: boolean;
+  /** Control takes a wide fixed column (inputs, pickers) and full width when wrapped. */
+  wide?: boolean;
   id?: string;
 }
 
@@ -18,6 +20,7 @@ export const SettingsRow: React.FC<SettingsRowProps> = ({
   children,
   htmlFor,
   indent = false,
+  wide = false,
   id,
 }) => {
   const Label = htmlFor ? 'label' : 'div';
@@ -36,7 +39,17 @@ export const SettingsRow: React.FC<SettingsRowProps> = ({
           <p className="mt-0.5 text-xs leading-relaxed text-fg-muted">{description}</p>
         )}
       </div>
-      {children != null && <div className="flex shrink-0 flex-wrap items-center gap-2">{children}</div>}
+      {children != null && (
+        <div
+          className={
+            wide
+              ? 'w-full min-w-0 sm:w-96'
+              : 'flex shrink-0 flex-wrap items-center gap-2'
+          }
+        >
+          {children}
+        </div>
+      )}
     </div>
   );
 };

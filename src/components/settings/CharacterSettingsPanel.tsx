@@ -152,6 +152,7 @@ export function CharacterSettingsPanel({
   const jumpToGroup = (groupId: string) => {
     const target = contentRef.current?.querySelector<HTMLElement>(`#${CSS.escape(groupId)}`);
     if (!target) return;
+    target.querySelector<HTMLButtonElement>(':scope > div > button[aria-expanded="false"]')?.click();
     const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
     target.scrollIntoView({ behavior: reduceMotion ? 'auto' : 'smooth', block: 'start' });
   };
@@ -374,7 +375,7 @@ export function CharacterSettingsPanel({
                     </button>
                     {isActive && tab.groups && (
                       <div className="mb-1 hidden flex-col md:flex">
-                        {tab.groups.map((group) => (
+                        {(typeof tab.groups === 'function' ? tab.groups(draft) : tab.groups).map((group) => (
                           <button
                             key={group.id}
                             type="button"

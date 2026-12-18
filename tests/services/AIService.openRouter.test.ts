@@ -104,7 +104,7 @@ describe('OpenRouter data-policy errors', () => {
 
     await expect(service.chat([{ role: 'user', content: 'hi' }])).rejects.toMatchObject({
       message:
-        'API error: No endpoints found matching your data policy (Zero data retention). Configure: https://openrouter.ai/settings/privacy Zero data retention only and No training on prompts are on in Settings → AI Config → OpenRouter Options.',
+        'API error: No endpoints found matching your data policy (Zero data retention). Configure: https://openrouter.ai/settings/privacy Zero data retention only and No training on prompts are on in Settings → AI.',
     });
   });
 

@@ -792,8 +792,8 @@ export const PromptsTab: React.FC<SettingsTabProps> = ({ draft, setDraft, helper
           Primary Operations
         </h3>
         <p className="text-xs text-fg-muted mb-3">
-          Optionally route each prompt to a different endpoint and model. Keys are configured on the
-          AI Config tab.
+          Optionally route each prompt to a different endpoint and model. Keys are configured in the
+          AI section.
         </p>
         {PRIMARY_PROMPTS.map((promptType) => (
           <PromptEditor
