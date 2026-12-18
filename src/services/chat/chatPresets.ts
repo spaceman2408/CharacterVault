@@ -1,5 +1,7 @@
 import type {
+  ChatReasoningSettings,
   ChatWorldInfoSettings,
+  ReasoningEffort,
   ChatPreset,
   ChatPromptBlock,
   ChatPromptBlockId,
@@ -9,6 +11,7 @@ import type {
 import {
   clampContextLength,
   DEFAULT_CHAT_PRESET,
+  DEFAULT_CHAT_REASONING,
   DEFAULT_CHAT_WORLD_INFO,
   DEFAULT_CHAT_PROMPT_ORDER,
 } from '../../db/characterTypes';
@@ -51,6 +54,18 @@ function bool(value: unknown, fallback: boolean): boolean {
 
 function intIn(value: unknown, fallback: number, min: number, max: number): number {
   return Math.min(max, Math.max(min, Math.round(num(value, fallback))));
+}
+
+const REASONING_EFFORTS: readonly ReasoningEffort[] = ['minimal', 'low', 'medium', 'high', 'xhigh', 'max'];
+
+export function normalizeReasoningSettings(raw: unknown): ChatReasoningSettings {
+  const r = (raw && typeof raw === 'object' ? raw : {}) as Partial<ChatReasoningSettings>;
+  const d = DEFAULT_CHAT_REASONING;
+  return {
+    request: bool(r.request, d.request),
+    effort: REASONING_EFFORTS.find((e) => e === r.effort) ?? d.effort,
+    show: bool(r.show, d.show),
+  };
 }
 
 export function normalizeWorldInfoSettings(raw: unknown): ChatWorldInfoSettings {
@@ -104,6 +119,7 @@ export function normalizeChatPreset(raw: unknown): ChatPreset | null {
     impersonatePrompt:
       typeof p.impersonatePrompt === 'string' ? p.impersonatePrompt : DEFAULT_CHAT_PRESET.impersonatePrompt,
     worldInfo: normalizeWorldInfoSettings(p.worldInfo),
+    reasoning: normalizeReasoningSettings(p.reasoning),
     promptOrder: normalizePromptOrder(p.promptOrder),
   };
 }
@@ -113,6 +129,7 @@ export function cloneDefaultChatPreset(): ChatPreset {
     ...DEFAULT_CHAT_PRESET,
     sampler: { ...DEFAULT_CHAT_PRESET.sampler },
     worldInfo: { ...DEFAULT_CHAT_PRESET.worldInfo },
+    reasoning: { ...DEFAULT_CHAT_PRESET.reasoning },
     promptOrder: DEFAULT_CHAT_PRESET.promptOrder.map((block) => ({ ...block })),
   };
 }

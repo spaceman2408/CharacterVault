@@ -74,7 +74,7 @@ export class ChatService {
     parentId: string | null,
     role: VaultChatRole,
     text: string,
-    activations?: string[],
+    extras: SwipeExtras = {},
   ): Promise<VaultChatNode> {
     const now = new Date().toISOString();
     const node: VaultChatNode = {
@@ -84,7 +84,8 @@ export class ChatService {
       role,
       swipes: [text],
       activeSwipe: 0,
-      ...(activations?.length ? { activations: [activations] } : {}),
+      ...(extras.activations?.length ? { activations: [extras.activations] } : {}),
+      ...(extras.reasoning?.trim() ? { reasoning: [extras.reasoning] } : {}),
       createdAt: now,
     };
     await characterDb.transaction('rw', [characterDb.chats, characterDb.chatNodes], async () => {
@@ -106,7 +107,7 @@ export class ChatService {
     nodeId: string,
     change: (
       node: VaultChatNode,
-    ) => Partial<Pick<VaultChatNode, 'swipes' | 'activeSwipe' | 'edited' | 'activations'>> | null,
+    ) => Partial<Pick<VaultChatNode, 'swipes' | 'activeSwipe' | 'edited' | 'activations' | 'reasoning'>> | null,
   ): Promise<VaultChatNode | null> {
     return characterDb.transaction('rw', [characterDb.chats, characterDb.chatNodes], async () => {
       const node = await characterDb.chatNodes.get(nodeId);
@@ -119,23 +120,31 @@ export class ChatService {
     });
   }
 
-  addSwipe(nodeId: string, text: string, activations?: string[]): Promise<VaultChatNode | null> {
+  addSwipe(nodeId: string, text: string, extras: SwipeExtras = {}): Promise<VaultChatNode | null> {
     return this.patchNode(nodeId, (node) => ({
       swipes: [...node.swipes, text],
       activeSwipe: node.swipes.length,
-      activations: withActivations(node, node.swipes.length, activations ?? []),
+      activations: withActivations(node, node.swipes.length, extras.activations ?? []),
+      reasoning: withReasoning(node, node.swipes.length, extras.reasoning ?? ''),
     }));
   }
 
-  /** `activations` are added to the ones the swipe already recorded (a continued message). */
-  setSwipeText(nodeId: string, index: number, text: string, activations?: string[]): Promise<VaultChatNode | null> {
+  /** Extras are added to what the swipe already recorded (a continued message). */
+  setSwipeText(nodeId: string, index: number, text: string, extras: SwipeExtras = {}): Promise<VaultChatNode | null> {
     return this.patchNode(nodeId, (node) => {
       if (index < 0 || index >= node.swipes.length) return null;
       const swipes = node.swipes.slice();
       swipes[index] = text;
-      if (!activations?.length) return { swipes, edited: true };
-      const merged = [...new Set([...(node.activations?.[index] ?? []), ...activations])];
-      return { swipes, edited: true, activations: withActivations(node, index, merged) };
+      const patch: Partial<VaultChatNode> = { swipes, edited: true };
+      if (extras.activations?.length) {
+        const merged = [...new Set([...(node.activations?.[index] ?? []), ...extras.activations])];
+        patch.activations = withActivations(node, index, merged);
+      }
+      if (extras.reasoning?.trim()) {
+        const before = node.reasoning?.[index]?.trim();
+        patch.reasoning = withReasoning(node, index, before ? `${before}\n\n${extras.reasoning}` : extras.reasoning);
+      }
+      return patch;
     });
   }
 
@@ -145,6 +154,7 @@ export class ChatService {
       const swipes = node.swipes.filter((_, i) => i !== index);
       const patch: Partial<VaultChatNode> = { swipes, activeSwipe: Math.min(index, swipes.length - 1) };
       if (node.activations) patch.activations = node.activations.filter((_, i) => i !== index);
+      if (node.reasoning) patch.reasoning = node.reasoning.filter((_, i) => i !== index);
       return patch;
     });
   }
@@ -166,6 +176,17 @@ export class ChatService {
     await characterDb.chatNodes.update(root.id, { swipes: greetings, activeSwipe });
     return { ...root, swipes: greetings, activeSwipe };
   }
+}
+
+export interface SwipeExtras {
+  activations?: string[];
+  reasoning?: string;
+}
+
+function withReasoning(node: VaultChatNode, index: number, text: string): (string | null)[] {
+  const list = Array.from({ length: Math.max(node.swipes.length, index + 1) }, (_, i) => node.reasoning?.[i] ?? null);
+  list[index] = text.trim() ? text : null;
+  return list;
 }
 
 function withActivations(node: VaultChatNode, index: number, keys: string[]): (string[] | null)[] {

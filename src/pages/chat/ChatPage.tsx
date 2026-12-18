@@ -53,6 +53,7 @@ function ChatView({ characterId, chatId }: { characterId: string; chatId: string
   const lastRole = leaf?.role;
   const leafHasChildren = leaf ? childrenOf(tree, leaf.id).length > 0 : false;
   const impersonating = draft?.mode === 'impersonate';
+  const showReasoning = session.preset?.reasoning.show !== false;
   const composerText = impersonating ? draft.text : input;
 
   useLayoutEffect(() => {
@@ -168,8 +169,15 @@ function ChatView({ characterId, chatId }: { characterId: string; chatId: string
                 const nodeDraft = draft && draft.nodeId === node.id ? draft : null;
 
                 let display = activeText(node);
-                if (nodeDraft?.mode === 'swipe') display = nodeDraft.text;
-                if (nodeDraft?.mode === 'continue') display = joinContinuation(display, nodeDraft.text);
+                let reasoning = node.reasoning?.[node.activeSwipe] ?? '';
+                if (nodeDraft?.mode === 'swipe') {
+                  display = nodeDraft.text;
+                  reasoning = nodeDraft.reasoning;
+                }
+                if (nodeDraft?.mode === 'continue') {
+                  display = joinContinuation(display, nodeDraft.text);
+                  if (nodeDraft.reasoning) reasoning = reasoning ? `${reasoning}\n\n${nodeDraft.reasoning}` : nodeDraft.reasoning;
+                }
 
                 const swipeCount = node.swipes.length + (nodeDraft?.mode === 'swipe' ? 1 : 0);
                 const showSwipes = isCharacter && isTip && (isGreeting ? node.swipes.length > 1 : true);
@@ -183,6 +191,7 @@ function ChatView({ characterId, chatId }: { characterId: string; chatId: string
                     name={node.role === 'user' ? names.user : names.char}
                     thumbnail={character?.thumbnailData}
                     text={applyChatMacros(display, names)}
+                    reasoning={showReasoning ? reasoning : undefined}
                     rawText={activeText(node)}
                     streaming={nodeDraft !== null}
                     busy={busy}
@@ -235,6 +244,7 @@ function ChatView({ characterId, chatId }: { characterId: string; chatId: string
                   name={names.char}
                   thumbnail={character?.thumbnailData}
                   text={draft.text}
+                  reasoning={showReasoning ? draft.reasoning : undefined}
                   rawText={draft.text}
                   streaming
                   busy

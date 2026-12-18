@@ -305,3 +305,19 @@ describe('chat text formatting', () => {
     expect(kinds).toEqual(['em:waves', ' Hi ', 'strong:there', ' snake_case ', 'em:quietly', ' 2*3']);
   });
 });
+
+describe('chat thinking', () => {
+  it('defaults to not requesting, but showing, thinking', () => {
+    expect(cloneDefaultChatPreset().reasoning).toEqual({ request: false, effort: 'medium', show: true });
+    const settings = normalizeChatSettings({
+      presets: [{ id: 'p', name: 'P', reasoning: { request: true, effort: 'bogus', show: false } }],
+    });
+    expect(settings.presets[0].reasoning).toEqual({ request: true, effort: 'medium', show: false });
+  });
+
+  it('never sends thinking back in the history', () => {
+    const thought: VaultChatNode = { ...node('root', null, 0, 'Hi'), reasoning: ['secret plan'] };
+    const messages = buildChatPrompt({ spec, path: [thought], names: { char: 'Ava', user: 'Sam' }, preset: cloneDefaultChatPreset() });
+    expect(JSON.stringify(messages)).not.toContain('secret plan');
+  });
+});

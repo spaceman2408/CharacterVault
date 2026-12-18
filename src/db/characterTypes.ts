@@ -367,6 +367,8 @@ export interface VaultChatNode {
    * Sticky, cooldown and delay are replayed from these along the branch being shown.
    */
   activations?: (string[] | null)[];
+  /** Per swipe: the model's thinking. Shown, never sent back in the history. */
+  reasoning?: (string | null)[];
   createdAt: Timestamp;
 }
 
@@ -916,6 +918,15 @@ export interface ChatWorldInfoSettings {
   useGroupScoring: boolean;
 }
 
+export interface ChatReasoningSettings {
+  /** Ask the provider to think. Models that always think (or write <think> tags) are shown either way. */
+  request: boolean;
+  effort: ReasoningEffort;
+  show: boolean;
+}
+
+export const DEFAULT_CHAT_REASONING: ChatReasoningSettings = { request: false, effort: 'medium', show: true };
+
 export interface ChatPreset {
   id: UUID;
   name: string;
@@ -928,6 +939,7 @@ export interface ChatPreset {
   continuePrompt: string;
   impersonatePrompt: string;
   worldInfo: ChatWorldInfoSettings;
+  reasoning: ChatReasoningSettings;
   promptOrder: ChatPromptBlock[];
 }
 
@@ -981,6 +993,7 @@ export const DEFAULT_CHAT_PRESET: ChatPreset = {
   impersonatePrompt:
     "[Write your next reply from the point of view of {{user}}, using the chat history so far as a guideline for the writing style of {{user}}. Don't write as {{char}} or system. Don't describe actions of {{char}}.]",
   worldInfo: DEFAULT_CHAT_WORLD_INFO,
+  reasoning: DEFAULT_CHAT_REASONING,
   promptOrder: DEFAULT_CHAT_PROMPT_ORDER.map((id) => ({ id, enabled: true })),
 };
 

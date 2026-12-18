@@ -4,6 +4,7 @@ import {
   ArrowDown,
   ArrowUp,
   BookOpen,
+  Brain,
   Copy,
   Download,
   Hash,
@@ -17,7 +18,14 @@ import {
   Upload,
   UserRound,
 } from 'lucide-react';
-import type { ChatPersona, ChatPreset, ChatWorldInfoSettings, SamplerSettings } from '../../../db/characterTypes';
+import type {
+  ChatPersona,
+  ChatPreset,
+  ChatReasoningSettings,
+  ChatWorldInfoSettings,
+  ReasoningEffort,
+  SamplerSettings,
+} from '../../../db/characterTypes';
 import { activeChatPreset, CHAT_BLOCK_LABELS, CHAT_MAX_TOKENS_LIMIT } from '../../../services/chat/chatPresets';
 import {
   buildChatPresetExport,
@@ -125,6 +133,10 @@ export const ChatTab: React.FC<SettingsTabProps> = ({ draft, setDraft, addToast 
 
   const updateSampler = <K extends keyof SamplerSettings>(key: K, value: SamplerSettings[K]) => {
     updatePreset({ sampler: { ...preset.sampler, [key]: value } });
+  };
+
+  const updateReasoning = (patch: Partial<ChatReasoningSettings>) => {
+    updatePreset({ reasoning: { ...preset.reasoning, ...patch } });
   };
 
   const updateWorldInfo = (key: WorldInfoNumberKey, value: number, min: number, max: number) => {
@@ -344,6 +356,44 @@ export const ChatTab: React.FC<SettingsTabProps> = ({ draft, setDraft, addToast 
             />
           </div>
         </div>
+      </SettingsCard>
+
+      <SettingsCard title="Thinking" icon={<Brain className="w-4 h-4 text-fg-muted" />}>
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <SettingsToggle
+            checked={preset.reasoning.request}
+            onChange={(v) => updateReasoning({ request: v })}
+            label="Request thinking"
+          />
+          <SettingsToggle
+            checked={preset.reasoning.show}
+            onChange={(v) => updateReasoning({ show: v })}
+            label="Show thinking"
+          />
+        </div>
+        {preset.reasoning.request && (
+          <div className="mt-4">
+            <label className="block text-sm font-medium text-fg-muted mb-2" htmlFor="chat-reasoning-effort">
+              Effort
+            </label>
+            <select
+              id="chat-reasoning-effort"
+              value={preset.reasoning.effort}
+              onChange={(e) => updateReasoning({ effort: e.target.value as ReasoningEffort })}
+              className={inputClass}
+            >
+              <option value="minimal">Minimal</option>
+              <option value="low">Low</option>
+              <option value="medium">Medium</option>
+              <option value="high">High</option>
+              <option value="xhigh">Extra high</option>
+              <option value="max">Max</option>
+            </select>
+          </div>
+        )}
+        <p className="mt-3 text-xs text-fg-subtle">
+          Models that always think, or write &lt;think&gt; tags, are shown either way. Thinking is never sent back.
+        </p>
       </SettingsCard>
 
       <SettingsCard title="World info" icon={<BookOpen className="w-4 h-4 text-fg-muted" />}>

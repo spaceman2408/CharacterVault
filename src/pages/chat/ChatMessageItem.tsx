@@ -12,6 +12,7 @@ import {
 } from 'lucide-react';
 import type { VaultChatNode } from '../../db/characterTypes';
 import { DeleteMessageButton } from '../../components/ai/components/DeleteMessageButton';
+import { FoldedText } from '../../components/ai/components/FoldedText';
 import { formatChatText } from './formatChatText';
 
 const iconBtn =
@@ -70,6 +71,8 @@ export interface ChatMessageItemProps {
   name: string;
   thumbnail?: string;
   text: string;
+  /** Hidden when empty or when the preset turns thinking off. */
+  reasoning?: string;
   streaming: boolean;
   busy: boolean;
   swipes?: Stepper;
@@ -89,6 +92,7 @@ export function ChatMessageItem({
   name,
   thumbnail,
   text,
+  reasoning,
   streaming,
   busy,
   swipes,
@@ -204,6 +208,11 @@ export function ChatMessageItem({
               isUser ? 'bg-accent-soft' : 'bg-surface border border-border'
             }`}
           >
+            {reasoning?.trim() && (
+              <div className={`whitespace-normal ${text ? 'mb-2' : ''}`}>
+                <FoldedText label={streaming && !text ? 'Thinking…' : 'Thinking'}>{reasoning.trim()}</FoldedText>
+              </div>
+            )}
             {formatChatText(text)}
             {streaming && <span className="inline-block w-2 h-4 ml-1 align-middle bg-fg-muted animate-pulse" />}
           </div>

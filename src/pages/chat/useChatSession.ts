@@ -34,6 +34,7 @@ export interface ChatDraft {
   /** The message being swiped or continued. */
   nodeId: string | null;
   text: string;
+  reasoning: string;
 }
 
 export interface ChatSession {
@@ -234,38 +235,55 @@ export function useChatSession(chatId: string, character: Character | null | und
         const fresh = prompt.worldInfo?.fresh ?? [];
         setLastSent({ ...prompt, sentAt: new Date().toISOString() });
 
-        const service = new AIService(config, runPreset.sampler);
+        const service = new AIService(
+          {
+            ...config,
+            enableReasoning: runPreset.reasoning.request,
+            reasoningEffort: runPreset.reasoning.effort,
+          },
+          runPreset.sampler,
+        );
         serviceRef.current = service;
         const nodeId = target?.id ?? null;
-        setDraft({ mode, nodeId, text: '' });
+        let thinking = '';
+        setDraft({ mode, nodeId, text: '', reasoning: '' });
 
         let result: Awaited<ReturnType<AIService['chat']>> | null = null;
         try {
           result = await service.chat(messages, undefined, (chunk) => {
-            if (!chunk.content || !mountedRef.current) return;
-            streamed += chunk.content;
-            setDraft({ mode, nodeId, text: streamed });
+            if ((!chunk.content && !chunk.reasoning) || !mountedRef.current) return;
+            streamed += chunk.content ?? '';
+            thinking += chunk.reasoning ?? '';
+            setDraft({ mode, nodeId, text: streamed, reasoning: thinking });
           });
         } catch (err) {
           if (!stoppedRef.current) throw err;
         }
 
         const raw = stoppedRef.current ? streamed : (result?.content ?? streamed);
+        const reasoning = (stoppedRef.current ? thinking : (result?.reasoning ?? thinking)).trim();
         const text = mode === 'continue' ? raw.trimEnd() : raw.trim();
         if (!text.trim()) {
-          if (!stoppedRef.current && mountedRef.current) setError('The model returned an empty reply.');
+          if (!stoppedRef.current && mountedRef.current) {
+            setError(
+              reasoning
+                ? 'The model only returned thinking. Raise max response tokens and try again.'
+                : 'The model returned an empty reply.',
+            );
+          }
           return null;
         }
 
         if (mode === 'impersonate') return text;
+        const extras = { activations: fresh, reasoning };
         if (mode === 'reply') {
-          const node = await chatService.addNode(currentChat.id, last?.id ?? null, 'character', text, fresh);
+          const node = await chatService.addNode(currentChat.id, last?.id ?? null, 'character', text, extras);
           if (mountedRef.current) commit([...nodesRef.current, node], node.id);
         } else if (mode === 'swipe' && target) {
-          replaceNode(await chatService.addSwipe(target.id, text, fresh));
+          replaceNode(await chatService.addSwipe(target.id, text, extras));
         } else if (mode === 'continue' && target) {
           const joined = joinContinuation(activeText(target), text);
-          replaceNode(await chatService.setSwipeText(target.id, target.activeSwipe, joined, fresh));
+          replaceNode(await chatService.setSwipeText(target.id, target.activeSwipe, joined, extras));
         }
         return text;
       } catch (err) {
