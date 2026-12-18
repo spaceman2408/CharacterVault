@@ -346,6 +346,8 @@ export interface VaultChatNode {
   role: VaultChatRole;
   swipes: string[];
   activeSwipe: number;
+  /** Set once the user edits or continues it, so the opening message stops following the card. */
+  edited?: boolean;
   createdAt: Timestamp;
 }
 
@@ -885,6 +887,8 @@ export interface ChatPreset {
   /** The card's system prompt replaces this preset's; `{{original}}` in it inserts the preset's. */
   preferCardSystemPrompt: boolean;
   preferCardPostHistory: boolean;
+  continuePrompt: string;
+  impersonatePrompt: string;
   promptOrder: ChatPromptBlock[];
 }
 
@@ -915,6 +919,9 @@ export const DEFAULT_CHAT_PRESET: ChatPreset = {
   postHistoryPrompt: '',
   preferCardSystemPrompt: true,
   preferCardPostHistory: true,
+  continuePrompt: '[Continue your last message without repeating its original content.]',
+  impersonatePrompt:
+    "[Write your next reply from the point of view of {{user}}, using the chat history so far as a guideline for the writing style of {{user}}. Don't write as {{char}} or system. Don't describe actions of {{char}}.]",
   promptOrder: DEFAULT_CHAT_PROMPT_ORDER.map((id) => ({ id, enabled: true })),
 };
 

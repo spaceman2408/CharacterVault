@@ -73,6 +73,9 @@ export function normalizeChatPreset(raw: unknown): ChatPreset | null {
     postHistoryPrompt: typeof p.postHistoryPrompt === 'string' ? p.postHistoryPrompt : '',
     preferCardSystemPrompt: p.preferCardSystemPrompt !== false,
     preferCardPostHistory: p.preferCardPostHistory !== false,
+    continuePrompt: typeof p.continuePrompt === 'string' ? p.continuePrompt : DEFAULT_CHAT_PRESET.continuePrompt,
+    impersonatePrompt:
+      typeof p.impersonatePrompt === 'string' ? p.impersonatePrompt : DEFAULT_CHAT_PRESET.impersonatePrompt,
     promptOrder: normalizePromptOrder(p.promptOrder),
   };
 }

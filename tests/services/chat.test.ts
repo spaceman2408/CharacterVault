@@ -5,11 +5,14 @@ import {
   buildChatPrompt,
   buildChatTree,
   cloneDefaultChatPreset,
+  deepestLeaf,
   greetingsFromSpec,
+  joinContinuation,
   normalizeChatSettings,
   normalizePromptOrder,
   parseExampleBlocks,
   resolveActivePath,
+  subtreeIds,
 } from '../../src/services/chat';
 
 function node(id: string, parentId: string | null, order: number, text = id): VaultChatNode {
@@ -62,6 +65,16 @@ describe('chat tree', () => {
 
   it('orders siblings by creation time', () => {
     expect(tree.children.get('root')?.map((n) => n.id)).toEqual(['u1', 'u2']);
+  });
+
+  it('collects a node and every branch below it', () => {
+    expect(subtreeIds(tree, 'root').sort()).toEqual(['a1', 'a2', 'root', 'u1', 'u2']);
+    expect(subtreeIds(tree, 'u1').sort()).toEqual(['a1', 'u1']);
+  });
+
+  it('finds the newest leaf below a node', () => {
+    expect(deepestLeaf(tree, 'root')).toBe('a2');
+    expect(deepestLeaf(tree, 'u1')).toBe('a1');
   });
 
   it('returns an empty path for an empty chat', () => {
@@ -209,5 +222,28 @@ describe('buildChatPrompt', () => {
     expect(messages.map((m) => m.content)).not.toContain('Hi Sam');
     expect(messages.some((m) => m.content?.startsWith('[Example Chat]'))).toBe(false);
     expect(messages.at(-1)?.content).toBe('Hello');
+  });
+});
+
+describe('joinContinuation', () => {
+  it('adds a space only between two words', () => {
+    expect(joinContinuation('Hello', 'world')).toBe('Hello world');
+    expect(joinContinuation('Hello ', 'world')).toBe('Hello world');
+    expect(joinContinuation('Hello', ', world')).toBe('Hello, world');
+    expect(joinContinuation('Hello', ' world')).toBe('Hello world');
+    expect(joinContinuation('He said', '*smiles*')).toBe('He said *smiles*');
+  });
+});
+
+describe('buildChatPrompt nudge', () => {
+  it('puts the nudge last, after post-history', () => {
+    const messages = buildChatPrompt({
+      spec,
+      path: [node('root', null, 0, 'Hi')],
+      names: { char: 'Ava', user: 'Sam' },
+      preset: { ...cloneDefaultChatPreset(), postHistoryPrompt: 'Post' },
+      nudge: 'Write as {{user}}.',
+    });
+    expect(messages.slice(-2).map((m) => m.content)).toEqual(['Post', 'Write as Sam.']);
   });
 });

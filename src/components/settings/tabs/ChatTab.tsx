@@ -226,6 +226,30 @@ export const ChatTab: React.FC<SettingsTabProps> = ({ draft, setDraft }) => {
               />
             </div>
           </div>
+          <div>
+            <label className="block text-sm font-medium text-fg-muted mb-2" htmlFor="chat-continue">
+              Continue prompt
+            </label>
+            <textarea
+              id="chat-continue"
+              value={preset.continuePrompt}
+              onChange={(e) => updatePreset({ continuePrompt: e.target.value })}
+              rows={2}
+              className={`${inputClass} resize-y`}
+            />
+          </div>
+          <div>
+            <label className="block text-sm font-medium text-fg-muted mb-2" htmlFor="chat-impersonate">
+              Impersonate prompt
+            </label>
+            <textarea
+              id="chat-impersonate"
+              value={preset.impersonatePrompt}
+              onChange={(e) => updatePreset({ impersonatePrompt: e.target.value })}
+              rows={3}
+              className={`${inputClass} resize-y`}
+            />
+          </div>
         </div>
       </SettingsCard>
 

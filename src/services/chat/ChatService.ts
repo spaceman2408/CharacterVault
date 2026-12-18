@@ -92,9 +92,59 @@ export class ChatService {
     await characterDb.chatNodes.update(nodeId, { activeSwipe: index });
   }
 
+  async setActiveLeaf(chatId: string, leafId: string | null): Promise<void> {
+    await characterDb.chats.update(chatId, { activeLeafId: leafId });
+  }
+
+  private async patchNode(
+    nodeId: string,
+    change: (node: VaultChatNode) => Partial<Pick<VaultChatNode, 'swipes' | 'activeSwipe' | 'edited'>> | null,
+  ): Promise<VaultChatNode | null> {
+    return characterDb.transaction('rw', [characterDb.chats, characterDb.chatNodes], async () => {
+      const node = await characterDb.chatNodes.get(nodeId);
+      if (!node) return null;
+      const patch = change(node);
+      if (!patch) return node;
+      await characterDb.chatNodes.update(nodeId, patch);
+      await characterDb.chats.update(node.chatId, { updatedAt: new Date().toISOString() });
+      return { ...node, ...patch };
+    });
+  }
+
+  addSwipe(nodeId: string, text: string): Promise<VaultChatNode | null> {
+    return this.patchNode(nodeId, (node) => ({
+      swipes: [...node.swipes, text],
+      activeSwipe: node.swipes.length,
+    }));
+  }
+
+  setSwipeText(nodeId: string, index: number, text: string): Promise<VaultChatNode | null> {
+    return this.patchNode(nodeId, (node) => {
+      if (index < 0 || index >= node.swipes.length) return null;
+      const swipes = node.swipes.slice();
+      swipes[index] = text;
+      return { swipes, edited: true };
+    });
+  }
+
+  deleteSwipe(nodeId: string, index: number): Promise<VaultChatNode | null> {
+    return this.patchNode(nodeId, (node) => {
+      if (node.swipes.length <= 1 || index < 0 || index >= node.swipes.length) return null;
+      const swipes = node.swipes.filter((_, i) => i !== index);
+      return { swipes, activeSwipe: Math.min(index, swipes.length - 1) };
+    });
+  }
+
+  async deleteNodes(chatId: string, ids: string[], nextLeafId: string | null): Promise<void> {
+    await characterDb.transaction('rw', [characterDb.chats, characterDb.chatNodes], async () => {
+      await characterDb.chatNodes.bulkDelete(ids);
+      await characterDb.chats.update(chatId, { activeLeafId: nextLeafId, updatedAt: new Date().toISOString() });
+    });
+  }
+
   /** Keeps an untouched opening message in step with the card's current greetings. */
   async syncGreetings(root: VaultChatNode, greetings: string[]): Promise<VaultChatNode | null> {
-    if (greetings.length === 0) return null;
+    if (greetings.length === 0 || root.edited) return null;
     const same =
       greetings.length === root.swipes.length && greetings.every((g, i) => g === root.swipes[i]);
     if (same) return null;

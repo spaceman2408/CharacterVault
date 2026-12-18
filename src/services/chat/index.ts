@@ -3,7 +3,11 @@ export {
   buildChatTree,
   resolveActivePath,
   activeText,
+  childrenOf,
+  deepestLeaf,
   greetingsFromSpec,
+  joinContinuation,
+  subtreeIds,
   type ChatTree,
 } from './chatTree';
 export { applyChatMacros, DEFAULT_USER_NAME, type MacroContext, type MacroNames } from './macros';

@@ -22,7 +22,7 @@ export function buildChatTree(nodes: readonly VaultChatNode[]): ChatTree {
 }
 
 /** Newest descendant chain below a node, so a stale or missing leaf still shows a full path. */
-function deepestLeaf(tree: ChatTree, startId: string | null): string | null {
+export function deepestLeaf(tree: ChatTree, startId: string | null): string | null {
   let current = startId;
   for (;;) {
     const kids = tree.children.get(current);
@@ -54,4 +54,28 @@ export function activeText(node: VaultChatNode): string {
 
 export function greetingsFromSpec(spec: { first_mes?: string; alternate_greetings?: string[] }): string[] {
   return [spec.first_mes ?? '', ...(spec.alternate_greetings ?? [])].filter((g) => g.trim() !== '');
+}
+
+export function childrenOf(tree: ChatTree, id: string | null): VaultChatNode[] {
+  return tree.children.get(id) ?? [];
+}
+
+/** The node and everything below it, on every branch. */
+export function subtreeIds(tree: ChatTree, id: string): string[] {
+  const ids: string[] = [];
+  const stack = [id];
+  while (stack.length > 0) {
+    const current = stack.pop() as string;
+    if (!tree.byId.has(current) || ids.includes(current)) continue;
+    ids.push(current);
+    for (const child of childrenOf(tree, current)) stack.push(child.id);
+  }
+  return ids;
+}
+
+/** Adds text after an existing message the way a continuation reads, with a space only where needed. */
+export function joinContinuation(original: string, addition: string): string {
+  if (!original || !addition) return original + addition;
+  const needsSpace = !/\s$/.test(original) && /^[\p{L}\p{N}"*([]/u.test(addition);
+  return needsSpace ? `${original} ${addition}` : original + addition;
 }

@@ -18,6 +18,8 @@ export interface ChatPromptInput {
   preset: ChatPreset;
   persona?: string;
   worldInfo?: ChatWorldInfo;
+  /** Sent last, after everything else (continue and impersonate instructions). */
+  nudge?: string;
 }
 
 /** SillyTavern's chat-completion wrappers for these two card fields. */
@@ -43,7 +45,15 @@ function cost(message: ChatMessage): number {
   return estimateTokens(message.content ?? '') + MESSAGE_OVERHEAD_TOKENS;
 }
 
-export function buildChatPrompt({ spec, path, names, preset, persona = '', worldInfo }: ChatPromptInput): ChatMessage[] {
+export function buildChatPrompt({
+  spec,
+  path,
+  names,
+  preset,
+  persona = '',
+  worldInfo,
+  nudge,
+}: ChatPromptInput): ChatMessage[] {
   const ctx: MacroContext = {
     ...names,
     description: spec.description ?? '',
@@ -72,7 +82,9 @@ export function buildChatPrompt({ spec, path, names, preset, persona = '', world
   const enabled = new Set(preset.promptOrder.filter((b) => b.enabled).map((b) => b.id));
   enabled.add('history');
 
-  let budget = AIService.inputTokenBudget(preset.sampler);
+  const tail = system(macro(nudge ?? ''));
+
+  let budget = AIService.inputTokenBudget(preset.sampler) - (tail ? cost(tail) : 0);
   for (const [id, message] of Object.entries(fixed)) {
     if (message && enabled.has(id as ChatPromptBlockId)) budget -= cost(message);
   }
@@ -111,5 +123,6 @@ export function buildChatPrompt({ spec, path, names, preset, persona = '', world
       if (message) messages.push(message);
     }
   }
+  if (tail) messages.push(tail);
   return messages;
 }
