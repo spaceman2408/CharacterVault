@@ -1,6 +1,6 @@
 import React, { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
-import { GitBranch, RotateCcw, SendHorizontal, Settings, Square, VenetianMask } from 'lucide-react';
+import { GitBranch, RotateCcw, ScanText, SendHorizontal, Settings, Square, VenetianMask } from 'lucide-react';
 import {
   activeText,
   applyChatMacros,
@@ -11,6 +11,7 @@ import {
 import { CharacterSettingsPanel } from '../../components/settings/CharacterSettingsPanel';
 import { ChatMessageItem } from './ChatMessageItem';
 import { ChatPageHeader } from './ChatPageHeader';
+import { ChatPromptInspector, ChatTokenMeter } from './ChatPromptInspector';
 import { useChatSession } from './useChatSession';
 import { useLiveCharacter } from './useLiveCharacter';
 
@@ -21,6 +22,8 @@ function ChatView({ characterId, chatId }: { characterId: string; chatId: string
   const [input, setInput] = useState('');
   const [settingsOpen, setSettingsOpen] = useState(false);
   const [settingsTab, setSettingsTab] = useState<'ai' | 'chat'>('chat');
+  const [inspectorOpen, setInspectorOpen] = useState(false);
+  const closeInspector = useCallback(() => setInspectorOpen(false), []);
   const openSettings = (tab: 'ai' | 'chat') => {
     setSettingsTab(tab);
     setSettingsOpen(true);
@@ -107,6 +110,17 @@ function ChatView({ characterId, chatId }: { characterId: string; chatId: string
         onBack={() => navigate(`/chat/${characterId}`)}
       >
         <button
+          onClick={() => setInspectorOpen((open) => !open)}
+          aria-pressed={inspectorOpen}
+          className={`p-2 rounded-lg transition-colors ${
+            inspectorOpen ? 'text-accent bg-accent-soft' : 'text-fg-muted hover:text-accent hover:bg-accent-soft'
+          }`}
+          title="Prompt inspector"
+          aria-label="Prompt inspector"
+        >
+          <ScanText className="w-4 h-4" />
+        </button>
+        <button
           onClick={() => openSettings('chat')}
           className="p-2 rounded-lg text-fg-muted hover:text-accent hover:bg-accent-soft transition-colors"
           title="Chat settings"
@@ -116,174 +130,188 @@ function ChatView({ characterId, chatId }: { characterId: string; chatId: string
         </button>
       </ChatPageHeader>
 
-      <main ref={scrollRef} onScroll={handleScroll} className="flex-1 overflow-y-auto">
-        <div className="max-w-4xl mx-auto px-4 sm:px-6 py-6 flex flex-col gap-5">
-          {path.map((node, index) => {
-            const isLast = index === path.length - 1;
-            const hasChildren = childrenOf(tree, node.id).length > 0;
-            const isCharacter = node.role === 'character';
-            const isGreeting = isCharacter && node.parentId === null;
-            const isTip = isLast && !hasChildren;
-            const nodeDraft = draft && draft.nodeId === node.id ? draft : null;
+      <div className="flex-1 min-h-0 flex">
+        <div className="flex-1 min-w-0 flex flex-col">
+          <main ref={scrollRef} onScroll={handleScroll} className="flex-1 overflow-y-auto">
+            <div className="max-w-4xl mx-auto px-4 sm:px-6 py-6 flex flex-col gap-5">
+              {path.map((node, index) => {
+                const isLast = index === path.length - 1;
+                const hasChildren = childrenOf(tree, node.id).length > 0;
+                const isCharacter = node.role === 'character';
+                const isGreeting = isCharacter && node.parentId === null;
+                const isTip = isLast && !hasChildren;
+                const nodeDraft = draft && draft.nodeId === node.id ? draft : null;
 
-            let display = activeText(node);
-            if (nodeDraft?.mode === 'swipe') display = nodeDraft.text;
-            if (nodeDraft?.mode === 'continue') display = joinContinuation(display, nodeDraft.text);
+                let display = activeText(node);
+                if (nodeDraft?.mode === 'swipe') display = nodeDraft.text;
+                if (nodeDraft?.mode === 'continue') display = joinContinuation(display, nodeDraft.text);
 
-            const swipeCount = node.swipes.length + (nodeDraft?.mode === 'swipe' ? 1 : 0);
-            const showSwipes = isCharacter && isTip && (isGreeting ? node.swipes.length > 1 : true);
-            const siblings = childrenOf(tree, node.parentId);
-            const siblingIndex = siblings.findIndex((s) => s.id === node.id);
+                const swipeCount = node.swipes.length + (nodeDraft?.mode === 'swipe' ? 1 : 0);
+                const showSwipes = isCharacter && isTip && (isGreeting ? node.swipes.length > 1 : true);
+                const siblings = childrenOf(tree, node.parentId);
+                const siblingIndex = siblings.findIndex((s) => s.id === node.id);
 
-            return (
-              <ChatMessageItem
-                key={node.id}
-                node={node}
-                name={node.role === 'user' ? names.user : names.char}
-                thumbnail={character?.thumbnailData}
-                text={applyChatMacros(display, names)}
-                rawText={activeText(node)}
-                streaming={nodeDraft !== null}
-                busy={busy}
-                swipes={
-                  showSwipes
-                    ? {
-                        index: nodeDraft?.mode === 'swipe' ? swipeCount - 1 : node.activeSwipe,
-                        count: swipeCount,
-                        onPrev: () => void session.setSwipe(node.id, node.activeSwipe - 1),
-                        onNext: () => runAtBottom(() => session.swipeNext(node.id)),
-                        canGenerateNext: !isGreeting,
-                      }
-                    : undefined
-                }
-                branches={
-                  siblings.length > 1
-                    ? {
-                        index: siblingIndex,
-                        count: siblings.length,
-                        onPrev: () => void session.switchBranch(node.id, -1),
-                        onNext: () => void session.switchBranch(node.id, 1),
-                      }
-                    : undefined
-                }
-                onEdit={(text) => void session.editMessage(node.id, text)}
-                onDelete={() => void session.deleteMessage(node.id)}
-                onDeleteSwipe={
-                  isTip && isCharacter && !isGreeting && node.swipes.length > 1
-                    ? () => void session.deleteSwipe(node.id)
-                    : undefined
-                }
-                onBranch={isLast ? undefined : () => void session.branchFrom(node.id)}
-                onRegenerate={isTip && isCharacter && !isGreeting ? () => runAtBottom(session.regenerate) : undefined}
-                onContinue={isTip && isCharacter ? () => runAtBottom(session.continueLast) : undefined}
-              />
-            );
-          })}
+                return (
+                  <ChatMessageItem
+                    key={node.id}
+                    node={node}
+                    name={node.role === 'user' ? names.user : names.char}
+                    thumbnail={character?.thumbnailData}
+                    text={applyChatMacros(display, names)}
+                    rawText={activeText(node)}
+                    streaming={nodeDraft !== null}
+                    busy={busy}
+                    swipes={
+                      showSwipes
+                        ? {
+                            index: nodeDraft?.mode === 'swipe' ? swipeCount - 1 : node.activeSwipe,
+                            count: swipeCount,
+                            onPrev: () => void session.setSwipe(node.id, node.activeSwipe - 1),
+                            onNext: () => runAtBottom(() => session.swipeNext(node.id)),
+                            canGenerateNext: !isGreeting,
+                          }
+                        : undefined
+                    }
+                    branches={
+                      siblings.length > 1
+                        ? {
+                            index: siblingIndex,
+                            count: siblings.length,
+                            onPrev: () => void session.switchBranch(node.id, -1),
+                            onNext: () => void session.switchBranch(node.id, 1),
+                          }
+                        : undefined
+                    }
+                    onEdit={(text) => void session.editMessage(node.id, text)}
+                    onDelete={() => void session.deleteMessage(node.id)}
+                    onDeleteSwipe={
+                      isTip && isCharacter && !isGreeting && node.swipes.length > 1
+                        ? () => void session.deleteSwipe(node.id)
+                        : undefined
+                    }
+                    onBranch={isLast ? undefined : () => void session.branchFrom(node.id)}
+                    onRegenerate={isTip && isCharacter && !isGreeting ? () => runAtBottom(session.regenerate) : undefined}
+                    onContinue={isTip && isCharacter ? () => runAtBottom(session.continueLast) : undefined}
+                  />
+                );
+              })}
 
-          {draft?.mode === 'reply' && (
-            <ChatMessageItem
-              node={{
-                id: 'draft',
-                chatId,
-                parentId: leaf?.id ?? null,
-                role: 'character',
-                swipes: [draft.text],
-                activeSwipe: 0,
-                createdAt: '',
-              }}
-              name={names.char}
-              thumbnail={character?.thumbnailData}
-              text={draft.text}
-              rawText={draft.text}
-              streaming
-              busy
-              onEdit={() => undefined}
-              onDelete={() => undefined}
-            />
-          )}
+              {draft?.mode === 'reply' && (
+                <ChatMessageItem
+                  node={{
+                    id: 'draft',
+                    chatId,
+                    parentId: leaf?.id ?? null,
+                    role: 'character',
+                    swipes: [draft.text],
+                    activeSwipe: 0,
+                    createdAt: '',
+                  }}
+                  name={names.char}
+                  thumbnail={character?.thumbnailData}
+                  text={draft.text}
+                  rawText={draft.text}
+                  streaming
+                  busy
+                  onEdit={() => undefined}
+                  onDelete={() => undefined}
+                />
+              )}
 
-          {leafHasChildren && !busy && (
-            <div className="flex items-center gap-2 rounded-xl border border-dashed border-border px-4 py-2.5 text-sm text-fg-muted">
-              <GitBranch className="w-4 h-4 shrink-0" />
-              <span className="flex-1">New branch from here</span>
-              <button onClick={() => void session.resumeBranch()} className="font-medium text-accent hover:underline">
-                Back to previous branch
-              </button>
-            </div>
-          )}
-
-          {session.error && (
-            <div className="flex items-start gap-3 rounded-xl border border-danger/40 bg-danger-soft text-danger-soft-fg px-4 py-3 text-sm">
-              <span className="flex-1">{session.error}</span>
-              {session.needsSetup ? (
-                <button onClick={() => openSettings('ai')} className="font-medium hover:underline shrink-0">
-                  Open Settings
-                </button>
-              ) : (
-                lastRole === 'user' && (
-                  <button
-                    onClick={() => void session.generate()}
-                    className="flex items-center gap-1 font-medium hover:underline shrink-0"
-                  >
-                    <RotateCcw className="w-3.5 h-3.5" />
-                    Retry
+              {leafHasChildren && !busy && (
+                <div className="flex items-center gap-2 rounded-xl border border-dashed border-border px-4 py-2.5 text-sm text-fg-muted">
+                  <GitBranch className="w-4 h-4 shrink-0" />
+                  <span className="flex-1">New branch from here</span>
+                  <button onClick={() => void session.resumeBranch()} className="font-medium text-accent hover:underline">
+                    Back to previous branch
                   </button>
-                )
+                </div>
+              )}
+
+              {session.error && (
+                <div className="flex items-start gap-3 rounded-xl border border-danger/40 bg-danger-soft text-danger-soft-fg px-4 py-3 text-sm">
+                  <span className="flex-1">{session.error}</span>
+                  {session.needsSetup ? (
+                    <button onClick={() => openSettings('ai')} className="font-medium hover:underline shrink-0">
+                      Open Settings
+                    </button>
+                  ) : (
+                    lastRole === 'user' && (
+                      <button
+                        onClick={() => void session.generate()}
+                        className="flex items-center gap-1 font-medium hover:underline shrink-0"
+                      >
+                        <RotateCcw className="w-3.5 h-3.5" />
+                        Retry
+                      </button>
+                    )
+                  )}
+                </div>
               )}
             </div>
-          )}
-        </div>
-      </main>
+          </main>
 
-      <footer className="shrink-0 border-t border-border bg-surface/80 backdrop-blur-xl">
-        <div className="max-w-4xl mx-auto px-4 sm:px-6 py-3 flex items-end gap-2">
-          <button
-            onClick={() => void handleImpersonate()}
-            disabled={busy || !session.chat || input.trim() !== ''}
-            className="p-3 rounded-xl text-fg-muted hover:text-accent hover:bg-accent-soft disabled:opacity-40 disabled:hover:bg-transparent disabled:hover:text-fg-muted transition-colors"
-            title="Impersonate"
-            aria-label="Impersonate"
-          >
-            <VenetianMask className="w-4 h-4" />
-          </button>
-          <textarea
-            ref={inputRef}
-            value={composerText}
-            readOnly={impersonating}
-            onChange={(e) => setInput(e.target.value)}
-            onKeyDown={(e) => {
-              if (e.key === 'Enter' && !e.shiftKey && !e.nativeEvent.isComposing) {
-                e.preventDefault();
-                handleSend();
-              }
-            }}
-            rows={1}
-            placeholder={`Message ${names.char}`}
-            className="flex-1 resize-none rounded-xl bg-bg border border-border px-4 py-2.5 text-sm leading-relaxed focus:outline-none focus:border-accent"
-            aria-label="Message"
-          />
-          {busy ? (
-            <button
-              onClick={session.stop}
-              className="p-3 rounded-xl bg-surface border border-border text-fg hover:text-danger transition-colors"
-              title="Stop"
-              aria-label="Stop"
-            >
-              <Square className="w-4 h-4" />
-            </button>
-          ) : (
-            <button
-              onClick={handleSend}
-              disabled={!session.chat || (!input.trim() && lastRole !== 'user')}
-              className="p-3 rounded-xl bg-accent text-accent-fg hover:opacity-90 disabled:opacity-40 transition-all active:scale-95"
-              title="Send"
-              aria-label="Send"
-            >
-              <SendHorizontal className="w-4 h-4" />
-            </button>
-          )}
+          <footer className="shrink-0 border-t border-border bg-surface/80 backdrop-blur-xl">
+            <div className="max-w-4xl mx-auto px-4 sm:px-6 pt-1.5 flex justify-end">
+              <ChatTokenMeter
+                prompt={session.preview}
+                active={inspectorOpen}
+                onClick={() => setInspectorOpen((open) => !open)}
+              />
+            </div>
+            <div className="max-w-4xl mx-auto px-4 sm:px-6 pb-3 pt-1 flex items-end gap-2">
+              <button
+                onClick={() => void handleImpersonate()}
+                disabled={busy || !session.chat || input.trim() !== ''}
+                className="p-3 rounded-xl text-fg-muted hover:text-accent hover:bg-accent-soft disabled:opacity-40 disabled:hover:bg-transparent disabled:hover:text-fg-muted transition-colors"
+                title="Impersonate"
+                aria-label="Impersonate"
+              >
+                <VenetianMask className="w-4 h-4" />
+              </button>
+              <textarea
+                ref={inputRef}
+                value={composerText}
+                readOnly={impersonating}
+                onChange={(e) => setInput(e.target.value)}
+                onKeyDown={(e) => {
+                  if (e.key === 'Enter' && !e.shiftKey && !e.nativeEvent.isComposing) {
+                    e.preventDefault();
+                    handleSend();
+                  }
+                }}
+                rows={1}
+                placeholder={`Message ${names.char}`}
+                className="flex-1 resize-none rounded-xl bg-bg border border-border px-4 py-2.5 text-sm leading-relaxed focus:outline-none focus:border-accent"
+                aria-label="Message"
+              />
+              {busy ? (
+                <button
+                  onClick={session.stop}
+                  className="p-3 rounded-xl bg-surface border border-border text-fg hover:text-danger transition-colors"
+                  title="Stop"
+                  aria-label="Stop"
+                >
+                  <Square className="w-4 h-4" />
+                </button>
+              ) : (
+                <button
+                  onClick={handleSend}
+                  disabled={!session.chat || (!input.trim() && lastRole !== 'user')}
+                  className="p-3 rounded-xl bg-accent text-accent-fg hover:opacity-90 disabled:opacity-40 transition-all active:scale-95"
+                  title="Send"
+                  aria-label="Send"
+                >
+                  <SendHorizontal className="w-4 h-4" />
+                </button>
+              )}
+            </div>
+          </footer>
         </div>
-      </footer>
+        {inspectorOpen && (
+          <ChatPromptInspector preview={session.preview} lastSent={session.lastSent} onClose={closeInspector} />
+        )}
+      </div>
     </div>
   );
 }

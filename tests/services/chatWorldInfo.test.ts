@@ -372,3 +372,39 @@ describe('chat world info in the prompt', () => {
     ).toBeNull();
   });
 });
+
+describe('assembled chat prompt', () => {
+  it('tags each message with its section and counts what fit', async () => {
+    const { assembleChatPrompt } = await import('../../src/services/chat');
+    const preset = cloneDefaultChatPreset();
+    const nodes: VaultChatNode[] = ['Hi', 'Hello', 'A dragon!'].map((text, i) => ({
+      id: `n${i}`,
+      chatId: 'c',
+      parentId: i === 0 ? null : `n${i - 1}`,
+      role: i % 2 === 0 ? 'character' : 'user',
+      swipes: [text],
+      activeSwipe: 0,
+      createdAt: '2026-01-01T00:00:00.000Z',
+    }));
+    const prompt = assembleChatPrompt({
+      mode: 'swipe',
+      character: {
+        data: {
+          spec: {
+            name: 'Ava', description: 'A pilot.', personality: '', scenario: '', first_mes: '', mes_example: '',
+            system_prompt: '', post_history_instructions: '', alternate_greetings: [], physical_description: '',
+          },
+          characterBook: book([entry({ keys: ['Hello'], content: 'Lore.', position: 'at_depth', depth: 0 })]),
+        },
+      },
+      path: nodes,
+      names: { char: 'Ava', user: 'Sam' },
+      preset,
+    });
+    expect(prompt.parts.map((p) => p.section)).toEqual(['main', 'description', 'history', 'history', 'worldInfoDepth']);
+    expect(prompt.history).toEqual({ included: 2, total: 2 });
+    expect(prompt.tokens).toBe(prompt.parts.reduce((sum, p) => sum + p.tokens, 0));
+    expect(prompt.inputBudget).toBeLessThan(preset.sampler.contextLength);
+    expect(prompt.worldInfo?.scan.activated[0].reason).toBe('"Hello"');
+  });
+});

@@ -13,9 +13,19 @@ export {
 export { applyChatMacros, DEFAULT_USER_NAME, type MacroContext, type MacroNames } from './macros';
 export {
   buildChatPrompt,
+  buildChatPromptParts,
   parseExampleBlocks,
   type ChatPromptInput,
+  type ChatPromptPart,
+  type ChatPromptResult,
+  type ChatPromptSection,
 } from './ChatPromptBuilder';
+export {
+  assembleChatPrompt,
+  type AssembleChatPromptInput,
+  type AssembledChatPrompt,
+  type ChatGenerationMode,
+} from './assembleChatPrompt';
 export {
   activationEvents,
   resolveChatWorldInfo,

@@ -1,11 +1,13 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import type { Character, VaultChat, VaultChatNode } from '../../db/characterTypes';
+import { useLiveQuery } from 'dexie-react-hooks';
+import { characterDb } from '../../db/CharacterDatabase';
+import type { Character, ChatPreset, VaultChat, VaultChatNode } from '../../db/characterTypes';
 import { AIService } from '../../services/AIService';
 import { characterSettingsService } from '../../services/CharacterSettingsService';
 import {
   activeChatPreset,
   activeText,
-  buildChatPrompt,
+  assembleChatPrompt,
   buildChatTree,
   chatService,
   childrenOf,
@@ -13,13 +15,19 @@ import {
   DEFAULT_USER_NAME,
   greetingsFromSpec,
   joinContinuation,
+  normalizeChatSettings,
   resolveActivePath,
-  resolveChatWorldInfo,
   subtreeIds,
+  type AssembledChatPrompt,
+  type ChatGenerationMode,
   type ChatTree,
 } from '../../services/chat';
 
-export type GenerationMode = 'reply' | 'swipe' | 'continue' | 'impersonate';
+export type GenerationMode = ChatGenerationMode;
+
+export interface SentPrompt extends AssembledChatPrompt {
+  sentAt: string;
+}
 
 export interface ChatDraft {
   mode: GenerationMode;
@@ -38,6 +46,12 @@ export interface ChatSession {
   error: string | null;
   needsSetup: boolean;
   userName: string;
+  /** The active chat preset, kept in step with Settings; null while loading. */
+  preset: ChatPreset | null;
+  /** The prompt the next reply would send, rebuilt as the chat, card or preset change. */
+  preview: AssembledChatPrompt | null;
+  /** The last prompt this page sent. */
+  lastSent: SentPrompt | null;
   send: (text: string) => Promise<void>;
   generate: () => Promise<void>;
   stop: () => void;
@@ -66,6 +80,12 @@ export function useChatSession(chatId: string, character: Character | null | und
   const [isGenerating, setIsGenerating] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [needsSetup, setNeedsSetup] = useState(false);
+  const [lastSent, setLastSent] = useState<SentPrompt | null>(null);
+  const settingsRow = useLiveQuery(() => characterDb.settings.get('app-settings'), []);
+  const preset = useMemo(
+    () => (settingsRow === undefined ? null : activeChatPreset(normalizeChatSettings(settingsRow?.chat))),
+    [settingsRow],
+  );
 
   const serviceRef = useRef<AIService | null>(null);
   const stoppedRef = useRef(false);
@@ -114,6 +134,17 @@ export function useChatSession(chatId: string, character: Character | null | und
       setNodes((prev) => prev.map((n) => (n.id === updated.id ? updated : n)));
     });
   }, [spec, root, rootHasChildren]);
+
+  const preview = useMemo(() => {
+    if (!character || !preset || path.length === 0) return null;
+    return assembleChatPrompt({
+      mode: 'reply',
+      character,
+      path,
+      names: { char: character.name, user: DEFAULT_USER_NAME },
+      preset,
+    });
+  }, [character, preset, path]);
 
   /** Applies a change to state and to the refs, so a follow-up call in the same tick sees it. */
   const commit = useCallback((nextNodes: VaultChatNode[], leafId?: string | null) => {
@@ -171,36 +202,24 @@ export function useChatSession(chatId: string, character: Character | null | und
           characterSettingsService.getAISettings(),
           characterSettingsService.getChatSettings(),
         ]);
-        const preset = activeChatPreset(chatSettings);
+        const runPreset = activeChatPreset(chatSettings);
         if (!config.baseUrl || !config.modelId) {
           setNeedsSetup(true);
           throw new Error('Add an AI provider and model in Settings first.');
         }
 
-        const nudge =
-          mode === 'continue' ? preset.continuePrompt : mode === 'impersonate' ? preset.impersonatePrompt : undefined;
-        const promptPath = mode === 'swipe' ? fullPath.slice(0, -1) : fullPath;
-        const names = { char: currentCharacter.name, user: DEFAULT_USER_NAME };
-        const worldInfo = resolveChatWorldInfo({
+        const prompt = assembleChatPrompt({
+          mode,
           character: currentCharacter,
-          path: promptPath,
-          history: fullPath,
-          chatLength: mode === 'continue' ? fullPath.length - 1 : promptPath.length,
-          names,
-          preset,
-          trigger: mode === 'reply' ? 'normal' : mode,
+          path: fullPath,
+          names: { char: currentCharacter.name, user: DEFAULT_USER_NAME },
+          preset: runPreset,
         });
-        const messages = buildChatPrompt({
-          spec: currentCharacter.data.spec,
-          path: promptPath,
-          names,
-          preset,
-          worldInfo: worldInfo?.insertions,
-          nudge,
-        });
-        const fresh = worldInfo?.fresh ?? [];
+        const messages = prompt.messages;
+        const fresh = prompt.worldInfo?.fresh ?? [];
+        setLastSent({ ...prompt, sentAt: new Date().toISOString() });
 
-        const service = new AIService(config, preset.sampler);
+        const service = new AIService(config, runPreset.sampler);
         serviceRef.current = service;
         const nodeId = target?.id ?? null;
         setDraft({ mode, nodeId, text: '' });
@@ -376,6 +395,9 @@ export function useChatSession(chatId: string, character: Character | null | und
     error,
     needsSetup,
     userName: DEFAULT_USER_NAME,
+    preset,
+    preview,
+    lastSent,
     send,
     generate,
     stop,

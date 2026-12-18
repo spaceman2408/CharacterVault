@@ -45,7 +45,30 @@ function cost(message: ChatMessage): number {
   return estimateTokens(message.content ?? '') + MESSAGE_OVERHEAD_TOKENS;
 }
 
-export function buildChatPrompt({
+export type ChatPromptSection = ChatPromptBlockId | 'worldInfoExamples' | 'worldInfoDepth' | 'nudge';
+
+export interface ChatPromptPart {
+  section: ChatPromptSection;
+  message: ChatMessage;
+  /** Estimated, including per-message overhead. */
+  tokens: number;
+}
+
+export interface ChatPromptResult {
+  parts: ChatPromptPart[];
+  messages: ChatMessage[];
+  tokens: number;
+  /** What the prompt may use: context length minus the reply tokens and a safety margin. */
+  inputBudget: number;
+  history: { included: number; total: number };
+  examples: { included: number; total: number };
+}
+
+export function buildChatPrompt(input: ChatPromptInput): ChatMessage[] {
+  return buildChatPromptParts(input).messages;
+}
+
+export function buildChatPromptParts({
   spec,
   path,
   names,
@@ -53,7 +76,7 @@ export function buildChatPrompt({
   persona = '',
   worldInfo,
   nudge,
-}: ChatPromptInput): ChatMessage[] {
+}: ChatPromptInput): ChatPromptResult {
   const ctx: MacroContext = {
     ...names,
     description: spec.description ?? '',
@@ -63,93 +86,108 @@ export function buildChatPrompt({
     mesExamples: spec.mes_example ?? '',
   };
   const macro = (text: string, original?: string) => applyChatMacros(text, { ...ctx, original }).trim();
-  const system = (content: string): ChatMessage | null => (content ? { role: 'system', content } : null);
+  const part = (section: ChatPromptSection, message: ChatMessage): ChatPromptPart => ({
+    section,
+    message,
+    tokens: cost(message),
+  });
+  const system = (section: ChatPromptSection, content: string): ChatPromptPart | null =>
+    content ? part(section, { role: 'system', content }) : null;
 
   const main = pickPrompt(spec.system_prompt, preset.systemPrompt, preset.preferCardSystemPrompt);
   const post = pickPrompt(spec.post_history_instructions, preset.postHistoryPrompt, preset.preferCardPostHistory);
 
-  const fixed: Partial<Record<ChatPromptBlockId, ChatMessage | null>> = {
-    main: system(macro(main.text, main.original === undefined ? undefined : macro(main.original))),
-    worldInfoBefore: system(worldInfo?.before.trim() ?? ''),
-    persona: system(macro(persona)),
-    description: system(macro(spec.description ?? '')),
-    personality: spec.personality?.trim() ? system(macro(PERSONALITY_FORMAT)) : null,
-    scenario: spec.scenario?.trim() ? system(macro(SCENARIO_FORMAT)) : null,
-    worldInfoAfter: system(worldInfo?.after.trim() ?? ''),
-    postHistory: system(macro(post.text, post.original === undefined ? undefined : macro(post.original))),
+  const fixed: Partial<Record<ChatPromptBlockId, ChatPromptPart | null>> = {
+    main: system('main', macro(main.text, main.original === undefined ? undefined : macro(main.original))),
+    worldInfoBefore: system('worldInfoBefore', worldInfo?.before.trim() ?? ''),
+    persona: system('persona', macro(persona)),
+    description: system('description', macro(spec.description ?? '')),
+    personality: spec.personality?.trim() ? system('personality', macro(PERSONALITY_FORMAT)) : null,
+    scenario: spec.scenario?.trim() ? system('scenario', macro(SCENARIO_FORMAT)) : null,
+    worldInfoAfter: system('worldInfoAfter', worldInfo?.after.trim() ?? ''),
+    postHistory: system(
+      'postHistory',
+      macro(post.text, post.original === undefined ? undefined : macro(post.original)),
+    ),
   };
 
   const enabled = new Set(preset.promptOrder.filter((b) => b.enabled).map((b) => b.id));
   enabled.add('history');
 
-  const tail = system(macro(nudge ?? ''));
+  const tail = system('nudge', macro(nudge ?? ''));
 
-  let budget = AIService.inputTokenBudget(preset.sampler) - (tail ? cost(tail) : 0);
-  for (const [id, message] of Object.entries(fixed)) {
-    if (message && enabled.has(id as ChatPromptBlockId)) budget -= cost(message);
+  const inputBudget = AIService.inputTokenBudget(preset.sampler);
+  let budget = inputBudget - (tail?.tokens ?? 0);
+  for (const [id, item] of Object.entries(fixed)) {
+    if (item && enabled.has(id as ChatPromptBlockId)) budget -= item.tokens;
   }
 
-  const injections = depthInjections(worldInfo);
-  for (const injection of injections) budget -= cost(injection.message);
+  const injections = depthInjections(worldInfo).map((injection) => ({
+    depth: injection.depth,
+    part: part('worldInfoDepth', injection.message),
+  }));
+  for (const injection of injections) budget -= injection.part.tokens;
 
-  const exampleEdges: ChatMessage[] = [];
+  let exampleTop: ChatPromptPart | null = null;
+  let exampleBottom: ChatPromptPart | null = null;
   if (enabled.has('examples')) {
-    for (const text of [worldInfo?.emTop, worldInfo?.emBottom]) {
-      const message = system(text?.trim() ?? '');
-      if (message) budget -= cost(message);
-      exampleEdges.push(message ?? { role: 'system', content: '' });
-    }
+    exampleTop = system('worldInfoExamples', worldInfo?.emTop.trim() ?? '');
+    exampleBottom = system('worldInfoExamples', worldInfo?.emBottom.trim() ?? '');
+    budget -= (exampleTop?.tokens ?? 0) + (exampleBottom?.tokens ?? 0);
   }
 
-  const history: ChatMessage[] = [];
+  const history: ChatPromptPart[] = [];
   for (let i = path.length - 1; i >= 0; i -= 1) {
     const node = path[i];
-    const message: ChatMessage = {
+    const item = part('history', {
       role: node.role === 'user' ? 'user' : 'assistant',
       content: applyChatMacros(activeText(node), ctx),
-    };
-    const tokens = cost(message);
-    if (tokens > budget && history.length > 0) break;
-    budget -= tokens;
-    history.unshift(message);
+    });
+    if (item.tokens > budget && history.length > 0) break;
+    budget -= item.tokens;
+    history.unshift(item);
   }
 
-  const examples: ChatMessage[] = [];
-  if (enabled.has('examples')) {
-    for (const block of parseExampleBlocks(spec.mes_example ?? '')) {
-      const message: ChatMessage = { role: 'system', content: `[Example Chat]\n${macro(block)}` };
-      const tokens = cost(message);
-      if (tokens > budget) break;
-      budget -= tokens;
-      examples.push(message);
-    }
+  const exampleBlocks = enabled.has('examples') ? parseExampleBlocks(spec.mes_example ?? '') : [];
+  const examples: ChatPromptPart[] = [];
+  for (const block of exampleBlocks) {
+    const item = part('examples', { role: 'system', content: `[Example Chat]\n${macro(block)}` });
+    if (item.tokens > budget) break;
+    budget -= item.tokens;
+    examples.push(item);
   }
 
-  const messages: ChatMessage[] = [];
+  const parts: ChatPromptPart[] = [];
   for (const block of preset.promptOrder) {
     if (!enabled.has(block.id)) continue;
-    if (block.id === 'history') messages.push(...injectAtDepth(history, injections));
+    if (block.id === 'history') parts.push(...injectAtDepth(history, injections));
     else if (block.id === 'examples') {
-      const [top, bottom] = exampleEdges;
-      if (top?.content) messages.push(top);
-      messages.push(...examples);
-      if (bottom?.content) messages.push(bottom);
-    }
-    else {
-      const message = fixed[block.id];
-      if (message) messages.push(message);
+      if (exampleTop) parts.push(exampleTop);
+      parts.push(...examples);
+      if (exampleBottom) parts.push(exampleBottom);
+    } else {
+      const item = fixed[block.id];
+      if (item) parts.push(item);
     }
   }
-  if (tail) messages.push(tail);
-  return messages;
+  if (tail) parts.push(tail);
+
+  return {
+    parts,
+    messages: parts.map((p) => p.message),
+    tokens: parts.reduce((sum, p) => sum + p.tokens, 0),
+    inputBudget,
+    history: { included: history.length, total: path.length },
+    examples: { included: examples.length, total: exampleBlocks.length },
+  };
 }
 
-interface PlacedInjection {
+interface DepthMessage {
   depth: number;
   message: ChatMessage;
 }
 
-function depthInjections(worldInfo: WorldInfoInsertions | undefined): PlacedInjection[] {
+function depthInjections(worldInfo: WorldInfoInsertions | undefined): DepthMessage[] {
   if (!worldInfo) return [];
   const list: DepthInjection[] = [...worldInfo.depth];
   const authorsNote = [worldInfo.anTop, worldInfo.anBottom].map((t) => t.trim()).filter(Boolean).join('\n');
@@ -163,13 +201,14 @@ function depthInjections(worldInfo: WorldInfoInsertions | undefined): PlacedInje
 }
 
 /** Depth 0 goes after the newest message; a depth past the start of history goes before the oldest kept one. */
-export function injectAtDepth(history: readonly ChatMessage[], injections: readonly PlacedInjection[]): ChatMessage[] {
+export function injectAtDepth<T>(history: readonly T[], injections: readonly { depth: number; part: T }[]): T[] {
   if (injections.length === 0) return [...history];
-  const result: ChatMessage[] = [];
-  const at = (depth: number) => injections.filter((i) => Math.min(i.depth, history.length) === depth);
+  const result: T[] = [];
   for (let i = 0; i <= history.length; i += 1) {
     const depth = history.length - i;
-    result.push(...at(depth).map((injection) => injection.message));
+    for (const injection of injections) {
+      if (Math.min(injection.depth, history.length) === depth) result.push(injection.part);
+    }
     if (i < history.length) result.push(history[i]);
   }
   return result;
