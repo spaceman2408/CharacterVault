@@ -12,6 +12,8 @@ import { CharacterSelectionView } from './components/vault';
 import { StagingTesterNotes } from './components/StagingTesterNotes';
 import { ImportPage } from './pages/ImportPage';
 import { AICreationStudio } from './pages/ai-creation-studio/AICreationStudio';
+import { ChatListPage } from './pages/chat/ChatListPage';
+import { ChatPage } from './pages/chat/ChatPage';
 import { blockStrayFileDrop } from './utils/strayFileDrop';
 import { lorebookAttachmentService } from './services/LorebookAttachmentService';
 
@@ -108,6 +110,8 @@ function App(): React.ReactElement {
           <Route path="/" element={<AppContent />} />
           <Route path="/import" element={<ImportPage />} />
           <Route path="/ai-create" element={<AICreationStudio />} />
+          <Route path="/chat/:characterId" element={<ChatListPage />} />
+          <Route path="/chat/:characterId/:chatId" element={<ChatPage />} />
         </Routes>
         <StagingTesterNotes />
       </LorebookProvider>
