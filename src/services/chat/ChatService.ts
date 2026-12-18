@@ -1,6 +1,13 @@
 import { v4 as uuidv4 } from 'uuid';
 import { characterDb } from '../../db';
-import type { Character, ChatAuthorsNote, VaultChat, VaultChatNode, VaultChatRole } from '../../db/characterTypes';
+import type {
+  Character,
+  ChatAuthorsNote,
+  StoredChatResponseStats,
+  VaultChat,
+  VaultChatNode,
+  VaultChatRole,
+} from '../../db/characterTypes';
 import { greetingsFromSpec } from './chatTree';
 
 export interface LoadedChat {
@@ -86,6 +93,7 @@ export class ChatService {
       activeSwipe: 0,
       ...(extras.activations?.length ? { activations: [extras.activations] } : {}),
       ...(extras.reasoning?.trim() ? { reasoning: [extras.reasoning] } : {}),
+      ...(extras.stats ? { stats: [extras.stats] } : {}),
       createdAt: now,
     };
     await characterDb.transaction('rw', [characterDb.chats, characterDb.chatNodes], async () => {
@@ -126,6 +134,7 @@ export class ChatService {
       activeSwipe: node.swipes.length,
       activations: withActivations(node, node.swipes.length, extras.activations ?? []),
       reasoning: withReasoning(node, node.swipes.length, extras.reasoning ?? ''),
+      stats: withSwipeValue(node.stats, node.swipes.length + 1, node.swipes.length, extras.stats ?? null),
     }));
   }
 
@@ -144,6 +153,7 @@ export class ChatService {
         const before = node.reasoning?.[index]?.trim();
         patch.reasoning = withReasoning(node, index, before ? `${before}\n\n${extras.reasoning}` : extras.reasoning);
       }
+      if (extras.stats) patch.stats = withSwipeValue(node.stats, node.swipes.length, index, extras.stats);
       return patch;
     });
   }
@@ -155,6 +165,7 @@ export class ChatService {
       const patch: Partial<VaultChatNode> = { swipes, activeSwipe: Math.min(index, swipes.length - 1) };
       if (node.activations) patch.activations = node.activations.filter((_, i) => i !== index);
       if (node.reasoning) patch.reasoning = node.reasoning.filter((_, i) => i !== index);
+      if (node.stats) patch.stats = node.stats.filter((_, i) => i !== index);
       return patch;
     });
   }
@@ -181,6 +192,14 @@ export class ChatService {
 export interface SwipeExtras {
   activations?: string[];
   reasoning?: string;
+  /** Replaces the swipe's stats: a continued message shows its latest request. */
+  stats?: StoredChatResponseStats;
+}
+
+function withSwipeValue<T>(list: (T | null)[] | undefined, length: number, index: number, value: T | null): (T | null)[] {
+  const next: (T | null)[] = Array.from({ length: Math.max(length, index + 1) }, (_, i) => list?.[i] ?? null);
+  next[index] = value;
+  return next;
 }
 
 function withReasoning(node: VaultChatNode, index: number, text: string): (string | null)[] {

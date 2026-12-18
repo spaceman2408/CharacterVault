@@ -307,6 +307,8 @@ export interface StoredChatResponseStats {
   providerId?: string;
   promptTokens?: number;
   cachedTokens?: number;
+  outputTokens?: number;
+  reasoningTokens?: number;
 }
 
 /** Vault-local Orion/Agent transcript row. Not part of card export. */
@@ -369,6 +371,8 @@ export interface VaultChatNode {
   activations?: (string[] | null)[];
   /** Per swipe: the model's thinking. Shown, never sent back in the history. */
   reasoning?: (string | null)[];
+  /** Per swipe: timing and usage of the request that wrote it. */
+  stats?: (StoredChatResponseStats | null)[];
   createdAt: Timestamp;
 }
 

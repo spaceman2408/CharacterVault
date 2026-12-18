@@ -146,6 +146,16 @@ export function StatsInfoButton({ stats }: { stats: ResponseStats }): React.Reac
                 : null}
             </div>
           )}
+          {typeof stats.outputTokens === 'number' && (
+            <div>
+              <span className="text-fg-muted">Tokens: </span>
+              {typeof stats.promptTokens === 'number' && `${stats.promptTokens.toLocaleString()} in · `}
+              {stats.outputTokens.toLocaleString()} out
+              {typeof stats.reasoningTokens === 'number' && stats.reasoningTokens > 0
+                ? ` (${stats.reasoningTokens.toLocaleString()} thinking)`
+                : null}
+            </div>
+          )}
           {stats.modelId && (
             <div className="break-all">
               <span className="text-fg-muted">Model: </span>

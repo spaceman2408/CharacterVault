@@ -1,7 +1,17 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useLiveQuery } from 'dexie-react-hooks';
 import { characterDb } from '../../db/CharacterDatabase';
-import type { Character, ChatAuthorsNote, ChatPersona, ChatPreset, VaultChat, VaultChatNode } from '../../db/characterTypes';
+import type {
+  Character,
+  ChatAuthorsNote,
+  ChatPersona,
+  ChatPreset,
+  RequestCost,
+  StoredChatResponseStats,
+  VaultChat,
+  VaultChatNode,
+} from '../../db/characterTypes';
+import { computeResponseStats } from '../../components/ai/utils';
 import { AIService } from '../../services/AIService';
 import { characterSettingsService } from '../../services/CharacterSettingsService';
 import {
@@ -244,18 +254,23 @@ export function useChatSession(chatId: string, character: Character | null | und
           runPreset.sampler,
         );
         serviceRef.current = service;
+        const costs: (RequestCost | null)[] = [];
+        service.onBilling = ({ cost }) => costs.push(cost);
         const nodeId = target?.id ?? null;
         let thinking = '';
+        const requestStartTime = Date.now();
+        let firstTokenTime: number | null = null;
         setDraft({ mode, nodeId, text: '', reasoning: '' });
 
         let result: Awaited<ReturnType<AIService['chat']>> | null = null;
         try {
           result = await service.chat(messages, undefined, (chunk) => {
             if ((!chunk.content && !chunk.reasoning) || !mountedRef.current) return;
+            firstTokenTime ??= Date.now();
             streamed += chunk.content ?? '';
             thinking += chunk.reasoning ?? '';
             setDraft({ mode, nodeId, text: streamed, reasoning: thinking });
-          });
+          }, { includeUsage: true });
         } catch (err) {
           if (!stoppedRef.current) throw err;
         }
@@ -275,7 +290,22 @@ export function useChatSession(chatId: string, character: Character | null | und
         }
 
         if (mode === 'impersonate') return text;
-        const extras = { activations: fresh, reasoning };
+        const usage = stoppedRef.current ? undefined : result?.usage;
+        const stats: StoredChatResponseStats = {
+          ...computeResponseStats({
+            requestStartTime,
+            firstTokenTime,
+            content: raw,
+            reasoning,
+            modelId: config.modelId,
+            providerId: result?.provider,
+            usage,
+          }),
+          ...(usage?.outputTokens !== undefined ? { outputTokens: usage.outputTokens } : {}),
+          ...(usage?.reasoningTokens !== undefined ? { reasoningTokens: usage.reasoningTokens } : {}),
+          ...(costs.length ? { costs } : {}),
+        };
+        const extras = { activations: fresh, reasoning, stats };
         if (mode === 'reply') {
           const node = await chatService.addNode(currentChat.id, last?.id ?? null, 'character', text, extras);
           if (mountedRef.current) commit([...nodesRef.current, node], node.id);

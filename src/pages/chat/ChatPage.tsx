@@ -192,6 +192,7 @@ function ChatView({ characterId, chatId }: { characterId: string; chatId: string
                     thumbnail={character?.thumbnailData}
                     text={applyChatMacros(display, names)}
                     reasoning={showReasoning ? reasoning : undefined}
+                    stats={nodeDraft ? null : node.stats?.[node.activeSwipe]}
                     rawText={activeText(node)}
                     streaming={nodeDraft !== null}
                     busy={busy}

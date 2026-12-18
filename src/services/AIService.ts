@@ -353,6 +353,8 @@ export interface ChatCompletionOptions {
    * marker (Claude), and ask for token usage on streams where the host only sends it on request.
    */
   cachePrompt?: boolean;
+  /** Ask any host for token usage on a stream. Hosts that reject it get the request again without it. */
+  includeUsage?: boolean;
   onRequest?: () => void;
 }
 
@@ -943,7 +945,7 @@ Provide only the generated text without any additional commentary.`;
       if (!enableReasoning && !cache.reasoningRequired) request.reasoning = { enabled: false };
       if (marksClaudeCache) request.cache_control = { type: 'ephemeral' };
     }
-    if (stream && options?.cachePrompt && shouldOmitNonStandardSamplers(baseUrl)) {
+    if (stream && ((options?.cachePrompt && shouldOmitNonStandardSamplers(baseUrl)) || options?.includeUsage)) {
       request.stream_options = { include_usage: true };
     }
 

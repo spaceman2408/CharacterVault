@@ -10,9 +10,10 @@ import {
   User,
   X,
 } from 'lucide-react';
-import type { VaultChatNode } from '../../db/characterTypes';
+import type { StoredChatResponseStats, VaultChatNode } from '../../db/characterTypes';
 import { DeleteMessageButton } from '../../components/ai/components/DeleteMessageButton';
 import { FoldedText } from '../../components/ai/components/FoldedText';
+import { StatsInfoButton } from '../../components/ai/components/StatsInfoButton';
 import { formatChatText } from './formatChatText';
 
 const iconBtn =
@@ -73,6 +74,7 @@ export interface ChatMessageItemProps {
   text: string;
   /** Hidden when empty or when the preset turns thinking off. */
   reasoning?: string;
+  stats?: StoredChatResponseStats | null;
   streaming: boolean;
   busy: boolean;
   swipes?: Stepper;
@@ -93,6 +95,7 @@ export function ChatMessageItem({
   thumbnail,
   text,
   reasoning,
+  stats,
   streaming,
   busy,
   swipes,
@@ -134,7 +137,10 @@ export function ChatMessageItem({
       </div>
       <div className="min-w-0 flex-1">
         <div className="flex items-center gap-2 mb-1 min-h-7">
-          <span className="text-xs font-semibold text-fg-muted">{name}</span>
+          <span className="inline-flex items-center text-xs font-semibold text-fg-muted">
+            {name}
+            {stats && !streaming && <StatsInfoButton stats={stats} />}
+          </span>
           {branches && (
             <StepControls
               stepper={branches}

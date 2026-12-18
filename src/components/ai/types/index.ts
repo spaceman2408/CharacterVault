@@ -25,6 +25,8 @@ export interface ResponseStats {
   promptTokens?: number;
   /** How many of those the host read from its prompt cache. Unset when the host does not say. */
   cachedTokens?: number;
+  outputTokens?: number;
+  reasoningTokens?: number;
 }
 
 export interface ChatMessage {
