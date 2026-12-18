@@ -30,6 +30,8 @@ import type {
   CharacterLorebookAttachments,
   CharacterBook,
   StoredChatMessage,
+  VaultChat,
+  VaultChatNode,
 } from './characterTypes';
 import { DEFAULT_CHARACTER_VAULT_SETTINGS, createEmptyCharacterBook } from './characterTypes';
 import { estimateCharacterCardTokens, estimateTokens } from '../services/AIService';
@@ -309,6 +311,10 @@ export class CharacterDatabase extends Dexie {
 
   /** Vault-local Orion/Agent transcripts (one row per message) */
   chatMessages!: Table<StoredChatMessage, string>;
+
+  chats!: Table<VaultChat, string>;
+
+  chatNodes!: Table<VaultChatNode, string>;
 
   constructor() {
     super('character-vault-db');
@@ -611,6 +617,27 @@ export class CharacterDatabase extends Dexie {
             await indexTable.update(lorebook.id, { createdAt: lorebook.createdAt });
           });
       });
+
+    this.version(16).stores({
+      characters: 'id, name, updatedAt, createdAt',
+      settings: 'id',
+      snapshots: 'id, characterId, createdAt, [characterId+createdAt]',
+      snapshotIndex: 'id, characterId, createdAt, [characterId+createdAt]',
+      storedImages: 'id',
+      spellDictionaryCache: 'id',
+      characterListIndex: 'id, name, updatedAt, lastOpenedAt',
+      characterCustomContext: 'characterId',
+      lorebooks: 'id, name, updatedAt, createdAt',
+      lorebookListIndex: 'id, name, updatedAt, lastOpenedAt',
+      lorebookSnapshots: 'id, lorebookId, createdAt, [lorebookId+createdAt]',
+      lorebookSnapshotIndex: 'id, lorebookId, createdAt, [lorebookId+createdAt]',
+      characterLorebookAttachments: 'characterId',
+      lorebookCustomContext: 'lorebookId',
+      chatMessages:
+        'id, [ownerType+ownerId], [ownerType+ownerId+panel], &[ownerType+ownerId+panel+seq]',
+      chats: 'id, characterId',
+      chatNodes: 'id, chatId',
+    });
   }
 
   private async syncLorebookListIndex(lorebook: VaultLorebook): Promise<void> {
@@ -855,10 +882,17 @@ export class CharacterDatabase extends Dexie {
         this.characterCustomContext,
         this.characterLorebookAttachments,
         this.chatMessages,
+        this.chats,
+        this.chatNodes,
         this.storedImages,
         this.settings,
       ],
       async () => {
+        const chatIds = await this.chats.where('characterId').equals(id).primaryKeys();
+        if (chatIds.length > 0) {
+          await this.chatNodes.where('chatId').anyOf(chatIds).delete();
+          await this.chats.bulkDelete(chatIds);
+        }
         const victimHashes = new Set(
           (await this.snapshotIndex.where('characterId').equals(id).toArray())
             .map(entry => entry.imageHash)

@@ -1,0 +1,107 @@
+import { v4 as uuidv4 } from 'uuid';
+import { characterDb } from '../../db';
+import type { Character, VaultChat, VaultChatNode, VaultChatRole } from '../../db/characterTypes';
+import { greetingsFromSpec } from './chatTree';
+
+export interface LoadedChat {
+  chat: VaultChat;
+  nodes: VaultChatNode[];
+}
+
+export class ChatService {
+  async listChats(characterId: string): Promise<VaultChat[]> {
+    const chats = await characterDb.chats.where('characterId').equals(characterId).toArray();
+    return chats.sort((a, b) => b.updatedAt.localeCompare(a.updatedAt));
+  }
+
+  async createChat(character: Character): Promise<VaultChat> {
+    const now = new Date().toISOString();
+    const existing = await characterDb.chats.where('characterId').equals(character.id).count();
+    const chat: VaultChat = {
+      id: uuidv4(),
+      characterId: character.id,
+      title: `Chat ${existing + 1}`,
+      activeLeafId: null,
+      createdAt: now,
+      updatedAt: now,
+    };
+    const greetings = greetingsFromSpec(character.data.spec);
+    await characterDb.transaction('rw', [characterDb.chats, characterDb.chatNodes], async () => {
+      if (greetings.length > 0) {
+        const root: VaultChatNode = {
+          id: uuidv4(),
+          chatId: chat.id,
+          parentId: null,
+          role: 'character',
+          swipes: greetings,
+          activeSwipe: 0,
+          createdAt: now,
+        };
+        chat.activeLeafId = root.id;
+        await characterDb.chatNodes.add(root);
+      }
+      await characterDb.chats.add(chat);
+    });
+    return chat;
+  }
+
+  async loadChat(chatId: string): Promise<LoadedChat | null> {
+    const chat = await characterDb.chats.get(chatId);
+    if (!chat) return null;
+    const nodes = await characterDb.chatNodes.where('chatId').equals(chatId).toArray();
+    return { chat, nodes };
+  }
+
+  async renameChat(chatId: string, title: string): Promise<void> {
+    const trimmed = title.trim();
+    if (!trimmed) return;
+    await characterDb.chats.update(chatId, { title: trimmed });
+  }
+
+  async deleteChat(chatId: string): Promise<void> {
+    await characterDb.transaction('rw', [characterDb.chats, characterDb.chatNodes], async () => {
+      await characterDb.chatNodes.where('chatId').equals(chatId).delete();
+      await characterDb.chats.delete(chatId);
+    });
+  }
+
+  async addNode(
+    chatId: string,
+    parentId: string | null,
+    role: VaultChatRole,
+    text: string,
+  ): Promise<VaultChatNode> {
+    const now = new Date().toISOString();
+    const node: VaultChatNode = {
+      id: uuidv4(),
+      chatId,
+      parentId,
+      role,
+      swipes: [text],
+      activeSwipe: 0,
+      createdAt: now,
+    };
+    await characterDb.transaction('rw', [characterDb.chats, characterDb.chatNodes], async () => {
+      await characterDb.chatNodes.add(node);
+      await characterDb.chats.update(chatId, { activeLeafId: node.id, updatedAt: now });
+    });
+    return node;
+  }
+
+  async setActiveSwipe(nodeId: string, index: number): Promise<void> {
+    await characterDb.chatNodes.update(nodeId, { activeSwipe: index });
+  }
+
+  /** Keeps an untouched opening message in step with the card's current greetings. */
+  async syncGreetings(root: VaultChatNode, greetings: string[]): Promise<VaultChatNode | null> {
+    if (greetings.length === 0) return null;
+    const same =
+      greetings.length === root.swipes.length && greetings.every((g, i) => g === root.swipes[i]);
+    if (same) return null;
+    const activeSwipe = Math.min(root.activeSwipe, greetings.length - 1);
+    await characterDb.chatNodes.update(root.id, { swipes: greetings, activeSwipe });
+    return { ...root, swipes: greetings, activeSwipe };
+  }
+}
+
+export const chatService = new ChatService();

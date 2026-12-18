@@ -326,6 +326,29 @@ export interface StoredChatMessage {
   error?: string;
 }
 
+export interface VaultChat {
+  id: UUID;
+  characterId: UUID;
+  title: string;
+  /** Tip of the branch being shown; the visible chat is the path from the root to here. */
+  activeLeafId: string | null;
+  createdAt: Timestamp;
+  updatedAt: Timestamp;
+}
+
+export type VaultChatRole = 'user' | 'character';
+
+/** One message in a chat tree. Branches are siblings that share a parentId. */
+export interface VaultChatNode {
+  id: string;
+  chatId: UUID;
+  parentId: string | null;
+  role: VaultChatRole;
+  swipes: string[];
+  activeSwipe: number;
+  createdAt: Timestamp;
+}
+
 /** Lightweight custom-context fields safe to keep in React state */
 export interface CustomContextMeta {
   enabled: boolean;
