@@ -186,7 +186,7 @@ const ColorSelect: React.FC<{ value: string; onChange: (color: string) => void; 
     aria-label={label}
     title={label}
     style={{ color: value }}
-    className="px-3 py-2 border border-border-strong rounded-lg bg-surface text-sm font-medium focus:outline-none focus:ring-2 focus:ring-accent/50"
+    className="px-3 py-2 border border-border-strong rounded-lg bg-surface text-sm font-medium focus:outline-none focus:ring-2 focus:ring-accent/50 max-md:min-h-11"
   >
     {TOOLBAR_COLOR_PALETTE.map((entry) => (
       <option key={entry.value} value={entry.value} style={{ color: entry.value }}>
@@ -383,7 +383,7 @@ const ToolbarButtonsSection: React.FC<{
           <button
             type="button"
             onClick={() => (bulkMode ? exitBulkMode() : setBulkMode(true))}
-            className="shrink-0 rounded-full border border-border px-2.5 py-1 text-xs font-medium text-fg-muted transition-colors hover:bg-hover hover:text-fg"
+            className="shrink-0 rounded-full border border-border px-2.5 py-1 text-xs font-medium text-fg-muted transition-colors hover:bg-hover hover:text-fg max-md:min-h-11"
           >
             {bulkMode ? 'Done' : 'Select'}
           </button>
@@ -450,7 +450,7 @@ const ToolbarButtonsSection: React.FC<{
                 <button
                   type="button"
                   onClick={toggleEdit}
-                  className="shrink-0 rounded-full border border-border px-2.5 py-1 text-xs font-medium text-fg-muted transition-colors hover:bg-hover hover:text-fg"
+                  className="shrink-0 rounded-full border border-border px-2.5 py-1 text-xs font-medium text-fg-muted transition-colors hover:bg-hover hover:text-fg max-md:min-h-11"
                 >
                   {expanded ? 'Done' : 'Edit'}
                 </button>
@@ -462,7 +462,7 @@ const ToolbarButtonsSection: React.FC<{
                     onClick={() => move(def.id, -1)}
                     disabled={index === 0}
                     title="Move left"
-                    className="p-1.5 rounded-md text-fg-muted hover:bg-hover disabled:opacity-30"
+                    className="p-1.5 rounded-md text-fg-muted hover:bg-hover disabled:opacity-30 max-md:inline-flex max-md:min-h-11 max-md:min-w-11 max-md:items-center max-md:justify-center"
                   >
                     <ArrowUp className="w-4 h-4" />
                   </button>
@@ -471,7 +471,7 @@ const ToolbarButtonsSection: React.FC<{
                     onClick={() => move(def.id, 1)}
                     disabled={index === buttons.length - 1}
                     title="Move right"
-                    className="p-1.5 rounded-md text-fg-muted hover:bg-hover disabled:opacity-30"
+                    className="p-1.5 rounded-md text-fg-muted hover:bg-hover disabled:opacity-30 max-md:inline-flex max-md:min-h-11 max-md:min-w-11 max-md:items-center max-md:justify-center"
                   >
                     <ArrowDown className="w-4 h-4" />
                   </button>
@@ -480,7 +480,7 @@ const ToolbarButtonsSection: React.FC<{
               {isLocked ? (
                 <span
                   title="Always kept on the toolbar"
-                  className="inline-flex shrink-0 p-1.5"
+                  className="inline-flex shrink-0 p-1.5 max-md:inline-flex max-md:min-h-11 max-md:min-w-11 max-md:items-center max-md:justify-center"
                 >
                   <Lock className="w-4 h-4 text-fg-muted" />
                 </span>
@@ -489,7 +489,7 @@ const ToolbarButtonsSection: React.FC<{
                   type="button"
                   onClick={() => setPendingDeleteId(def.id)}
                   title={def.isCustom ? 'Delete button' : 'Remove from toolbar'}
-                  className="p-1.5 rounded-md text-fg-muted hover:bg-hover hover:text-danger"
+                  className="p-1.5 rounded-md text-fg-muted hover:bg-hover hover:text-danger max-md:inline-flex max-md:min-h-11 max-md:min-w-11 max-md:items-center max-md:justify-center"
                 >
                   <Trash2 className="w-4 h-4" />
                 </button>
@@ -506,7 +506,7 @@ const ToolbarButtonsSection: React.FC<{
                       value={custom.label}
                       onChange={(e) => patchCustom(custom.id, { label: e.target.value })}
                       maxLength={40}
-                      className="px-3 py-2 border border-border-strong rounded-lg bg-surface text-fg text-sm focus:outline-none focus:ring-2 focus:ring-accent/50"
+                      className="px-3 py-2 border border-border-strong rounded-lg bg-surface text-fg text-sm focus:outline-none focus:ring-2 focus:ring-accent/50 max-md:min-h-11"
                     />
                   </label>
                   <label className="flex flex-col gap-1">
@@ -516,7 +516,7 @@ const ToolbarButtonsSection: React.FC<{
                     <select
                       value={custom.icon}
                       onChange={(e) => patchCustom(custom.id, { icon: e.target.value })}
-                      className="px-3 py-2 border border-border-strong rounded-lg bg-surface text-fg text-sm focus:outline-none focus:ring-2 focus:ring-accent/50"
+                      className="px-3 py-2 border border-border-strong rounded-lg bg-surface text-fg text-sm focus:outline-none focus:ring-2 focus:ring-accent/50 max-md:min-h-11"
                     >
                       {TOOLBAR_ICON_PALETTE.map((icon) => (
                         <option key={icon} value={icon}>
@@ -608,7 +608,7 @@ const ToolbarButtonsSection: React.FC<{
                   key={id}
                   type="button"
                   onClick={() => addBuiltin(id)}
-                  className="inline-flex items-center gap-1.5 rounded-lg border border-border bg-surface px-2.5 py-1.5 text-xs font-medium text-fg-muted hover:bg-hover hover:text-fg transition-colors"
+                  className="inline-flex items-center gap-1.5 rounded-lg border border-border bg-surface px-2.5 py-1.5 text-xs font-medium text-fg-muted hover:bg-hover hover:text-fg transition-colors max-md:min-h-11"
                 >
                   <Plus className="w-3.5 h-3.5" />
                   {builtin.icon} {builtin.label}
@@ -629,14 +629,14 @@ const ToolbarButtonsSection: React.FC<{
             maxLength={40}
             placeholder="Label"
             aria-label="Button label"
-            className="px-3 py-2 border border-border-strong rounded-lg bg-surface text-fg text-sm focus:outline-none focus:ring-2 focus:ring-accent/50 min-w-32 flex-1"
+            className="px-3 py-2 border border-border-strong rounded-lg bg-surface text-fg text-sm focus:outline-none focus:ring-2 focus:ring-accent/50 min-w-32 flex-1 max-md:min-h-11"
           />
           <select
             value={newIcon}
             onChange={(e) => setNewIcon(e.target.value)}
             title="Icon"
             aria-label="Button icon"
-            className="px-3 py-2 border border-border-strong rounded-lg bg-surface text-fg text-sm focus:outline-none focus:ring-2 focus:ring-accent/50"
+            className="px-3 py-2 border border-border-strong rounded-lg bg-surface text-fg text-sm focus:outline-none focus:ring-2 focus:ring-accent/50 max-md:min-h-11"
           >
             {TOOLBAR_ICON_PALETTE.map((icon) => (
               <option key={icon} value={icon}>
@@ -648,7 +648,7 @@ const ToolbarButtonsSection: React.FC<{
           <button
             type="button"
             onClick={addCustom}
-            className="inline-flex items-center gap-1.5 rounded-lg bg-accent px-3 py-2 text-sm font-medium text-accent-fg hover:opacity-90 transition-opacity"
+            className="inline-flex items-center gap-1.5 rounded-lg bg-accent px-3 py-2 text-sm font-medium text-accent-fg hover:opacity-90 transition-opacity max-md:min-h-11"
           >
             <Plus className="w-4 h-4" />
             Add
@@ -671,7 +671,7 @@ const ToolbarButtonsSection: React.FC<{
       <button
         type="button"
         onClick={() => setPendingReset(true)}
-        className="mt-3 inline-flex items-center gap-1.5 text-xs text-fg-muted hover:text-fg transition-colors"
+        className="mt-3 inline-flex items-center gap-1.5 text-xs text-fg-muted hover:text-fg transition-colors max-md:min-h-11"
       >
         <RotateCcw className="w-3.5 h-3.5" />
         Reset toolbar to defaults

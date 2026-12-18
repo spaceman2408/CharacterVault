@@ -52,7 +52,7 @@ function SkillSwitch({ on, label, onToggle }: { on: boolean; label: string; onTo
       aria-checked={on}
       aria-label={label}
       onClick={onToggle}
-      className={`relative h-5 w-9 shrink-0 rounded-full transition-colors ${on ? 'bg-accent' : 'bg-border-strong'}`}
+      className={`relative h-5 w-9 shrink-0 rounded-full transition-colors max-md:before:absolute max-md:before:-inset-3 max-md:before:content-[''] ${on ? 'bg-accent' : 'bg-border-strong'}`}
     >
       <span
         className={`absolute left-0.5 top-0.5 h-4 w-4 rounded-full bg-surface shadow-sm transition-transform ${
@@ -123,7 +123,7 @@ function GrowingTextarea({
 }
 
 const ACTION_BTN_CLASS =
-  'inline-flex items-center gap-1 rounded-lg border border-border px-2.5 py-1 text-xs font-medium text-fg-muted transition-colors hover:bg-hover hover:text-fg disabled:cursor-not-allowed disabled:opacity-50';
+  'inline-flex items-center gap-1 rounded-lg border border-border px-2.5 py-1 text-xs font-medium text-fg-muted transition-colors hover:bg-hover hover:text-fg disabled:cursor-not-allowed disabled:opacity-50 max-md:min-h-11';
 
 function formatImportToast(added: readonly AgentSkill[], replaced: readonly AgentSkill[]): string {
   if (added.length === 1 && replaced.length === 0) return `Imported "${added[0].name}".`;
@@ -491,7 +491,7 @@ export const SkillsTab: React.FC<SettingsTabProps> = ({ draft, setDraft, addToas
                         type="button"
                         onClick={toggleOpen}
                         aria-expanded={false}
-                        className="group flex min-w-0 flex-1 items-center gap-2 text-left"
+                        className="group flex min-w-0 flex-1 items-center gap-2 text-left max-md:min-h-11"
                       >
                         <span className="min-w-0 flex-1">
                           <span

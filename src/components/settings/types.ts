@@ -127,6 +127,8 @@ export interface SettingsTabModule {
   isVisible?: (ctx: { source?: 'workspace' | 'studio' }) => boolean;
   /** Groups listed under the open section in the sidebar; `id` must match an element id in the tab. */
   groups?: SettingsGroupLink[] | ((draft: SettingsDraft) => SettingsGroupLink[]);
+  /** One-line state shown under the section in the mobile list. */
+  summary?: (draft: SettingsDraft) => string;
   Component: React.ComponentType<SettingsTabProps>;
 }
 

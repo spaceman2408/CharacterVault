@@ -464,7 +464,14 @@ export function CharacterSettingsPanel({
                       } ${searching ? 'max-md:hidden' : ''} ${searching && hitCount === 0 ? 'opacity-50' : ''}`}
                     >
                       <Icon className="h-4 w-4 shrink-0" />
-                      <span className="min-w-0 flex-1 truncate">{tab.label}</span>
+                      <span className="flex min-w-0 flex-1 flex-col py-1.5 md:py-0">
+                        <span className="truncate">{tab.label}</span>
+                        {tab.summary && !isLoading && !loadFailed && (
+                          <span className="truncate text-xs text-fg-muted md:hidden">
+                            {tab.summary(draft)}
+                          </span>
+                        )}
+                      </span>
                       {searching && hitCount > 0 && (
                         <span className="rounded-full bg-accent-soft px-1.5 text-xs font-medium text-accent">
                           {hitCount}

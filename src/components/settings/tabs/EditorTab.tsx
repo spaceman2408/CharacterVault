@@ -120,7 +120,7 @@ const EditorColorRow: React.FC<{
         value={pickerValue}
         disabled={disabled}
         onChange={(e) => onChange(e.target.value)}
-        className="h-9 w-12 shrink-0 cursor-pointer rounded-lg border border-border-strong bg-surface p-1 disabled:cursor-not-allowed disabled:opacity-50"
+        className="h-9 w-12 shrink-0 cursor-pointer max-md:h-11 rounded-lg border border-border-strong bg-surface p-1 disabled:cursor-not-allowed disabled:opacity-50"
       />
       <div className="min-w-0 flex-1">
         <p className="text-sm font-medium text-fg">{label}</p>
@@ -140,7 +140,7 @@ const EditorColorRow: React.FC<{
           else if (isHexColor(e.target.value)) onChange(e.target.value.toLowerCase());
         }}
         onBlur={() => setText(value)}
-        className="w-20 shrink-0 rounded-lg border border-border-strong bg-surface px-2 py-1.5 font-mono text-xs text-fg focus:outline-none focus:ring-2 focus:ring-accent/50 disabled:opacity-50"
+        className="w-20 shrink-0 rounded-lg border border-border-strong bg-surface px-2 py-1.5 max-md:min-h-11 font-mono text-xs text-fg focus:outline-none focus:ring-2 focus:ring-accent/50 disabled:opacity-50"
       />
     </div>
   );
@@ -319,7 +319,7 @@ export const EditorTab: React.FC<SettingsTabProps> = ({ draft, setDraft }) => {
             type="button"
             disabled={!roleplay.enabled}
             onClick={() => setRoleplay({ ...DEFAULT_ROLEPLAY_HIGHLIGHT_SETTINGS, enabled: true })}
-            className="text-xs font-medium text-accent hover:underline disabled:cursor-not-allowed disabled:opacity-50 disabled:no-underline"
+            className="text-xs font-medium text-accent hover:underline max-md:min-h-11 disabled:cursor-not-allowed disabled:opacity-50 disabled:no-underline"
           >
             Reset to default colors
           </button>
@@ -381,7 +381,7 @@ export const EditorTab: React.FC<SettingsTabProps> = ({ draft, setDraft }) => {
           <button
             type="button"
             onClick={() => setMacro({ ...DEFAULT_MACRO_HIGHLIGHT_SETTINGS })}
-            className="text-xs font-medium text-accent hover:underline disabled:cursor-not-allowed disabled:opacity-50 disabled:no-underline"
+            className="text-xs font-medium text-accent hover:underline max-md:min-h-11 disabled:cursor-not-allowed disabled:opacity-50 disabled:no-underline"
           >
             Reset to automatic colors
           </button>
@@ -422,7 +422,7 @@ export const EditorTab: React.FC<SettingsTabProps> = ({ draft, setDraft }) => {
               onChange={(e) =>
                 setDraft((prev) => ({ ...prev, spellcheckLanguage: e.target.value }))
               }
-              className="w-full px-3 py-2.5 border border-border-strong rounded-lg bg-surface text-fg text-sm font-medium focus:outline-none focus:ring-2 focus:ring-accent/50 transition-all duration-200"
+              className="w-full px-3 py-2.5 max-md:min-h-11 border border-border-strong rounded-lg bg-surface text-fg text-sm font-medium focus:outline-none focus:ring-2 focus:ring-accent/50 transition-all duration-200"
             >
               <option value="en">English (en-US)</option>
             </select>

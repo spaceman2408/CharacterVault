@@ -49,7 +49,7 @@ export const SectionsTab: React.FC<SettingsTabProps> = ({ draft, setDraft }) => 
             setLocalSectionOrder([...DEFAULT_SECTION_ORDER]);
             setLocalHiddenSections([]);
           }}
-          className="flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium text-fg-muted hover:bg-accent-soft hover:text-accent rounded-lg transition-colors mb-4 focus:outline-none focus:ring-2 focus:ring-accent/50"
+          className="flex items-center gap-1.5 px-3 py-1.5 max-md:min-h-11 text-xs font-medium text-fg-muted hover:bg-accent-soft hover:text-accent rounded-lg transition-colors mb-4 focus:outline-none focus:ring-2 focus:ring-accent/50"
         >
           <RotateCcw className="w-3.5 h-3.5" />
           Reset to Defaults
@@ -73,7 +73,7 @@ export const SectionsTab: React.FC<SettingsTabProps> = ({ draft, setDraft }) => 
                   key={sectionId}
                   className="flex items-center gap-2 py-2 px-2 rounded-lg hover:bg-hover/50 transition-colors"
                 >
-                  <div className="flex flex-col gap-0.5 shrink-0">
+                  <div className="flex flex-col gap-0.5 shrink-0 max-md:flex-row">
                     <button
                       onClick={() => {
                         if (prevRealIdx < 0) return;
@@ -82,7 +82,7 @@ export const SectionsTab: React.FC<SettingsTabProps> = ({ draft, setDraft }) => 
                         setLocalSectionOrder(next);
                       }}
                       disabled={visIdx === 0}
-                      className="p-0.5 text-fg-subtle hover:text-fg disabled:opacity-25 disabled:cursor-default transition-colors"
+                      className="p-0.5 text-fg-subtle hover:text-fg disabled:opacity-25 disabled:cursor-default transition-colors max-md:inline-flex max-md:min-h-11 max-md:min-w-11 max-md:items-center max-md:justify-center"
                       aria-label={`Move ${meta.label} up`}
                     >
                       <ArrowUp className="w-3.5 h-3.5" />
@@ -95,7 +95,7 @@ export const SectionsTab: React.FC<SettingsTabProps> = ({ draft, setDraft }) => 
                         setLocalSectionOrder(next);
                       }}
                       disabled={visIdx >= visibleIds.length - 1}
-                      className="p-0.5 text-fg-subtle hover:text-fg disabled:opacity-25 disabled:cursor-default transition-colors"
+                      className="p-0.5 text-fg-subtle hover:text-fg disabled:opacity-25 disabled:cursor-default transition-colors max-md:inline-flex max-md:min-h-11 max-md:min-w-11 max-md:items-center max-md:justify-center"
                       aria-label={`Move ${meta.label} down`}
                     >
                       <ArrowDown className="w-3.5 h-3.5" />
@@ -105,7 +105,7 @@ export const SectionsTab: React.FC<SettingsTabProps> = ({ draft, setDraft }) => 
                   <span className="flex-1 text-sm font-medium text-fg truncate">
                     {meta.label}
                   </span>
-                  <span className="text-xs text-fg-subtle truncate max-w-30 sm:max-w-50">
+                  <span className="text-xs text-fg-subtle truncate max-w-30 sm:max-w-50 max-md:hidden">
                     {meta.description}
                   </span>
 
@@ -113,7 +113,7 @@ export const SectionsTab: React.FC<SettingsTabProps> = ({ draft, setDraft }) => 
                     onClick={() => {
                       setLocalHiddenSections((prev) => [...prev, sectionId]);
                     }}
-                    className="p-1.5 text-fg-muted hover:text-fg rounded-md hover:bg-hover transition-colors shrink-0"
+                    className="p-1.5 text-fg-muted hover:text-fg rounded-md hover:bg-hover transition-colors shrink-0 max-md:inline-flex max-md:min-h-11 max-md:min-w-11 max-md:items-center max-md:justify-center"
                     aria-label={`Hide ${meta.label}`}
                     title="Hide tab"
                   >
@@ -148,14 +148,14 @@ export const SectionsTab: React.FC<SettingsTabProps> = ({ draft, setDraft }) => 
                       <span className="flex-1 text-sm font-medium text-fg-muted truncate">
                         {meta.label}
                       </span>
-                      <span className="text-xs text-fg-subtle truncate max-w-30 sm:max-w-50">
+                      <span className="text-xs text-fg-subtle truncate max-w-30 sm:max-w-50 max-md:hidden">
                         {meta.description}
                       </span>
                       <button
                         onClick={() => {
                           setLocalHiddenSections((prev) => prev.filter((id) => id !== sectionId));
                         }}
-                        className="p-1.5 text-fg-muted hover:text-fg rounded-md hover:bg-hover transition-colors shrink-0"
+                        className="p-1.5 text-fg-muted hover:text-fg rounded-md hover:bg-hover transition-colors shrink-0 max-md:inline-flex max-md:min-h-11 max-md:min-w-11 max-md:items-center max-md:justify-center"
                         aria-label={`Show ${meta.label}`}
                         title="Show tab"
                       >

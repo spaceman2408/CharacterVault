@@ -92,7 +92,7 @@ export const SettingsToggle: React.FC<SettingsToggleProps> = ({
   }
 
   return (
-    <label className="flex items-center gap-3 text-sm text-fg-muted cursor-pointer group">
+    <label className="flex items-center gap-3 text-sm text-fg-muted cursor-pointer group max-md:min-h-11">
       <div className="relative">
         <input
           type="checkbox"

@@ -11,11 +11,18 @@ import { EditorTab } from './tabs/EditorTab';
 import { PromptsTab } from './tabs/PromptsTab';
 import { SectionsTab } from './tabs/SectionsTab';
 import { CreationStudioTab } from './tabs/CreationStudioTab';
-import { builtinPresetForUrl } from './config/aiBaseUrlPresets';
+import { builtinPresetForUrl, findSavedPreset } from './config/aiBaseUrlPresets';
 import { isOpenRouterBaseUrl } from '../../services/providers';
 import type { SettingsGroupLink, SettingsTabModule } from './types';
 
 const ACCOUNT_PRESET_IDS = new Set(['nano-gpt', 'synthetic', 'openrouter']);
+
+const onOff = (on: boolean) => (on ? 'on' : 'off');
+
+const plural = (n: number, word: string) => `${n} ${word}${n === 1 ? '' : 's'}`;
+
+const joinOr = (parts: Array<string | false>, fallback: string) =>
+  parts.filter(Boolean).join(' · ') || fallback;
 
 /**
  * Ordered list of settings tabs.
@@ -26,6 +33,12 @@ export const SETTINGS_TABS: SettingsTabModule[] = [
     id: 'ai',
     label: 'AI',
     icon: Brain,
+    summary: ({ ai }) => {
+      const saved = findSavedPreset(ai.customBaseUrlPresets ?? [], ai.baseUrl, ai.modelId);
+      if (saved) return saved.label;
+      const endpoint = builtinPresetForUrl(ai.baseUrl)?.label ?? (ai.baseUrl ? 'Custom URL' : 'Not set up');
+      return ai.modelId ? `${endpoint} · ${ai.modelId}` : endpoint;
+    },
     groups: (draft) => {
       const presetId = builtinPresetForUrl(draft.ai.baseUrl)?.id;
       const links: Array<SettingsGroupLink | false> = [
@@ -45,6 +58,14 @@ export const SETTINGS_TABS: SettingsTabModule[] = [
     id: 'prompts',
     label: 'Prompts',
     icon: MessageSquare,
+    summary: (draft) => {
+      const custom = draft.toolbar.customOps.length;
+      const routed = Object.keys(draft.promptModels).length;
+      return joinOr(
+        [custom > 0 && plural(custom, 'custom button'), routed > 0 && `${routed} routed`],
+        'Defaults'
+      );
+    },
     groups: [
       { id: 'prompts-toolbar', label: 'Toolbar buttons' },
       { id: 'prompts-primary', label: 'Primary operations' },
@@ -56,6 +77,8 @@ export const SETTINGS_TABS: SettingsTabModule[] = [
     id: 'agent',
     label: 'Agent',
     icon: Bot,
+    summary: (draft) =>
+      `Review ${onOff(draft.requireAgentReview)} · Skills ${onOff(draft.agentSkillsEnabled)}`,
     groups: [
       { id: 'agent-model', label: 'Model' },
       { id: 'agent-edits', label: 'Edits' },
@@ -67,6 +90,8 @@ export const SETTINGS_TABS: SettingsTabModule[] = [
     id: 'editor',
     label: 'Editor',
     icon: Palette,
+    summary: (draft) =>
+      `${draft.defaultChatPanel === 'agent' ? 'Agent' : 'Orion'} chat · Spellcheck ${onOff(draft.spellcheckEnabled)}`,
     groups: [
       { id: 'editor-chat', label: 'Chat panel' },
       { id: 'editor-links', label: 'Editor links' },
@@ -77,11 +102,27 @@ export const SETTINGS_TABS: SettingsTabModule[] = [
     ],
     Component: EditorTab,
   },
-  { id: 'sections', label: 'Sections', icon: LayoutGrid, Component: SectionsTab },
+  {
+    id: 'sections',
+    label: 'Sections',
+    icon: LayoutGrid,
+    summary: (draft) =>
+      draft.hiddenSections.length > 0 ? `${draft.hiddenSections.length} hidden` : 'All shown',
+    Component: SectionsTab,
+  },
   {
     id: 'studio',
     label: 'Creation Studio',
     icon: Wand2,
+    summary: ({ studio }) =>
+      joinOr(
+        [
+          !studio.enabledFields.first_mes && 'No first message',
+          !studio.enabledFields.mes_example && 'No examples',
+          studio.tags.hideNsfw && 'NSFW hidden',
+        ],
+        'All fields'
+      ),
     groups: [
       { id: 'studio-fields', label: 'Generation fields' },
       { id: 'studio-tags', label: 'Tag browser' },
@@ -94,6 +135,7 @@ export const SETTINGS_TABS: SettingsTabModule[] = [
     id: 'backup',
     label: 'Backup',
     icon: Download,
+    summary: () => 'Export or import settings',
     groups: [
       { id: 'backup-export', label: 'Export settings' },
       { id: 'backup-import', label: 'Import settings' },

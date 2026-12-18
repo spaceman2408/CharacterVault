@@ -237,7 +237,7 @@ export const CreationStudioTab: React.FC<SettingsTabProps> = ({ draft, setDraft 
           <button
             type="button"
             onClick={() => setConfirmingResetAll(true)}
-            className="inline-flex items-center gap-1.5 px-2.5 py-1.5 text-xs font-medium text-fg-muted hover:text-accent hover:bg-accent-soft rounded-lg transition-colors"
+            className="inline-flex items-center gap-1.5 px-2.5 py-1.5 text-xs font-medium text-fg-muted hover:text-accent hover:bg-accent-soft rounded-lg transition-colors max-md:min-h-11"
             title="Reset all Studio prompts to defaults"
           >
             <RotateCcw className="w-3.5 h-3.5" />

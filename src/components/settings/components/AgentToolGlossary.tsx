@@ -83,7 +83,7 @@ export function AgentToolGlossary() {
         type="button"
         onClick={() => setOpen((value) => !value)}
         aria-expanded={open}
-        className="flex w-full items-center gap-2 text-left"
+        className="flex w-full items-center gap-2 text-left max-md:min-h-11"
       >
         <Wrench className="h-4 w-4 text-fg-muted" aria-hidden />
         <span className="flex-1 text-sm font-semibold text-fg">Agent tools glossary</span>
