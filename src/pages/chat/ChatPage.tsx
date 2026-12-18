@@ -1,6 +1,15 @@
 import React, { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
-import { GitBranch, RotateCcw, ScanText, SendHorizontal, Settings, Square, VenetianMask } from 'lucide-react';
+import {
+  GitBranch,
+  NotebookPen,
+  RotateCcw,
+  ScanText,
+  SendHorizontal,
+  Settings,
+  Square,
+  VenetianMask,
+} from 'lucide-react';
 import {
   activeText,
   applyChatMacros,
@@ -11,6 +20,7 @@ import {
 import { CharacterSettingsPanel } from '../../components/settings/CharacterSettingsPanel';
 import { ChatMessageItem } from './ChatMessageItem';
 import { ChatPageHeader } from './ChatPageHeader';
+import { ChatAuthorsNotePanel } from './ChatAuthorsNotePanel';
 import { ChatPromptInspector, ChatTokenMeter } from './ChatPromptInspector';
 import { useChatSession } from './useChatSession';
 import { useLiveCharacter } from './useLiveCharacter';
@@ -22,8 +32,13 @@ function ChatView({ characterId, chatId }: { characterId: string; chatId: string
   const [input, setInput] = useState('');
   const [settingsOpen, setSettingsOpen] = useState(false);
   const [settingsTab, setSettingsTab] = useState<'ai' | 'chat'>('chat');
-  const [inspectorOpen, setInspectorOpen] = useState(false);
-  const closeInspector = useCallback(() => setInspectorOpen(false), []);
+  const [panel, setPanel] = useState<'inspector' | 'note' | null>(null);
+  const closePanel = useCallback(() => setPanel(null), []);
+  const togglePanel = (next: 'inspector' | 'note') => setPanel((open) => (open === next ? null : next));
+  const headerButtonClass = (active: boolean) =>
+    `relative p-2 rounded-lg transition-colors ${
+      active ? 'text-accent bg-accent-soft' : 'text-fg-muted hover:text-accent hover:bg-accent-soft'
+    }`;
   const openSettings = (tab: 'ai' | 'chat') => {
     setSettingsTab(tab);
     setSettingsOpen(true);
@@ -110,11 +125,21 @@ function ChatView({ characterId, chatId }: { characterId: string; chatId: string
         onBack={() => navigate(`/chat/${characterId}`)}
       >
         <button
-          onClick={() => setInspectorOpen((open) => !open)}
-          aria-pressed={inspectorOpen}
-          className={`p-2 rounded-lg transition-colors ${
-            inspectorOpen ? 'text-accent bg-accent-soft' : 'text-fg-muted hover:text-accent hover:bg-accent-soft'
-          }`}
+          onClick={() => togglePanel('note')}
+          aria-pressed={panel === 'note'}
+          className={headerButtonClass(panel === 'note')}
+          title="Author's note"
+          aria-label="Author's note"
+        >
+          <NotebookPen className="w-4 h-4" />
+          {session.chat?.authorsNote?.text.trim() && (
+            <span className="absolute top-1.5 right-1.5 w-1.5 h-1.5 rounded-full bg-accent" />
+          )}
+        </button>
+        <button
+          onClick={() => togglePanel('inspector')}
+          aria-pressed={panel === 'inspector'}
+          className={headerButtonClass(panel === 'inspector')}
           title="Prompt inspector"
           aria-label="Prompt inspector"
         >
@@ -255,8 +280,8 @@ function ChatView({ characterId, chatId }: { characterId: string; chatId: string
             <div className="max-w-4xl mx-auto px-4 sm:px-6 pt-1.5 flex justify-end">
               <ChatTokenMeter
                 prompt={session.preview}
-                active={inspectorOpen}
-                onClick={() => setInspectorOpen((open) => !open)}
+                active={panel === 'inspector'}
+                onClick={() => togglePanel('inspector')}
               />
             </div>
             <div className="max-w-4xl mx-auto px-4 sm:px-6 pb-3 pt-1 flex items-end gap-2">
@@ -308,8 +333,15 @@ function ChatView({ characterId, chatId }: { characterId: string; chatId: string
             </div>
           </footer>
         </div>
-        {inspectorOpen && (
-          <ChatPromptInspector preview={session.preview} lastSent={session.lastSent} onClose={closeInspector} />
+        {panel === 'inspector' && (
+          <ChatPromptInspector preview={session.preview} lastSent={session.lastSent} onClose={closePanel} />
+        )}
+        {panel === 'note' && (
+          <ChatAuthorsNotePanel
+            note={session.chat?.authorsNote}
+            onChange={(note) => void session.setAuthorsNote(note)}
+            onClose={closePanel}
+          />
         )}
       </div>
     </div>

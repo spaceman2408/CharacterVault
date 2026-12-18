@@ -3,6 +3,7 @@ import type { CharacterSpec, ChatPreset, VaultChatNode } from '../../src/db/char
 import {
   applyChatMacros,
   buildChatPrompt,
+  buildChatPromptParts,
   buildChatTree,
   cloneDefaultChatPreset,
   deepestLeaf,
@@ -15,6 +16,8 @@ import {
   subtreeIds,
 } from '../../src/services/chat';
 import { EMPTY_WORLD_INFO } from '../../src/services/chat/worldInfo';
+import { formatChatText } from '../../src/pages/chat/formatChatText';
+import type React from 'react';
 
 function node(id: string, parentId: string | null, order: number, text = id): VaultChatNode {
   return {
@@ -246,5 +249,59 @@ describe('buildChatPrompt nudge', () => {
       nudge: 'Write as {{user}}.',
     });
     expect(messages.slice(-2).map((m) => m.content)).toEqual(['Post', 'Write as Sam.']);
+  });
+});
+
+describe("author's note and persona", () => {
+  const path = [node('root', null, 0, 'Hi {{user}}'), node('u1', 'root', 1, 'one'), node('c2', 'u1', 2, 'two')];
+  const names = { char: 'Ava', user: 'Sam' };
+  const base = { spec, path, names, preset: cloneDefaultChatPreset() };
+
+  it('injects the note in the chat at its depth and role, wrapped by author\'s note world info', () => {
+    const { parts } = buildChatPromptParts({
+      ...base,
+      worldInfo: { ...EMPTY_WORLD_INFO, anTop: 'top', anBottom: 'bottom' },
+      authorsNote: { text: 'Keep {{char}} terse.', position: 'chat', depth: 1, role: 1 },
+    });
+    const history = parts.filter((p) => p.section === 'history' || p.section === 'authorsNote');
+    expect(history.map((p) => p.message.content)).toEqual([
+      'Hi Sam',
+      'one',
+      'top\nKeep Ava terse.\nbottom',
+      'two',
+    ]);
+    expect(parts.find((p) => p.section === 'authorsNote')?.message.role).toBe('user');
+  });
+
+  it('places the note before or after the system prompt as a system message', () => {
+    const before = buildChatPromptParts({ ...base, authorsNote: { text: 'N', position: 'before', depth: 4, role: 2 } });
+    expect(before.parts[0]).toMatchObject({ section: 'authorsNote', message: { role: 'system', content: 'N' } });
+    const after = buildChatPromptParts({ ...base, authorsNote: { text: 'N', position: 'after', depth: 4, role: 0 } });
+    expect(after.parts.map((p) => p.section).slice(0, 2)).toEqual(['main', 'authorsNote']);
+  });
+
+  it('leaves the note out when it and its world info are empty', () => {
+    expect(buildChatPromptParts(base).parts.some((p) => p.section === 'authorsNote')).toBe(false);
+  });
+
+  it('fills {{user}} and {{persona}} from the persona', () => {
+    const messages = buildChatPrompt({ ...base, persona: '{{user}} is a sailor.' });
+    expect(messages.map((m) => m.content)).toContain('Sam is a sailor.');
+  });
+
+  it('keeps the persona through settings normalization', () => {
+    expect(normalizeChatSettings({ persona: { name: 'Sam', description: 'd' } }).persona).toEqual({
+      name: 'Sam',
+      description: 'd',
+    });
+    expect(normalizeChatSettings({}).persona).toEqual({ name: '', description: '' });
+  });
+});
+
+describe('chat text formatting', () => {
+  it('italicises actions and bolds emphasis without touching other text', () => {
+    const nodes = formatChatText('*waves* Hi **there** snake_case _quietly_ 2*3');
+    const kinds = nodes.map((n) => (typeof n === 'string' ? n : `${(n as React.ReactElement).type}:${String((n as React.ReactElement<{ children: string }>).props.children)}`));
+    expect(kinds).toEqual(['em:waves', ' Hi ', 'strong:there', ' snake_case ', 'em:quietly', ' 2*3']);
   });
 });

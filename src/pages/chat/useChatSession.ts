@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useLiveQuery } from 'dexie-react-hooks';
 import { characterDb } from '../../db/CharacterDatabase';
-import type { Character, ChatPreset, VaultChat, VaultChatNode } from '../../db/characterTypes';
+import type { Character, ChatAuthorsNote, ChatPersona, ChatPreset, VaultChat, VaultChatNode } from '../../db/characterTypes';
 import { AIService } from '../../services/AIService';
 import { characterSettingsService } from '../../services/CharacterSettingsService';
 import {
@@ -66,6 +66,11 @@ export interface ChatSession {
   branchFrom: (nodeId: string) => Promise<void>;
   switchBranch: (nodeId: string, delta: number) => Promise<void>;
   resumeBranch: () => Promise<void>;
+  setAuthorsNote: (note: ChatAuthorsNote) => Promise<void>;
+}
+
+function personaName(persona: ChatPersona | undefined): string {
+  return persona?.name.trim() || DEFAULT_USER_NAME;
 }
 
 function errorMessage(error: unknown): string {
@@ -82,10 +87,13 @@ export function useChatSession(chatId: string, character: Character | null | und
   const [needsSetup, setNeedsSetup] = useState(false);
   const [lastSent, setLastSent] = useState<SentPrompt | null>(null);
   const settingsRow = useLiveQuery(() => characterDb.settings.get('app-settings'), []);
-  const preset = useMemo(
-    () => (settingsRow === undefined ? null : activeChatPreset(normalizeChatSettings(settingsRow?.chat))),
+  const chatSettings = useMemo(
+    () => (settingsRow === undefined ? null : normalizeChatSettings(settingsRow?.chat)),
     [settingsRow],
   );
+  const preset = useMemo(() => (chatSettings ? activeChatPreset(chatSettings) : null), [chatSettings]);
+  const persona = chatSettings?.persona;
+  const userName = personaName(persona);
 
   const serviceRef = useRef<AIService | null>(null);
   const stoppedRef = useRef(false);
@@ -116,6 +124,8 @@ export function useChatSession(chatId: string, character: Character | null | und
     return () => {
       cancelled = true;
       mountedRef.current = false;
+      // Leaving mid-reply stops it like Stop does, so the streamed part is still saved.
+      if (serviceRef.current) stoppedRef.current = true;
       serviceRef.current?.dispose();
       serviceRef.current = null;
     };
@@ -141,10 +151,12 @@ export function useChatSession(chatId: string, character: Character | null | und
       mode: 'reply',
       character,
       path,
-      names: { char: character.name, user: DEFAULT_USER_NAME },
+      names: { char: character.name, user: userName },
       preset,
+      persona: persona?.description,
+      authorsNote: chat?.authorsNote,
     });
-  }, [character, preset, path]);
+  }, [character, preset, path, userName, persona?.description, chat?.authorsNote]);
 
   /** Applies a change to state and to the refs, so a follow-up call in the same tick sees it. */
   const commit = useCallback((nextNodes: VaultChatNode[], leafId?: string | null) => {
@@ -203,6 +215,7 @@ export function useChatSession(chatId: string, character: Character | null | und
           characterSettingsService.getChatSettings(),
         ]);
         const runPreset = activeChatPreset(chatSettings);
+        const runPersona = chatSettings.persona;
         if (!config.baseUrl || !config.modelId) {
           setNeedsSetup(true);
           throw new Error('Add an AI provider and model in Settings first.');
@@ -212,8 +225,10 @@ export function useChatSession(chatId: string, character: Character | null | und
           mode,
           character: currentCharacter,
           path: fullPath,
-          names: { char: currentCharacter.name, user: DEFAULT_USER_NAME },
+          names: { char: currentCharacter.name, user: personaName(runPersona) },
           preset: runPreset,
+          persona: runPersona.description,
+          authorsNote: currentChat.authorsNote,
         });
         const messages = prompt.messages;
         const fresh = prompt.worldInfo?.fresh ?? [];
@@ -237,9 +252,8 @@ export function useChatSession(chatId: string, character: Character | null | und
 
         const raw = stoppedRef.current ? streamed : (result?.content ?? streamed);
         const text = mode === 'continue' ? raw.trimEnd() : raw.trim();
-        if (!mountedRef.current) return null;
         if (!text.trim()) {
-          if (!stoppedRef.current) setError('The model returned an empty reply.');
+          if (!stoppedRef.current && mountedRef.current) setError('The model returned an empty reply.');
           return null;
         }
 
@@ -379,6 +393,14 @@ export function useChatSession(chatId: string, character: Character | null | und
     [setLeaf],
   );
 
+  const setAuthorsNote = useCallback(async (note: ChatAuthorsNote) => {
+    const currentChat = chatRef.current;
+    if (!currentChat) return;
+    chatRef.current = { ...currentChat, authorsNote: note };
+    setChat(chatRef.current);
+    await chatService.setAuthorsNote(currentChat.id, note);
+  }, []);
+
   const resumeBranch = useCallback(async () => {
     const leaf = currentPath().at(-1);
     if (!leaf) return;
@@ -394,7 +416,7 @@ export function useChatSession(chatId: string, character: Character | null | und
     isGenerating,
     error,
     needsSetup,
-    userName: DEFAULT_USER_NAME,
+    userName,
     preset,
     preview,
     lastSent,
@@ -412,5 +434,6 @@ export function useChatSession(chatId: string, character: Character | null | und
     branchFrom,
     switchBranch,
     resumeBranch,
+    setAuthorsNote,
   };
 }

@@ -332,9 +332,23 @@ export interface VaultChat {
   title: string;
   /** Tip of the branch being shown; the visible chat is the path from the root to here. */
   activeLeafId: string | null;
+  authorsNote?: ChatAuthorsNote;
   createdAt: Timestamp;
   updatedAt: Timestamp;
 }
+
+/** SillyTavern author's note positions: after or before the main prompt, or in the chat at a depth. */
+export type ChatAuthorsNotePosition = 'after' | 'chat' | 'before';
+
+export interface ChatAuthorsNote {
+  text: string;
+  position: ChatAuthorsNotePosition;
+  depth: number;
+  /** For the in-chat position. */
+  role: LorebookDepthRole;
+}
+
+export const DEFAULT_CHAT_AUTHORS_NOTE: ChatAuthorsNote = { text: '', position: 'chat', depth: 4, role: 0 };
 
 export type VaultChatRole = 'user' | 'character';
 
@@ -917,9 +931,15 @@ export interface ChatPreset {
   promptOrder: ChatPromptBlock[];
 }
 
+export interface ChatPersona {
+  name: string;
+  description: string;
+}
+
 export interface ChatSettings {
   presets: ChatPreset[];
   activePresetId: UUID;
+  persona: ChatPersona;
 }
 
 export const DEFAULT_CHAT_PROMPT_ORDER: readonly ChatPromptBlockId[] = [
@@ -967,6 +987,7 @@ export const DEFAULT_CHAT_PRESET: ChatPreset = {
 export const DEFAULT_CHAT_SETTINGS: ChatSettings = {
   presets: [DEFAULT_CHAT_PRESET],
   activePresetId: DEFAULT_CHAT_PRESET.id,
+  persona: { name: '', description: '' },
 };
 
 export type BuiltinOperation =

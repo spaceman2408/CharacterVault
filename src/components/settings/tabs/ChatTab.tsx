@@ -13,8 +13,9 @@ import {
   Sliders,
   Thermometer,
   Trash2,
+  UserRound,
 } from 'lucide-react';
-import type { ChatPreset, ChatWorldInfoSettings, SamplerSettings } from '../../../db/characterTypes';
+import type { ChatPersona, ChatPreset, ChatWorldInfoSettings, SamplerSettings } from '../../../db/characterTypes';
 import { activeChatPreset, CHAT_BLOCK_LABELS, CHAT_MAX_TOKENS_LIMIT } from '../../../services/chat/chatPresets';
 import { ConfirmDialog } from '../../ui/ConfirmDialog';
 import { ContextLengthControl } from '../components/ContextLengthControl';
@@ -75,6 +76,10 @@ export const ChatTab: React.FC<SettingsTabProps> = ({ draft, setDraft }) => {
     updatePreset({ worldInfo: { ...preset.worldInfo, [key]: clamped } });
   };
 
+  const updatePersona = (patch: Partial<ChatPersona>) => {
+    setDraft((prev) => ({ ...prev, chat: { ...prev.chat, persona: { ...prev.chat.persona, ...patch } } }));
+  };
+
   const selectPreset = (id: string) => {
     setDraft((prev) => ({ ...prev, chat: { ...prev.chat, activePresetId: id } }));
   };
@@ -89,7 +94,7 @@ export const ChatTab: React.FC<SettingsTabProps> = ({ draft, setDraft }) => {
     };
     setDraft((prev) => ({
       ...prev,
-      chat: { presets: [...prev.chat.presets, copy], activePresetId: copy.id },
+      chat: { ...prev.chat, presets: [...prev.chat.presets, copy], activePresetId: copy.id },
     }));
   };
 
@@ -98,7 +103,7 @@ export const ChatTab: React.FC<SettingsTabProps> = ({ draft, setDraft }) => {
     setDraft((prev) => {
       const presets = prev.chat.presets.filter((p) => p.id !== preset.id);
       if (presets.length === 0) return prev;
-      return { ...prev, chat: { presets, activePresetId: presets[0].id } };
+      return { ...prev, chat: { ...prev.chat, presets, activePresetId: presets[0].id } };
     });
   };
 
@@ -127,6 +132,29 @@ export const ChatTab: React.FC<SettingsTabProps> = ({ draft, setDraft }) => {
         onConfirm={deletePreset}
         onCancel={() => setConfirmDelete(false)}
       />
+
+      <SettingsCard title="Persona" icon={<UserRound className="w-4 h-4 text-fg-muted" />}>
+        <label className="block text-sm font-medium text-fg-muted mb-2" htmlFor="chat-persona-name">
+          Name
+        </label>
+        <input
+          id="chat-persona-name"
+          value={draft.chat.persona.name}
+          onChange={(e) => updatePersona({ name: e.target.value })}
+          placeholder="User"
+          className={inputClass}
+        />
+        <label className="block mt-4 text-sm font-medium text-fg-muted mb-2" htmlFor="chat-persona-description">
+          Description
+        </label>
+        <textarea
+          id="chat-persona-description"
+          value={draft.chat.persona.description}
+          onChange={(e) => updatePersona({ description: e.target.value })}
+          rows={3}
+          className={`${inputClass} resize-y`}
+        />
+      </SettingsCard>
 
       <SettingsCard title="Preset" icon={<MessageCircleMore className="w-4 h-4 text-fg-muted" />}>
         <div className="flex items-center gap-2">

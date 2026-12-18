@@ -130,7 +130,15 @@ export function normalizeChatSettings(raw: unknown): ChatSettings {
   if (presets.length === 0) presets.push(cloneDefaultChatPreset());
   const activePresetId =
     typeof s.activePresetId === 'string' && ids.has(s.activePresetId) ? s.activePresetId : presets[0].id;
-  return { presets, activePresetId };
+  const persona = (s.persona && typeof s.persona === 'object' ? s.persona : {}) as Partial<ChatSettings['persona']>;
+  return {
+    presets,
+    activePresetId,
+    persona: {
+      name: typeof persona.name === 'string' ? persona.name : '',
+      description: typeof persona.description === 'string' ? persona.description : '',
+    },
+  };
 }
 
 export function activeChatPreset(settings: ChatSettings): ChatPreset {

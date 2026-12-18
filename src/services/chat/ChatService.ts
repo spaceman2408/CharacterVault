@@ -1,6 +1,6 @@
 import { v4 as uuidv4 } from 'uuid';
 import { characterDb } from '../../db';
-import type { Character, VaultChat, VaultChatNode, VaultChatRole } from '../../db/characterTypes';
+import type { Character, ChatAuthorsNote, VaultChat, VaultChatNode, VaultChatRole } from '../../db/characterTypes';
 import { greetingsFromSpec } from './chatTree';
 
 export interface LoadedChat {
@@ -56,6 +56,10 @@ export class ChatService {
     const trimmed = title.trim();
     if (!trimmed) return;
     await characterDb.chats.update(chatId, { title: trimmed });
+  }
+
+  async setAuthorsNote(chatId: string, authorsNote: ChatAuthorsNote): Promise<void> {
+    await characterDb.chats.update(chatId, { authorsNote, updatedAt: new Date().toISOString() });
   }
 
   async deleteChat(chatId: string): Promise<void> {

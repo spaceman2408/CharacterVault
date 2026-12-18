@@ -1,4 +1,11 @@
-import type { CharacterSpec, ChatPreset, ChatPromptBlockId, VaultChatNode } from '../../db/characterTypes';
+import type {
+  CharacterSpec,
+  ChatAuthorsNote,
+  ChatPreset,
+  ChatPromptBlockId,
+  VaultChatNode,
+} from '../../db/characterTypes';
+import { DEFAULT_CHAT_AUTHORS_NOTE } from '../../db/characterTypes';
 import type { ChatMessage } from '../AIService';
 import { AIService, estimateTokens } from '../AIService';
 import { activeText } from './chatTree';
@@ -6,8 +13,6 @@ import { applyChatMacros, type MacroContext, type MacroNames } from './macros';
 import type { DepthInjection, WorldInfoInsertions } from './worldInfo';
 
 const MESSAGE_OVERHEAD_TOKENS = 6;
-/** SillyTavern's default author's note depth, where author's note world info lands. */
-const AUTHORS_NOTE_DEPTH = 4;
 const DEPTH_ROLES = ['system', 'user', 'assistant'] as const;
 
 export interface ChatPromptInput {
@@ -20,6 +25,7 @@ export interface ChatPromptInput {
   worldInfo?: WorldInfoInsertions;
   /** Sent last, after everything else (continue and impersonate instructions). */
   nudge?: string;
+  authorsNote?: ChatAuthorsNote;
 }
 
 /** SillyTavern's chat-completion wrappers for these two card fields. */
@@ -45,7 +51,12 @@ function cost(message: ChatMessage): number {
   return estimateTokens(message.content ?? '') + MESSAGE_OVERHEAD_TOKENS;
 }
 
-export type ChatPromptSection = ChatPromptBlockId | 'worldInfoExamples' | 'worldInfoDepth' | 'nudge';
+export type ChatPromptSection =
+  | ChatPromptBlockId
+  | 'worldInfoExamples'
+  | 'worldInfoDepth'
+  | 'authorsNote'
+  | 'nudge';
 
 export interface ChatPromptPart {
   section: ChatPromptSection;
@@ -76,6 +87,7 @@ export function buildChatPromptParts({
   persona = '',
   worldInfo,
   nudge,
+  authorsNote = DEFAULT_CHAT_AUTHORS_NOTE,
 }: ChatPromptInput): ChatPromptResult {
   const ctx: MacroContext = {
     ...names,
@@ -117,7 +129,15 @@ export function buildChatPromptParts({
   const tail = system('nudge', macro(nudge ?? ''));
 
   const inputBudget = AIService.inputTokenBudget(preset.sampler);
-  let budget = inputBudget - (tail?.tokens ?? 0);
+  // World info placed at the author's note wraps the note, as in SillyTavern, even when the note is empty.
+  const noteText = [worldInfo?.anTop ?? '', macro(authorsNote.text), worldInfo?.anBottom ?? '']
+    .map((t) => t.trim())
+    .filter(Boolean)
+    .join('\n');
+  const noteRole = DEPTH_ROLES[authorsNote.position === 'chat' ? authorsNote.role : 0];
+  const note = noteText ? part('authorsNote', { role: noteRole, content: noteText }) : null;
+
+  let budget = inputBudget - (tail?.tokens ?? 0) - (note?.tokens ?? 0);
   for (const [id, item] of Object.entries(fixed)) {
     if (item && enabled.has(id as ChatPromptBlockId)) budget -= item.tokens;
   }
@@ -126,7 +146,8 @@ export function buildChatPromptParts({
     depth: injection.depth,
     part: part('worldInfoDepth', injection.message),
   }));
-  for (const injection of injections) budget -= injection.part.tokens;
+  if (note && authorsNote.position === 'chat') injections.push({ depth: authorsNote.depth, part: note });
+  for (const injection of injections) if (injection.part !== note) budget -= injection.part.tokens;
 
   let exampleTop: ChatPromptPart | null = null;
   let exampleBottom: ChatPromptPart | null = null;
@@ -170,6 +191,11 @@ export function buildChatPromptParts({
       if (item) parts.push(item);
     }
   }
+  if (note && authorsNote.position === 'before') parts.unshift(note);
+  if (note && authorsNote.position === 'after') {
+    const main = parts.findIndex((p) => p.section === 'main');
+    parts.splice(main + 1, 0, note);
+  }
   if (tail) parts.push(tail);
 
   return {
@@ -190,8 +216,6 @@ interface DepthMessage {
 function depthInjections(worldInfo: WorldInfoInsertions | undefined): DepthMessage[] {
   if (!worldInfo) return [];
   const list: DepthInjection[] = [...worldInfo.depth];
-  const authorsNote = [worldInfo.anTop, worldInfo.anBottom].map((t) => t.trim()).filter(Boolean).join('\n');
-  if (authorsNote) list.push({ depth: AUTHORS_NOTE_DEPTH, role: 0, content: authorsNote });
   return list
     .filter((injection) => injection.content.trim())
     .map((injection) => ({

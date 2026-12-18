@@ -1,17 +1,19 @@
-import React, { useEffect, useState } from 'react';
-import { ChevronRight, X } from 'lucide-react';
+import React, { useState } from 'react';
+import { ChevronRight } from 'lucide-react';
 import {
   CHAT_BLOCK_LABELS,
   type AssembledChatPrompt,
   type ChatGenerationMode,
   type ChatPromptSection,
 } from '../../services/chat';
+import { ChatSidePanel } from './ChatSidePanel';
 import type { SentPrompt } from './useChatSession';
 
 const SECTION_LABELS: Record<ChatPromptSection, string> = {
   ...CHAT_BLOCK_LABELS,
   worldInfoExamples: 'World info (examples)',
   worldInfoDepth: 'World info (at depth)',
+  authorsNote: "Author's note",
   nudge: 'Continue / impersonate prompt',
 };
 
@@ -170,34 +172,13 @@ export function ChatPromptInspector({ preview, lastSent, onClose }: ChatPromptIn
   const [view, setView] = useState<'next' | 'last'>('next');
   const showing = view === 'last' && lastSent ? lastSent : preview;
 
-  useEffect(() => {
-    const handleKey = (event: KeyboardEvent) => {
-      if (event.key === 'Escape' && !event.defaultPrevented) onClose();
-    };
-    document.addEventListener('keydown', handleKey);
-    return () => document.removeEventListener('keydown', handleKey);
-  }, [onClose]);
-
   const tabClass = (active: boolean) =>
     `flex-1 rounded-md px-3 py-1.5 text-sm font-medium transition-colors disabled:opacity-40 ${
       active ? 'bg-surface text-fg shadow-sm' : 'text-fg-muted hover:text-fg'
     }`;
 
   return (
-    <aside
-      className="fixed inset-0 z-40 flex flex-col bg-surface lg:static lg:z-auto lg:w-[28rem] lg:shrink-0 lg:border-l lg:border-border"
-      aria-label="Prompt inspector"
-    >
-      <div className="flex items-center gap-2 border-b border-border px-4 py-3">
-        <h2 className="flex-1 text-sm font-semibold text-fg">Prompt</h2>
-        <button
-          onClick={onClose}
-          className="p-1.5 rounded-lg text-fg-muted hover:text-fg hover:bg-hover transition-colors"
-          aria-label="Close prompt inspector"
-        >
-          <X className="w-4 h-4" />
-        </button>
-      </div>
+    <ChatSidePanel title="Prompt" onClose={onClose}>
       <div className="px-4 pt-3">
         <div className="flex gap-1 rounded-lg bg-muted p-1">
           <button className={tabClass(view === 'next' || !lastSent)} onClick={() => setView('next')}>
@@ -211,7 +192,7 @@ export function ChatPromptInspector({ preview, lastSent, onClose }: ChatPromptIn
       <div className="flex-1 overflow-y-auto px-4 py-4">
         {showing ? <PromptView prompt={showing} /> : <p className="text-sm text-fg-muted">Nothing to show yet.</p>}
       </div>
-    </aside>
+    </ChatSidePanel>
   );
 }
 

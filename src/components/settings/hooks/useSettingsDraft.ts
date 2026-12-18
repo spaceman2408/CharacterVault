@@ -106,7 +106,11 @@ export function createDefaultDraft(): SettingsDraft {
         customTags: {},
       },
     },
-    chat: { presets: [cloneDefaultChatPreset()], activePresetId: cloneDefaultChatPreset().id },
+    chat: {
+      presets: [cloneDefaultChatPreset()],
+      activePresetId: cloneDefaultChatPreset().id,
+      persona: { name: '', description: '' },
+    },
   };
 }
 

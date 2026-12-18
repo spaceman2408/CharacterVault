@@ -12,6 +12,7 @@ import {
 } from 'lucide-react';
 import type { VaultChatNode } from '../../db/characterTypes';
 import { DeleteMessageButton } from '../../components/ai/components/DeleteMessageButton';
+import { formatChatText } from './formatChatText';
 
 const iconBtn =
   'p-1.5 rounded-md text-fg-subtle hover:text-accent hover:bg-accent-soft disabled:opacity-30 disabled:pointer-events-none transition-colors';
@@ -203,7 +204,7 @@ export function ChatMessageItem({
               isUser ? 'bg-accent-soft' : 'bg-surface border border-border'
             }`}
           >
-            {text}
+            {formatChatText(text)}
             {streaming && <span className="inline-block w-2 h-4 ml-1 align-middle bg-fg-muted animate-pulse" />}
           </div>
         )}
