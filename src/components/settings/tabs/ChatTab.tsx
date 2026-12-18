@@ -10,6 +10,7 @@ import {
   Hash,
   ListOrdered,
   MessageCircleMore,
+  Palette,
   Percent,
   ScrollText,
   Sliders,
@@ -22,6 +23,7 @@ import type {
   ChatPersona,
   ChatPreset,
   ChatReasoningSettings,
+  ChatStyle,
   ChatWorldInfoSettings,
   ReasoningEffort,
   SamplerSettings,
@@ -245,6 +247,25 @@ export const ChatTab: React.FC<SettingsTabProps> = ({ draft, setDraft, addToast 
           rows={3}
           className={`${inputClass} resize-y`}
         />
+      </SettingsCard>
+
+      <SettingsCard title="Appearance" icon={<Palette className="w-4 h-4 text-fg-muted" />}>
+        <label className="block text-sm font-medium text-fg-muted mb-2" htmlFor="chat-style">
+          Message style
+        </label>
+        <select
+          id="chat-style"
+          value={draft.chat.style}
+          onChange={(e) =>
+            setDraft((prev) => ({ ...prev, chat: { ...prev.chat, style: e.target.value as ChatStyle } }))
+          }
+          className={inputClass}
+        >
+          <option value="cv">CharacterVault</option>
+          <option value="flat">Flat</option>
+          <option value="bubbles">Bubbles</option>
+          <option value="document">Document</option>
+        </select>
       </SettingsCard>
 
       <SettingsCard title="Preset" icon={<MessageCircleMore className="w-4 h-4 text-fg-muted" />}>

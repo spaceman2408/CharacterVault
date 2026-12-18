@@ -6,6 +6,7 @@ import type {
   ChatAuthorsNote,
   ChatPersona,
   ChatPreset,
+  ChatStyle,
   RequestCost,
   StoredChatResponseStats,
   VaultChat,
@@ -57,6 +58,7 @@ export interface ChatSession {
   error: string | null;
   needsSetup: boolean;
   userName: string;
+  style: ChatStyle;
   /** The active chat preset, kept in step with Settings; null while loading. */
   preset: ChatPreset | null;
   /** The prompt the next reply would send, rebuilt as the chat, card or preset change. */
@@ -465,6 +467,7 @@ export function useChatSession(chatId: string, character: Character | null | und
     error,
     needsSetup,
     userName,
+    style: chatSettings?.style ?? 'cv',
     preset,
     preview,
     lastSent,

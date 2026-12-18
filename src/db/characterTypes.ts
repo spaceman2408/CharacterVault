@@ -952,10 +952,15 @@ export interface ChatPersona {
   description: string;
 }
 
+export type ChatStyle = 'cv' | 'flat' | 'bubbles' | 'document';
+
+export const CHAT_STYLES: readonly ChatStyle[] = ['cv', 'flat', 'bubbles', 'document'];
+
 export interface ChatSettings {
   presets: ChatPreset[];
   activePresetId: UUID;
   persona: ChatPersona;
+  style: ChatStyle;
 }
 
 export const DEFAULT_CHAT_PROMPT_ORDER: readonly ChatPromptBlockId[] = [
@@ -1005,6 +1010,7 @@ export const DEFAULT_CHAT_SETTINGS: ChatSettings = {
   presets: [DEFAULT_CHAT_PRESET],
   activePresetId: DEFAULT_CHAT_PRESET.id,
   persona: { name: '', description: '' },
+  style: 'cv',
 };
 
 export type BuiltinOperation =

@@ -321,3 +321,11 @@ describe('chat thinking', () => {
     expect(JSON.stringify(messages)).not.toContain('secret plan');
   });
 });
+
+describe('chat style setting', () => {
+  it('defaults to the CharacterVault style and drops unknown values', () => {
+    expect(normalizeChatSettings(undefined).style).toBe('cv');
+    expect(normalizeChatSettings({ style: 'bubbles' }).style).toBe('bubbles');
+    expect(normalizeChatSettings({ style: 'waifu' }).style).toBe('cv');
+  });
+});

@@ -11,6 +11,7 @@ import type {
 import {
   clampContextLength,
   DEFAULT_CHAT_PRESET,
+  CHAT_STYLES,
   DEFAULT_CHAT_REASONING,
   DEFAULT_CHAT_WORLD_INFO,
   DEFAULT_CHAT_PROMPT_ORDER,
@@ -155,6 +156,7 @@ export function normalizeChatSettings(raw: unknown): ChatSettings {
       name: typeof persona.name === 'string' ? persona.name : '',
       description: typeof persona.description === 'string' ? persona.description : '',
     },
+    style: CHAT_STYLES.find((style) => style === s.style) ?? 'cv',
   };
 }
 

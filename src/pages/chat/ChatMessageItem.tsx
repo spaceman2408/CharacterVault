@@ -7,13 +7,13 @@ import {
   GitBranch,
   Pencil,
   RotateCcw,
-  User,
   X,
 } from 'lucide-react';
-import type { StoredChatResponseStats, VaultChatNode } from '../../db/characterTypes';
+import type { ChatStyle, StoredChatResponseStats, VaultChatNode } from '../../db/characterTypes';
 import { DeleteMessageButton } from '../../components/ai/components/DeleteMessageButton';
 import { FoldedText } from '../../components/ai/components/FoldedText';
 import { StatsInfoButton } from '../../components/ai/components/StatsInfoButton';
+import { ChatAvatar } from './ChatAvatar';
 import { formatChatText } from './formatChatText';
 
 const iconBtn =
@@ -67,10 +67,74 @@ function StepControls({
   );
 }
 
+interface StyleLook {
+  root: (isUser: boolean) => string;
+  /** Null hides the avatar. */
+  avatar: (isUser: boolean) => string | null;
+  column: (isUser: boolean) => string;
+  text: (isUser: boolean) => string;
+  thinking: string;
+  showName: boolean;
+  /** Actions sit beside the name instead of under the message. */
+  actionsInHeader: boolean;
+  /** No name row: actions float over the message's top edge on hover. */
+  floatingActions?: boolean;
+}
+
+const MUTED_EM = '[&_em]:text-fg-muted';
+
+const LOOKS: Record<ChatStyle, StyleLook> = {
+  cv: {
+    root: (isUser) => `group flex gap-3 ${isUser ? 'flex-row-reverse' : ''}`,
+    avatar: () => 'w-11 h-11 rounded-xl',
+    column: (isUser) => `min-w-0 flex-1 flex flex-col ${isUser ? 'items-end' : ''}`,
+    text: (isUser) =>
+      isUser ? `max-w-[85%] rounded-2xl bg-accent-soft px-4 py-2.5 ${MUTED_EM}` : `py-0.5 ${MUTED_EM}`,
+    thinking: 'mb-2.5 rounded-lg border border-border bg-surface px-3 py-2',
+    showName: true,
+    actionsInHeader: false,
+  },
+  flat: {
+    root: (isUser) =>
+      `group flex gap-3.5 px-4 sm:px-6 py-4 border-b border-border ${isUser ? 'bg-surface/60' : ''}`,
+    avatar: () => 'w-12 h-12 rounded-lg',
+    column: () => 'min-w-0 flex-1 flex flex-col',
+    text: () => MUTED_EM,
+    thinking: 'mb-2',
+    showName: true,
+    actionsInHeader: true,
+  },
+  bubbles: {
+    root: (isUser) =>
+      `group flex gap-2.5 max-w-[88%] sm:max-w-[76%] ${isUser ? 'self-end flex-row-reverse' : ''}`,
+    avatar: () => 'w-10 h-10 rounded-full mt-6',
+    column: (isUser) => `min-w-0 flex flex-col ${isUser ? 'items-end' : ''}`,
+    text: (isUser) =>
+      isUser
+        ? 'rounded-2xl rounded-tr-md bg-accent text-accent-fg px-4 py-2.5'
+        : `rounded-2xl rounded-tl-md bg-muted px-4 py-2.5 ${MUTED_EM}`,
+    thinking: 'mb-2',
+    showName: true,
+    actionsInHeader: false,
+  },
+  document: {
+    root: (isUser) => `group relative flex gap-3 ${isUser ? 'rounded-xl bg-surface px-4 py-3' : ''}`,
+    avatar: (isUser) => (isUser ? 'w-7 h-7 rounded-full mt-1' : null),
+    column: () => 'min-w-0 flex-1 flex flex-col',
+    text: (isUser) =>
+      `font-serif text-[1.0625rem] leading-[1.75] ${MUTED_EM} ${isUser ? 'text-fg-muted' : ''}`,
+    thinking: 'mb-2 font-sans',
+    showName: false,
+    actionsInHeader: false,
+    floatingActions: true,
+  },
+};
+
 export interface ChatMessageItemProps {
   node: VaultChatNode;
   name: string;
   thumbnail?: string;
+  style: ChatStyle;
   text: string;
   /** Hidden when empty or when the preset turns thinking off. */
   reasoning?: string;
@@ -93,6 +157,7 @@ export function ChatMessageItem({
   node,
   name,
   thumbnail,
+  style,
   text,
   reasoning,
   stats,
@@ -109,6 +174,7 @@ export function ChatMessageItem({
   rawText,
 }: ChatMessageItemProps): React.ReactElement {
   const isUser = node.role === 'user';
+  const look = LOOKS[style];
   const [editing, setEditing] = useState<string | null>(null);
   const editorRef = useRef<HTMLTextAreaElement>(null);
 
@@ -126,67 +192,87 @@ export function ChatMessageItem({
     if (next && next !== rawText) onEdit(next);
   };
 
-  return (
-    <div className="group flex gap-3">
-      <div className="w-9 h-9 rounded-full overflow-hidden bg-muted shrink-0 flex items-center justify-center">
-        {!isUser && thumbnail ? (
-          <img src={thumbnail} alt="" className="w-full h-full object-cover object-top" />
-        ) : (
-          <User className="w-4 h-4 text-fg-muted" />
+  const avatarClass = look.avatar(isUser);
+  const statsButton = stats && !streaming ? <StatsInfoButton stats={stats} /> : null;
+
+  const actions =
+    editing === null ? (
+      <div className="flex items-center gap-0.5">
+        {onContinue && (
+          <button className={actionBtn} onClick={onContinue} disabled={busy} title="Continue" aria-label="Continue">
+            <ChevronsRight className="w-3.5 h-3.5" />
+          </button>
         )}
+        {onRegenerate && (
+          <button className={actionBtn} onClick={onRegenerate} disabled={busy} title="Regenerate" aria-label="Regenerate">
+            <RotateCcw className="w-3.5 h-3.5" />
+          </button>
+        )}
+        <button
+          className={actionBtn}
+          onClick={() => setEditing(rawText)}
+          disabled={busy || streaming}
+          title="Edit"
+          aria-label="Edit"
+        >
+          <Pencil className="w-3.5 h-3.5" />
+        </button>
+        {onBranch && (
+          <button className={actionBtn} onClick={onBranch} disabled={busy} title="Branch from here" aria-label="Branch from here">
+            <GitBranch className="w-3.5 h-3.5" />
+          </button>
+        )}
+        {onDeleteSwipe && <DeleteMessageButton onDelete={onDeleteSwipe} disabled={busy} label="Delete this swipe" />}
+        <DeleteMessageButton onDelete={onDelete} disabled={busy} />
       </div>
-      <div className="min-w-0 flex-1">
-        <div className="flex items-center gap-2 mb-1 min-h-7">
-          <span className="inline-flex items-center text-xs font-semibold text-fg-muted">
-            {name}
-            {stats && !streaming && <StatsInfoButton stats={stats} />}
-          </span>
-          {branches && (
-            <StepControls
-              stepper={branches}
-              label="branch"
-              icon={<GitBranch className="w-3.5 h-3.5 text-fg-subtle" />}
-              disabled={busy}
-            />
-          )}
-          <div className="ml-auto flex items-center gap-0.5">
-            {editing === null && (
-              <>
-                {onContinue && (
-                  <button className={actionBtn} onClick={onContinue} disabled={busy} title="Continue" aria-label="Continue">
-                    <ChevronsRight className="w-3.5 h-3.5" />
-                  </button>
-                )}
-                {onRegenerate && (
-                  <button className={actionBtn} onClick={onRegenerate} disabled={busy} title="Regenerate" aria-label="Regenerate">
-                    <RotateCcw className="w-3.5 h-3.5" />
-                  </button>
-                )}
-                <button
-                  className={actionBtn}
-                  onClick={() => setEditing(rawText)}
-                  disabled={busy || streaming}
-                  title="Edit"
-                  aria-label="Edit"
-                >
-                  <Pencil className="w-3.5 h-3.5" />
-                </button>
-                {onBranch && (
-                  <button className={actionBtn} onClick={onBranch} disabled={busy} title="Branch from here" aria-label="Branch from here">
-                    <GitBranch className="w-3.5 h-3.5" />
-                  </button>
-                )}
-                {onDeleteSwipe && (
-                  <DeleteMessageButton onDelete={onDeleteSwipe} disabled={busy} label="Delete this swipe" />
-                )}
-                <DeleteMessageButton onDelete={onDelete} disabled={busy} />
-              </>
+    ) : null;
+
+  const swipeControls =
+    swipes && editing === null ? (
+      <StepControls stepper={swipes} label={node.parentId === null ? 'greeting' : 'swipe'} disabled={busy} />
+    ) : null;
+  // A row under every message would leave a gap below each one, so only the swiping tip gets it.
+  const floating = !!look.floatingActions && !swipeControls;
+  const actionsInHeader = !floating && (look.actionsInHeader || !swipeControls);
+  const showHeader = look.showName || !!branches || (actionsInHeader && editing === null);
+
+  return (
+    <div className={look.root(isUser)}>
+      {floating && editing === null && (
+        <div className="absolute -top-4 right-2 z-10 flex md:hidden md:group-hover:flex md:focus-within:flex items-center rounded-lg border border-border bg-surface px-0.5 shadow-sm">
+          {statsButton}
+          {actions}
+        </div>
+      )}
+      {avatarClass && <ChatAvatar name={name} src={isUser ? undefined : thumbnail} tone={isUser ? 'user' : 'character'} className={avatarClass} />}
+      <div className={look.column(isUser)}>
+        {showHeader && (
+          <div className={`flex items-center gap-2 mb-1 min-h-7 ${isUser && !look.actionsInHeader ? 'flex-row-reverse' : ''}`}>
+            {look.showName && (
+              <span className="inline-flex items-center text-xs font-semibold text-fg-muted">
+                {name}
+                {statsButton}
+              </span>
+            )}
+            {branches && (
+              <StepControls
+                stepper={branches}
+                label="branch"
+                icon={<GitBranch className="w-3.5 h-3.5 text-fg-subtle" />}
+                disabled={busy}
+              />
+            )}
+            {actionsInHeader && (
+              <div className={`flex items-center ${isUser && !look.actionsInHeader ? 'mr-auto flex-row-reverse' : 'ml-auto'}`}>
+                {!look.showName && statsButton}
+                {actions}
+              </div>
             )}
           </div>
-        </div>
+        )}
 
         {editing !== null ? (
-          <div className="rounded-2xl border border-accent bg-surface p-2">
+          <div className="w-full rounded-2xl border border-accent bg-surface p-2">
             <textarea
               ref={editorRef}
               autoFocus
@@ -209,13 +295,9 @@ export function ChatMessageItem({
             </div>
           </div>
         ) : (
-          <div
-            className={`rounded-2xl px-4 py-3 text-sm leading-relaxed whitespace-pre-wrap break-words ${
-              isUser ? 'bg-accent-soft' : 'bg-surface border border-border'
-            }`}
-          >
+          <div className={`text-sm leading-relaxed whitespace-pre-wrap break-words ${look.text(isUser)}`}>
             {reasoning?.trim() && (
-              <div className={`whitespace-normal ${text ? 'mb-2' : ''}`}>
+              <div className={`whitespace-normal text-sm leading-normal ${look.thinking}`}>
                 <FoldedText label={streaming && !text ? 'Thinking…' : 'Thinking'}>{reasoning.trim()}</FoldedText>
               </div>
             )}
@@ -224,10 +306,15 @@ export function ChatMessageItem({
           </div>
         )}
 
-        {swipes && editing === null && (
-          <div className="mt-1">
-            <StepControls stepper={swipes} label={node.parentId === null ? 'greeting' : 'swipe'} disabled={busy} />
+        {floating ? null : !actionsInHeader ? (
+          <div className={`mt-1 flex items-center gap-1 ${isUser ? 'flex-row-reverse' : ''}`}>
+            {swipeControls}
+            {!look.showName && statsButton}
+            <span className="w-px h-3.5 bg-border mx-1 hidden md:group-hover:block" />
+            {actions}
           </div>
+        ) : (
+          swipeControls && <div className="mt-1">{swipeControls}</div>
         )}
       </div>
     </div>

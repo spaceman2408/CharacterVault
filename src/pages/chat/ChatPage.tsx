@@ -18,12 +18,28 @@ import {
   type MacroNames,
 } from '../../services/chat';
 import { CharacterSettingsPanel } from '../../components/settings/CharacterSettingsPanel';
+import type { ChatStyle } from '../../db/characterTypes';
+import { ChatAvatar } from './ChatAvatar';
 import { ChatMessageItem } from './ChatMessageItem';
 import { ChatPageHeader } from './ChatPageHeader';
 import { ChatAuthorsNotePanel } from './ChatAuthorsNotePanel';
 import { ChatPromptInspector, ChatTokenMeter } from './ChatPromptInspector';
 import { useChatSession } from './useChatSession';
 import { useLiveCharacter } from './useLiveCharacter';
+
+const WIDTH_CLASS: Record<ChatStyle, string> = {
+  cv: 'max-w-3xl',
+  flat: 'max-w-5xl',
+  bubbles: 'max-w-4xl',
+  document: 'max-w-2xl',
+};
+
+const LIST_CLASS: Record<ChatStyle, string> = {
+  cv: 'px-4 sm:px-6 py-6 flex flex-col gap-3',
+  flat: 'py-2 flex flex-col',
+  bubbles: 'px-4 sm:px-6 py-6 flex flex-col gap-2',
+  document: 'px-4 sm:px-6 py-8 flex flex-col gap-4',
+};
 
 function ChatView({ characterId, chatId }: { characterId: string; chatId: string }): React.ReactElement {
   const navigate = useNavigate();
@@ -54,6 +70,9 @@ function ChatView({ characterId, chatId }: { characterId: string; chatId: string
   const leafHasChildren = leaf ? childrenOf(tree, leaf.id).length > 0 : false;
   const impersonating = draft?.mode === 'impersonate';
   const showReasoning = session.preset?.reasoning.show !== false;
+  const style = session.style;
+  const width = WIDTH_CLASS[style];
+  const inset = style === 'flat' ? 'mx-4 sm:mx-6 mt-4' : '';
   const composerText = impersonating ? draft.text : input;
 
   useLayoutEffect(() => {
@@ -159,7 +178,7 @@ function ChatView({ characterId, chatId }: { characterId: string; chatId: string
       <div className="flex-1 min-h-0 flex">
         <div className="flex-1 min-w-0 flex flex-col">
           <main ref={scrollRef} onScroll={handleScroll} className="flex-1 overflow-y-auto">
-            <div className="max-w-4xl mx-auto px-4 sm:px-6 py-6 flex flex-col gap-5">
+            <div className={`${width} mx-auto ${LIST_CLASS[style]}`}>
               {path.map((node, index) => {
                 const isLast = index === path.length - 1;
                 const hasChildren = childrenOf(tree, node.id).length > 0;
@@ -190,6 +209,7 @@ function ChatView({ characterId, chatId }: { characterId: string; chatId: string
                     node={node}
                     name={node.role === 'user' ? names.user : names.char}
                     thumbnail={character?.thumbnailData}
+                    style={style}
                     text={applyChatMacros(display, names)}
                     reasoning={showReasoning ? reasoning : undefined}
                     stats={nodeDraft ? null : node.stats?.[node.activeSwipe]}
@@ -244,6 +264,7 @@ function ChatView({ characterId, chatId }: { characterId: string; chatId: string
                   }}
                   name={names.char}
                   thumbnail={character?.thumbnailData}
+                  style={style}
                   text={draft.text}
                   reasoning={showReasoning ? draft.reasoning : undefined}
                   rawText={draft.text}
@@ -255,7 +276,7 @@ function ChatView({ characterId, chatId }: { characterId: string; chatId: string
               )}
 
               {leafHasChildren && !busy && (
-                <div className="flex items-center gap-2 rounded-xl border border-dashed border-border px-4 py-2.5 text-sm text-fg-muted">
+                <div className={`flex items-center gap-2 rounded-xl border border-dashed border-border px-4 py-2.5 text-sm text-fg-muted ${inset}`}>
                   <GitBranch className="w-4 h-4 shrink-0" />
                   <span className="flex-1">New branch from here</span>
                   <button onClick={() => void session.resumeBranch()} className="font-medium text-accent hover:underline">
@@ -265,7 +286,7 @@ function ChatView({ characterId, chatId }: { characterId: string; chatId: string
               )}
 
               {session.error && (
-                <div className="flex items-start gap-3 rounded-xl border border-danger/40 bg-danger-soft text-danger-soft-fg px-4 py-3 text-sm">
+                <div className={`flex items-start gap-3 rounded-xl border border-danger/40 bg-danger-soft text-danger-soft-fg px-4 py-3 text-sm ${inset}`}>
                   <span className="flex-1">{session.error}</span>
                   {session.needsSetup ? (
                     <button onClick={() => openSettings('ai')} className="font-medium hover:underline shrink-0">
@@ -288,18 +309,22 @@ function ChatView({ characterId, chatId }: { characterId: string; chatId: string
           </main>
 
           <footer className="shrink-0 border-t border-border bg-surface/80 backdrop-blur-xl">
-            <div className="max-w-4xl mx-auto px-4 sm:px-6 pt-1.5 flex justify-end">
+            <div className={`${width} mx-auto px-4 sm:px-6 pt-1.5 flex justify-end`}>
               <ChatTokenMeter
                 prompt={session.preview}
                 active={panel === 'inspector'}
                 onClick={() => togglePanel('inspector')}
               />
             </div>
-            <div className="max-w-4xl mx-auto px-4 sm:px-6 pb-3 pt-1 flex items-end gap-2">
+            <div className={`${width} mx-auto px-4 sm:px-6 pb-3 pt-1`}>
+            <div className="flex items-end gap-1 rounded-2xl border border-border bg-surface p-1.5 focus-within:border-accent transition-colors">
+              <div className="p-1.5" title={names.user}>
+                <ChatAvatar name={names.user} tone="user" className="w-7 h-7 rounded-lg" />
+              </div>
               <button
                 onClick={() => void handleImpersonate()}
                 disabled={busy || !session.chat || input.trim() !== ''}
-                className="p-3 rounded-xl text-fg-muted hover:text-accent hover:bg-accent-soft disabled:opacity-40 disabled:hover:bg-transparent disabled:hover:text-fg-muted transition-colors"
+                className="p-2.5 rounded-xl text-fg-muted hover:text-accent hover:bg-accent-soft disabled:opacity-40 disabled:hover:bg-transparent disabled:hover:text-fg-muted transition-colors"
                 title="Impersonate"
                 aria-label="Impersonate"
               >
@@ -318,13 +343,13 @@ function ChatView({ characterId, chatId }: { characterId: string; chatId: string
                 }}
                 rows={1}
                 placeholder={`Message ${names.char}`}
-                className="flex-1 resize-none rounded-xl bg-bg border border-border px-4 py-2.5 text-sm leading-relaxed focus:outline-none focus:border-accent"
+                className="flex-1 resize-none bg-transparent px-2 py-2 text-sm leading-relaxed focus:outline-none"
                 aria-label="Message"
               />
               {busy ? (
                 <button
                   onClick={session.stop}
-                  className="p-3 rounded-xl bg-surface border border-border text-fg hover:text-danger transition-colors"
+                  className="p-2.5 rounded-xl bg-surface border border-border text-fg hover:text-danger transition-colors"
                   title="Stop"
                   aria-label="Stop"
                 >
@@ -334,13 +359,14 @@ function ChatView({ characterId, chatId }: { characterId: string; chatId: string
                 <button
                   onClick={handleSend}
                   disabled={!session.chat || (!input.trim() && lastRole !== 'user')}
-                  className="p-3 rounded-xl bg-accent text-accent-fg hover:opacity-90 disabled:opacity-40 transition-all active:scale-95"
+                  className="p-2.5 rounded-xl bg-accent text-accent-fg hover:opacity-90 disabled:opacity-40 transition-all active:scale-95"
                   title="Send"
                   aria-label="Send"
                 >
                   <SendHorizontal className="w-4 h-4" />
                 </button>
               )}
+            </div>
             </div>
           </footer>
         </div>

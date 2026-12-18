@@ -110,6 +110,7 @@ export function createDefaultDraft(): SettingsDraft {
       presets: [cloneDefaultChatPreset()],
       activePresetId: cloneDefaultChatPreset().id,
       persona: { name: '', description: '' },
+      style: 'cv',
     },
   };
 }

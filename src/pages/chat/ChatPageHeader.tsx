@@ -1,5 +1,6 @@
 import React from 'react';
-import { ArrowLeft, User } from 'lucide-react';
+import { ArrowLeft } from 'lucide-react';
+import { ChatAvatar } from './ChatAvatar';
 
 interface ChatPageHeaderProps {
   title: string;
@@ -29,13 +30,7 @@ export function ChatPageHeader({
         >
           <ArrowLeft className="w-4 h-4" />
         </button>
-        <div className="w-9 h-9 rounded-full overflow-hidden bg-muted shrink-0 flex items-center justify-center">
-          {thumbnail ? (
-            <img src={thumbnail} alt="" className="w-full h-full object-cover object-top" />
-          ) : (
-            <User className="w-4 h-4 text-fg-muted" />
-          )}
-        </div>
+        <ChatAvatar name={title} src={thumbnail} tone="character" className="w-10 h-10 rounded-xl" />
         <div className="min-w-0 flex-1">
           <h1 className="text-sm font-semibold truncate">{title}</h1>
           {subtitle && <p className="text-xs text-fg-muted truncate">{subtitle}</p>}

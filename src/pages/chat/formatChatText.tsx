@@ -19,7 +19,7 @@ export function formatChatText(text: string): React.ReactNode[] {
       );
     } else {
       nodes.push(
-        <em key={key++} className="text-fg-muted">
+        <em key={key++}>
           {match[2] ?? match[3]}
         </em>,
       );
