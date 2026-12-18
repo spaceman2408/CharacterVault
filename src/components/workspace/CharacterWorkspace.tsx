@@ -6,6 +6,7 @@
 
 import React, { useState, useEffect, useCallback } from 'react';
 import { createPortal } from 'react-dom';
+import { useNavigate } from 'react-router-dom';
 import { CharacterAgentChat, type AgentToolTarget } from '../../agent';
 import { useCharacterContext, CharacterEditorProvider, useCharacterEditorContext } from '../../context';
 import type { Character, CharacterBook, CharacterSection, CharacterSpec, SectionMeta } from '../../db/characterTypes';
@@ -41,6 +42,7 @@ import {
   Map,
   MessageCircle,
   MessagesSquare,
+  MessageCircleMore,
   Terminal,
   History,
   Eye,
@@ -464,6 +466,7 @@ function ImageEditor(): React.ReactElement {
  */
 interface CharacterHeaderProps {
   onClose: () => void;
+  onOpenRoleplayChat: () => void;
   onOpenSettings: () => void;
   onOpenFindReplace: () => void;
   onOpenRevisions: () => void;
@@ -481,6 +484,7 @@ type ExportFormat = 'json' | 'png';
 
 function CharacterHeader({
   onClose,
+  onOpenRoleplayChat,
   onOpenSettings, 
   onOpenFindReplace,
   onOpenRevisions,
@@ -689,6 +693,15 @@ function CharacterHeader({
         )}
 
         <div className="h-6 w-px bg-hover mx-1 hidden sm:block" />
+
+        <button
+          onClick={onOpenRoleplayChat}
+          className="flex items-center gap-2 px-2 md:px-3 py-2 text-sm font-medium text-fg-muted hover:bg-accent-soft hover:text-accent rounded-xl transition-colors duration-200"
+          title="Chat with this character"
+        >
+          <MessageCircleMore className="w-4 h-4" />
+          <span className="hidden md:inline">Chat</span>
+        </button>
 
         <button
           onClick={onOpenFindReplace}
@@ -938,6 +951,7 @@ function CharacterWorkspaceInner({
   isMobile,
 }: CharacterWorkspaceInnerProps): React.ReactElement {
   const { closeCharacter } = useCharacterContext();
+  const navigate = useNavigate();
   const closingRef = React.useRef(false);
   const [lorebookFocusEntry, setLorebookFocusEntry] = useState<{ id: number; nonce: number } | null>(
     null,
@@ -1133,6 +1147,20 @@ function CharacterWorkspaceInner({
     }
   }, [closeCharacter, flushPendingSaves]);
 
+  const handleOpenRoleplayChat = useCallback(async () => {
+    if (!currentCharacter || closingRef.current) return;
+    closingRef.current = true;
+    const characterId = currentCharacter.id;
+    try {
+      await flushChatSessions();
+      flushLorebookDraft();
+      await flushPendingSaves();
+    } finally {
+      closingRef.current = false;
+      navigate(`/chat/${characterId}`);
+    }
+  }, [currentCharacter, flushPendingSaves, navigate]);
+
   const takeAgentSnapshot = useCallback(async () => {
     const latest = await flushPendingSaves();
     const character = latest ?? currentCharacter;
@@ -1222,6 +1250,7 @@ function CharacterWorkspaceInner({
       
       <CharacterHeader
         onClose={() => { void handleClose(); }}
+        onOpenRoleplayChat={() => { void handleOpenRoleplayChat(); }}
         onOpenSettings={() => setIsSettingsOpen(true)}
         onOpenFindReplace={findReplace.open}
         onOpenRevisions={() => { void openHistory(); }}

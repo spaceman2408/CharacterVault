@@ -1,5 +1,6 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
+import { useNavigate } from 'react-router-dom';
 import {
   Clock,
   Copy,
@@ -9,6 +10,7 @@ import {
   ImageOff,
   Info,
   Loader2,
+  MessageCircleMore,
   Pencil,
   Trash2,
   User,
@@ -55,6 +57,7 @@ export function CharacterCard({
   isSelected = false,
   onToggleSelect,
 }: CharacterCardProps): React.ReactElement {
+  const navigate = useNavigate();
   const [exportMenuOpen, setExportMenuOpen] = useState(false);
   const [detailsOpen, setDetailsOpen] = useState(false);
   const [menuPosition, setMenuPosition] = useState<{ top: number; left: number } | null>(null);
@@ -182,6 +185,18 @@ export function CharacterCard({
               className="absolute top-1.5 right-1.5 sm:top-2 sm:right-2 flex flex-row gap-1 transition-all duration-200 opacity-100 translate-y-0 sm:opacity-0 sm:-translate-y-2 sm:group-hover:opacity-100 sm:group-hover:translate-y-0 sm:group-focus-within:opacity-100 sm:group-focus-within:translate-y-0"
               onClick={(e) => e.stopPropagation()}
             >
+              <button
+                type="button"
+                onClick={(e) => {
+                  e.stopPropagation();
+                  navigate(`/chat/${character.id}`);
+                }}
+                className={cardActionBtnClass}
+                title="Chat"
+                aria-label={`Chat with ${character.name}`}
+              >
+                <MessageCircleMore className="w-4 h-4 sm:w-3.5 sm:h-3.5" />
+              </button>
               <button
                 type="button"
                 onClick={openDetails}
