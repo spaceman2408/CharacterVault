@@ -34,7 +34,7 @@ export const SectionsTab: React.FC<SettingsTabProps> = ({ draft, setDraft }) => 
 
   return (
     <div className="space-y-5">
-      <SettingsCard>
+      <SettingsCard id="sections-order">
         <h3 className="text-xs font-bold text-fg-muted uppercase tracking-wider mb-2 flex items-center gap-2">
           <LayoutGrid className="w-4 h-4" />
           Tab Visibility &amp; Order

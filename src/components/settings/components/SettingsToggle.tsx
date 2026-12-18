@@ -17,6 +17,8 @@ interface SettingsToggleProps {
   /** With `trailing`: depends on the row above, indented with no divider. */
   indent?: boolean;
   disabled?: boolean;
+  /** Anchor for search jumps (trailing rows). */
+  id?: string;
 }
 
 export const SettingsToggle: React.FC<SettingsToggleProps> = ({
@@ -28,11 +30,13 @@ export const SettingsToggle: React.FC<SettingsToggleProps> = ({
   trailing = false,
   indent = false,
   disabled = false,
+  id,
 }) => {
   if (trailing) {
     return (
       <label
-        className={`flex min-h-12 cursor-pointer items-center gap-4 py-2.5 pr-4 ${
+        id={id}
+        className={`flex min-h-12 scroll-mt-4 cursor-pointer items-center gap-4 py-2.5 pr-4 ${
           indent ? 'border-t-0! pl-9' : 'pl-4'
         } ${disabled ? 'cursor-not-allowed opacity-60' : ''}`}
       >

@@ -3,15 +3,17 @@
  * @module components/settings/CharacterSettingsPanel
  */
 
-import React, { useCallback, useEffect, useRef, useState } from 'react';
-import { AlertCircle, ChevronLeft, ChevronRight, Loader2, X } from 'lucide-react';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { AlertCircle, ChevronLeft, ChevronRight, Loader2, Search, X } from 'lucide-react';
 import { SaveStatus } from './components/SaveStatus';
+import { SettingsSearchResults } from './components/SettingsSearchResults';
 import { ToastContainer } from './components/ToastContainer';
 import { useModelCatalog } from './hooks/useModelCatalog';
 import { useNanoGPTSignIn } from './hooks/useNanoGPTSignIn';
 import { useReloadSettings } from './hooks/useReloadSettings';
 import { useSettingsDraft } from './hooks/useSettingsDraft';
 import { SETTINGS_TABS } from './registry';
+import { searchSettings, type SettingEntry } from './settingsIndex';
 import type {
   CharacterSettingsPanelProps,
   SettingsPanelHelpers,
@@ -31,6 +33,8 @@ export function CharacterSettingsPanel({
   const [toasts, setToasts] = useState<ToastNotification[]>([]);
   const [activeTab, setActiveTab] = useState<SettingsTabId>('ai');
   const [mobileView, setMobileView] = useState<'list' | 'section'>('list');
+  const [query, setQuery] = useState('');
+  const [pendingJump, setPendingJump] = useState<SettingEntry | null>(null);
   const [showClearConfirm, setShowClearConfirm] = useState(false);
   const [isClearing, setIsClearing] = useState(false);
   const panelRef = useRef<HTMLDivElement>(null);
@@ -112,6 +116,7 @@ export function CharacterSettingsPanel({
     if (isOpen) return;
     setToasts([]);
     setMobileView('list');
+    setQuery('');
     toastTimeoutsRef.current.forEach((timeoutId) => window.clearTimeout(timeoutId));
     toastTimeoutsRef.current.clear();
   }, [isOpen]);
@@ -142,6 +147,7 @@ export function CharacterSettingsPanel({
   };
 
   const selectTab = (id: SettingsTabId) => {
+    setQuery('');
     setActiveTab(id);
     setMobileView('section');
     contentRef.current?.scrollTo({ top: 0 });
@@ -149,12 +155,69 @@ export function CharacterSettingsPanel({
     requestAnimationFrame(() => backRef.current?.focus());
   };
 
+  const findInContent = (id: string) =>
+    contentRef.current?.querySelector<HTMLElement>(`#${CSS.escape(id)}`) ?? null;
+
+  const scrollBehavior = (): ScrollBehavior =>
+    window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth';
+
+  const openGroup = (group: HTMLElement) =>
+    group.querySelector<HTMLButtonElement>(':scope > div > button[aria-expanded="false"]')?.click();
+
   const jumpToGroup = (groupId: string) => {
-    const target = contentRef.current?.querySelector<HTMLElement>(`#${CSS.escape(groupId)}`);
+    const target = findInContent(groupId);
     if (!target) return;
-    target.querySelector<HTMLButtonElement>(':scope > div > button[aria-expanded="false"]')?.click();
-    const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-    target.scrollIntoView({ behavior: reduceMotion ? 'auto' : 'smooth', block: 'start' });
+    openGroup(target);
+    target.scrollIntoView({ behavior: scrollBehavior(), block: 'start' });
+  };
+
+  const searching = query.trim() !== '';
+  const hits = useMemo(() => searchSettings(query, draft), [query, draft]);
+
+  const openHit = (entry: SettingEntry) => {
+    setQuery('');
+    setActiveTab(entry.section);
+    setMobileView('section');
+    setPendingJump(entry);
+  };
+
+  useEffect(() => {
+    if (!pendingJump || isLoading) return;
+    const entry = pendingJump;
+    const group = findInContent(entry.groupId);
+    if (group) openGroup(group);
+    // A freshly opened group renders its rows a frame or two later.
+    let frame = 0;
+    let tries = 0;
+    const land = () => {
+      const row = findInContent(entry.target ?? entry.id);
+      if (!row && group && tries++ < 5) {
+        frame = requestAnimationFrame(land);
+        return;
+      }
+      setPendingJump(null);
+      const target = row ?? group;
+      if (!target) return;
+      if (target === group) {
+        target.scrollIntoView({ behavior: scrollBehavior(), block: 'start' });
+        return;
+      }
+      target.scrollIntoView({ behavior: scrollBehavior(), block: 'center' });
+      target.classList.add('settings-flash');
+      window.setTimeout(() => target.classList.remove('settings-flash'), 1600);
+    };
+    frame = requestAnimationFrame(land);
+    return () => cancelAnimationFrame(frame);
+  }, [pendingJump, isLoading]);
+
+  const handleSearchKeyDown = (e: React.KeyboardEvent<HTMLInputElement>) => {
+    if (e.key === 'Escape' && query) {
+      e.stopPropagation();
+      setQuery('');
+    } else if (e.key === 'Enter' && hits[0]) {
+      e.preventDefault();
+      openHit(hits[0].entry);
+    }
   };
 
   const handleNavKeyDown = (e: React.KeyboardEvent<HTMLElement>) => {
@@ -354,9 +417,40 @@ export function CharacterSettingsPanel({
                 mobileView === 'list' ? 'flex' : 'hidden'
               } w-full shrink-0 flex-col gap-0.5 overflow-y-auto bg-bg p-3 md:flex md:w-60 md:border-r md:border-border md:bg-surface md:p-2.5`}
             >
+              <div className="relative mb-2 shrink-0">
+                <Search
+                  className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-fg-muted"
+                  aria-hidden
+                />
+                <input
+                  type="search"
+                  value={query}
+                  onChange={(e) => setQuery(e.target.value)}
+                  onKeyDown={handleSearchKeyDown}
+                  placeholder="Search settings"
+                  aria-label="Search settings"
+                  aria-controls="settings-content"
+                  autoComplete="off"
+                  spellCheck={false}
+                  className="min-h-11 w-full rounded-lg border border-border-strong bg-bg pl-9 pr-3 text-sm text-fg placeholder:text-fg-subtle focus:outline-none focus:ring-2 focus:ring-accent/50 md:min-h-9"
+                />
+              </div>
+              {searching && (
+                <div className="md:hidden">
+                  <SettingsSearchResults
+                    query={query}
+                    hits={hits}
+                    tabs={SETTINGS_TABS}
+                    onOpen={openHit}
+                  />
+                </div>
+              )}
               {SETTINGS_TABS.map((tab) => {
                 const Icon = tab.icon;
-                const isActive = activeTab === tab.id;
+                const isActive = activeTab === tab.id && !searching;
+                const hitCount = searching
+                  ? hits.filter((hit) => hit.entry.section === tab.id).length
+                  : 0;
                 return (
                   <React.Fragment key={tab.id}>
                     <button
@@ -367,10 +461,15 @@ export function CharacterSettingsPanel({
                       onClick={() => selectTab(tab.id)}
                       className={`flex min-h-12 w-full shrink-0 items-center gap-3 rounded-lg px-3 text-left text-[15px] text-fg transition-colors hover:bg-hover focus:outline-none focus-visible:ring-2 focus-visible:ring-accent/50 md:min-h-9 md:text-sm ${
                         isActive ? 'md:bg-hover md:font-medium' : 'md:text-fg-muted md:hover:text-fg'
-                      }`}
+                      } ${searching ? 'max-md:hidden' : ''} ${searching && hitCount === 0 ? 'opacity-50' : ''}`}
                     >
                       <Icon className="h-4 w-4 shrink-0" />
                       <span className="min-w-0 flex-1 truncate">{tab.label}</span>
+                      {searching && hitCount > 0 && (
+                        <span className="rounded-full bg-accent-soft px-1.5 text-xs font-medium text-accent">
+                          {hitCount}
+                        </span>
+                      )}
                       <ChevronRight className="h-4 w-4 shrink-0 text-fg-muted md:hidden" />
                     </button>
                     {isActive && tab.groups && (
@@ -396,7 +495,7 @@ export function CharacterSettingsPanel({
               ref={contentRef}
               id="settings-content"
               role="region"
-              aria-label={activeModule?.label}
+              aria-label={searching ? 'Search results' : activeModule?.label}
               className={`${
                 mobileView === 'section' ? 'block' : 'hidden'
               } min-h-0 min-w-0 flex-1 overflow-y-auto overscroll-contain bg-bg p-4 [scrollbar-gutter:stable] sm:p-6 md:block`}
@@ -427,7 +526,16 @@ export function CharacterSettingsPanel({
                   </div>
                 )}
 
-                {!isLoading && !loadFailed && ActiveTabComponent && (
+                {!isLoading && !loadFailed && searching && (
+                  <SettingsSearchResults
+                    query={query}
+                    hits={hits}
+                    tabs={SETTINGS_TABS}
+                    onOpen={openHit}
+                  />
+                )}
+
+                {!isLoading && !loadFailed && !searching && ActiveTabComponent && (
                   <ActiveTabComponent
                     draft={draft}
                     setDraft={setDraft}

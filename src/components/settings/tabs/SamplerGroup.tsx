@@ -98,7 +98,7 @@ export const SamplerGroup: React.FC<SettingsTabProps> = ({ draft, setDraft }) =>
 
   return (
     <SettingsGroup id="ai-sampler" title="Sampler" scope="All presets">
-      <SettingsRow label="Quick preset" description="Sets temperature, top P and max tokens.">
+      <SettingsRow id="sampler-quick" label="Quick preset" description="Sets temperature, top P and max tokens.">
         <div className="inline-flex overflow-hidden rounded-lg border border-border-strong">
           {(['creative', 'balanced', 'factual'] as const).map((preset) => (
             <button
@@ -112,7 +112,7 @@ export const SamplerGroup: React.FC<SettingsTabProps> = ({ draft, setDraft }) =>
           ))}
         </div>
       </SettingsRow>
-      <SettingsRow label="Temperature" htmlFor="temperature" wide>
+      <SettingsRow id="sampler-temperature" label="Temperature" htmlFor="temperature" wide>
         <SliderControl
           id="temperature"
           hideLabel
@@ -125,7 +125,7 @@ export const SamplerGroup: React.FC<SettingsTabProps> = ({ draft, setDraft }) =>
           formatValue={(v) => v.toFixed(1)}
         />
       </SettingsRow>
-      <SettingsRow label="Top P" htmlFor="topP" wide>
+      <SettingsRow id="sampler-top-p" label="Top P" htmlFor="topP" wide>
         <SliderControl
           id="topP"
           hideLabel
@@ -138,7 +138,7 @@ export const SamplerGroup: React.FC<SettingsTabProps> = ({ draft, setDraft }) =>
           formatValue={(v) => v.toFixed(2)}
         />
       </SettingsRow>
-      <SettingsRow label="Max tokens" htmlFor="maxTokens" wide>
+      <SettingsRow id="sampler-max-tokens" label="Max tokens" htmlFor="maxTokens" wide>
         <SliderControl
           id="maxTokens"
           hideLabel
@@ -151,7 +151,7 @@ export const SamplerGroup: React.FC<SettingsTabProps> = ({ draft, setDraft }) =>
           formatValue={(v) => Math.round(v).toString()}
         />
       </SettingsRow>
-      <SettingsRow label="Context length" htmlFor="context-length">
+      <SettingsRow id="sampler-context" label="Context length" htmlFor="context-length">
         <select
           id="context-length"
           value={isCustomContext ? 'custom' : settings.contextLength}
@@ -168,6 +168,7 @@ export const SamplerGroup: React.FC<SettingsTabProps> = ({ draft, setDraft }) =>
       </SettingsRow>
       {isCustomContext && (
         <SettingsRow
+          id="sampler-context-custom"
           indent
           label="Tokens"
           htmlFor="context-length-custom"

@@ -1,0 +1,393 @@
+import { CONTEXT_LENGTH_PRESETS } from '../../db/characterTypes';
+import { getOpenRouterPinnedHost, isOpenRouterBaseUrl } from '../../services/providers';
+import { builtinPresetForUrl } from './config/aiBaseUrlPresets';
+import type { SettingsDraft, SettingsTabId } from './types';
+
+export interface SettingVisibility {
+  shown: boolean;
+  why?: string;
+}
+
+/** Search metadata for one setting. Not a form schema: the tabs still render their own controls. */
+export interface SettingEntry {
+  id: string;
+  section: SettingsTabId;
+  groupId: string;
+  group: string;
+  label: string;
+  desc?: string;
+  keywords?: string;
+  /** Element to scroll to; defaults to `id`, falling back to the group when the row has no anchor. */
+  target?: string;
+  when?: (draft: SettingsDraft) => SettingVisibility;
+}
+
+const presetId = (draft: SettingsDraft) => builtinPresetForUrl(draft.ai.baseUrl)?.id;
+const isOpenRouter = (draft: SettingsDraft) => isOpenRouterBaseUrl(draft.ai.baseUrl);
+
+const shownIf = (shown: boolean, why: string): SettingVisibility => (shown ? { shown } : { shown, why });
+
+const onOpenRouter = (draft: SettingsDraft) => shownIf(isOpenRouter(draft), 'Shown with OpenRouter');
+const onNano = (draft: SettingsDraft) => shownIf(presetId(draft) === 'nano-gpt', 'Shown with Nano-GPT');
+
+const PRESET_CONTEXT_VALUES = new Set<number>(CONTEXT_LENGTH_PRESETS.map((p) => p.value));
+
+type GroupEntries = Omit<SettingEntry, 'section' | 'groupId' | 'group'>[];
+
+function group(
+  section: SettingsTabId,
+  groupId: string,
+  groupLabel: string,
+  entries: GroupEntries,
+  rowsHaveAnchors = true
+): SettingEntry[] {
+  return entries.map((entry) => ({
+    ...entry,
+    section,
+    groupId,
+    group: groupLabel,
+    target: entry.target ?? (rowsHaveAnchors ? entry.id : groupId),
+  }));
+}
+
+export const SETTINGS_INDEX: SettingEntry[] = [
+  ...group('ai', 'ai-endpoint', 'Endpoint', [
+    { id: 'ai-preset', label: 'Preset', desc: 'Save or switch a saved endpoint and model.', keywords: 'saved presets' },
+    { id: 'ai-endpoint-row', label: 'Endpoint', keywords: 'provider service nano-gpt openrouter openai gemini deepseek lm studio local' },
+    { id: 'ai-base-url-row', label: 'Base URL', desc: 'Any OpenAI-compatible endpoint.', keywords: 'api url custom' },
+    { id: 'ai-api-key-row', label: 'API key', keywords: 'secret token key' },
+    {
+      id: 'ai-nano-sign-in',
+      label: 'Sign in with NanoGPT',
+      keywords: 'login oauth key',
+      when: onNano,
+    },
+    { id: 'ai-model-row', label: 'Model', desc: 'Fetch models from the endpoint.', keywords: 'fetch models list' },
+    {
+      id: 'ai-host-row',
+      label: 'Host',
+      desc: 'Pick which host or provider serves the model.',
+      keywords: 'provider pin',
+      when: (draft) =>
+        shownIf(
+          !!draft.ai.modelId && (isOpenRouter(draft) || presetId(draft) === 'nano-gpt'),
+          'Shown with a model on OpenRouter or Nano-GPT'
+        ),
+    },
+    {
+      id: 'ai-pinned-only',
+      label: 'Only use this host',
+      desc: 'Fail instead of falling back when it’s down or busy.',
+      keywords: 'provider pin fallback',
+      when: (draft) =>
+        shownIf(
+          isOpenRouter(draft) && !!getOpenRouterPinnedHost(draft.ai),
+          'Shown when a host is picked on OpenRouter'
+        ),
+    },
+    {
+      id: 'ai-min-quant',
+      label: 'Minimum quantization',
+      desc: 'Skips hosts below this precision.',
+      keywords: 'quant precision fp8 bits',
+      when: onOpenRouter,
+    },
+    {
+      id: 'ai-hide-unknown-quant',
+      label: 'Hide unknown',
+      desc: 'Also skips hosts that don’t list their precision.',
+      keywords: 'quantization precision',
+      when: onOpenRouter,
+    },
+  ]),
+  ...group('ai', 'ai-openrouter', 'OpenRouter', [
+    { id: 'ai-or-sort', label: 'Host priority', keywords: 'sort cheapest fastest latency balanced price', when: onOpenRouter },
+    { id: 'ai-or-exacto', label: 'Always use Exacto for the Agent', keywords: 'tool calls cache', when: onOpenRouter },
+    { id: 'ai-or-no-training', label: 'No training on prompts', keywords: 'privacy data collection', when: onOpenRouter },
+    { id: 'ai-or-zdr', label: 'Zero data retention only', keywords: 'privacy zdr', when: onOpenRouter },
+    { id: 'ai-or-free', label: 'Free models only', keywords: 'free $0 cost', when: onOpenRouter },
+  ]),
+  ...group('ai', 'ai-nanogpt', 'NanoGPT', [
+    { id: 'ai-nano-sub-only', label: 'Subscription models only', keywords: 'paid models', when: onNano },
+    { id: 'ai-nano-paygo', label: 'Pay-as-you-go billing', keywords: 'billing subscription', when: onNano },
+    { id: 'ai-nano-cache', label: 'Cache-capable provider routing', keywords: 'prompt caching cost', when: onNano },
+  ]),
+  ...group(
+    'ai',
+    'ai-account',
+    'Account',
+    [
+      {
+        id: 'ai-account-balance',
+        label: 'Balance and usage',
+        keywords: 'credits account subscription quota',
+        when: (draft) =>
+          shownIf(
+            ['nano-gpt', 'synthetic', 'openrouter'].includes(presetId(draft) ?? ''),
+            'Shown with Nano-GPT, Synthetic or OpenRouter'
+          ),
+      },
+    ],
+    false
+  ),
+  ...group('ai', 'ai-generation', 'Generation', [
+    { id: 'ai-streaming', label: 'Streaming', keywords: 'stream' },
+    { id: 'ai-reasoning', label: 'Reasoning', keywords: 'thinking' },
+    {
+      id: 'ai-reasoning-effort-row',
+      label: 'Effort',
+      desc: 'How hard the model thinks.',
+      keywords: 'reasoning effort thinking',
+      when: (draft) => shownIf(!!draft.ai.enableReasoning, 'Shown while Reasoning is on'),
+    },
+    { id: 'ai-show-reasoning', label: 'Show reasoning', keywords: 'thinking' },
+  ]),
+  ...group('ai', 'ai-sampler', 'Sampler', [
+    { id: 'sampler-quick', label: 'Quick preset', desc: 'Sets temperature, top P and max tokens.', keywords: 'creative balanced factual' },
+    { id: 'sampler-temperature', label: 'Temperature' },
+    { id: 'sampler-top-p', label: 'Top P', keywords: 'nucleus' },
+    { id: 'sampler-max-tokens', label: 'Max tokens', keywords: 'output length response' },
+    { id: 'sampler-context', label: 'Context length', keywords: 'window tokens' },
+    {
+      id: 'sampler-context-custom',
+      label: 'Custom context tokens',
+      keywords: 'context length',
+      when: (draft) =>
+        shownIf(
+          !PRESET_CONTEXT_VALUES.has(draft.sampler.contextLength),
+          'Shown with a custom context length'
+        ),
+    },
+  ]),
+  ...group('ai', 'ai-clear', 'Clear AI settings', [
+    {
+      id: 'ai-clear-row',
+      label: 'Clear AI settings',
+      desc: 'Keys are stored in this browser. Removes key, URL and model.',
+      keywords: 'security reset delete remove key',
+    },
+  ]),
+
+  ...group(
+    'prompts',
+    'prompts-toolbar',
+    'Toolbar buttons',
+    [
+      { id: 'prompts-toolbar-order', label: 'Toolbar buttons', desc: 'Order, hide and color the buttons.', keywords: 'inline toolbar more menu' },
+      { id: 'prompts-toolbar-custom', label: 'Custom buttons', keywords: 'new button custom prompt' },
+    ],
+    false
+  ),
+  ...group(
+    'prompts',
+    'prompts-primary',
+    'Primary operations',
+    [
+      { id: 'prompts-expand', label: 'Expand prompt', keywords: 'model routing' },
+      { id: 'prompts-rewrite', label: 'Rewrite prompt', keywords: 'model routing' },
+      { id: 'prompts-instruct', label: 'Instruct prompt', keywords: 'model routing' },
+    ],
+    false
+  ),
+  ...group(
+    'prompts',
+    'prompts-polish',
+    'Polish operations',
+    [
+      { id: 'prompts-shorten', label: 'Shorten prompt', keywords: 'more menu' },
+      { id: 'prompts-lengthen', label: 'Lengthen prompt', keywords: 'more menu' },
+      { id: 'prompts-vivid', label: 'Vivid prompt', keywords: 'more menu' },
+      { id: 'prompts-emotion', label: 'Emotion prompt', keywords: 'more menu' },
+      { id: 'prompts-grammar', label: 'Grammar prompt', keywords: 'more menu spelling' },
+    ],
+    false
+  ),
+
+  ...group('agent', 'agent-model', 'Model', [
+    { id: 'agent-model-row', label: 'Model for Agent', keywords: 'endpoint' },
+  ], false),
+  ...group('agent', 'agent-edits', 'Edits', [
+    { id: 'agent-review', label: 'Review agent edits before applying', keywords: 'approve deny stage' },
+    { id: 'agent-keep-edits', label: 'Remember earlier edits in the chat', keywords: 'tokens history' },
+  ]),
+  ...group(
+    'agent',
+    'agent-skills',
+    'Skills',
+    [
+      { id: 'agent-skills-on', label: 'Use skills', keywords: 'agent skills' },
+      { id: 'agent-skills-list', label: 'Agent skills', desc: 'Add, edit, import and export skills.', keywords: 'new import export' },
+    ],
+    false
+  ),
+
+  ...group(
+    'editor',
+    'editor-chat',
+    'Chat panel',
+    [{ id: 'editor-default-chat', label: 'Default chat', keywords: 'orion agent ask ai' }],
+    false
+  ),
+  ...group(
+    'editor',
+    'editor-links',
+    'Editor links',
+    [
+      { id: 'editor-image-links', label: 'Open Markdown image links with Ctrl+click', keywords: 'url' },
+      { id: 'editor-remote-warning', label: 'Warn about remote content in Creator Notes preview', keywords: 'privacy tracking images' },
+    ],
+    false
+  ),
+  ...group(
+    'editor',
+    'editor-export',
+    'Export',
+    [{ id: 'editor-export-check', label: 'Check cards before export', keywords: 'checklist mistakes' }],
+    false
+  ),
+  ...group(
+    'editor',
+    'editor-roleplay',
+    'Roleplay colors',
+    [
+      { id: 'editor-roleplay-on', label: 'Color dialogue, narration, and actions', keywords: 'highlight roleplay' },
+      { id: 'editor-roleplay-colors', label: 'Dialogue, narration and action colors', keywords: 'quotes asterisks' },
+    ],
+    false
+  ),
+  ...group(
+    'editor',
+    'editor-macros',
+    'Name macros',
+    [
+      { id: 'editor-macro-convert', label: 'Turn typed char and user into macros', keywords: '{{char}} {{user}}' },
+      { id: 'editor-macro-colors', label: 'Macro colors', keywords: '{{char}} {{user}}' },
+    ],
+    false
+  ),
+  ...group(
+    'editor',
+    'editor-spellcheck',
+    'Spellcheck',
+    [
+      { id: 'editor-spellcheck-on', label: 'Enable in-editor spellcheck', keywords: 'spelling' },
+      { id: 'editor-spellcheck-language', label: 'Spellcheck language', keywords: 'dictionary english' },
+    ],
+    false
+  ),
+
+  ...group(
+    'sections',
+    'sections-order',
+    'Tab visibility and order',
+    [{ id: 'sections-visibility', label: 'Show, hide and reorder editor sections', keywords: 'tabs fields lorebook' }],
+    false
+  ),
+
+  ...group(
+    'studio',
+    'studio-fields',
+    'Generation fields',
+    [
+      { id: 'studio-first-mes', label: 'First Message', keywords: 'greeting generate' },
+      { id: 'studio-examples', label: 'Examples', keywords: 'dialogue examples generate' },
+    ],
+    false
+  ),
+  ...group(
+    'studio',
+    'studio-tags',
+    'Tag browser',
+    [
+      { id: 'studio-hide-nsfw', label: 'Hide NSFW tags' },
+      { id: 'studio-categories', label: 'Visible categories', keywords: 'tags' },
+    ],
+    false
+  ),
+  ...group(
+    'studio',
+    'studio-prompts',
+    'Generation prompts',
+    [{ id: 'studio-prompt-editors', label: 'Studio prompts', desc: 'System, name, description, first message and examples.', keywords: 'reset defaults' }],
+    false
+  ),
+  ...group(
+    'studio',
+    'studio-vortex',
+    'Lucky vortex',
+    [{ id: 'studio-lucky-vortex', label: 'Show "I\'m Feeling Lucky" vortex animation', keywords: 'random tags' }],
+    false
+  ),
+
+  ...group('backup', 'backup-export', 'Export settings', [
+    { id: 'backup-include-keys', label: 'Include API keys' },
+    { id: 'backup-export-file', label: 'Export settings file', keywords: 'download backup json' },
+  ]),
+  ...group('backup', 'backup-import', 'Import settings', [
+    { id: 'backup-import-file', label: 'Import backup file', keywords: 'restore upload json' },
+  ]),
+];
+
+export interface SettingHit {
+  entry: SettingEntry;
+  visibility: SettingVisibility;
+}
+
+function queryWords(query: string): string[] {
+  return query.toLowerCase().split(/\s+/).filter(Boolean);
+}
+
+/**
+ * Every word of the query must appear in the label, description, keywords or group name.
+ * Hits whose label holds every word come first; otherwise index order is kept.
+ */
+export function searchSettings(
+  query: string,
+  draft: SettingsDraft,
+  index: SettingEntry[] = SETTINGS_INDEX
+): SettingHit[] {
+  const words = queryWords(query);
+  if (words.length === 0) return [];
+  const labelMatches = (entry: SettingEntry) => {
+    const label = entry.label.toLowerCase();
+    return words.every((word) => label.includes(word));
+  };
+  return index
+    .filter((entry) => {
+      const haystack = [entry.label, entry.desc, entry.keywords, entry.group]
+        .filter(Boolean)
+        .join(' ')
+        .toLowerCase();
+      return words.every((word) => haystack.includes(word));
+    })
+    .sort((a, b) => Number(labelMatches(b)) - Number(labelMatches(a)))
+    .map((entry) => ({ entry, visibility: entry.when?.(draft) ?? { shown: true } }));
+}
+
+export interface HighlightPart {
+  text: string;
+  hit: boolean;
+}
+
+/** Split text into runs, marking every case-insensitive occurrence of a query word. */
+export function highlightParts(text: string, query: string): HighlightPart[] {
+  const words = queryWords(query);
+  if (!text) return [];
+  if (words.length === 0) return [{ text, hit: false }];
+  const lower = text.toLowerCase();
+  const marked = new Array<boolean>(text.length).fill(false);
+  for (const word of words) {
+    let from = lower.indexOf(word);
+    while (from !== -1) {
+      marked.fill(true, from, from + word.length);
+      from = lower.indexOf(word, from + word.length);
+    }
+  }
+  const parts: HighlightPart[] = [];
+  for (let i = 0; i < text.length; i++) {
+    const last = parts[parts.length - 1];
+    if (last && last.hit === marked[i]) last.text += text[i];
+    else parts.push({ text: text[i], hit: marked[i] });
+  }
+  return parts;
+}

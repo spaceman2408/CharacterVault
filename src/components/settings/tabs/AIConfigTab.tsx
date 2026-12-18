@@ -326,8 +326,8 @@ export const AIConfigTab: React.FC<SettingsTabProps> = (props) => {
   return (
     <div className="space-y-6">
       <SettingsGroup id="ai-endpoint" title="Endpoint" scope="Saved per endpoint">
-        <SettingsRow label="Preset">{presetControls}</SettingsRow>
-        <SettingsRow label="Endpoint" htmlFor="ai-endpoint-select">
+        <SettingsRow id="ai-preset" label="Preset">{presetControls}</SettingsRow>
+        <SettingsRow id="ai-endpoint-row" label="Endpoint" htmlFor="ai-endpoint-select">
           <select
             id="ai-endpoint-select"
             value={builtinId ?? 'custom'}
@@ -343,6 +343,7 @@ export const AIConfigTab: React.FC<SettingsTabProps> = (props) => {
           </select>
         </SettingsRow>
         <SettingsRow
+          id="ai-base-url-row"
           label="Base URL"
           htmlFor="ai-base-url"
           description={builtinPreset ? builtinPreset.helper : 'Any OpenAI-compatible endpoint.'}
@@ -358,7 +359,7 @@ export const AIConfigTab: React.FC<SettingsTabProps> = (props) => {
             placeholder="https://nano-gpt.com/api/v1"
           />
         </SettingsRow>
-        <SettingsRow label="API key" htmlFor="ai-api-key" description={keyLinks} wide>
+        <SettingsRow id="ai-api-key-row" label="API key" htmlFor="ai-api-key" description={keyLinks} wide>
           <SecretInput
             id="ai-api-key"
             value={localAIConfig.apiKey}
@@ -369,6 +370,7 @@ export const AIConfigTab: React.FC<SettingsTabProps> = (props) => {
         </SettingsRow>
         {isNano && (
           <SettingsRow
+            id="ai-nano-sign-in"
             indent
             label="Or sign in"
             description="Approve a key in a NanoGPT window. It can spend your balance until you revoke it."
@@ -388,7 +390,7 @@ export const AIConfigTab: React.FC<SettingsTabProps> = (props) => {
             </button>
           </SettingsRow>
         )}
-        <SettingsRow label="Model" wide>
+        <SettingsRow id="ai-model-row" label="Model" wide>
           <ModelSelect
             hideLabel
             models={filterModelsForUrl(localAIConfig.baseUrl, localAIConfig.availableModels || [])}
@@ -412,6 +414,7 @@ export const AIConfigTab: React.FC<SettingsTabProps> = (props) => {
         )}
         {localAIConfig.modelId && supportsProviderSelection && (
           <SettingsRow
+            id="ai-host-row"
             label={isOpenRouter ? 'Host' : 'Provider'}
             description={
               nanoSubscriptionOnly
@@ -443,6 +446,7 @@ export const AIConfigTab: React.FC<SettingsTabProps> = (props) => {
           <SettingsToggle
             trailing
             indent
+            id="ai-pinned-only"
             checked={orOptions?.pinnedHostOnly ?? false}
             onChange={(checked) => setOpenRouter({ pinnedHostOnly: checked })}
             label="Only use this host"
@@ -452,6 +456,7 @@ export const AIConfigTab: React.FC<SettingsTabProps> = (props) => {
         {isOpenRouter && (
           <>
             <SettingsRow
+              id="ai-min-quant"
               label="Minimum quantization"
               htmlFor="openrouter-min-quant"
               description="Skips hosts below this precision."
@@ -477,6 +482,7 @@ export const AIConfigTab: React.FC<SettingsTabProps> = (props) => {
             <SettingsToggle
               trailing
               indent
+              id="ai-hide-unknown-quant"
               checked={orOptions?.hideUnknownQuant ?? false}
               onChange={(checked) => setOpenRouter({ hideUnknownQuant: checked })}
               label="Hide unknown"
@@ -489,6 +495,7 @@ export const AIConfigTab: React.FC<SettingsTabProps> = (props) => {
       {isOpenRouter && (
         <SettingsGroup id="ai-openrouter" title="OpenRouter" collapsible summary={orSummary}>
           <SettingsRow
+            id="ai-or-sort"
             label="Host priority"
             htmlFor="openrouter-host-priority"
             description="A pinned host comes first. Anything but Balanced turns off Auto Exacto for the Agent."
@@ -509,6 +516,7 @@ export const AIConfigTab: React.FC<SettingsTabProps> = (props) => {
           </SettingsRow>
           <SettingsToggle
             trailing
+            id="ai-or-exacto"
             checked={orOptions?.exactoForAgent ?? false}
             onChange={(checked) => setOpenRouter({ exactoForAgent: checked })}
             label="Always use Exacto for the Agent"
@@ -516,6 +524,7 @@ export const AIConfigTab: React.FC<SettingsTabProps> = (props) => {
           />
           <SettingsToggle
             trailing
+            id="ai-or-no-training"
             checked={orOptions?.denyDataCollection ?? false}
             onChange={(checked) => setOpenRouter({ denyDataCollection: checked })}
             label="No training on prompts"
@@ -523,6 +532,7 @@ export const AIConfigTab: React.FC<SettingsTabProps> = (props) => {
           />
           <SettingsToggle
             trailing
+            id="ai-or-zdr"
             checked={orOptions?.zdrOnly ?? false}
             onChange={(checked) => setOpenRouter({ zdrOnly: checked })}
             label="Zero data retention only"
@@ -530,6 +540,7 @@ export const AIConfigTab: React.FC<SettingsTabProps> = (props) => {
           />
           <SettingsToggle
             trailing
+            id="ai-or-free"
             checked={orOptions?.freeModelsOnly ?? false}
             onChange={(checked) => setOpenRouter({ freeModelsOnly: checked })}
             label="Free models only"
@@ -542,6 +553,7 @@ export const AIConfigTab: React.FC<SettingsTabProps> = (props) => {
         <SettingsGroup id="ai-nanogpt" title="NanoGPT" collapsible summary={nanoSummary}>
           <SettingsToggle
             trailing
+            id="ai-nano-sub-only"
             checked={localAIConfig.subscriptionModelsOnly ?? false}
             onChange={(subscriptionOnly) => {
               setDraft((prev) => ({
@@ -557,6 +569,7 @@ export const AIConfigTab: React.FC<SettingsTabProps> = (props) => {
           />
           <SettingsToggle
             trailing
+            id="ai-nano-paygo"
             checked={localAIConfig.billingMode === 'paygo'}
             onChange={(checked) =>
               setDraft((prev) => ({
@@ -569,6 +582,7 @@ export const AIConfigTab: React.FC<SettingsTabProps> = (props) => {
           />
           <SettingsToggle
             trailing
+            id="ai-nano-cache"
             checked={localAIConfig.enableCacheProviderRouting ?? false}
             onChange={(checked) =>
               setDraft((prev) => ({
@@ -617,6 +631,7 @@ export const AIConfigTab: React.FC<SettingsTabProps> = (props) => {
       <SettingsGroup id="ai-generation" title="Generation" scope="All presets">
         <SettingsToggle
           trailing
+          id="ai-streaming"
           checked={localAIConfig.enableStreaming}
           onChange={(checked) =>
             setDraft((prev) => ({ ...prev, ai: { ...prev.ai, enableStreaming: checked } }))
@@ -625,6 +640,7 @@ export const AIConfigTab: React.FC<SettingsTabProps> = (props) => {
         />
         <SettingsToggle
           trailing
+          id="ai-reasoning"
           checked={!!localAIConfig.enableReasoning}
           onChange={(checked) =>
             setDraft((prev) => ({
@@ -640,6 +656,7 @@ export const AIConfigTab: React.FC<SettingsTabProps> = (props) => {
         />
         {localAIConfig.enableReasoning && (
           <SettingsRow
+            id="ai-reasoning-effort-row"
             indent
             label="Effort"
             htmlFor="ai-reasoning-effort"
@@ -676,6 +693,7 @@ export const AIConfigTab: React.FC<SettingsTabProps> = (props) => {
         )}
         <SettingsToggle
           trailing
+          id="ai-show-reasoning"
           checked={localAIConfig.showReasoning !== false}
           onChange={(checked) =>
             setDraft((prev) => ({ ...prev, ai: { ...prev.ai, showReasoning: checked } }))
@@ -689,6 +707,7 @@ export const AIConfigTab: React.FC<SettingsTabProps> = (props) => {
       <section id="ai-clear" className="scroll-mt-4">
         <div className="overflow-hidden rounded-lg border border-border bg-surface">
           <SettingsRow
+            id="ai-clear-row"
             label="Clear AI settings"
             description={
               showClearConfirm

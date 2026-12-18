@@ -80,6 +80,7 @@ export const BackupTab: React.FC<SettingsTabProps> = ({ setDraft, addToast }) =>
       <SettingsGroup id="backup-export" title="Export settings">
         <SettingsToggle
           trailing
+          id="backup-include-keys"
           checked={includeKeys}
           onChange={setIncludeKeys}
           label="Include API keys"
@@ -98,6 +99,7 @@ export const BackupTab: React.FC<SettingsTabProps> = ({ setDraft, addToast }) =>
           </div>
         )}
         <SettingsRow
+          id="backup-export-file"
           label="Settings file"
           description="AI config, sampler, prompts, studio, favorited tags, workspace and layout, as JSON."
         >
@@ -119,6 +121,7 @@ export const BackupTab: React.FC<SettingsTabProps> = ({ setDraft, addToast }) =>
 
       <SettingsGroup id="backup-import" title="Import settings">
         <SettingsRow
+          id="backup-import-file"
           label="Backup file"
           description="Replaces your settings after you confirm. A backup without keys keeps your keys."
         >

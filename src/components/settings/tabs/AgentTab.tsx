@@ -42,6 +42,7 @@ export const AgentTab: React.FC<SettingsTabProps> = (props) => {
       <SettingsGroup id="agent-edits" title="Edits">
         <SettingsToggle
           trailing
+          id="agent-review"
           checked={draft.requireAgentReview}
           onChange={(checked) => setDraft((prev) => ({ ...prev, requireAgentReview: checked }))}
           label="Review agent edits before applying"
@@ -49,6 +50,7 @@ export const AgentTab: React.FC<SettingsTabProps> = (props) => {
         />
         <SettingsToggle
           trailing
+          id="agent-keep-edits"
           checked={draft.agentKeepEdits}
           onChange={(checked) => setDraft((prev) => ({ ...prev, agentKeepEdits: checked }))}
           label="Remember earlier edits in the chat"
