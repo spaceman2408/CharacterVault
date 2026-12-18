@@ -1,4 +1,5 @@
 import type {
+  ChatWorldInfoSettings,
   ChatPreset,
   ChatPromptBlock,
   ChatPromptBlockId,
@@ -8,6 +9,7 @@ import type {
 import {
   clampContextLength,
   DEFAULT_CHAT_PRESET,
+  DEFAULT_CHAT_WORLD_INFO,
   DEFAULT_CHAT_PROMPT_ORDER,
 } from '../../db/characterTypes';
 
@@ -40,6 +42,31 @@ function normalizeSampler(raw: unknown): SamplerSettings {
     topP: Math.min(1, Math.max(0, num(s.topP, d.topP))),
     contextLength: clampContextLength(num(s.contextLength, d.contextLength)),
     maxTokens: Math.min(CHAT_MAX_TOKENS_LIMIT, Math.max(16, Math.round(num(s.maxTokens, d.maxTokens)))),
+  };
+}
+
+function bool(value: unknown, fallback: boolean): boolean {
+  return typeof value === 'boolean' ? value : fallback;
+}
+
+function intIn(value: unknown, fallback: number, min: number, max: number): number {
+  return Math.min(max, Math.max(min, Math.round(num(value, fallback))));
+}
+
+export function normalizeWorldInfoSettings(raw: unknown): ChatWorldInfoSettings {
+  const w = (raw && typeof raw === 'object' ? raw : {}) as Partial<ChatWorldInfoSettings>;
+  const d = DEFAULT_CHAT_WORLD_INFO;
+  return {
+    scanDepth: intIn(w.scanDepth, d.scanDepth, 0, 1000),
+    budgetPercent: intIn(w.budgetPercent, d.budgetPercent, 1, 100),
+    budgetCap: intIn(w.budgetCap, d.budgetCap, 0, 1_000_000),
+    recursive: bool(w.recursive, d.recursive),
+    maxRecursionSteps: intIn(w.maxRecursionSteps, d.maxRecursionSteps, 0, 100),
+    includeNames: bool(w.includeNames, d.includeNames),
+    minActivations: intIn(w.minActivations, d.minActivations, 0, 1000),
+    caseSensitive: bool(w.caseSensitive, d.caseSensitive),
+    matchWholeWords: bool(w.matchWholeWords, d.matchWholeWords),
+    useGroupScoring: bool(w.useGroupScoring, d.useGroupScoring),
   };
 }
 
@@ -76,6 +103,7 @@ export function normalizeChatPreset(raw: unknown): ChatPreset | null {
     continuePrompt: typeof p.continuePrompt === 'string' ? p.continuePrompt : DEFAULT_CHAT_PRESET.continuePrompt,
     impersonatePrompt:
       typeof p.impersonatePrompt === 'string' ? p.impersonatePrompt : DEFAULT_CHAT_PRESET.impersonatePrompt,
+    worldInfo: normalizeWorldInfoSettings(p.worldInfo),
     promptOrder: normalizePromptOrder(p.promptOrder),
   };
 }
@@ -84,6 +112,7 @@ export function cloneDefaultChatPreset(): ChatPreset {
   return {
     ...DEFAULT_CHAT_PRESET,
     sampler: { ...DEFAULT_CHAT_PRESET.sampler },
+    worldInfo: { ...DEFAULT_CHAT_PRESET.worldInfo },
     promptOrder: DEFAULT_CHAT_PRESET.promptOrder.map((block) => ({ ...block })),
   };
 }

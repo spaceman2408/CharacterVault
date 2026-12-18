@@ -348,6 +348,11 @@ export interface VaultChatNode {
   activeSwipe: number;
   /** Set once the user edits or continues it, so the opening message stops following the card. */
   edited?: boolean;
+  /**
+   * Per swipe: world info entries that newly activated when it was written (`source:entryId`).
+   * Sticky, cooldown and delay are replayed from these along the branch being shown.
+   */
+  activations?: (string[] | null)[];
   createdAt: Timestamp;
 }
 
@@ -878,6 +883,25 @@ export interface ChatPromptBlock {
   enabled: boolean;
 }
 
+/** SillyTavern's global World Info settings. A book's own scan_depth and recursive_scanning win. */
+export interface ChatWorldInfoSettings {
+  scanDepth: number;
+  /** Percent of the context window that activated entries may use. */
+  budgetPercent: number;
+  /** Token cap on that budget; 0 = no cap. */
+  budgetCap: number;
+  recursive: boolean;
+  /** 0 = until nothing new activates. */
+  maxRecursionSteps: number;
+  /** Scan messages as "Name: text". */
+  includeNames: boolean;
+  /** Keep scanning deeper until this many entries activate; 0 = off. */
+  minActivations: number;
+  caseSensitive: boolean;
+  matchWholeWords: boolean;
+  useGroupScoring: boolean;
+}
+
 export interface ChatPreset {
   id: UUID;
   name: string;
@@ -889,6 +913,7 @@ export interface ChatPreset {
   preferCardPostHistory: boolean;
   continuePrompt: string;
   impersonatePrompt: string;
+  worldInfo: ChatWorldInfoSettings;
   promptOrder: ChatPromptBlock[];
 }
 
@@ -910,6 +935,19 @@ export const DEFAULT_CHAT_PROMPT_ORDER: readonly ChatPromptBlockId[] = [
   'postHistory',
 ];
 
+export const DEFAULT_CHAT_WORLD_INFO: ChatWorldInfoSettings = {
+  scanDepth: 2,
+  budgetPercent: 25,
+  budgetCap: 0,
+  recursive: true,
+  maxRecursionSteps: 0,
+  includeNames: true,
+  minActivations: 0,
+  caseSensitive: false,
+  matchWholeWords: false,
+  useGroupScoring: false,
+};
+
 export const DEFAULT_CHAT_PRESET: ChatPreset = {
   id: 'default',
   name: 'Default',
@@ -922,6 +960,7 @@ export const DEFAULT_CHAT_PRESET: ChatPreset = {
   continuePrompt: '[Continue your last message without repeating its original content.]',
   impersonatePrompt:
     "[Write your next reply from the point of view of {{user}}, using the chat history so far as a guideline for the writing style of {{user}}. Don't write as {{char}} or system. Don't describe actions of {{char}}.]",
+  worldInfo: DEFAULT_CHAT_WORLD_INFO,
   promptOrder: DEFAULT_CHAT_PROMPT_ORDER.map((id) => ({ id, enabled: true })),
 };
 

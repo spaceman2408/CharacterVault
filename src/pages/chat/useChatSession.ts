@@ -14,6 +14,7 @@ import {
   greetingsFromSpec,
   joinContinuation,
   resolveActivePath,
+  resolveChatWorldInfo,
   subtreeIds,
   type ChatTree,
 } from '../../services/chat';
@@ -178,13 +179,26 @@ export function useChatSession(chatId: string, character: Character | null | und
 
         const nudge =
           mode === 'continue' ? preset.continuePrompt : mode === 'impersonate' ? preset.impersonatePrompt : undefined;
+        const promptPath = mode === 'swipe' ? fullPath.slice(0, -1) : fullPath;
+        const names = { char: currentCharacter.name, user: DEFAULT_USER_NAME };
+        const worldInfo = resolveChatWorldInfo({
+          character: currentCharacter,
+          path: promptPath,
+          history: fullPath,
+          chatLength: mode === 'continue' ? fullPath.length - 1 : promptPath.length,
+          names,
+          preset,
+          trigger: mode === 'reply' ? 'normal' : mode,
+        });
         const messages = buildChatPrompt({
           spec: currentCharacter.data.spec,
-          path: mode === 'swipe' ? fullPath.slice(0, -1) : fullPath,
-          names: { char: currentCharacter.name, user: DEFAULT_USER_NAME },
+          path: promptPath,
+          names,
           preset,
+          worldInfo: worldInfo?.insertions,
           nudge,
         });
+        const fresh = worldInfo?.fresh ?? [];
 
         const service = new AIService(config, preset.sampler);
         serviceRef.current = service;
@@ -212,13 +226,13 @@ export function useChatSession(chatId: string, character: Character | null | und
 
         if (mode === 'impersonate') return text;
         if (mode === 'reply') {
-          const node = await chatService.addNode(currentChat.id, last?.id ?? null, 'character', text);
+          const node = await chatService.addNode(currentChat.id, last?.id ?? null, 'character', text, fresh);
           if (mountedRef.current) commit([...nodesRef.current, node], node.id);
         } else if (mode === 'swipe' && target) {
-          replaceNode(await chatService.addSwipe(target.id, text));
+          replaceNode(await chatService.addSwipe(target.id, text, fresh));
         } else if (mode === 'continue' && target) {
           const joined = joinContinuation(activeText(target), text);
-          replaceNode(await chatService.setSwipeText(target.id, target.activeSwipe, joined));
+          replaceNode(await chatService.setSwipeText(target.id, target.activeSwipe, joined, fresh));
         }
         return text;
       } catch (err) {

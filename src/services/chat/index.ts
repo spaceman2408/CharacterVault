@@ -15,8 +15,13 @@ export {
   buildChatPrompt,
   parseExampleBlocks,
   type ChatPromptInput,
-  type ChatWorldInfo,
 } from './ChatPromptBuilder';
+export {
+  activationEvents,
+  resolveChatWorldInfo,
+  type ChatWorldInfoInput,
+  type ChatWorldInfoResult,
+} from './chatWorldInfo';
 export {
   activeChatPreset,
   CHAT_BLOCK_LABELS,
@@ -24,5 +29,6 @@ export {
   cloneDefaultChatPreset,
   normalizeChatSettings,
   normalizePromptOrder,
+  normalizeWorldInfoSettings,
   validateChatSettings,
 } from './chatPresets';

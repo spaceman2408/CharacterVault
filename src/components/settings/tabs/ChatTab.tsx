@@ -3,6 +3,7 @@ import { v4 as uuidv4 } from 'uuid';
 import {
   ArrowDown,
   ArrowUp,
+  BookOpen,
   Copy,
   Hash,
   ListOrdered,
@@ -13,7 +14,7 @@ import {
   Thermometer,
   Trash2,
 } from 'lucide-react';
-import type { ChatPreset, SamplerSettings } from '../../../db/characterTypes';
+import type { ChatPreset, ChatWorldInfoSettings, SamplerSettings } from '../../../db/characterTypes';
 import { activeChatPreset, CHAT_BLOCK_LABELS, CHAT_MAX_TOKENS_LIMIT } from '../../../services/chat/chatPresets';
 import { ConfirmDialog } from '../../ui/ConfirmDialog';
 import { ContextLengthControl } from '../components/ContextLengthControl';
@@ -24,6 +25,29 @@ import type { SettingsTabProps } from '../types';
 
 const inputClass =
   'w-full px-3 py-2.5 border border-border-strong rounded-lg bg-surface text-fg text-sm focus:outline-none focus:ring-2 focus:ring-accent/50';
+type WorldInfoNumberKey = {
+  [K in keyof ChatWorldInfoSettings]: ChatWorldInfoSettings[K] extends number ? K : never;
+}[keyof ChatWorldInfoSettings];
+type WorldInfoToggleKey = {
+  [K in keyof ChatWorldInfoSettings]: ChatWorldInfoSettings[K] extends boolean ? K : never;
+}[keyof ChatWorldInfoSettings];
+
+const WORLD_INFO_NUMBERS: { key: WorldInfoNumberKey; label: string; min: number; max: number; hint: string }[] = [
+  { key: 'scanDepth', label: 'Scan depth', min: 0, max: 1000, hint: 'Messages scanned for keys' },
+  { key: 'budgetPercent', label: 'Budget (% of context)', min: 1, max: 100, hint: '' },
+  { key: 'budgetCap', label: 'Budget cap (tokens)', min: 0, max: 1_000_000, hint: '0 = no cap' },
+  { key: 'maxRecursionSteps', label: 'Max recursion steps', min: 0, max: 100, hint: '0 = unlimited' },
+  { key: 'minActivations', label: 'Min activations', min: 0, max: 1000, hint: 'Scans deeper until reached; 0 = off' },
+];
+
+const WORLD_INFO_TOGGLES: { key: WorldInfoToggleKey; label: string }[] = [
+  { key: 'recursive', label: 'Recursive scan' },
+  { key: 'includeNames', label: 'Include names' },
+  { key: 'caseSensitive', label: 'Case-sensitive keys' },
+  { key: 'matchWholeWords', label: 'Match whole words' },
+  { key: 'useGroupScoring', label: 'Use group scoring' },
+];
+
 const iconBtnClass =
   'p-2 rounded-lg text-fg-muted hover:text-accent hover:bg-accent-soft disabled:opacity-30 disabled:hover:bg-transparent disabled:hover:text-fg-muted transition-colors';
 
@@ -43,6 +67,12 @@ export const ChatTab: React.FC<SettingsTabProps> = ({ draft, setDraft }) => {
 
   const updateSampler = <K extends keyof SamplerSettings>(key: K, value: SamplerSettings[K]) => {
     updatePreset({ sampler: { ...preset.sampler, [key]: value } });
+  };
+
+  const updateWorldInfo = (key: WorldInfoNumberKey, value: number, min: number, max: number) => {
+    if (!Number.isFinite(value)) return;
+    const clamped = Math.min(max, Math.max(min, Math.round(value)));
+    updatePreset({ worldInfo: { ...preset.worldInfo, [key]: clamped } });
   };
 
   const selectPreset = (id: string) => {
@@ -179,6 +209,38 @@ export const ChatTab: React.FC<SettingsTabProps> = ({ draft, setDraft }) => {
               hint="Older messages are left out to fit"
             />
           </div>
+        </div>
+      </SettingsCard>
+
+      <SettingsCard title="World info" icon={<BookOpen className="w-4 h-4 text-fg-muted" />}>
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+          {WORLD_INFO_NUMBERS.map(({ key, label, min, max, hint }) => (
+            <div key={key}>
+              <label className="block text-sm font-medium text-fg-muted mb-2" htmlFor={`chat-wi-${key}`}>
+                {label}
+              </label>
+              <input
+                id={`chat-wi-${key}`}
+                type="number"
+                min={min}
+                max={max}
+                value={preset.worldInfo[key]}
+                onChange={(e) => updateWorldInfo(key, e.target.value === '' ? min : Number(e.target.value), min, max)}
+                className={inputClass}
+              />
+              {hint && <p className="mt-1 text-xs text-fg-subtle">{hint}</p>}
+            </div>
+          ))}
+        </div>
+        <div className="mt-5 grid grid-cols-1 sm:grid-cols-2 gap-3">
+          {WORLD_INFO_TOGGLES.map(({ key, label }) => (
+            <SettingsToggle
+              key={key}
+              checked={preset.worldInfo[key]}
+              onChange={(v) => updatePreset({ worldInfo: { ...preset.worldInfo, [key]: v } })}
+              label={label}
+            />
+          ))}
         </div>
       </SettingsCard>
 

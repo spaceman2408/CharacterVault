@@ -14,6 +14,7 @@ import {
   resolveActivePath,
   subtreeIds,
 } from '../../src/services/chat';
+import { EMPTY_WORLD_INFO } from '../../src/services/chat/worldInfo';
 
 function node(id: string, parentId: string | null, order: number, text = id): VaultChatNode {
   return {
@@ -152,7 +153,7 @@ describe('buildChatPrompt', () => {
       names,
       preset: preset({ postHistoryPrompt: 'Be brief.' }),
       persona: '{{user}} is a sailor.',
-      worldInfo: { before: 'WI-before', after: 'WI-after' },
+      worldInfo: { ...EMPTY_WORLD_INFO, before: 'WI-before', after: 'WI-after' },
     });
     expect(messages.map((m) => m.content)).toEqual([
       expect.stringContaining('fictional chat between Ava and Sam'),

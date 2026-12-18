@@ -70,6 +70,7 @@ export class ChatService {
     parentId: string | null,
     role: VaultChatRole,
     text: string,
+    activations?: string[],
   ): Promise<VaultChatNode> {
     const now = new Date().toISOString();
     const node: VaultChatNode = {
@@ -79,6 +80,7 @@ export class ChatService {
       role,
       swipes: [text],
       activeSwipe: 0,
+      ...(activations?.length ? { activations: [activations] } : {}),
       createdAt: now,
     };
     await characterDb.transaction('rw', [characterDb.chats, characterDb.chatNodes], async () => {
@@ -98,7 +100,9 @@ export class ChatService {
 
   private async patchNode(
     nodeId: string,
-    change: (node: VaultChatNode) => Partial<Pick<VaultChatNode, 'swipes' | 'activeSwipe' | 'edited'>> | null,
+    change: (
+      node: VaultChatNode,
+    ) => Partial<Pick<VaultChatNode, 'swipes' | 'activeSwipe' | 'edited' | 'activations'>> | null,
   ): Promise<VaultChatNode | null> {
     return characterDb.transaction('rw', [characterDb.chats, characterDb.chatNodes], async () => {
       const node = await characterDb.chatNodes.get(nodeId);
@@ -111,19 +115,23 @@ export class ChatService {
     });
   }
 
-  addSwipe(nodeId: string, text: string): Promise<VaultChatNode | null> {
+  addSwipe(nodeId: string, text: string, activations?: string[]): Promise<VaultChatNode | null> {
     return this.patchNode(nodeId, (node) => ({
       swipes: [...node.swipes, text],
       activeSwipe: node.swipes.length,
+      activations: withActivations(node, node.swipes.length, activations ?? []),
     }));
   }
 
-  setSwipeText(nodeId: string, index: number, text: string): Promise<VaultChatNode | null> {
+  /** `activations` are added to the ones the swipe already recorded (a continued message). */
+  setSwipeText(nodeId: string, index: number, text: string, activations?: string[]): Promise<VaultChatNode | null> {
     return this.patchNode(nodeId, (node) => {
       if (index < 0 || index >= node.swipes.length) return null;
       const swipes = node.swipes.slice();
       swipes[index] = text;
-      return { swipes, edited: true };
+      if (!activations?.length) return { swipes, edited: true };
+      const merged = [...new Set([...(node.activations?.[index] ?? []), ...activations])];
+      return { swipes, edited: true, activations: withActivations(node, index, merged) };
     });
   }
 
@@ -131,7 +139,9 @@ export class ChatService {
     return this.patchNode(nodeId, (node) => {
       if (node.swipes.length <= 1 || index < 0 || index >= node.swipes.length) return null;
       const swipes = node.swipes.filter((_, i) => i !== index);
-      return { swipes, activeSwipe: Math.min(index, swipes.length - 1) };
+      const patch: Partial<VaultChatNode> = { swipes, activeSwipe: Math.min(index, swipes.length - 1) };
+      if (node.activations) patch.activations = node.activations.filter((_, i) => i !== index);
+      return patch;
     });
   }
 
@@ -152,6 +162,12 @@ export class ChatService {
     await characterDb.chatNodes.update(root.id, { swipes: greetings, activeSwipe });
     return { ...root, swipes: greetings, activeSwipe };
   }
+}
+
+function withActivations(node: VaultChatNode, index: number, keys: string[]): (string[] | null)[] {
+  const list = Array.from({ length: Math.max(node.swipes.length, index + 1) }, (_, i) => node.activations?.[i] ?? null);
+  list[index] = keys.length > 0 ? keys : null;
+  return list;
 }
 
 export const chatService = new ChatService();

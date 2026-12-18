@@ -1,0 +1,318 @@
+import type { ChatWorldInfoSettings } from '../../../db/characterTypes';
+import { contentMatchesKey } from '../../../components/editor/lorebook/recursionGraph';
+import { estimateTokens } from '../../AIService';
+import type { MatchSource, WorldInfoEntry, WorldInfoTrigger } from './entries';
+import type { TimedStatus } from './timedEffects';
+
+export interface ScanMessage {
+  name: string;
+  text: string;
+}
+
+export interface WorldInfoScanInput {
+  entries: readonly WorldInfoEntry[];
+  /** Oldest first, macros already filled. */
+  messages: readonly ScanMessage[];
+  settings: ChatWorldInfoSettings;
+  contextLength: number;
+  trigger: WorldInfoTrigger;
+  timed?: ReadonlyMap<string, TimedStatus>;
+  matchTexts?: Partial<Record<MatchSource, string>>;
+  /** Fills macros in keys and content. */
+  macro?: (text: string) => string;
+  random?: () => number;
+}
+
+export interface WorldInfoActivation {
+  entry: WorldInfoEntry;
+  reason: string;
+  /** False when it stayed on from an earlier message (sticky), so it starts no new timer. */
+  fresh: boolean;
+  content: string;
+  tokens: number;
+}
+
+export interface WorldInfoSkip {
+  entry: WorldInfoEntry;
+  reason: string;
+}
+
+export interface WorldInfoScanResult {
+  /** Insertion order: lower `order` first. */
+  activated: WorldInfoActivation[];
+  skipped: WorldInfoSkip[];
+  budget: number;
+  tokens: number;
+}
+
+interface Candidate {
+  entry: WorldInfoEntry;
+  reason: string;
+  sticky: boolean;
+  score: number;
+}
+
+/** Keeps one message's text from matching into the next. */
+const MESSAGE_SEPARATOR = '\n\x01';
+
+function byOrderDesc(a: WorldInfoEntry, b: WorldInfoEntry): number {
+  return b.order - a.order;
+}
+
+export function worldInfoBudget(settings: ChatWorldInfoSettings, contextLength: number): number {
+  const budget = Math.max(1, Math.floor((settings.budgetPercent / 100) * contextLength));
+  return settings.budgetCap > 0 ? Math.min(budget, settings.budgetCap) : budget;
+}
+
+export function scanWorldInfo(input: WorldInfoScanInput): WorldInfoScanResult {
+  const { settings, messages, trigger } = input;
+  const macro = input.macro ?? ((text: string) => text);
+  const random = input.random ?? Math.random;
+  const timed = input.timed ?? new Map<string, TimedStatus>();
+  const matchTexts = input.matchTexts ?? {};
+  const sorted = [...input.entries].sort(byOrderDesc);
+
+  const depthCache = new Map<number, string>();
+  const chatText = (depth: number) => {
+    const clamped = Math.max(0, Math.min(depth, messages.length));
+    let text = depthCache.get(clamped);
+    if (text === undefined) {
+      text = messages
+        .slice(messages.length - clamped)
+        .map((m) => (settings.includeNames ? `${m.name}: ${m.text}` : m.text))
+        .join(MESSAGE_SEPARATOR);
+      depthCache.set(clamped, text);
+    }
+    return text;
+  };
+
+  const activated = new Map<string, WorldInfoActivation>();
+  const skipped = new Map<string, WorldInfoSkip>();
+  const failedChance = new Set<string>();
+  const recursionBuffer: string[] = [];
+  const budget = worldInfoBudget(settings, input.contextLength);
+  const maxDelayLevel = Math.max(0, ...sorted.map((e) => e.delayUntilRecursion));
+  let tokens = 0;
+  let overflowed = false;
+  let recursing = false;
+  let recursionLevel = 0;
+  let extraDepth = 0;
+  let steps = 0;
+
+  const skip = (entry: WorldInfoEntry, reason: string) => skipped.set(entry.key, { entry, reason });
+
+  const textFor = (entry: WorldInfoEntry): string[] => {
+    const parts = [chatText((entry.scanDepth ?? settings.scanDepth) + extraDepth)];
+    if (recursing) parts.push(...recursionBuffer);
+    for (const sourceName of entry.matchSources) {
+      const extra = matchTexts[sourceName];
+      if (extra) parts.push(extra);
+    }
+    return parts.filter(Boolean);
+  };
+
+  const hits = (entry: WorldInfoEntry, texts: string[], key: string) => {
+    const options = {
+      caseSensitive: entry.caseSensitive ?? settings.caseSensitive,
+      matchWholeWords: entry.matchWholeWords ?? settings.matchWholeWords,
+    };
+    const filled = macro(key);
+    return texts.some((text) => contentMatchesKey(text, filled, options));
+  };
+
+  for (;;) {
+    steps += 1;
+    const candidates: Candidate[] = [];
+
+    for (const entry of sorted) {
+      if (activated.has(entry.key) || failedChance.has(entry.key)) continue;
+      if (entry.triggers.length > 0 && !entry.triggers.includes(trigger)) {
+        skip(entry, `only on ${entry.triggers.join(', ')}`);
+        continue;
+      }
+      if (entry.delay > 0 && messages.length < entry.delay) {
+        skip(entry, `delay: waits for ${entry.delay} messages`);
+        continue;
+      }
+      const status = timed.get(entry.key);
+      if (status?.sticky) {
+        candidates.push({ entry, reason: 'sticky', sticky: true, score: Number.MAX_SAFE_INTEGER });
+        continue;
+      }
+      if (status?.cooldown) {
+        skip(entry, 'cooldown');
+        continue;
+      }
+      if (entry.delayUntilRecursion > 0 && (!recursing || recursionLevel < entry.delayUntilRecursion)) {
+        if (!recursing) skip(entry, 'waits for recursion');
+        continue;
+      }
+      if (recursing && (entry.excludeRecursion || entry.bookRecursive === false) && !entry.constant) continue;
+      if (entry.position === 7) {
+        skip(entry, 'outlet entries are not inserted');
+        continue;
+      }
+      if (entry.constant) {
+        candidates.push({ entry, reason: 'constant', sticky: false, score: 0 });
+        continue;
+      }
+
+      const texts = textFor(entry);
+      const primary = entry.keys.find((key) => hits(entry, texts, key));
+      if (!primary) continue;
+
+      const secondary = entry.selective ? entry.secondaryKeys : [];
+      const secondaryHits = secondary.filter((key) => hits(entry, texts, key)).length;
+      if (secondary.length > 0) {
+        const logic = entry.selectiveLogic;
+        const passed =
+          logic === 0
+            ? secondaryHits > 0
+            : logic === 1
+              ? secondaryHits < secondary.length
+              : logic === 2
+                ? secondaryHits === 0
+                : secondaryHits === secondary.length;
+        if (!passed) {
+          skip(entry, `"${primary}" matched, secondary keys did not`);
+          continue;
+        }
+      }
+      const primaryHits = entry.keys.filter((key) => hits(entry, texts, key)).length;
+      candidates.push({
+        entry,
+        reason: recursing ? `"${primary}" (recursion)` : `"${primary}"`,
+        sticky: false,
+        score: primaryHits + secondaryHits,
+      });
+    }
+
+    const kept = applyInclusionGroups(candidates, activated, settings, random, skip);
+    const added: WorldInfoActivation[] = [];
+    for (const candidate of kept.sort((a, b) => byOrderDesc(a.entry, b.entry))) {
+      const { entry } = candidate;
+      if (!candidate.sticky && entry.useProbability && entry.probability < 100) {
+        if (random() * 100 >= entry.probability) {
+          failedChance.add(entry.key);
+          skip(entry, `${entry.probability}% chance missed`);
+          continue;
+        }
+      }
+      const content = macro(entry.content);
+      const entryTokens = estimateTokens(content);
+      if (!entry.ignoreBudget && (overflowed || tokens + entryTokens > budget)) {
+        overflowed = true;
+        skip(entry, 'over the world info budget');
+        continue;
+      }
+      tokens += entryTokens;
+      const activation = { entry, reason: candidate.reason, fresh: !candidate.sticky, content, tokens: entryTokens };
+      activated.set(entry.key, activation);
+      skipped.delete(entry.key);
+      added.push(activation);
+    }
+
+    const canRecurse =
+      settings.recursive && (settings.maxRecursionSteps === 0 || steps < settings.maxRecursionSteps);
+    const sources = added.filter((a) => !a.entry.preventRecursion && a.content);
+    if (canRecurse && !overflowed && sources.length > 0) {
+      recursing = true;
+      recursionLevel += 1;
+      recursionBuffer.push(...sources.map((a) => a.content));
+      continue;
+    }
+    if (canRecurse && !overflowed && recursionLevel < maxDelayLevel) {
+      recursing = true;
+      recursionLevel += 1;
+      continue;
+    }
+    const deepest = Math.max(settings.scanDepth, ...sorted.map((e) => e.scanDepth ?? 0)) + extraDepth;
+    if (
+      settings.minActivations > 0 &&
+      activated.size < settings.minActivations &&
+      !overflowed &&
+      deepest < messages.length
+    ) {
+      extraDepth += 1;
+      recursing = false;
+      continue;
+    }
+    break;
+  }
+
+  return {
+    activated: [...activated.values()].sort((a, b) => a.entry.order - b.entry.order),
+    skipped: [...skipped.values()],
+    budget,
+    tokens,
+  };
+}
+
+/**
+ * One winner per inclusion group: a sticky member beats the rest, then the best key score (when
+ * scoring is on), then the highest-order override, else a pick weighted by group weight.
+ */
+function applyInclusionGroups(
+  candidates: Candidate[],
+  activated: ReadonlyMap<string, WorldInfoActivation>,
+  settings: ChatWorldInfoSettings,
+  random: () => number,
+  skip: (entry: WorldInfoEntry, reason: string) => void,
+): Candidate[] {
+  const removed = new Set<string>();
+  const groups = new Map<string, Candidate[]>();
+  for (const candidate of candidates) {
+    for (const group of candidate.entry.groups) {
+      const list = groups.get(group);
+      if (list) list.push(candidate);
+      else groups.set(group, [candidate]);
+    }
+  }
+
+  for (const [group, members] of groups) {
+    const lose = (list: Candidate[]) => {
+      for (const member of list) {
+        if (removed.has(member.entry.key)) continue;
+        removed.add(member.entry.key);
+        skip(member.entry, `lost inclusion group "${group}"`);
+      }
+    };
+    const alreadyWon = [...activated.values()].some((a) => a.entry.groups.includes(group));
+    if (alreadyWon) {
+      lose(members.filter((m) => !m.sticky));
+      continue;
+    }
+    let pool = members.filter((m) => !removed.has(m.entry.key));
+    if (pool.length <= 1) continue;
+
+    const sticky = pool.filter((m) => m.sticky);
+    if (sticky.length > 0) {
+      lose(pool.filter((m) => !m.sticky));
+      continue;
+    }
+    if (pool.some((m) => m.entry.useGroupScoring ?? settings.useGroupScoring)) {
+      const best = Math.max(...pool.map((m) => m.score));
+      lose(pool.filter((m) => m.score < best));
+      pool = pool.filter((m) => m.score === best);
+    }
+    const overrides = pool.filter((m) => m.entry.groupOverride);
+    let winner: Candidate;
+    if (overrides.length > 0) {
+      winner = overrides.reduce((best, m) => (m.entry.order > best.entry.order ? m : best));
+    } else {
+      const total = pool.reduce((sum, m) => sum + m.entry.groupWeight, 0);
+      let roll = random() * total;
+      winner = pool[pool.length - 1];
+      for (const member of pool) {
+        roll -= member.entry.groupWeight;
+        if (roll < 0) {
+          winner = member;
+          break;
+        }
+      }
+    }
+    lose(pool.filter((m) => m !== winner));
+  }
+
+  return candidates.filter((c) => !removed.has(c.entry.key));
+}
