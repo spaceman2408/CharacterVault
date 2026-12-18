@@ -23,13 +23,14 @@ export function CharacterSettingsPanel({
   isOpen,
   onClose,
   reloadSettings: propReloadSettings,
+  initialTab = 'ai',
 }: CharacterSettingsPanelProps): React.ReactElement | null {
   const reloadSettings = useReloadSettings(propReloadSettings);
 
   const [isVisible, setIsVisible] = useState(false);
   const [isRendered, setIsRendered] = useState(false);
   const [toasts, setToasts] = useState<ToastNotification[]>([]);
-  const [activeTab, setActiveTab] = useState<SettingsTabId>('ai');
+  const [activeTab, setActiveTab] = useState<SettingsTabId>(initialTab);
   const [showClearConfirm, setShowClearConfirm] = useState(false);
   const [isClearing, setIsClearing] = useState(false);
   const panelRef = useRef<HTMLDivElement>(null);

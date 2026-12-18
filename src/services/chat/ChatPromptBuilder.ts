@@ -1,50 +1,88 @@
-import type { CharacterSpec, VaultChatNode } from '../../db/characterTypes';
+import type { CharacterSpec, ChatPreset, ChatPromptBlockId, VaultChatNode } from '../../db/characterTypes';
 import type { ChatMessage } from '../AIService';
-import { estimateTokens } from '../AIService';
+import { AIService, estimateTokens } from '../AIService';
 import { activeText } from './chatTree';
-import { applyChatMacros, type MacroNames } from './macros';
-
-export const DEFAULT_CHAT_SYSTEM_PROMPT =
-  "Write {{char}}'s next reply in a fictional chat between {{char}} and {{user}}. Stay in character.";
+import { applyChatMacros, type MacroContext, type MacroNames } from './macros';
 
 const MESSAGE_OVERHEAD_TOKENS = 6;
+
+export interface ChatWorldInfo {
+  before: string;
+  after: string;
+}
 
 export interface ChatPromptInput {
   spec: CharacterSpec;
   path: readonly VaultChatNode[];
   names: MacroNames;
-  /** Input tokens allowed; oldest history is dropped first to fit. */
-  maxInputTokens: number;
+  preset: ChatPreset;
+  persona?: string;
+  worldInfo?: ChatWorldInfo;
 }
 
-function section(label: string, text: string): string | null {
-  return text.trim() ? `${label}:\n${text.trim()}` : null;
+/** SillyTavern's chat-completion wrappers for these two card fields. */
+const PERSONALITY_FORMAT = "[{{char}}'s personality: {{personality}}]";
+const SCENARIO_FORMAT = '[Circumstances and context of the dialogue: {{scenario}}]';
+
+export function parseExampleBlocks(mesExample: string): string[] {
+  return mesExample
+    .split(/<START>/i)
+    .map((block) => block.trim())
+    .filter((block) => block !== '');
 }
 
-export function buildChatPrompt({ spec, path, names, maxInputTokens }: ChatPromptInput): ChatMessage[] {
-  const macro = (text: string) => applyChatMacros(text, names);
-  const systemPrompt = spec.system_prompt?.trim() || DEFAULT_CHAT_SYSTEM_PROMPT;
-  const systemParts = [
-    systemPrompt,
-    section(`${names.char}'s description`, spec.description ?? ''),
-    section(`${names.char}'s personality`, spec.personality ?? ''),
-    section('Scenario', spec.scenario ?? ''),
-  ].filter((part): part is string => part !== null);
+function pickPrompt(cardText: string | undefined, presetText: string, preferCard: boolean): {
+  text: string;
+  original?: string;
+} {
+  if (preferCard && cardText?.trim()) return { text: cardText, original: presetText };
+  return { text: presetText };
+}
 
-  const system: ChatMessage = { role: 'system', content: macro(systemParts.join('\n\n')) };
-  const postHistory = spec.post_history_instructions?.trim()
-    ? ({ role: 'system', content: macro(spec.post_history_instructions) } satisfies ChatMessage)
-    : null;
+function cost(message: ChatMessage): number {
+  return estimateTokens(message.content ?? '') + MESSAGE_OVERHEAD_TOKENS;
+}
 
-  const cost = (m: ChatMessage) => estimateTokens(m.content ?? '') + MESSAGE_OVERHEAD_TOKENS;
-  let budget = maxInputTokens - cost(system) - (postHistory ? cost(postHistory) : 0);
+export function buildChatPrompt({ spec, path, names, preset, persona = '', worldInfo }: ChatPromptInput): ChatMessage[] {
+  const ctx: MacroContext = {
+    ...names,
+    description: spec.description ?? '',
+    personality: spec.personality ?? '',
+    scenario: spec.scenario ?? '',
+    persona,
+    mesExamples: spec.mes_example ?? '',
+  };
+  const macro = (text: string, original?: string) => applyChatMacros(text, { ...ctx, original }).trim();
+  const system = (content: string): ChatMessage | null => (content ? { role: 'system', content } : null);
+
+  const main = pickPrompt(spec.system_prompt, preset.systemPrompt, preset.preferCardSystemPrompt);
+  const post = pickPrompt(spec.post_history_instructions, preset.postHistoryPrompt, preset.preferCardPostHistory);
+
+  const fixed: Partial<Record<ChatPromptBlockId, ChatMessage | null>> = {
+    main: system(macro(main.text, main.original === undefined ? undefined : macro(main.original))),
+    worldInfoBefore: system(macro(worldInfo?.before ?? '')),
+    persona: system(macro(persona)),
+    description: system(macro(spec.description ?? '')),
+    personality: spec.personality?.trim() ? system(macro(PERSONALITY_FORMAT)) : null,
+    scenario: spec.scenario?.trim() ? system(macro(SCENARIO_FORMAT)) : null,
+    worldInfoAfter: system(macro(worldInfo?.after ?? '')),
+    postHistory: system(macro(post.text, post.original === undefined ? undefined : macro(post.original))),
+  };
+
+  const enabled = new Set(preset.promptOrder.filter((b) => b.enabled).map((b) => b.id));
+  enabled.add('history');
+
+  let budget = AIService.inputTokenBudget(preset.sampler);
+  for (const [id, message] of Object.entries(fixed)) {
+    if (message && enabled.has(id as ChatPromptBlockId)) budget -= cost(message);
+  }
 
   const history: ChatMessage[] = [];
   for (let i = path.length - 1; i >= 0; i -= 1) {
     const node = path[i];
     const message: ChatMessage = {
       role: node.role === 'user' ? 'user' : 'assistant',
-      content: macro(activeText(node)),
+      content: applyChatMacros(activeText(node), ctx),
     };
     const tokens = cost(message);
     if (tokens > budget && history.length > 0) break;
@@ -52,5 +90,26 @@ export function buildChatPrompt({ spec, path, names, maxInputTokens }: ChatPromp
     history.unshift(message);
   }
 
-  return [system, ...history, ...(postHistory ? [postHistory] : [])];
+  const examples: ChatMessage[] = [];
+  if (enabled.has('examples')) {
+    for (const block of parseExampleBlocks(spec.mes_example ?? '')) {
+      const message: ChatMessage = { role: 'system', content: `[Example Chat]\n${macro(block)}` };
+      const tokens = cost(message);
+      if (tokens > budget) break;
+      budget -= tokens;
+      examples.push(message);
+    }
+  }
+
+  const messages: ChatMessage[] = [];
+  for (const block of preset.promptOrder) {
+    if (!enabled.has(block.id)) continue;
+    if (block.id === 'history') messages.push(...history);
+    else if (block.id === 'examples') messages.push(...examples);
+    else {
+      const message = fixed[block.id];
+      if (message) messages.push(message);
+    }
+  }
+  return messages;
 }

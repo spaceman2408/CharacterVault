@@ -69,6 +69,7 @@ export interface CharacterSettingsPanelProps {
   isOpen: boolean;
   onClose: () => void;
   reloadSettings?: () => Promise<void>;
+  initialTab?: SettingsTabId;
 }
 
 /** Shared helpers (model fetch, OAuth, clear). AI tab uses most; Prompts uses catalog. */

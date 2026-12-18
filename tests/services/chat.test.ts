@@ -1,10 +1,14 @@
 import { describe, expect, it } from 'vitest';
-import type { CharacterSpec, VaultChatNode } from '../../src/db/characterTypes';
+import type { CharacterSpec, ChatPreset, VaultChatNode } from '../../src/db/characterTypes';
 import {
   applyChatMacros,
   buildChatPrompt,
   buildChatTree,
+  cloneDefaultChatPreset,
   greetingsFromSpec,
+  normalizeChatSettings,
+  normalizePromptOrder,
+  parseExampleBlocks,
   resolveActivePath,
 } from '../../src/services/chat';
 
@@ -77,28 +81,133 @@ describe('applyChatMacros', () => {
       'Ava meets Sam, Ava and Sam',
     );
   });
+
+  it('fills card fields before names so macros inside them resolve', () => {
+    expect(
+      applyChatMacros('{{description}}{{newline}}{{// hidden}}{{noop}}{{persona}}', {
+        char: 'Ava',
+        user: 'Sam',
+        description: '{{char}} flies',
+        persona: '{{user}} walks',
+      }),
+    ).toBe('Ava flies\nSam walks');
+  });
+
+  it('leaves {{original}} alone when there is nothing to insert', () => {
+    expect(applyChatMacros('{{original}}', { char: 'A', user: 'B' })).toBe('{{original}}');
+    expect(applyChatMacros('x {{original}} y', { char: 'A', user: 'B', original: '$&' })).toBe('x $& y');
+  });
+});
+
+describe('parseExampleBlocks', () => {
+  it('splits on <START> and drops empty blocks', () => {
+    expect(parseExampleBlocks('<START>\na\n<start>\n\n<START>b')).toEqual(['a', 'b']);
+  });
+});
+
+describe('chat presets', () => {
+  it('keeps saved order, drops unknown blocks, appends missing ones and forces history on', () => {
+    const order = normalizePromptOrder([
+      { id: 'history', enabled: false },
+      { id: 'bogus', enabled: true },
+      { id: 'main', enabled: false },
+      { id: 'main', enabled: true },
+    ]);
+    expect(order.slice(0, 2)).toEqual([
+      { id: 'history', enabled: true },
+      { id: 'main', enabled: false },
+    ]);
+    expect(order).toHaveLength(10);
+  });
+
+  it('falls back to the default preset and a valid active id', () => {
+    const settings = normalizeChatSettings({ presets: [], activePresetId: 'gone' });
+    expect(settings.presets).toHaveLength(1);
+    expect(settings.activePresetId).toBe(settings.presets[0].id);
+  });
 });
 
 describe('buildChatPrompt', () => {
   const names = { char: 'Ava', user: 'Sam' };
   const path = [node('root', null, 0, 'Hi {{user}}'), node('u1', 'root', 1, 'Hello')];
+  const preset = (patch: Partial<ChatPreset> = {}): ChatPreset => ({ ...cloneDefaultChatPreset(), ...patch });
 
-  it('builds system, history and post-history in order', () => {
+  it('follows the default SillyTavern order', () => {
     const messages = buildChatPrompt({
-      spec: { ...spec, post_history_instructions: 'Keep it short, {{char}}.' },
+      spec: { ...spec, scenario: 'At sea', mes_example: '<START>\n{{user}}: hi\n{{char}}: yo' },
       path,
       names,
-      maxInputTokens: 10_000,
+      preset: preset({ postHistoryPrompt: 'Be brief.' }),
+      persona: '{{user}} is a sailor.',
+      worldInfo: { before: 'WI-before', after: 'WI-after' },
     });
-    expect(messages.map((m) => m.role)).toEqual(['system', 'assistant', 'user', 'system']);
-    expect(messages[0].content).toContain('Ava is a pilot.');
-    expect(messages[0].content).not.toContain('Scenario');
-    expect(messages[1].content).toBe('Hi Sam');
-    expect(messages[3].content).toBe('Keep it short, Ava.');
+    expect(messages.map((m) => m.content)).toEqual([
+      expect.stringContaining('fictional chat between Ava and Sam'),
+      'WI-before',
+      'Sam is a sailor.',
+      'Ava is a pilot.',
+      "[Ava's personality: Bold]",
+      '[Circumstances and context of the dialogue: At sea]',
+      'WI-after',
+      '[Example Chat]\nSam: hi\nAva: yo',
+      'Hi Sam',
+      'Hello',
+      'Be brief.',
+    ]);
+    expect(messages.at(-3)?.role).toBe('assistant');
+    expect(messages.at(-2)?.role).toBe('user');
   });
 
-  it('drops the oldest history first but keeps the newest message', () => {
-    const messages = buildChatPrompt({ spec, path, names, maxInputTokens: 0 });
-    expect(messages.map((m) => m.content)).toEqual([expect.any(String), 'Hello']);
+  it("uses the card's prompts with {{original}} when preferred", () => {
+    const messages = buildChatPrompt({
+      spec: { ...spec, system_prompt: 'Card. {{original}}', post_history_instructions: 'Card post' },
+      path,
+      names,
+      preset: preset({ systemPrompt: 'Preset for {{char}}', postHistoryPrompt: 'Preset post' }),
+    });
+    expect(messages[0].content).toBe('Card. Preset for Ava');
+    expect(messages.at(-1)?.content).toBe('Card post');
+  });
+
+  it("ignores the card's prompts when not preferred", () => {
+    const messages = buildChatPrompt({
+      spec: { ...spec, system_prompt: 'Card', post_history_instructions: 'Card post' },
+      path,
+      names,
+      preset: preset({ preferCardSystemPrompt: false, preferCardPostHistory: false, postHistoryPrompt: 'P' }),
+    });
+    expect(messages[0].content).toContain('fictional chat');
+    expect(messages.at(-1)?.content).toBe('P');
+  });
+
+  it('honours custom order and disabled blocks', () => {
+    const base = preset();
+    const order = base.promptOrder.filter((b) => b.id !== 'description');
+    order.splice(order.findIndex((b) => b.id === 'history') + 1, 0, { id: 'description', enabled: true });
+    const messages = buildChatPrompt({
+      spec,
+      path,
+      names,
+      preset: preset({ promptOrder: order.map((b) => (b.id === 'personality' ? { ...b, enabled: false } : b)) }),
+    });
+    expect(messages.map((m) => m.content)).toEqual([
+      expect.stringContaining('fictional chat'),
+      'Hi Sam',
+      'Hello',
+      'Ava is a pilot.',
+    ]);
+  });
+
+  it('drops oldest history, then examples, but keeps the newest message', () => {
+    const tight = preset({ sampler: { temperature: 1, topP: 1, contextLength: 2048, maxTokens: 2048 } });
+    const messages = buildChatPrompt({
+      spec: { ...spec, mes_example: '<START>example' },
+      path,
+      names,
+      preset: tight,
+    });
+    expect(messages.map((m) => m.content)).not.toContain('Hi Sam');
+    expect(messages.some((m) => m.content?.startsWith('[Example Chat]'))).toBe(false);
+    expect(messages.at(-1)?.content).toBe('Hello');
   });
 });

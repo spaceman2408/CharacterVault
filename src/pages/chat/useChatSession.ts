@@ -3,6 +3,7 @@ import type { Character, VaultChat, VaultChatNode } from '../../db/characterType
 import { AIService } from '../../services/AIService';
 import { characterSettingsService } from '../../services/CharacterSettingsService';
 import {
+  activeChatPreset,
   buildChatPrompt,
   buildChatTree,
   chatService,
@@ -109,10 +110,11 @@ export function useChatSession(chatId: string, character: Character | null | und
     let streamed = '';
 
     try {
-      const [config, sampler] = await Promise.all([
+      const [config, chatSettings] = await Promise.all([
         characterSettingsService.getAISettings(),
-        characterSettingsService.getSamplerSettings(),
+        characterSettingsService.getChatSettings(),
       ]);
+      const preset = activeChatPreset(chatSettings);
       if (!config.baseUrl || !config.modelId) {
         setNeedsSetup(true);
         throw new Error('Add an AI provider and model in Settings first.');
@@ -122,10 +124,10 @@ export function useChatSession(chatId: string, character: Character | null | und
         spec: currentCharacter.data.spec,
         path: currentPath,
         names: { char: currentCharacter.name, user: DEFAULT_USER_NAME },
-        maxInputTokens: AIService.inputTokenBudget(sampler),
+        preset,
       });
 
-      const service = new AIService(config, sampler);
+      const service = new AIService(config, preset.sampler);
       serviceRef.current = service;
       setDraft('');
 

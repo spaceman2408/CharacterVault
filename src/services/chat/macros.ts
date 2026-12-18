@@ -3,10 +3,38 @@ export interface MacroNames {
   user: string;
 }
 
+export interface MacroContext extends MacroNames {
+  description?: string;
+  personality?: string;
+  scenario?: string;
+  persona?: string;
+  mesExamples?: string;
+  /** What `{{original}}` stands for in a card prompt that overrides a preset prompt. */
+  original?: string;
+}
+
 export const DEFAULT_USER_NAME = 'User';
 
-export function applyChatMacros(text: string, names: MacroNames): string {
-  return text
-    .replace(/\{\{char\}\}|<BOT>/gi, names.char)
-    .replace(/\{\{user\}\}|<USER>/gi, names.user);
+const FIELD_MACROS = ['description', 'personality', 'scenario', 'persona', 'mesExamples'] as const;
+
+function escapeRegExp(text: string): string {
+  return text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+}
+
+/** Fills SillyTavern macros. Card fields go in first so `{{char}}` inside them still resolves. */
+export function applyChatMacros(text: string, ctx: MacroContext): string {
+  let out = text.replace(/\{\{\/\/[\s\S]*?\}\}/g, '').replace(/\{\{noop\}\}/gi, '');
+  if (ctx.original !== undefined) {
+    const original = ctx.original;
+    out = out.replace(/\{\{original\}\}/gi, () => original);
+  }
+  for (const key of FIELD_MACROS) {
+    const value = ctx[key];
+    if (value === undefined) continue;
+    out = out.replace(new RegExp(`\\{\\{${escapeRegExp(key)}\\}\\}`, 'gi'), () => value);
+  }
+  return out
+    .replace(/\{\{newline\}\}/gi, '\n')
+    .replace(/\{\{char\}\}|<BOT>/gi, () => ctx.char)
+    .replace(/\{\{user\}\}|<USER>/gi, () => ctx.user);
 }

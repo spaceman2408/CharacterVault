@@ -1,6 +1,6 @@
 import React, { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
-import { ChevronLeft, ChevronRight, RotateCcw, SendHorizontal, Square, User } from 'lucide-react';
+import { ChevronLeft, ChevronRight, RotateCcw, SendHorizontal, Settings, Square, User } from 'lucide-react';
 import type { VaultChatNode } from '../../db/characterTypes';
 import { activeText, applyChatMacros, type MacroNames } from '../../services/chat';
 import { CharacterSettingsPanel } from '../../components/settings/CharacterSettingsPanel';
@@ -85,6 +85,11 @@ function ChatView({ characterId, chatId }: { characterId: string; chatId: string
   const session = useChatSession(chatId, character);
   const [input, setInput] = useState('');
   const [settingsOpen, setSettingsOpen] = useState(false);
+  const [settingsTab, setSettingsTab] = useState<'ai' | 'chat'>('chat');
+  const openSettings = (tab: 'ai' | 'chat') => {
+    setSettingsTab(tab);
+    setSettingsOpen(true);
+  };
   const scrollRef = useRef<HTMLDivElement>(null);
   const stickToBottomRef = useRef(true);
   const inputRef = useRef<HTMLTextAreaElement>(null);
@@ -132,7 +137,12 @@ function ChatView({ characterId, chatId }: { characterId: string; chatId: string
 
   return (
     <div className="h-dvh flex flex-col bg-bg text-fg overflow-hidden">
-      <CharacterSettingsPanel isOpen={settingsOpen} onClose={() => setSettingsOpen(false)} />
+      <CharacterSettingsPanel
+        key={settingsTab}
+        isOpen={settingsOpen}
+        onClose={() => setSettingsOpen(false)}
+        initialTab={settingsTab}
+      />
 
       <ChatPageHeader
         title={character?.name ?? ''}
@@ -140,7 +150,16 @@ function ChatView({ characterId, chatId }: { characterId: string; chatId: string
         thumbnail={character?.thumbnailData}
         backLabel="Back to chats"
         onBack={() => navigate(`/chat/${characterId}`)}
-      />
+      >
+        <button
+          onClick={() => openSettings('chat')}
+          className="p-2 rounded-lg text-fg-muted hover:text-accent hover:bg-accent-soft transition-colors"
+          title="Chat settings"
+          aria-label="Chat settings"
+        >
+          <Settings className="w-4 h-4" />
+        </button>
+      </ChatPageHeader>
 
       <main ref={scrollRef} onScroll={handleScroll} className="flex-1 overflow-y-auto">
         <div className="max-w-4xl mx-auto px-4 sm:px-6 py-6 flex flex-col gap-5">
@@ -176,7 +195,7 @@ function ChatView({ characterId, chatId }: { characterId: string; chatId: string
             <div className="flex items-start gap-3 rounded-xl border border-danger/40 bg-danger-soft text-danger-soft-fg px-4 py-3 text-sm">
               <span className="flex-1">{session.error}</span>
               {session.needsSetup ? (
-                <button onClick={() => setSettingsOpen(true)} className="font-medium hover:underline shrink-0">
+                <button onClick={() => openSettings('ai')} className="font-medium hover:underline shrink-0">
                   Open Settings
                 </button>
               ) : (
