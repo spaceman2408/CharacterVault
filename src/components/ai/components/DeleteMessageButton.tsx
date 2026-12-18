@@ -10,12 +10,13 @@ export interface DeleteMessageButtonProps {
   onDelete: () => void;
   disabled?: boolean;
   variant?: 'default' | 'onAccent';
+  label?: string;
 }
 
 const CONFIRM_TIMEOUT_MS = 4000;
 
 export const DeleteMessageButton: React.FC<DeleteMessageButtonProps> = memo(
-  ({ onDelete, disabled = false, variant = 'default' }) => {
+  ({ onDelete, disabled = false, variant = 'default', label = 'Delete this and all messages after' }) => {
     const [confirming, setConfirming] = useState(false);
     const buttonRef = useRef<HTMLButtonElement>(null);
     const timeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -90,16 +91,8 @@ export const DeleteMessageButton: React.FC<DeleteMessageButtonProps> = memo(
             ? confirmColor
             : `opacity-100 md:opacity-0 md:group-hover:opacity-100 ${idleColor}`
         }`}
-        title={
-          showConfirm
-            ? 'Click again to confirm delete'
-            : 'Delete this and all messages after'
-        }
-        aria-label={
-          showConfirm
-            ? 'Confirm delete this and all messages after'
-            : 'Delete this and all messages after'
-        }
+        title={showConfirm ? 'Click again to confirm delete' : label}
+        aria-label={showConfirm ? `Confirm ${label.charAt(0).toLowerCase()}${label.slice(1)}` : label}
       >
         {showConfirm ? <Check className="w-3.5 h-3.5" /> : <Trash2 className="w-3.5 h-3.5" />}
       </button>

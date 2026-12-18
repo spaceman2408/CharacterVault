@@ -1,83 +1,18 @@
 import React, { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
-import { ChevronLeft, ChevronRight, RotateCcw, SendHorizontal, Settings, Square, User } from 'lucide-react';
-import type { VaultChatNode } from '../../db/characterTypes';
-import { activeText, applyChatMacros, type MacroNames } from '../../services/chat';
+import { GitBranch, RotateCcw, SendHorizontal, Settings, Square, VenetianMask } from 'lucide-react';
+import {
+  activeText,
+  applyChatMacros,
+  childrenOf,
+  joinContinuation,
+  type MacroNames,
+} from '../../services/chat';
 import { CharacterSettingsPanel } from '../../components/settings/CharacterSettingsPanel';
+import { ChatMessageItem } from './ChatMessageItem';
 import { ChatPageHeader } from './ChatPageHeader';
 import { useChatSession } from './useChatSession';
 import { useLiveCharacter } from './useLiveCharacter';
-
-interface MessageProps {
-  role: VaultChatNode['role'];
-  name: string;
-  thumbnail?: string;
-  text: string;
-  streaming?: boolean;
-  footer?: React.ReactNode;
-}
-
-function Message({ role, name, thumbnail, text, streaming, footer }: MessageProps): React.ReactElement {
-  const isUser = role === 'user';
-  return (
-    <div className="flex gap-3">
-      <div className="w-9 h-9 rounded-full overflow-hidden bg-muted shrink-0 flex items-center justify-center">
-        {!isUser && thumbnail ? (
-          <img src={thumbnail} alt="" className="w-full h-full object-cover object-top" />
-        ) : (
-          <User className="w-4 h-4 text-fg-muted" />
-        )}
-      </div>
-      <div className="min-w-0 flex-1">
-        <div className="text-xs font-semibold text-fg-muted mb-1">{name}</div>
-        <div
-          className={`rounded-2xl px-4 py-3 text-sm leading-relaxed whitespace-pre-wrap break-words ${
-            isUser ? 'bg-accent-soft' : 'bg-surface border border-border'
-          }`}
-        >
-          {text}
-          {streaming && <span className="inline-block w-2 h-4 ml-1 align-middle bg-fg-muted animate-pulse" />}
-        </div>
-        {footer}
-      </div>
-    </div>
-  );
-}
-
-function SwipeControls({
-  node,
-  onSwipe,
-}: {
-  node: VaultChatNode;
-  onSwipe: (index: number) => void;
-}): React.ReactElement {
-  const count = node.swipes.length;
-  const btn =
-    'p-1 rounded-md text-fg-muted hover:text-accent hover:bg-accent-soft disabled:opacity-30 disabled:hover:bg-transparent disabled:hover:text-fg-muted';
-  return (
-    <div className="flex items-center gap-1 mt-1 text-xs text-fg-muted">
-      <button
-        className={btn}
-        disabled={node.activeSwipe <= 0}
-        onClick={() => onSwipe(node.activeSwipe - 1)}
-        aria-label="Previous greeting"
-      >
-        <ChevronLeft className="w-4 h-4" />
-      </button>
-      <span className="tabular-nums">
-        {node.activeSwipe + 1} / {count}
-      </span>
-      <button
-        className={btn}
-        disabled={node.activeSwipe >= count - 1}
-        onClick={() => onSwipe(node.activeSwipe + 1)}
-        aria-label="Next greeting"
-      >
-        <ChevronRight className="w-4 h-4" />
-      </button>
-    </div>
-  );
-}
 
 function ChatView({ characterId, chatId }: { characterId: string; chatId: string }): React.ReactElement {
   const navigate = useNavigate();
@@ -94,20 +29,25 @@ function ChatView({ characterId, chatId }: { characterId: string; chatId: string
   const stickToBottomRef = useRef(true);
   const inputRef = useRef<HTMLTextAreaElement>(null);
 
+  const { tree, path, draft } = session;
   const names: MacroNames = { char: character?.name ?? '', user: session.userName };
-  const lastRole = session.path.at(-1)?.role;
+  const leaf = path.at(-1);
+  const lastRole = leaf?.role;
+  const leafHasChildren = leaf ? childrenOf(tree, leaf.id).length > 0 : false;
+  const impersonating = draft?.mode === 'impersonate';
+  const composerText = impersonating ? draft.text : input;
 
   useLayoutEffect(() => {
     const el = scrollRef.current;
     if (el && stickToBottomRef.current) el.scrollTop = el.scrollHeight;
-  }, [session.path, session.draft, session.error]);
+  }, [path, draft, session.error]);
 
   useEffect(() => {
     const el = inputRef.current;
     if (!el) return;
     el.style.height = 'auto';
     el.style.height = `${Math.min(el.scrollHeight, 240)}px`;
-  }, [input]);
+  }, [composerText]);
 
   const handleScroll = () => {
     const el = scrollRef.current;
@@ -124,6 +64,19 @@ function ChatView({ characterId, chatId }: { characterId: string; chatId: string
     void session.send(text);
   }, [input, lastRole, session]);
 
+  const handleImpersonate = useCallback(async () => {
+    const text = await session.impersonate();
+    if (text) {
+      setInput(text);
+      inputRef.current?.focus();
+    }
+  }, [session]);
+
+  const runAtBottom = (action: () => Promise<void>) => {
+    stickToBottomRef.current = true;
+    void action();
+  };
+
   if (session.notFound || character === null) {
     return (
       <div className="h-dvh flex flex-col items-center justify-center gap-3 bg-bg text-fg">
@@ -134,6 +87,8 @@ function ChatView({ characterId, chatId }: { characterId: string; chatId: string
       </div>
     );
   }
+
+  const busy = session.isGenerating;
 
   return (
     <div className="h-dvh flex flex-col bg-bg text-fg overflow-hidden">
@@ -163,32 +118,98 @@ function ChatView({ characterId, chatId }: { characterId: string; chatId: string
 
       <main ref={scrollRef} onScroll={handleScroll} className="flex-1 overflow-y-auto">
         <div className="max-w-4xl mx-auto px-4 sm:px-6 py-6 flex flex-col gap-5">
-          {session.path.map((node, index) => {
-            const isGreeting = index === 0 && node.role === 'character' && !session.rootHasChildren;
+          {path.map((node, index) => {
+            const isLast = index === path.length - 1;
+            const hasChildren = childrenOf(tree, node.id).length > 0;
+            const isCharacter = node.role === 'character';
+            const isGreeting = isCharacter && node.parentId === null;
+            const isTip = isLast && !hasChildren;
+            const nodeDraft = draft && draft.nodeId === node.id ? draft : null;
+
+            let display = activeText(node);
+            if (nodeDraft?.mode === 'swipe') display = nodeDraft.text;
+            if (nodeDraft?.mode === 'continue') display = joinContinuation(display, nodeDraft.text);
+
+            const swipeCount = node.swipes.length + (nodeDraft?.mode === 'swipe' ? 1 : 0);
+            const showSwipes = isCharacter && isTip && (isGreeting ? node.swipes.length > 1 : true);
+            const siblings = childrenOf(tree, node.parentId);
+            const siblingIndex = siblings.findIndex((s) => s.id === node.id);
+
             return (
-              <Message
+              <ChatMessageItem
                 key={node.id}
-                role={node.role}
+                node={node}
                 name={node.role === 'user' ? names.user : names.char}
                 thumbnail={character?.thumbnailData}
-                text={applyChatMacros(activeText(node), names)}
-                footer={
-                  isGreeting && node.swipes.length > 1 ? (
-                    <SwipeControls node={node} onSwipe={(i) => void session.setSwipe(node.id, i)} />
-                  ) : undefined
+                text={applyChatMacros(display, names)}
+                rawText={activeText(node)}
+                streaming={nodeDraft !== null}
+                busy={busy}
+                swipes={
+                  showSwipes
+                    ? {
+                        index: nodeDraft?.mode === 'swipe' ? swipeCount - 1 : node.activeSwipe,
+                        count: swipeCount,
+                        onPrev: () => void session.setSwipe(node.id, node.activeSwipe - 1),
+                        onNext: () => runAtBottom(() => session.swipeNext(node.id)),
+                        canGenerateNext: !isGreeting,
+                      }
+                    : undefined
                 }
+                branches={
+                  siblings.length > 1
+                    ? {
+                        index: siblingIndex,
+                        count: siblings.length,
+                        onPrev: () => void session.switchBranch(node.id, -1),
+                        onNext: () => void session.switchBranch(node.id, 1),
+                      }
+                    : undefined
+                }
+                onEdit={(text) => void session.editMessage(node.id, text)}
+                onDelete={() => void session.deleteMessage(node.id)}
+                onDeleteSwipe={
+                  isTip && isCharacter && !isGreeting && node.swipes.length > 1
+                    ? () => void session.deleteSwipe(node.id)
+                    : undefined
+                }
+                onBranch={isLast ? undefined : () => void session.branchFrom(node.id)}
+                onRegenerate={isTip && isCharacter && !isGreeting ? () => runAtBottom(session.regenerate) : undefined}
+                onContinue={isTip && isCharacter ? () => runAtBottom(session.continueLast) : undefined}
               />
             );
           })}
 
-          {session.draft !== null && (
-            <Message
-              role="character"
+          {draft?.mode === 'reply' && (
+            <ChatMessageItem
+              node={{
+                id: 'draft',
+                chatId,
+                parentId: leaf?.id ?? null,
+                role: 'character',
+                swipes: [draft.text],
+                activeSwipe: 0,
+                createdAt: '',
+              }}
               name={names.char}
               thumbnail={character?.thumbnailData}
-              text={session.draft}
+              text={draft.text}
+              rawText={draft.text}
               streaming
+              busy
+              onEdit={() => undefined}
+              onDelete={() => undefined}
             />
+          )}
+
+          {leafHasChildren && !busy && (
+            <div className="flex items-center gap-2 rounded-xl border border-dashed border-border px-4 py-2.5 text-sm text-fg-muted">
+              <GitBranch className="w-4 h-4 shrink-0" />
+              <span className="flex-1">New branch from here</span>
+              <button onClick={() => void session.resumeBranch()} className="font-medium text-accent hover:underline">
+                Back to previous branch
+              </button>
+            </div>
           )}
 
           {session.error && (
@@ -216,9 +237,19 @@ function ChatView({ characterId, chatId }: { characterId: string; chatId: string
 
       <footer className="shrink-0 border-t border-border bg-surface/80 backdrop-blur-xl">
         <div className="max-w-4xl mx-auto px-4 sm:px-6 py-3 flex items-end gap-2">
+          <button
+            onClick={() => void handleImpersonate()}
+            disabled={busy || !session.chat || input.trim() !== ''}
+            className="p-3 rounded-xl text-fg-muted hover:text-accent hover:bg-accent-soft disabled:opacity-40 disabled:hover:bg-transparent disabled:hover:text-fg-muted transition-colors"
+            title="Impersonate"
+            aria-label="Impersonate"
+          >
+            <VenetianMask className="w-4 h-4" />
+          </button>
           <textarea
             ref={inputRef}
-            value={input}
+            value={composerText}
+            readOnly={impersonating}
             onChange={(e) => setInput(e.target.value)}
             onKeyDown={(e) => {
               if (e.key === 'Enter' && !e.shiftKey && !e.nativeEvent.isComposing) {
@@ -231,7 +262,7 @@ function ChatView({ characterId, chatId }: { characterId: string; chatId: string
             className="flex-1 resize-none rounded-xl bg-bg border border-border px-4 py-2.5 text-sm leading-relaxed focus:outline-none focus:border-accent"
             aria-label="Message"
           />
-          {session.isGenerating ? (
+          {busy ? (
             <button
               onClick={session.stop}
               className="p-3 rounded-xl bg-surface border border-border text-fg hover:text-danger transition-colors"

@@ -4,20 +4,35 @@ import { AIService } from '../../services/AIService';
 import { characterSettingsService } from '../../services/CharacterSettingsService';
 import {
   activeChatPreset,
+  activeText,
   buildChatPrompt,
   buildChatTree,
   chatService,
+  childrenOf,
+  deepestLeaf,
   DEFAULT_USER_NAME,
   greetingsFromSpec,
+  joinContinuation,
   resolveActivePath,
+  subtreeIds,
+  type ChatTree,
 } from '../../services/chat';
+
+export type GenerationMode = 'reply' | 'swipe' | 'continue' | 'impersonate';
+
+export interface ChatDraft {
+  mode: GenerationMode;
+  /** The message being swiped or continued. */
+  nodeId: string | null;
+  text: string;
+}
 
 export interface ChatSession {
   chat: VaultChat | null;
   notFound: boolean;
+  tree: ChatTree;
   path: VaultChatNode[];
-  rootHasChildren: boolean;
-  draft: string | null;
+  draft: ChatDraft | null;
   isGenerating: boolean;
   error: string | null;
   needsSetup: boolean;
@@ -26,6 +41,16 @@ export interface ChatSession {
   generate: () => Promise<void>;
   stop: () => void;
   setSwipe: (nodeId: string, index: number) => Promise<void>;
+  swipeNext: (nodeId: string) => Promise<void>;
+  regenerate: () => Promise<void>;
+  continueLast: () => Promise<void>;
+  impersonate: () => Promise<string | null>;
+  editMessage: (nodeId: string, text: string) => Promise<void>;
+  deleteMessage: (nodeId: string) => Promise<void>;
+  deleteSwipe: (nodeId: string) => Promise<void>;
+  branchFrom: (nodeId: string) => Promise<void>;
+  switchBranch: (nodeId: string, delta: number) => Promise<void>;
+  resumeBranch: () => Promise<void>;
 }
 
 function errorMessage(error: unknown): string {
@@ -36,7 +61,7 @@ export function useChatSession(chatId: string, character: Character | null | und
   const [chat, setChat] = useState<VaultChat | null>(null);
   const [nodes, setNodes] = useState<VaultChatNode[]>([]);
   const [notFound, setNotFound] = useState(false);
-  const [draft, setDraft] = useState<string | null>(null);
+  const [draft, setDraft] = useState<ChatDraft | null>(null);
   const [isGenerating, setIsGenerating] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [needsSetup, setNeedsSetup] = useState(false);
@@ -78,88 +103,142 @@ export function useChatSession(chatId: string, character: Character | null | und
   const tree = useMemo(() => buildChatTree(nodes), [nodes]);
   const path = useMemo(() => resolveActivePath(tree, chat?.activeLeafId ?? null), [tree, chat?.activeLeafId]);
   const root = path[0];
-  const rootHasChildren = root ? (tree.children.get(root.id)?.length ?? 0) > 0 : false;
+  const rootHasChildren = root ? childrenOf(tree, root.id).length > 0 : false;
 
   const spec = character?.data.spec;
   useEffect(() => {
-    if (!spec || !root || root.role !== 'character' || rootHasChildren) return;
+    if (!spec || !root || root.role !== 'character' || root.parentId !== null || rootHasChildren) return;
     void chatService.syncGreetings(root, greetingsFromSpec(spec)).then((updated) => {
       if (!updated || !mountedRef.current) return;
       setNodes((prev) => prev.map((n) => (n.id === updated.id ? updated : n)));
     });
   }, [spec, root, rootHasChildren]);
 
-  const appendNode = useCallback((node: VaultChatNode) => {
-    setNodes((prev) => [...prev, node]);
-    setChat((prev) => (prev ? { ...prev, activeLeafId: node.id, updatedAt: node.createdAt } : prev));
+  /** Applies a change to state and to the refs, so a follow-up call in the same tick sees it. */
+  const commit = useCallback((nextNodes: VaultChatNode[], leafId?: string | null) => {
+    nodesRef.current = nextNodes;
+    setNodes(nextNodes);
+    if (leafId !== undefined && chatRef.current) {
+      chatRef.current = { ...chatRef.current, activeLeafId: leafId };
+      setChat(chatRef.current);
+    }
   }, []);
 
-  const generate = useCallback(async () => {
-    const currentChat = chatRef.current;
-    const currentCharacter = characterRef.current;
-    if (!currentChat || !currentCharacter || busyRef.current) return;
-    busyRef.current = true;
+  const replaceNode = useCallback(
+    (node: VaultChatNode | null) => {
+      if (!node || !mountedRef.current) return;
+      commit(nodesRef.current.map((n) => (n.id === node.id ? node : n)));
+    },
+    [commit],
+  );
 
-    const currentPath = resolveActivePath(buildChatTree(nodesRef.current), currentChat.activeLeafId);
-    const parentId = currentPath.at(-1)?.id ?? null;
+  const currentPath = useCallback(
+    () => resolveActivePath(buildChatTree(nodesRef.current), chatRef.current?.activeLeafId ?? null),
+    [],
+  );
 
-    setError(null);
-    setNeedsSetup(false);
-    setIsGenerating(true);
-    stoppedRef.current = false;
-    let streamed = '';
+  const setLeaf = useCallback(
+    async (leafId: string | null) => {
+      const currentChat = chatRef.current;
+      if (!currentChat || busyRef.current) return;
+      await chatService.setActiveLeaf(currentChat.id, leafId);
+      if (mountedRef.current) commit(nodesRef.current, leafId);
+    },
+    [commit],
+  );
 
-    try {
-      const [config, chatSettings] = await Promise.all([
-        characterSettingsService.getAISettings(),
-        characterSettingsService.getChatSettings(),
-      ]);
-      const preset = activeChatPreset(chatSettings);
-      if (!config.baseUrl || !config.modelId) {
-        setNeedsSetup(true);
-        throw new Error('Add an AI provider and model in Settings first.');
-      }
+  const run = useCallback(
+    async (mode: GenerationMode): Promise<string | null> => {
+      const currentChat = chatRef.current;
+      const currentCharacter = characterRef.current;
+      if (!currentChat || !currentCharacter || busyRef.current) return null;
 
-      const messages = buildChatPrompt({
-        spec: currentCharacter.data.spec,
-        path: currentPath,
-        names: { char: currentCharacter.name, user: DEFAULT_USER_NAME },
-        preset,
-      });
+      const fullPath = currentPath();
+      const last = fullPath.at(-1) ?? null;
+      const target = mode === 'swipe' || mode === 'continue' ? last : null;
+      if ((mode === 'swipe' || mode === 'continue') && target?.role !== 'character') return null;
 
-      const service = new AIService(config, preset.sampler);
-      serviceRef.current = service;
-      setDraft('');
+      busyRef.current = true;
+      setError(null);
+      setNeedsSetup(false);
+      setIsGenerating(true);
+      stoppedRef.current = false;
+      let streamed = '';
 
-      let result: Awaited<ReturnType<AIService['chat']>> | null = null;
       try {
-        result = await service.chat(messages, undefined, (chunk) => {
-          if (!chunk.content || !mountedRef.current) return;
-          streamed += chunk.content;
-          setDraft(streamed);
-        });
-      } catch (err) {
-        if (!stoppedRef.current) throw err;
-      }
+        const [config, chatSettings] = await Promise.all([
+          characterSettingsService.getAISettings(),
+          characterSettingsService.getChatSettings(),
+        ]);
+        const preset = activeChatPreset(chatSettings);
+        if (!config.baseUrl || !config.modelId) {
+          setNeedsSetup(true);
+          throw new Error('Add an AI provider and model in Settings first.');
+        }
 
-      const text = (stoppedRef.current ? streamed : (result?.content ?? streamed)).trim();
-      if (!mountedRef.current) return;
-      if (text) {
-        appendNode(await chatService.addNode(currentChat.id, parentId, 'character', text));
-      } else if (!stoppedRef.current) {
-        setError('The model returned an empty reply.');
+        const nudge =
+          mode === 'continue' ? preset.continuePrompt : mode === 'impersonate' ? preset.impersonatePrompt : undefined;
+        const messages = buildChatPrompt({
+          spec: currentCharacter.data.spec,
+          path: mode === 'swipe' ? fullPath.slice(0, -1) : fullPath,
+          names: { char: currentCharacter.name, user: DEFAULT_USER_NAME },
+          preset,
+          nudge,
+        });
+
+        const service = new AIService(config, preset.sampler);
+        serviceRef.current = service;
+        const nodeId = target?.id ?? null;
+        setDraft({ mode, nodeId, text: '' });
+
+        let result: Awaited<ReturnType<AIService['chat']>> | null = null;
+        try {
+          result = await service.chat(messages, undefined, (chunk) => {
+            if (!chunk.content || !mountedRef.current) return;
+            streamed += chunk.content;
+            setDraft({ mode, nodeId, text: streamed });
+          });
+        } catch (err) {
+          if (!stoppedRef.current) throw err;
+        }
+
+        const raw = stoppedRef.current ? streamed : (result?.content ?? streamed);
+        const text = mode === 'continue' ? raw.trimEnd() : raw.trim();
+        if (!mountedRef.current) return null;
+        if (!text.trim()) {
+          if (!stoppedRef.current) setError('The model returned an empty reply.');
+          return null;
+        }
+
+        if (mode === 'impersonate') return text;
+        if (mode === 'reply') {
+          const node = await chatService.addNode(currentChat.id, last?.id ?? null, 'character', text);
+          if (mountedRef.current) commit([...nodesRef.current, node], node.id);
+        } else if (mode === 'swipe' && target) {
+          replaceNode(await chatService.addSwipe(target.id, text));
+        } else if (mode === 'continue' && target) {
+          const joined = joinContinuation(activeText(target), text);
+          replaceNode(await chatService.setSwipeText(target.id, target.activeSwipe, joined));
+        }
+        return text;
+      } catch (err) {
+        if (mountedRef.current) setError(errorMessage(err));
+        return null;
+      } finally {
+        busyRef.current = false;
+        serviceRef.current = null;
+        if (mountedRef.current) {
+          setDraft(null);
+          setIsGenerating(false);
+        }
       }
-    } catch (err) {
-      if (mountedRef.current) setError(errorMessage(err));
-    } finally {
-      busyRef.current = false;
-      serviceRef.current = null;
-      if (mountedRef.current) {
-        setDraft(null);
-        setIsGenerating(false);
-      }
-    }
-  }, [appendNode]);
+    },
+    [commit, currentPath, replaceNode],
+  );
+
+  const generate = useCallback(async () => {
+    await run('reply');
+  }, [run]);
 
   const send = useCallback(
     async (text: string) => {
@@ -167,17 +246,14 @@ export function useChatSession(chatId: string, character: Character | null | und
       if (!currentChat || busyRef.current) return;
       const trimmed = text.trim();
       if (trimmed) {
-        const currentPath = resolveActivePath(buildChatTree(nodesRef.current), currentChat.activeLeafId);
-        const parentId = currentPath.at(-1)?.id ?? null;
+        const parentId = currentPath().at(-1)?.id ?? null;
         const node = await chatService.addNode(currentChat.id, parentId, 'user', trimmed);
         if (!mountedRef.current) return;
-        appendNode(node);
-        nodesRef.current = [...nodesRef.current, node];
-        chatRef.current = { ...currentChat, activeLeafId: node.id };
+        commit([...nodesRef.current, node], node.id);
       }
-      await generate();
+      await run('reply');
     },
-    [appendNode, generate],
+    [commit, currentPath, run],
   );
 
   const stop = useCallback(() => {
@@ -185,17 +261,102 @@ export function useChatSession(chatId: string, character: Character | null | und
     serviceRef.current?.abort();
   }, []);
 
-  const setSwipe = useCallback(async (nodeId: string, index: number) => {
-    await chatService.setActiveSwipe(nodeId, index);
-    if (!mountedRef.current) return;
-    setNodes((prev) => prev.map((n) => (n.id === nodeId ? { ...n, activeSwipe: index } : n)));
-  }, []);
+  const setSwipe = useCallback(
+    async (nodeId: string, index: number) => {
+      if (busyRef.current) return;
+      await chatService.setActiveSwipe(nodeId, index);
+      if (!mountedRef.current) return;
+      commit(nodesRef.current.map((n) => (n.id === nodeId ? { ...n, activeSwipe: index } : n)));
+    },
+    [commit],
+  );
+
+  const swipeNext = useCallback(
+    async (nodeId: string) => {
+      const node = nodesRef.current.find((n) => n.id === nodeId);
+      if (!node) return;
+      if (node.activeSwipe < node.swipes.length - 1) {
+        await setSwipe(nodeId, node.activeSwipe + 1);
+        return;
+      }
+      const isGreeting = node.parentId === null;
+      if (!isGreeting && currentPath().at(-1)?.id === nodeId) await run('swipe');
+    },
+    [currentPath, run, setSwipe],
+  );
+
+  const regenerate = useCallback(async () => {
+    const last = currentPath().at(-1);
+    if (last?.role === 'character' && last.parentId !== null) await run('swipe');
+    else if (last?.role === 'user') await run('reply');
+  }, [currentPath, run]);
+
+  const continueLast = useCallback(async () => {
+    await run('continue');
+  }, [run]);
+
+  const impersonate = useCallback(() => run('impersonate'), [run]);
+
+  const editMessage = useCallback(
+    async (nodeId: string, text: string) => {
+      const node = nodesRef.current.find((n) => n.id === nodeId);
+      if (!node || busyRef.current) return;
+      replaceNode(await chatService.setSwipeText(nodeId, node.activeSwipe, text));
+    },
+    [replaceNode],
+  );
+
+  const deleteMessage = useCallback(
+    async (nodeId: string) => {
+      const currentChat = chatRef.current;
+      const node = nodesRef.current.find((n) => n.id === nodeId);
+      if (!currentChat || !node || busyRef.current) return;
+      const ids = subtreeIds(buildChatTree(nodesRef.current), nodeId);
+      await chatService.deleteNodes(currentChat.id, ids, node.parentId);
+      if (!mountedRef.current) return;
+      const gone = new Set(ids);
+      commit(
+        nodesRef.current.filter((n) => !gone.has(n.id)),
+        node.parentId,
+      );
+    },
+    [commit],
+  );
+
+  const deleteSwipe = useCallback(
+    async (nodeId: string) => {
+      const node = nodesRef.current.find((n) => n.id === nodeId);
+      if (!node || busyRef.current) return;
+      replaceNode(await chatService.deleteSwipe(nodeId, node.activeSwipe));
+    },
+    [replaceNode],
+  );
+
+  const branchFrom = useCallback((nodeId: string) => setLeaf(nodeId), [setLeaf]);
+
+  const switchBranch = useCallback(
+    async (nodeId: string, delta: number) => {
+      const currentTree = buildChatTree(nodesRef.current);
+      const node = currentTree.byId.get(nodeId);
+      if (!node) return;
+      const siblings = childrenOf(currentTree, node.parentId);
+      const target = siblings[siblings.findIndex((s) => s.id === nodeId) + delta];
+      if (target) await setLeaf(deepestLeaf(currentTree, target.id));
+    },
+    [setLeaf],
+  );
+
+  const resumeBranch = useCallback(async () => {
+    const leaf = currentPath().at(-1);
+    if (!leaf) return;
+    await setLeaf(deepestLeaf(buildChatTree(nodesRef.current), leaf.id));
+  }, [currentPath, setLeaf]);
 
   return {
     chat,
     notFound,
+    tree,
     path,
-    rootHasChildren,
     draft,
     isGenerating,
     error,
@@ -205,5 +366,15 @@ export function useChatSession(chatId: string, character: Character | null | und
     generate,
     stop,
     setSwipe,
+    swipeNext,
+    regenerate,
+    continueLast,
+    impersonate,
+    editMessage,
+    deleteMessage,
+    deleteSwipe,
+    branchFrom,
+    switchBranch,
+    resumeBranch,
   };
 }
