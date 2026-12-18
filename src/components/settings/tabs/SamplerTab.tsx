@@ -3,9 +3,8 @@
  * @module components/settings/tabs/SamplerTab
  */
 
-import React, { useState } from 'react';
+import React from 'react';
 import {
-  BookOpen,
   Hash,
   Percent,
   Sliders,
@@ -14,18 +13,11 @@ import {
   Wand2,
 } from 'lucide-react';
 import type { SamplerSettings } from '../../../db/characterTypes';
-import {
-  CONTEXT_LENGTH_CUSTOM_MIN,
-  CONTEXT_LENGTH_MAX,
-  CONTEXT_LENGTH_PRESETS,
-  DEFAULT_SETTINGS,
-  clampContextLength,
-} from '../../../db/characterTypes';
+import { DEFAULT_SETTINGS } from '../../../db/characterTypes';
+import { ContextLengthControl } from '../components/ContextLengthControl';
 import { SettingsCard } from '../components/SettingsCard';
 import { SliderControl } from '../components/SliderControl';
 import type { SettingsTabProps } from '../types';
-
-const PRESET_CONTEXT_VALUES = new Set<number>(CONTEXT_LENGTH_PRESETS.map((p) => p.value));
 
 function applyNamedPreset(
   settings: SamplerSettings,
@@ -47,58 +39,17 @@ function applyNamedPreset(
 
 export const SamplerTab: React.FC<SettingsTabProps> = ({ draft, setDraft }) => {
   const settings = draft.sampler;
-  // Sticky custom mode so choosing "Custom…" while on a preset value still shows the number input
-  const [customMode, setCustomMode] = useState(
-    () => !PRESET_CONTEXT_VALUES.has(settings.contextLength)
-  );
-  const isCustomContext =
-    customMode || !PRESET_CONTEXT_VALUES.has(settings.contextLength);
-  // Raw text while typing so the field can be emptied and retyped; null shows the saved value.
-  const [contextText, setContextText] = useState<string | null>(null);
 
   const onChange = (next: SamplerSettings) => {
     setDraft((prev) => ({ ...prev, sampler: next }));
   };
 
   const handlePreset = (preset: 'creative' | 'balanced' | 'factual') => {
-    setCustomMode(false);
     onChange(applyNamedPreset(settings, preset));
   };
 
   const updateSetting = <K extends keyof SamplerSettings>(key: K, value: SamplerSettings[K]) => {
     onChange({ ...settings, [key]: value });
-  };
-
-  const handleContextSelect = (raw: string) => {
-    if (raw === 'custom') {
-      setCustomMode(true);
-      // Keep current value if already ≥ custom min; otherwise lift 2K → 4K
-      const next = Math.max(CONTEXT_LENGTH_CUSTOM_MIN, settings.contextLength);
-      if (next !== settings.contextLength) {
-        updateSetting('contextLength', clampContextLength(next));
-      }
-      return;
-    }
-    setCustomMode(false);
-    updateSetting('contextLength', parseInt(raw, 10));
-  };
-
-  const handleCustomContextChange = (raw: string) => {
-    setContextText(raw);
-    const parsed = parseInt(raw, 10);
-    if (!Number.isFinite(parsed)) return;
-    setCustomMode(true);
-    updateSetting('contextLength', parsed);
-  };
-
-  const handleCustomContextBlur = () => {
-    setContextText(null);
-    const clamped = clampContextLength(
-      Math.max(CONTEXT_LENGTH_CUSTOM_MIN, settings.contextLength)
-    );
-    if (clamped !== settings.contextLength) {
-      updateSetting('contextLength', clamped);
-    }
   };
 
   return (
@@ -176,43 +127,11 @@ export const SamplerTab: React.FC<SettingsTabProps> = ({ draft, setDraft }) => {
             formatValue={(v) => Math.round(v).toString()}
           />
           <div className="sm:col-span-2">
-            <label className="flex items-center gap-2 text-sm font-medium text-fg-muted mb-2">
-              <span className="p-1.5 rounded-md bg-muted text-fg-muted">
-                <BookOpen className="w-4 h-4" />
-              </span>
-              Context Length
-            </label>
-            <select
-              value={isCustomContext ? 'custom' : settings.contextLength}
-              onChange={(e) => handleContextSelect(e.target.value)}
-              className="w-full px-3 py-2.5 border border-border-strong rounded-lg bg-surface text-fg text-sm font-medium focus:outline-none focus:ring-2 focus:ring-accent/50 transition-all duration-200"
-            >
-              {CONTEXT_LENGTH_PRESETS.map((preset) => (
-                <option key={preset.value} value={preset.value}>
-                  {preset.label}
-                </option>
-              ))}
-              <option value="custom">Custom…</option>
-            </select>
-            {isCustomContext && (
-              <input
-                type="number"
-                min={CONTEXT_LENGTH_CUSTOM_MIN}
-                max={CONTEXT_LENGTH_MAX}
-                step={1}
-                value={contextText ?? settings.contextLength}
-                onChange={(e) => handleCustomContextChange(e.target.value)}
-                onBlur={handleCustomContextBlur}
-                className="mt-2 w-full px-3 py-2.5 border border-border-strong rounded-lg bg-surface text-fg text-sm font-medium focus:outline-none focus:ring-2 focus:ring-accent/50 transition-all duration-200"
-                aria-label="Custom context length in tokens"
-              />
-            )}
-            <p className="mt-2 text-xs text-fg-muted">
-              Maximum context window for AI requests
-              {isCustomContext
-                ? ` (custom: ${CONTEXT_LENGTH_CUSTOM_MIN.toLocaleString()}–${CONTEXT_LENGTH_MAX.toLocaleString()} tokens)`
-                : ' (presets up to 1M, or Custom…)'}
-            </p>
+            <ContextLengthControl
+              value={settings.contextLength}
+              onChange={(v) => updateSetting('contextLength', v)}
+              hint="Maximum context window for AI requests"
+            />
           </div>
         </div>
       </SettingsCard>

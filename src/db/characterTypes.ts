@@ -608,6 +608,8 @@ export interface CharacterVaultSettings {
   /** Instructions the Agent loads on demand with read_skill. Missing = DEFAULT_AGENT_SKILLS. */
   agentSkills?: AgentSkill[];
   studio?: StudioSettings;
+  /** Missing = DEFAULT_CHAT_SETTINGS. */
+  chat?: ChatSettings;
   contextSectionIds?: CharacterSection[];
   /** Undefined = default order */
   sectionOrder?: CharacterSection[];
@@ -856,6 +858,70 @@ export interface SamplerPreset {
   name: string;
   settings: SamplerSettings;
 }
+
+export type ChatPromptBlockId =
+  | 'main'
+  | 'worldInfoBefore'
+  | 'persona'
+  | 'description'
+  | 'personality'
+  | 'scenario'
+  | 'worldInfoAfter'
+  | 'examples'
+  | 'history'
+  | 'postHistory';
+
+export interface ChatPromptBlock {
+  id: ChatPromptBlockId;
+  enabled: boolean;
+}
+
+export interface ChatPreset {
+  id: UUID;
+  name: string;
+  sampler: SamplerSettings;
+  systemPrompt: string;
+  postHistoryPrompt: string;
+  /** The card's system prompt replaces this preset's; `{{original}}` in it inserts the preset's. */
+  preferCardSystemPrompt: boolean;
+  preferCardPostHistory: boolean;
+  promptOrder: ChatPromptBlock[];
+}
+
+export interface ChatSettings {
+  presets: ChatPreset[];
+  activePresetId: UUID;
+}
+
+export const DEFAULT_CHAT_PROMPT_ORDER: readonly ChatPromptBlockId[] = [
+  'main',
+  'worldInfoBefore',
+  'persona',
+  'description',
+  'personality',
+  'scenario',
+  'worldInfoAfter',
+  'examples',
+  'history',
+  'postHistory',
+];
+
+export const DEFAULT_CHAT_PRESET: ChatPreset = {
+  id: 'default',
+  name: 'Default',
+  sampler: { temperature: 1, topP: 1, contextLength: 32768, maxTokens: 400 },
+  systemPrompt:
+    "Write {{char}}'s next reply in a fictional chat between {{char}} and {{user}}. Stay in character.",
+  postHistoryPrompt: '',
+  preferCardSystemPrompt: true,
+  preferCardPostHistory: true,
+  promptOrder: DEFAULT_CHAT_PROMPT_ORDER.map((id) => ({ id, enabled: true })),
+};
+
+export const DEFAULT_CHAT_SETTINGS: ChatSettings = {
+  presets: [DEFAULT_CHAT_PRESET],
+  activePresetId: DEFAULT_CHAT_PRESET.id,
+};
 
 export type BuiltinOperation =
   | 'expand'

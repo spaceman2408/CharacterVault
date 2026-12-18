@@ -14,6 +14,7 @@ import type {
   RoleplayHighlightSettings,
   SpellcheckSettings,
   StudioSettings,
+  ChatSettings,
   ToolbarConfig,
 } from '../db/characterTypes';
 import { DEFAULT_SETTINGS } from '../db/characterTypes';
@@ -31,6 +32,7 @@ import {
 import { characterDb } from '../db/CharacterDatabase';
 import type { CharacterSection } from '../db/characterTypes';
 import { normalizeModelBinding, normalizePromptModelMap } from './resolveOperationConfig';
+import { normalizeChatSettings } from './chat/chatPresets';
 
 /** Drop ephemeral UI-only fields so model catalogs never land in IndexedDB. */
 export function persistableAIConfig(aiConfig: AIConfig): AIConfig {
@@ -340,6 +342,19 @@ export class CharacterSettingsService {
   async getAgentModel(): Promise<PromptModelBinding | undefined> {
     const settings = await this.getSettings();
     return normalizeModelBinding(settings.agentModel);
+  }
+
+  async getChatSettings(): Promise<ChatSettings> {
+    const settings = await this.getSettings();
+    return normalizeChatSettings(settings.chat);
+  }
+
+  async saveChatSettings(chat: ChatSettings): Promise<void> {
+    const settings = await this.getSettings();
+    await characterDb.settings.put({
+      ...settings,
+      chat: normalizeChatSettings(chat),
+    });
   }
 
   async getStudioSettings(): Promise<StudioSettings> {

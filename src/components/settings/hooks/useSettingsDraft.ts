@@ -47,6 +47,11 @@ import {
 } from '../../../services/CharacterSettingsService';
 import { normalizeModelBinding, normalizePromptModelMap } from '../../../services/resolveOperationConfig';
 import {
+  cloneDefaultChatPreset,
+  normalizeChatSettings,
+  validateChatSettings,
+} from '../../../services/chat/chatPresets';
+import {
   prunePromptModelsForToolbar,
   toolbarButtonLabel,
   validateToolbarConfig,
@@ -101,6 +106,7 @@ export function createDefaultDraft(): SettingsDraft {
         customTags: {},
       },
     },
+    chat: { presets: [cloneDefaultChatPreset()], activePresetId: cloneDefaultChatPreset().id },
   };
 }
 
@@ -218,7 +224,8 @@ export function validateDraft(draft: SettingsDraft): string | null {
     validateToolbarConfig(draft.toolbar) ??
     validateAgentModel(draft.agentModel) ??
     validateAgentSkills(draft.agentSkills) ??
-    validateStudioPrompts(draft.studio.prompts)
+    validateStudioPrompts(draft.studio.prompts) ??
+    validateChatSettings(draft.chat)
   );
 }
 
@@ -335,6 +342,7 @@ export function useSettingsDraft({ isOpen, reloadSettings, addToast, panelRef }:
           contextSectionIds: [...contextIds],
           studioFavorites: loadedFavoritesRef.current,
           studio: normalizeStudioSettings(studio),
+          chat: normalizeChatSettings(fullSettings.chat),
         };
         setDraft(loaded);
         setSavedDraft(loaded);
@@ -428,6 +436,7 @@ export function useSettingsDraft({ isOpen, reloadSettings, addToast, panelRef }:
       hiddenSections: target.hiddenSections,
       ...(contextChanged ? { contextSectionIds: target.contextSectionIds } : {}),
       studio: normalizeStudioSettings(target.studio),
+      chat: normalizeChatSettings(target.chat),
       agentSkills: storableAgentSkills(target.agentSkills),
     });
     if (contextChanged) loadedContextRef.current = [...target.contextSectionIds];

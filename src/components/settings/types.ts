@@ -8,6 +8,7 @@ import type {
   AgentSkill,
   AIConfig,
   AIModelInfo,
+  ChatSettings,
   CustomBaseUrlPreset,
   SamplerSettings,
   PromptSettings,
@@ -23,7 +24,7 @@ import type {
 import type { ModelProvider } from '../../services/providers';
 import type { StudioFavoriteRef } from '../../services/SettingsBackupService';
 
-export type SettingsTabId = 'ai' | 'sampler' | 'prompts' | 'studio' | 'workspace' | 'skills' | 'sections' | 'backup';
+export type SettingsTabId = 'ai' | 'sampler' | 'prompts' | 'chat' | 'studio' | 'workspace' | 'skills' | 'sections' | 'backup';
 
 export interface ToastNotification {
   id: string;
@@ -61,6 +62,7 @@ export interface SettingsDraft {
   contextSectionIds: CharacterSection[];
   studioFavorites: StudioFavoriteRef[];
   studio: StudioSettings;
+  chat: ChatSettings;
 }
 
 export interface CharacterSettingsPanelProps {
