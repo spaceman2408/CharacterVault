@@ -379,8 +379,12 @@ function ChatView({ characterId, chatId }: { characterId: string; chatId: string
                   }
                 }}
                 rows={1}
-                placeholder={`Message ${names.char}`}
-                className="flex-1 resize-none bg-transparent px-2 py-2 text-sm leading-relaxed outline-none!"
+                placeholder={
+                  impersonating
+                    ? `${draft.reasoning ? 'Thinking' : 'Writing'} as ${names.user}…`
+                    : `Message ${names.char}`
+                }
+                className={`flex-1 resize-none bg-transparent px-2 py-2 text-sm leading-relaxed outline-none! ${impersonating && !draft.text ? 'animate-pulse' : ''}`}
                 aria-label="Message"
               />
               {busy ? (
