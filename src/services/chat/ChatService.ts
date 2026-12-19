@@ -8,7 +8,7 @@ import type {
   VaultChatNode,
   VaultChatRole,
 } from '../../db/characterTypes';
-import { greetingsFromSpec } from './chatTree';
+import { greetingsFromSpec, moveLeaf, type ChatLeafState } from './chatTree';
 
 export interface LoadedChat {
   chat: VaultChat;
@@ -44,7 +44,7 @@ export class ChatService {
           activeSwipe: 0,
           createdAt: now,
         };
-        chat.activeLeafId = root.id;
+        Object.assign(chat, moveLeaf(chat, root.id, { now }));
         await characterDb.chatNodes.add(root);
       }
       await characterDb.chats.add(chat);
@@ -98,7 +98,7 @@ export class ChatService {
     };
     await characterDb.transaction('rw', [characterDb.chats, characterDb.chatNodes], async () => {
       await characterDb.chatNodes.add(node);
-      await characterDb.chats.update(chatId, { activeLeafId: node.id, updatedAt: now });
+      await this.updateLeaf(chatId, node.id, { now }, { updatedAt: now });
     });
     return node;
   }
@@ -107,8 +107,22 @@ export class ChatService {
     await characterDb.chatNodes.update(nodeId, { activeSwipe: index });
   }
 
-  async setActiveLeaf(chatId: string, leafId: string | null): Promise<void> {
-    await characterDb.chats.update(chatId, { activeLeafId: leafId });
+  /** `jump` marks a move to another branch, which "Back to previous branch" can undo. */
+  async setActiveLeaf(chatId: string, leafId: string | null, jump = false): Promise<ChatLeafState | null> {
+    return characterDb.transaction('rw', characterDb.chats, () => this.updateLeaf(chatId, leafId, { jump }));
+  }
+
+  private async updateLeaf(
+    chatId: string,
+    leafId: string | null,
+    options: Parameters<typeof moveLeaf>[2],
+    extra: Partial<VaultChat> = {},
+  ): Promise<ChatLeafState | null> {
+    const chat = await characterDb.chats.get(chatId);
+    if (!chat) return null;
+    const next = moveLeaf(chat, leafId, options);
+    await characterDb.chats.update(chatId, { ...next, ...extra });
+    return next;
   }
 
   private async patchNode(
@@ -170,10 +184,11 @@ export class ChatService {
     });
   }
 
-  async deleteNodes(chatId: string, ids: string[], nextLeafId: string | null): Promise<void> {
-    await characterDb.transaction('rw', [characterDb.chats, characterDb.chatNodes], async () => {
+  async deleteNodes(chatId: string, ids: string[], nextLeafId: string | null): Promise<ChatLeafState | null> {
+    return characterDb.transaction('rw', [characterDb.chats, characterDb.chatNodes], async () => {
       await characterDb.chatNodes.bulkDelete(ids);
-      await characterDb.chats.update(chatId, { activeLeafId: nextLeafId, updatedAt: new Date().toISOString() });
+      const now = new Date().toISOString();
+      return this.updateLeaf(chatId, nextLeafId, { removed: new Set(ids), now }, { updatedAt: now });
     });
   }
 

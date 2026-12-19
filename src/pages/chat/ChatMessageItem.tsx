@@ -27,6 +27,9 @@ interface Stepper {
   onNext: () => void;
   /** Lets "next" past the end mean "generate another". */
   canGenerateNext?: boolean;
+  /** Makes the counter a button, e.g. to show every branch. */
+  onOpen?: () => void;
+  openLabel?: string;
 }
 
 function StepControls({
@@ -52,9 +55,21 @@ function StepControls({
       >
         <ChevronLeft className="w-4 h-4" />
       </button>
-      <span className="tabular-nums min-w-[2.5rem] text-center">
-        {stepper.index + 1} / {stepper.count}
-      </span>
+      {stepper.onOpen ? (
+        <button
+          type="button"
+          onClick={stepper.onOpen}
+          className="tabular-nums min-w-[2.5rem] rounded-md px-1 text-center hover:text-accent hover:bg-accent-soft transition-colors"
+          title={stepper.openLabel}
+          aria-label={`${stepper.index + 1} of ${stepper.count}. ${stepper.openLabel ?? ''}`.trim()}
+        >
+          {stepper.index + 1} / {stepper.count}
+        </button>
+      ) : (
+        <span className="tabular-nums min-w-[2.5rem] text-center">
+          {stepper.index + 1} / {stepper.count}
+        </span>
+      )}
       <button
         className={iconBtn}
         disabled={disabled || (atEnd && !stepper.canGenerateNext)}

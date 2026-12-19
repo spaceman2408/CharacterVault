@@ -334,6 +334,10 @@ export interface VaultChat {
   title: string;
   /** Tip of the branch being shown; the visible chat is the path from the root to here. */
   activeLeafId: string | null;
+  /** When each message last became the active one, so a branch reopens where it was left. */
+  leafVisits?: Record<string, Timestamp>;
+  /** Where the chat was before the last jump to another branch. */
+  previousLeafId?: string | null;
   authorsNote?: ChatAuthorsNote;
   createdAt: Timestamp;
   updatedAt: Timestamp;

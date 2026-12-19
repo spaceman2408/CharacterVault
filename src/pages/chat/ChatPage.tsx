@@ -24,6 +24,7 @@ import { ChatAvatar } from './ChatAvatar';
 import { ChatMessageItem } from './ChatMessageItem';
 import { ChatPageHeader } from './ChatPageHeader';
 import { ChatAuthorsNotePanel } from './ChatAuthorsNotePanel';
+import { ChatBranchesPanel } from './ChatBranchesPanel';
 import { ChatPromptInspector, ChatTokenMeter } from './ChatPromptInspector';
 import { useChatSession } from './useChatSession';
 import { useLiveCharacter } from './useLiveCharacter';
@@ -49,9 +50,17 @@ function ChatView({ characterId, chatId }: { characterId: string; chatId: string
   const [input, setInput] = useState('');
   const [settingsOpen, setSettingsOpen] = useState(false);
   const [settingsTab, setSettingsTab] = useState<'ai' | 'chat'>('chat');
-  const [panel, setPanel] = useState<'inspector' | 'note' | null>(null);
+  const [panel, setPanel] = useState<'inspector' | 'note' | 'branches' | null>(null);
+  const [branchFocus, setBranchFocus] = useState<{ parentId: string | null } | undefined>(undefined);
   const closePanel = useCallback(() => setPanel(null), []);
-  const togglePanel = (next: 'inspector' | 'note') => setPanel((open) => (open === next ? null : next));
+  const togglePanel = (next: 'inspector' | 'note' | 'branches') => {
+    setBranchFocus(undefined);
+    setPanel((open) => (open === next ? null : next));
+  };
+  const openBranches = (parentId: string | null) => {
+    setBranchFocus({ parentId });
+    setPanel('branches');
+  };
   const headerButtonClass = (active: boolean) =>
     `relative p-2 rounded-lg transition-colors ${
       active ? 'text-accent bg-accent-soft' : 'text-fg-muted hover:text-accent hover:bg-accent-soft'
@@ -174,9 +183,18 @@ function ChatView({ characterId, chatId }: { characterId: string; chatId: string
           )}
         </button>
         <button
+          onClick={() => togglePanel('branches')}
+          aria-pressed={panel === 'branches'}
+          className={headerButtonClass(panel === 'branches')}
+          title="Branches"
+          aria-label="Branches"
+        >
+          <GitBranch className="w-4 h-4" />
+        </button>
+        <button
           onClick={() => togglePanel('inspector')}
           aria-pressed={panel === 'inspector'}
-          className={headerButtonClass(panel === 'inspector')}
+          className={`hidden sm:block ${headerButtonClass(panel === 'inspector')}`}
           title="Prompt inspector"
           aria-label="Prompt inspector"
         >
@@ -251,6 +269,8 @@ function ChatView({ characterId, chatId }: { characterId: string; chatId: string
                             count: siblings.length,
                             onPrev: () => void session.switchBranch(node.id, -1),
                             onNext: () => void session.switchBranch(node.id, 1),
+                            onOpen: () => openBranches(node.parentId),
+                            openLabel: 'Show all branches',
                           }
                         : undefined
                     }
@@ -389,6 +409,26 @@ function ChatView({ characterId, chatId }: { characterId: string; chatId: string
         </div>
         {panel === 'inspector' && (
           <ChatPromptInspector preview={session.preview} lastSent={session.lastSent} onClose={closePanel} />
+        )}
+        {panel === 'branches' && (
+          <ChatBranchesPanel
+            tree={tree}
+            path={path}
+            chat={session.chat}
+            names={names}
+            focusParentId={branchFocus?.parentId}
+            busy={busy}
+            onJump={(nodeId) => {
+              stickToBottomRef.current = true;
+              void session.jumpTo(nodeId);
+              if (!window.matchMedia('(min-width: 1024px)').matches) closePanel();
+            }}
+            onBack={() => {
+              stickToBottomRef.current = true;
+              void session.resumeBranch();
+            }}
+            onClose={closePanel}
+          />
         )}
         {panel === 'note' && (
           <ChatAuthorsNotePanel

@@ -26,11 +26,12 @@ import {
   buildChatTree,
   chatService,
   childrenOf,
-  deepestLeaf,
   DEFAULT_USER_NAME,
   greetingsFromSpec,
   joinContinuation,
+  moveLeaf,
   normalizeChatSettings,
+  rememberedLeaf,
   resolveActivePath,
   subtreeIds,
   type AssembledChatPrompt,
@@ -90,7 +91,10 @@ export interface ChatSession {
   deleteSwipe: (nodeId: string) => Promise<void>;
   branchFrom: (nodeId: string) => Promise<void>;
   switchBranch: (nodeId: string, delta: number) => Promise<void>;
+  /** Back to where the chat was before the last jump between branches. */
   resumeBranch: () => Promise<void>;
+  /** Opens a branch: an ending goes there, a split point reopens where its branch was left. */
+  jumpTo: (nodeId: string) => Promise<void>;
   setAuthorsNote: (note: ChatAuthorsNote) => Promise<void>;
 }
 
@@ -195,14 +199,17 @@ export function useChatSession(chatId: string, character: Character | null | und
   }, [character, preset, sampler, path, userName, persona?.description, chat?.authorsNote]);
 
   /** Applies a change to state and to the refs, so a follow-up call in the same tick sees it. */
-  const commit = useCallback((nextNodes: VaultChatNode[], leafId?: string | null) => {
-    nodesRef.current = nextNodes;
-    setNodes(nextNodes);
-    if (leafId !== undefined && chatRef.current) {
-      chatRef.current = { ...chatRef.current, activeLeafId: leafId };
-      setChat(chatRef.current);
-    }
-  }, []);
+  const commit = useCallback(
+    (nextNodes: VaultChatNode[], leafId?: string | null, move?: Parameters<typeof moveLeaf>[2]) => {
+      nodesRef.current = nextNodes;
+      setNodes(nextNodes);
+      if (leafId !== undefined && chatRef.current) {
+        chatRef.current = { ...chatRef.current, ...moveLeaf(chatRef.current, leafId, move) };
+        setChat(chatRef.current);
+      }
+    },
+    [],
+  );
 
   const replaceNode = useCallback(
     (node: VaultChatNode | null) => {
@@ -218,11 +225,11 @@ export function useChatSession(chatId: string, character: Character | null | und
   );
 
   const setLeaf = useCallback(
-    async (leafId: string | null) => {
+    async (leafId: string | null, jump = false) => {
       const currentChat = chatRef.current;
       if (!currentChat || busyRef.current) return;
-      await chatService.setActiveLeaf(currentChat.id, leafId);
-      if (mountedRef.current) commit(nodesRef.current, leafId);
+      await chatService.setActiveLeaf(currentChat.id, leafId, jump);
+      if (mountedRef.current) commit(nodesRef.current, leafId, { jump });
     },
     [commit],
   );
@@ -433,6 +440,7 @@ export function useChatSession(chatId: string, character: Character | null | und
       commit(
         nodesRef.current.filter((n) => !gone.has(n.id)),
         node.parentId,
+        { removed: gone },
       );
     },
     [commit],
@@ -447,7 +455,7 @@ export function useChatSession(chatId: string, character: Character | null | und
     [replaceNode],
   );
 
-  const branchFrom = useCallback((nodeId: string) => setLeaf(nodeId), [setLeaf]);
+  const branchFrom = useCallback((nodeId: string) => setLeaf(nodeId, true), [setLeaf]);
 
   const switchBranch = useCallback(
     async (nodeId: string, delta: number) => {
@@ -456,7 +464,7 @@ export function useChatSession(chatId: string, character: Character | null | und
       if (!node) return;
       const siblings = childrenOf(currentTree, node.parentId);
       const target = siblings[siblings.findIndex((s) => s.id === nodeId) + delta];
-      if (target) await setLeaf(deepestLeaf(currentTree, target.id));
+      if (target) await setLeaf(rememberedLeaf(currentTree, chatRef.current?.leafVisits, target.id), true);
     },
     [setLeaf],
   );
@@ -470,10 +478,25 @@ export function useChatSession(chatId: string, character: Character | null | und
   }, []);
 
   const resumeBranch = useCallback(async () => {
+    const previous = chatRef.current?.previousLeafId;
+    const tree = buildChatTree(nodesRef.current);
+    if (previous && tree.byId.has(previous)) {
+      await setLeaf(previous, true);
+      return;
+    }
     const leaf = currentPath().at(-1);
-    if (!leaf) return;
-    await setLeaf(deepestLeaf(buildChatTree(nodesRef.current), leaf.id));
+    if (leaf) await setLeaf(rememberedLeaf(tree, chatRef.current?.leafVisits, leaf.id), true);
   }, [currentPath, setLeaf]);
+
+  const jumpTo = useCallback(
+    async (nodeId: string) => {
+      const tree = buildChatTree(nodesRef.current);
+      if (!tree.byId.has(nodeId)) return;
+      const target = childrenOf(tree, nodeId).length > 0 ? rememberedLeaf(tree, chatRef.current?.leafVisits, nodeId) : nodeId;
+      await setLeaf(target, true);
+    },
+    [setLeaf],
+  );
 
   return {
     chat,
@@ -507,6 +530,7 @@ export function useChatSession(chatId: string, character: Character | null | und
     branchFrom,
     switchBranch,
     resumeBranch,
+    jumpTo,
     setAuthorsNote,
   };
 }

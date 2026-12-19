@@ -7,6 +7,9 @@ import {
   buildChatTree,
   cloneDefaultChatPreset,
   deepestLeaf,
+  branchOutline,
+  moveLeaf,
+  rememberedLeaf,
   greetingsFromSpec,
   joinContinuation,
   normalizeChatSettings,
@@ -349,5 +352,48 @@ describe('chat style setting', () => {
     expect(normalizeChatSettings(undefined).style).toBe('cv');
     expect(normalizeChatSettings({ style: 'bubbles' }).style).toBe('bubbles');
     expect(normalizeChatSettings({ style: 'waifu' }).style).toBe('cv');
+  });
+});
+
+describe('branch navigation', () => {
+  // root -> u1 -> (a1 -> u2 -> b1 | b2), a2, a3
+  const nodes = [
+    node('root', null, 0),
+    node('u1', 'root', 1),
+    node('a1', 'u1', 2),
+    node('a2', 'u1', 4),
+    node('a3', 'u1', 6),
+    node('u2', 'a1', 3),
+    node('b1', 'u2', 4),
+    node('b2', 'u2', 6),
+  ];
+  const tree = buildChatTree(nodes);
+
+  it('outlines the chat as runs between splits', () => {
+    const outline = branchOutline(tree);
+    expect(outline).toHaveLength(1);
+    expect(outline[0]).toMatchObject({ startId: 'root', endId: 'u1', length: 2 });
+    expect(outline[0].children.map((r) => [r.startId, r.endId, r.length])).toEqual([
+      ['a1', 'u2', 2],
+      ['a2', 'a2', 1],
+      ['a3', 'a3', 1],
+    ]);
+    expect(outline[0].children[0].children.map((r) => r.endId)).toEqual(['b1', 'b2']);
+  });
+
+  it('reopens a branch where it was left, else at its newest ending', () => {
+    expect(rememberedLeaf(tree, {}, 'a1')).toBe('b2');
+    expect(rememberedLeaf(tree, { b1: '2026-01-02T00:00:00.000Z', b2: '2026-01-01T00:00:00.000Z' }, 'a1')).toBe('b1');
+    // A message and its reply stamped in the same instant: the reply wins.
+    expect(rememberedLeaf(tree, { u2: 'T', b1: 'T' }, 'a1')).toBe('b1');
+  });
+
+  it('remembers where a jump came from and forgets deleted messages', () => {
+    const start = { activeLeafId: 'b1', leafVisits: { b1: 'T1' }, previousLeafId: null };
+    const jumped = moveLeaf(start, 'a2', { jump: true, now: 'T2' });
+    expect(jumped).toEqual({ activeLeafId: 'a2', leafVisits: { b1: 'T1', a2: 'T2' }, previousLeafId: 'b1' });
+    expect(moveLeaf(jumped, 'x', { now: 'T3' }).previousLeafId).toBe('b1');
+    const pruned = moveLeaf(jumped, 'u1', { removed: new Set(['b1']), now: 'T3' });
+    expect(pruned).toEqual({ activeLeafId: 'u1', leafVisits: { a2: 'T2', u1: 'T3' }, previousLeafId: null });
   });
 });

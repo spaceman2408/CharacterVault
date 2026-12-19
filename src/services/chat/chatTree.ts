@@ -1,4 +1,4 @@
-import type { VaultChatNode } from '../../db/characterTypes';
+import type { VaultChat, VaultChatNode } from '../../db/characterTypes';
 
 export interface ChatTree {
   byId: Map<string, VaultChatNode>;
@@ -78,4 +78,63 @@ export function joinContinuation(original: string, addition: string): string {
   if (!original || !addition) return original + addition;
   const needsSpace = !/\s$/.test(original) && /^[\p{L}\p{N}"*([]/u.test(addition);
   return needsSpace ? `${original} ${addition}` : original + addition;
+}
+
+/** The spot in a node's subtree that was active last, else its newest ending. */
+export function rememberedLeaf(
+  tree: ChatTree,
+  visits: Record<string, string> | undefined,
+  startId: string,
+): string | null {
+  let best: { id: string; at: string; depth: number } | null = null;
+  const stack: { id: string; depth: number }[] = [{ id: startId, depth: 0 }];
+  while (stack.length > 0) {
+    const { id, depth } = stack.pop() as { id: string; depth: number };
+    const at = visits?.[id];
+    if (at && (!best || at > best.at || (at === best.at && depth > best.depth))) best = { id, at, depth };
+    for (const child of childrenOf(tree, id)) stack.push({ id: child.id, depth: depth + 1 });
+  }
+  return best?.id ?? deepestLeaf(tree, startId);
+}
+
+export type ChatLeafState = Pick<VaultChat, 'activeLeafId' | 'leafVisits' | 'previousLeafId'>;
+
+/** Moves the active leaf and records the visit; a jump also remembers where it came from. */
+export function moveLeaf(
+  chat: ChatLeafState,
+  leafId: string | null,
+  options: { jump?: boolean; removed?: ReadonlySet<string>; now?: string } = {},
+): ChatLeafState {
+  const { jump = false, removed, now = new Date().toISOString() } = options;
+  const leafVisits: Record<string, string> = {};
+  for (const [id, at] of Object.entries(chat.leafVisits ?? {})) {
+    if (!removed?.has(id)) leafVisits[id] = at;
+  }
+  if (leafId) leafVisits[leafId] = now;
+  let previousLeafId = chat.previousLeafId ?? null;
+  if (jump && chat.activeLeafId !== leafId) previousLeafId = chat.activeLeafId;
+  if (previousLeafId && removed?.has(previousLeafId)) previousLeafId = null;
+  return { activeLeafId: leafId, leafVisits, previousLeafId };
+}
+
+/** A stretch of messages from a split (or the start) to the next split or the end. */
+export interface BranchRun {
+  startId: string;
+  endId: string;
+  length: number;
+  children: BranchRun[];
+}
+
+export function branchOutline(tree: ChatTree): BranchRun[] {
+  const run = (startId: string): BranchRun => {
+    let endId = startId;
+    let length = 1;
+    for (;;) {
+      const kids = childrenOf(tree, endId);
+      if (kids.length !== 1) return { startId, endId, length, children: kids.map((kid) => run(kid.id)) };
+      endId = kids[0].id;
+      length += 1;
+    }
+  };
+  return childrenOf(tree, null).map((root) => run(root.id));
 }
