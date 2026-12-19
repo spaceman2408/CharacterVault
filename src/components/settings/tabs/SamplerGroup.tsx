@@ -98,6 +98,8 @@ export const SamplerGroup: React.FC<SettingsTabProps> = ({ draft, setDraft }) =>
           step={100}
           onChange={(v) => updateSetting('maxTokens', Math.round(v))}
           formatValue={(v) => Math.round(v).toString()}
+          showWarning={settings.maxTokens >= settings.contextLength}
+          warningMessage="Exceeds the context length, leaving no room for the prompt."
         />
       </SettingsRow>
       <ContextLengthRows

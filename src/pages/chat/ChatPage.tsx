@@ -71,6 +71,16 @@ function ChatView({ characterId, chatId }: { characterId: string; chatId: string
   const impersonating = draft?.mode === 'impersonate';
   const showReasoning = session.preset?.reasoning.show !== false;
   const style = session.style;
+  const { roleplay } = session;
+  const roleplayVars = (
+    roleplay.enabled
+      ? {
+          '--rp-dialogue': roleplay.dialogue,
+          '--rp-action': roleplay.action,
+          ...(roleplay.narration ? { '--rp-narration': roleplay.narration } : {}),
+        }
+      : undefined
+  ) as React.CSSProperties | undefined;
   const width = WIDTH_CLASS[style];
   const inset = style === 'flat' ? 'mx-4 sm:mx-6 mt-4' : '';
   const composerText = impersonating ? draft.text : input;
@@ -178,7 +188,7 @@ function ChatView({ characterId, chatId }: { characterId: string; chatId: string
       <div className="flex-1 min-h-0 flex">
         <div className="flex-1 min-w-0 flex flex-col">
           <main ref={scrollRef} onScroll={handleScroll} className="flex-1 overflow-y-auto">
-            <div className={`${width} mx-auto ${LIST_CLASS[style]}`}>
+            <div className={`${width} mx-auto ${LIST_CLASS[style]}`} style={roleplayVars}>
               {path.map((node, index) => {
                 const isLast = index === path.length - 1;
                 const hasChildren = childrenOf(tree, node.id).length > 0;

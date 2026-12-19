@@ -304,6 +304,21 @@ describe('chat text formatting', () => {
     const kinds = nodes.map((n) => (typeof n === 'string' ? n : `${(n as React.ReactElement).type}:${String((n as React.ReactElement<{ children: string }>).props.children)}`));
     expect(kinds).toEqual(['em:waves', ' Hi ', 'strong:there', ' snake_case ', 'em:quietly', ' 2*3']);
   });
+
+  it('marks quoted dialogue, even across an action, but not inch marks', () => {
+    const dialogue: string[] = [];
+    const collect = (nodes: React.ReactNode[]) => {
+      for (const n of nodes) {
+        if (typeof n === 'string' || !n) continue;
+        const el = n as React.ReactElement<{ className?: string; children: React.ReactNode }>;
+        const kids = ([] as React.ReactNode[]).concat(el.props.children);
+        if (el.props.className === 'text-(--rp-dialogue)') dialogue.push(kids.join(''));
+        else collect(kids);
+      }
+    };
+    collect(formatChatText('He is 6\'2" tall. "I *really* mean it," she said.'));
+    expect(dialogue).toEqual(['"I ', 'really', ' mean it,"']);
+  });
 });
 
 describe('chat thinking', () => {

@@ -81,7 +81,10 @@ interface StyleLook {
   floatingActions?: boolean;
 }
 
-const MUTED_EM = '[&_em]:text-fg-muted';
+// Italics use the editor's action color, or a muted tone while roleplay colors are off.
+const MUTED_EM = '[&_em]:text-[var(--rp-action,var(--fg-muted))]';
+// The accent bubble keeps its own text color: roleplay colors would not read on it.
+const OWN_COLORS = '[--rp-dialogue:currentColor] [--rp-action:currentColor] [--rp-narration:currentColor]';
 
 const LOOKS: Record<ChatStyle, StyleLook> = {
   cv: {
@@ -111,7 +114,7 @@ const LOOKS: Record<ChatStyle, StyleLook> = {
     column: (isUser) => `min-w-0 flex flex-col ${isUser ? 'items-end' : ''}`,
     text: (isUser) =>
       isUser
-        ? 'rounded-2xl rounded-tr-md bg-accent text-accent-fg px-4 py-2.5'
+        ? `rounded-2xl rounded-tr-md bg-accent text-accent-fg px-4 py-2.5 ${OWN_COLORS}`
         : `rounded-2xl rounded-tl-md bg-muted px-4 py-2.5 ${MUTED_EM}`,
     thinking: 'mb-2',
     showName: true,
@@ -301,7 +304,7 @@ export function ChatMessageItem({
                 <FoldedText label={streaming && !text ? 'Thinking…' : 'Thinking'}>{reasoning.trim()}</FoldedText>
               </div>
             )}
-            {formatChatText(text)}
+            <span className="text-(--rp-narration)">{formatChatText(text)}</span>
             {streaming && <span className="inline-block w-2 h-4 ml-1 align-middle bg-fg-muted animate-pulse" />}
           </div>
         )}

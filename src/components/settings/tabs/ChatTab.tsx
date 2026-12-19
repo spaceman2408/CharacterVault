@@ -396,6 +396,8 @@ export const ChatTab: React.FC<SettingsTabProps> = ({ draft, setDraft, addToast 
             step={50}
             onChange={(v) => updateSampler('maxTokens', Math.round(v))}
             formatValue={(v) => Math.round(v).toString()}
+            showWarning={preset.sampler.maxTokens >= preset.sampler.contextLength}
+            warningMessage="Exceeds the context length, leaving no room for the chat."
           />
         </SettingsRow>
         <ContextLengthRows

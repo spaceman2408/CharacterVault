@@ -8,10 +8,12 @@ import type {
   ChatPreset,
   ChatStyle,
   RequestCost,
+  RoleplayHighlightSettings,
   StoredChatResponseStats,
   VaultChat,
   VaultChatNode,
 } from '../../db/characterTypes';
+import { normalizeRoleplayHighlight } from '../../db/characterTypes';
 import { computeResponseStats } from '../../components/ai/utils';
 import { AIService } from '../../services/AIService';
 import { characterSettingsService } from '../../services/CharacterSettingsService';
@@ -59,6 +61,8 @@ export interface ChatSession {
   needsSetup: boolean;
   userName: string;
   style: ChatStyle;
+  /** The editor's roleplay colors, reused for chat text. */
+  roleplay: RoleplayHighlightSettings;
   /** The active chat preset, kept in step with Settings; null while loading. */
   preset: ChatPreset | null;
   /** The prompt the next reply would send, rebuilt as the chat, card or preset change. */
@@ -105,6 +109,10 @@ export function useChatSession(chatId: string, character: Character | null | und
     [settingsRow],
   );
   const preset = useMemo(() => (chatSettings ? activeChatPreset(chatSettings) : null), [chatSettings]);
+  const roleplay = useMemo(
+    () => normalizeRoleplayHighlight(settingsRow?.ui?.roleplayHighlight),
+    [settingsRow],
+  );
   const persona = chatSettings?.persona;
   const userName = personaName(persona);
 
@@ -468,6 +476,7 @@ export function useChatSession(chatId: string, character: Character | null | und
     needsSetup,
     userName,
     style: chatSettings?.style ?? 'cv',
+    roleplay,
     preset,
     preview,
     lastSent,
