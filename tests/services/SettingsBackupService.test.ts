@@ -137,7 +137,7 @@ describe('parseSettingsBackup', () => {
       },
     });
     expect(file.settings.sampler.contextLength).toBeLessThanOrEqual(1_000_000);
-    expect(file.settings.sampler.maxTokens).toBeLessThanOrEqual(8192);
+    expect(file.settings.sampler.maxTokens).toBeLessThanOrEqual(16_384);
     expect(file.settings.sectionOrder).toContain('name');
     expect(file.settings.sectionOrder).not.toContain('nope');
     expect(file.settings.hiddenSections).toEqual(['tags']);

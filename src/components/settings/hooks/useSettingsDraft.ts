@@ -33,6 +33,7 @@ import {
   normalizeStudioSettings,
   normalizeToolbarConfig,
   clampContextLength,
+  MAX_TOKENS_LIMIT,
   normalizeDefaultChatPanel,
 } from '../../../db/characterTypes';
 import {
@@ -161,7 +162,7 @@ function mergeLoadedSampler(sampler: SamplerSettings): SamplerSettings {
     contextLength: clampContextLength(
       sampler?.contextLength ?? DEFAULT_SETTINGS.sampler.contextLength
     ),
-    maxTokens: Math.min(sampler?.maxTokens ?? DEFAULT_SETTINGS.sampler.maxTokens, 8192),
+    maxTokens: Math.min(sampler?.maxTokens ?? DEFAULT_SETTINGS.sampler.maxTokens, MAX_TOKENS_LIMIT),
   };
 }
 
@@ -378,7 +379,7 @@ export function useSettingsDraft({ isOpen, reloadSettings, addToast, panelRef }:
     const clampedSampler: SamplerSettings = {
       ...target.sampler,
       contextLength: clampContextLength(target.sampler.contextLength),
-      maxTokens: Math.min(target.sampler.maxTokens, 8192),
+      maxTokens: Math.min(target.sampler.maxTokens, MAX_TOKENS_LIMIT),
     };
 
     const normalizedBaseUrl = normalizeBaseUrl(target.ai.baseUrl);

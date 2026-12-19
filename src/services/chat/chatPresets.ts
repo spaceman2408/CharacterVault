@@ -15,9 +15,10 @@ import {
   DEFAULT_CHAT_REASONING,
   DEFAULT_CHAT_WORLD_INFO,
   DEFAULT_CHAT_PROMPT_ORDER,
+  MAX_TOKENS_LIMIT,
 } from '../../db/characterTypes';
 
-export const CHAT_MAX_TOKENS_LIMIT = 8192;
+export const CHAT_MAX_TOKENS_LIMIT = MAX_TOKENS_LIMIT;
 
 export const CHAT_BLOCK_LABELS: Record<ChatPromptBlockId, string> = {
   main: 'System prompt',

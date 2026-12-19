@@ -29,6 +29,7 @@ import {
   OPENROUTER_QUANT_FLOORS,
   OPENROUTER_SORTS,
   clampContextLength,
+  MAX_TOKENS_LIMIT,
   normalizeDefaultChatPanel,
   normalizeMacroHighlight,
   normalizeRoleplayHighlight,
@@ -213,7 +214,7 @@ function normalizeBackupSampler(value: unknown): SamplerSettings {
     temperature: asNumber(raw.temperature, d.temperature),
     topP: asNumber(raw.topP, d.topP),
     contextLength: clampContextLength(asNumber(raw.contextLength, d.contextLength)),
-    maxTokens: Math.min(asNumber(raw.maxTokens, d.maxTokens), 8192),
+    maxTokens: Math.min(asNumber(raw.maxTokens, d.maxTokens), MAX_TOKENS_LIMIT),
   };
 }
 

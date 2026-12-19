@@ -780,6 +780,7 @@ export const CONTEXT_LENGTH_MIN = 2048;
 export const CONTEXT_LENGTH_CUSTOM_MIN = 4096;
 
 export const CONTEXT_LENGTH_MAX = 1_000_000;
+export const MAX_TOKENS_LIMIT = 16_384;
 
 export const CONTEXT_LENGTH_PRESETS = [
   { label: '2K tokens', value: 2048 },

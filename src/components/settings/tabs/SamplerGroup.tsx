@@ -5,7 +5,7 @@
 
 import React from 'react';
 import type { SamplerSettings } from '../../../db/characterTypes';
-import { DEFAULT_SETTINGS } from '../../../db/characterTypes';
+import { DEFAULT_SETTINGS, MAX_TOKENS_LIMIT } from '../../../db/characterTypes';
 import { ContextLengthRows } from '../components/ContextLengthControl';
 import { SettingsGroup } from '../components/SettingsGroup';
 import { SettingsRow } from '../components/SettingsRow';
@@ -94,7 +94,7 @@ export const SamplerGroup: React.FC<SettingsTabProps> = ({ draft, setDraft }) =>
           label="Max tokens"
           value={settings.maxTokens}
           min={100}
-          max={8100}
+          max={MAX_TOKENS_LIMIT}
           step={100}
           onChange={(v) => updateSetting('maxTokens', Math.round(v))}
           formatValue={(v) => Math.round(v).toString()}
