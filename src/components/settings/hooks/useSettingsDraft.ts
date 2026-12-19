@@ -113,6 +113,8 @@ export function createDefaultDraft(): SettingsDraft {
       persona: { name: '', description: '' },
       style: 'cv',
       textSize: 'default',
+      width: 'default',
+      enterToSend: true,
     },
   };
 }

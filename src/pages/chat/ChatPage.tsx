@@ -19,7 +19,7 @@ import {
   type MacroNames,
 } from '../../services/chat';
 import { CharacterSettingsPanel } from '../../components/settings/CharacterSettingsPanel';
-import { CHAT_TEXT_SCALE, type ChatStyle } from '../../db/characterTypes';
+import { CHAT_TEXT_SCALE, type ChatStyle, type ChatWidth } from '../../db/characterTypes';
 import { ChatAIMenu } from './ChatAIMenu';
 import { ChatAvatar } from './ChatAvatar';
 import { CHAT_TEXT, ChatMessageItem } from './ChatMessageItem';
@@ -31,12 +31,10 @@ import { loadUnsentText, saveUnsentText } from '../../utils/chatUnsentText';
 import { useChatSession } from './useChatSession';
 import { useLiveCharacter } from './useLiveCharacter';
 
-const WIDTH_CLASS: Record<ChatStyle, string> = {
-  cv: 'max-w-3xl',
-  flat: 'max-w-5xl',
-  bubbles: 'max-w-4xl',
-  document: 'max-w-2xl',
-};
+const WIDTH_STEPS = ['max-w-xl', 'max-w-2xl', 'max-w-3xl', 'max-w-4xl', 'max-w-5xl', 'max-w-6xl', 'max-w-7xl'];
+/** Each style's own column, as an index into WIDTH_STEPS. */
+const STYLE_WIDTH: Record<ChatStyle, number> = { cv: 2, flat: 4, bubbles: 3, document: 1 };
+const WIDTH_SHIFT: Record<ChatWidth, number> = { narrow: -1, default: 0, wide: 2 };
 
 const LIST_CLASS: Record<ChatStyle, string> = {
   cv: 'px-4 sm:px-6 py-6 flex flex-col gap-3',
@@ -96,7 +94,7 @@ function ChatView({ characterId, chatId }: { characterId: string; chatId: string
         }
       : undefined
   ) as React.CSSProperties | undefined;
-  const width = WIDTH_CLASS[style];
+  const width = WIDTH_STEPS[STYLE_WIDTH[style] + WIDTH_SHIFT[session.width]];
   const inset = style === 'flat' ? 'mx-4 sm:mx-6 mt-4' : '';
   const composerText = impersonating ? draft.text : input;
 
@@ -214,6 +212,7 @@ function ChatView({ characterId, chatId }: { characterId: string; chatId: string
       <ChatPageHeader
         title={character?.name ?? ''}
         subtitle={session.chat?.title}
+        onRenameSubtitle={(title) => void session.renameChat(title)}
         thumbnail={character?.thumbnailData}
         backLabel="Back to chats"
         onBack={() => navigate(`/chat/${characterId}`)}
@@ -453,7 +452,9 @@ function ChatView({ characterId, chatId }: { characterId: string; chatId: string
                     }
                     return;
                   }
-                  if (e.key === 'Enter' && !e.shiftKey && !e.nativeEvent.isComposing) {
+                  if (e.key !== 'Enter' || e.shiftKey || e.nativeEvent.isComposing) return;
+                  const withModifier = e.ctrlKey || e.metaKey;
+                  if (session.enterToSend ? !e.altKey : withModifier) {
                     e.preventDefault();
                     handleSend();
                   }

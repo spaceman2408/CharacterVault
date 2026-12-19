@@ -354,6 +354,9 @@ describe('chat style setting', () => {
     expect(normalizeChatSettings(undefined).textSize).toBe('default');
     expect(normalizeChatSettings({ textSize: 'large' }).textSize).toBe('large');
     expect(normalizeChatSettings({ textSize: 'toString' }).textSize).toBe('default');
+    expect(normalizeChatSettings(undefined)).toMatchObject({ width: 'default', enterToSend: true });
+    expect(normalizeChatSettings({ width: 'wide', enterToSend: false })).toMatchObject({ width: 'wide', enterToSend: false });
+    expect(normalizeChatSettings({ width: 'huge' }).width).toBe('default');
     expect(normalizeChatSettings({ style: 'waifu' }).style).toBe('cv');
   });
 });

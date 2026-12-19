@@ -8,6 +8,7 @@ import type {
   ChatPreset,
   ChatStyle,
   ChatTextSize,
+  ChatWidth,
   RequestCost,
   AIConfig,
   RoleplayHighlightSettings,
@@ -66,6 +67,8 @@ export interface ChatSession {
   userName: string;
   style: ChatStyle;
   textSize: ChatTextSize;
+  width: ChatWidth;
+  enterToSend: boolean;
   /** The editor's roleplay colors, reused for chat text. */
   roleplay: RoleplayHighlightSettings;
   /** The app's AI settings; null while loading. */
@@ -100,6 +103,7 @@ export interface ChatSession {
   /** Opens a branch: an ending goes there, a split point reopens where its branch was left. */
   jumpTo: (nodeId: string) => Promise<void>;
   setAuthorsNote: (note: ChatAuthorsNote) => Promise<void>;
+  renameChat: (title: string) => Promise<void>;
 }
 
 function personaName(persona: ChatPersona | undefined): string {
@@ -503,6 +507,15 @@ export function useChatSession(chatId: string, character: Character | null | und
     await chatService.setAuthorsNote(currentChat.id, note);
   }, []);
 
+  const renameChat = useCallback(async (title: string) => {
+    const currentChat = chatRef.current;
+    const trimmed = title.trim();
+    if (!currentChat || !trimmed) return;
+    chatRef.current = { ...currentChat, title: trimmed };
+    setChat(chatRef.current);
+    await chatService.renameChat(currentChat.id, trimmed);
+  }, []);
+
   const resumeBranch = useCallback(async () => {
     const previous = chatRef.current?.previousLeafId;
     const tree = buildChatTree(nodesRef.current);
@@ -536,6 +549,8 @@ export function useChatSession(chatId: string, character: Character | null | und
     userName,
     style: chatSettings?.style ?? 'cv',
     textSize: chatSettings?.textSize ?? 'default',
+    width: chatSettings?.width ?? 'default',
+    enterToSend: chatSettings?.enterToSend ?? true,
     roleplay,
     ai,
     sampler,
@@ -560,5 +575,6 @@ export function useChatSession(chatId: string, character: Character | null | und
     resumeBranch,
     jumpTo,
     setAuthorsNote,
+    renameChat,
   };
 }

@@ -1,7 +1,14 @@
 import React, { useRef, useState } from 'react';
 import { v4 as uuidv4 } from 'uuid';
 import { ArrowDown, ArrowUp, Copy, Download, Trash2, Upload } from 'lucide-react';
-import type { ChatPersona, ChatPreset, ChatStyle, ChatTextSize, ChatWorldInfoSettings } from '../../../db/characterTypes';
+import type {
+  ChatPersona,
+  ChatPreset,
+  ChatStyle,
+  ChatTextSize,
+  ChatWidth,
+  ChatWorldInfoSettings,
+} from '../../../db/characterTypes';
 import { activeChatPreset, CHAT_BLOCK_LABELS } from '../../../services/chat/chatPresets';
 import {
   buildChatPresetExport,
@@ -315,6 +322,28 @@ export const ChatTab: React.FC<SettingsTabProps> = ({ draft, setDraft, helpers, 
             <option value="larger">Larger</option>
           </select>
         </SettingsRow>
+        <SettingsRow id="chat-width-row" label="Width" htmlFor="chat-width">
+          <select
+            id="chat-width"
+            value={draft.chat.width}
+            onChange={(e) =>
+              setDraft((prev) => ({ ...prev, chat: { ...prev.chat, width: e.target.value as ChatWidth } }))
+            }
+            className={selectClass}
+          >
+            <option value="narrow">Narrow</option>
+            <option value="default">Default</option>
+            <option value="wide">Wide</option>
+          </select>
+        </SettingsRow>
+        <SettingsToggle
+          trailing
+          id="chat-enter-to-send"
+          label="Enter sends"
+          description={draft.chat.enterToSend ? undefined : 'Ctrl+Enter sends.'}
+          checked={draft.chat.enterToSend}
+          onChange={(checked) => setDraft((prev) => ({ ...prev, chat: { ...prev.chat, enterToSend: checked } }))}
+        />
       </SettingsGroup>
 
       <SettingsGroup

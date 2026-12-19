@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useState } from 'react';
 import { ArrowLeft } from 'lucide-react';
 import { ChatAvatar } from './ChatAvatar';
 
@@ -8,6 +8,8 @@ interface ChatPageHeaderProps {
   thumbnail?: string;
   backLabel: string;
   onBack: () => void;
+  /** Makes the subtitle a button that renames it in place. */
+  onRenameSubtitle?: (title: string) => void;
   children?: React.ReactNode;
 }
 
@@ -17,8 +19,16 @@ export function ChatPageHeader({
   thumbnail,
   backLabel,
   onBack,
+  onRenameSubtitle,
   children,
 }: ChatPageHeaderProps): React.ReactElement {
+  const [renaming, setRenaming] = useState<string | null>(null);
+  const finishRename = () => {
+    const next = renaming?.trim();
+    setRenaming(null);
+    if (next && next !== subtitle) onRenameSubtitle?.(next);
+  };
+
   return (
     <header className="shrink-0 w-full backdrop-blur-xl bg-surface/80 border-b border-border">
       <div className="max-w-4xl mx-auto px-4 sm:px-6 h-16 flex items-center gap-3">
@@ -33,7 +43,36 @@ export function ChatPageHeader({
         <ChatAvatar name={title} src={thumbnail} tone="character" className="w-10 h-10 rounded-xl" />
         <div className="min-w-0 flex-1">
           <h1 className="text-sm font-semibold truncate">{title}</h1>
-          {subtitle && <p className="text-xs text-fg-muted truncate">{subtitle}</p>}
+          {renaming !== null ? (
+            <input
+              autoFocus
+              value={renaming}
+              onChange={(e) => setRenaming(e.target.value)}
+              onBlur={finishRename}
+              onKeyDown={(e) => {
+                if (e.key === 'Enter') finishRename();
+                if (e.key === 'Escape') {
+                  e.preventDefault();
+                  setRenaming(null);
+                }
+              }}
+              onFocus={(e) => e.currentTarget.select()}
+              maxLength={120}
+              className="block w-full max-w-xs rounded-md border border-accent bg-bg px-1.5 py-0.5 text-xs text-fg outline-none! ring-2 ring-accent/25"
+              aria-label="Chat name"
+            />
+          ) : subtitle && onRenameSubtitle ? (
+            <button
+              type="button"
+              onClick={() => setRenaming(subtitle)}
+              className="block max-w-full truncate rounded-md text-left text-xs text-fg-muted hover:text-accent transition-colors"
+              title="Rename chat"
+            >
+              {subtitle}
+            </button>
+          ) : (
+            subtitle && <p className="text-xs text-fg-muted truncate">{subtitle}</p>
+          )}
         </div>
         {children}
       </div>

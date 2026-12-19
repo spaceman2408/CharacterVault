@@ -955,12 +955,20 @@ export type ChatTextSize = 'small' | 'default' | 'large' | 'larger';
 /** Multiplies each style's own text size. */
 export const CHAT_TEXT_SCALE: Record<ChatTextSize, number> = { small: 0.9, default: 1, large: 1.15, larger: 1.3 };
 
+/** Narrower or wider than each style's own column. */
+export type ChatWidth = 'narrow' | 'default' | 'wide';
+
+export const CHAT_WIDTHS: readonly ChatWidth[] = ['narrow', 'default', 'wide'];
+
 export interface ChatSettings {
   presets: ChatPreset[];
   activePresetId: UUID;
   persona: ChatPersona;
   style: ChatStyle;
   textSize: ChatTextSize;
+  width: ChatWidth;
+  /** Off: Enter adds a line and Ctrl+Enter sends. */
+  enterToSend: boolean;
 }
 
 export const DEFAULT_CHAT_PROMPT_ORDER: readonly ChatPromptBlockId[] = [
@@ -1010,6 +1018,8 @@ export const DEFAULT_CHAT_SETTINGS: ChatSettings = {
   persona: { name: '', description: '' },
   style: 'cv',
   textSize: 'default',
+  width: 'default',
+  enterToSend: true,
 };
 
 export type BuiltinOperation =
