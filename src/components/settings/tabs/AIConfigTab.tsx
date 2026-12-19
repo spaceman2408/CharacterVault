@@ -135,6 +135,13 @@ export const AIConfigTab: React.FC<SettingsTabProps> = (props) => {
   const currentKey = `${currentUrl}\n${currentModel}`;
   const canSavePreset = !!currentUrl && !savedPreset && (!builtinPreset || !!currentModel);
   const isNaming = canSavePreset && naming?.key === currentKey;
+  const presetHint = savedPreset
+    ? undefined
+    : !currentUrl
+      ? 'Set an endpoint and model, then save them as a preset.'
+      : !canSavePreset
+        ? 'Pick a model, then save this endpoint and model as a preset.'
+        : 'Saves this endpoint and model for one-click switching.';
   const isConfirmingRemove = !!savedPreset && removingKey === currentKey;
   const isNano = builtinId === 'nano-gpt';
 
@@ -254,13 +261,14 @@ export const AIConfigTab: React.FC<SettingsTabProps> = (props) => {
       ) : (
         <span className="text-xs text-fg-muted">None saved</span>
       )}
-      {canSavePreset && (
+      {!savedPreset && (
         <button
           type="button"
+          disabled={!canSavePreset}
           onClick={() =>
             setNaming({ key: currentKey, label: suggestPresetLabel(currentUrl, currentModel) })
           }
-          className={`${buttonClass} text-accent hover:bg-accent-soft`}
+          className={`${buttonClass} text-accent hover:bg-accent-soft disabled:hover:bg-transparent`}
         >
           <Bookmark className="h-3.5 w-3.5" aria-hidden />
           Save as preset
@@ -326,7 +334,9 @@ export const AIConfigTab: React.FC<SettingsTabProps> = (props) => {
   return (
     <div className="space-y-6">
       <SettingsGroup id="ai-endpoint" title="Endpoint" scope="Saved per endpoint">
-        <SettingsRow id="ai-preset" label="Preset">{presetControls}</SettingsRow>
+        <SettingsRow id="ai-preset" label="Preset" description={presetHint}>
+          {presetControls}
+        </SettingsRow>
         <SettingsRow id="ai-endpoint-row" label="Endpoint" htmlFor="ai-endpoint-select">
           <select
             id="ai-endpoint-select"

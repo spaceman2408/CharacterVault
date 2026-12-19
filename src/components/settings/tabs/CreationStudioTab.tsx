@@ -4,13 +4,13 @@
  */
 
 import React, { useRef, useState } from 'react';
-import { AlertCircle, ChevronDown, ChevronUp, MessageSquare, RotateCcw, SlidersHorizontal, Tag, Wand2 } from 'lucide-react';
+import { AlertCircle, ChevronDown, ChevronRight, RotateCcw } from 'lucide-react';
 import type { StudioGenerationField, StudioPrompts } from '../../../db/characterTypes';
 import { DEFAULT_STUDIO_PROMPTS } from '../../../db/characterTypes';
 import { TAG_CATEGORIES } from '../../../pages/ai-creation-studio/tags/tagData';
 import { STUDIO_PROMPT_OPTIONAL_VARS, STUDIO_PROMPT_REQUIRED_VARS } from '../../../pages/ai-creation-studio/generationPrompts';
 import type { StudioPromptKey, StudioTemplateVars } from '../../../pages/ai-creation-studio/generationPrompts';
-import { SettingsCard } from '../components/SettingsCard';
+import { SettingsGroup } from '../components/SettingsGroup';
 import { SettingsToggle } from '../components/SettingsToggle';
 import { EditedBadge, ResetPromptButton } from '../components/ResetPromptButton';
 import { PromptVariableChips } from '../components/PromptVariableChips';
@@ -19,8 +19,8 @@ import { ConfirmDialog } from '../../ui/ConfirmDialog';
 import type { SettingsTabProps } from '../types';
 
 const STUDIO_OPTIONAL_FIELDS: Array<{ key: StudioGenerationField; label: string; hint: string }> = [
-  { key: 'first_mes', label: 'First Message', hint: 'Toggle off to skip the opening greeting and save an API call.' },
-  { key: 'mes_example', label: 'Examples', hint: 'Toggle off to skip dialogue examples and save an API call.' },
+  { key: 'first_mes', label: 'First Message', hint: 'Off skips the greeting and saves an API call.' },
+  { key: 'mes_example', label: 'Examples', hint: 'Off skips dialogue examples and saves an API call.' },
 ];
 
 const STUDIO_PROMPT_META: Array<{ key: StudioPromptKey; label: string; hint?: string }> = [
@@ -58,6 +58,7 @@ function studioPromptVariables(key: StudioPromptKey): PromptVariable[] {
 }
 
 const StudioPromptEditor: React.FC<{
+  id?: string;
   promptKey: StudioPromptKey;
   label: string;
   hint?: string;
@@ -65,33 +66,33 @@ const StudioPromptEditor: React.FC<{
   expanded: boolean;
   onToggle: () => void;
   onChange: (value: string) => void;
-}> = ({ promptKey, label, hint, value, expanded, onToggle, onChange }) => {
+}> = ({ id, promptKey, label, hint, value, expanded, onToggle, onChange }) => {
   const textareaRef = useRef<HTMLTextAreaElement>(null);
   const variables = studioPromptVariables(promptKey);
   const missing = STUDIO_PROMPT_REQUIRED_VARS[promptKey].filter((v) => !value.includes(`\${${v}}`));
   const defaultValue = DEFAULT_STUDIO_PROMPTS[promptKey];
   const edited = value !== defaultValue;
   return (
-    <div className="border border-border rounded-lg mb-3 last:mb-0 overflow-hidden">
+    <div id={id} className="scroll-mt-4">
       <button
         type="button"
         onClick={onToggle}
-        className="w-full min-h-12 flex items-center justify-between gap-2 px-3 sm:px-4 py-3 bg-muted hover:bg-hover active:bg-hover transition-colors rounded-t-lg text-left"
+        aria-expanded={expanded}
+        className="flex min-h-12 w-full items-center gap-2 px-4 py-2.5 text-left transition-colors hover:bg-hover focus:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-accent/50"
       >
-        <span className="flex items-center gap-2 text-sm font-semibold text-fg-muted min-w-0">
-          <MessageSquare className="w-4 h-4 text-fg-muted shrink-0" />
+        {expanded ? (
+          <ChevronDown className="h-4 w-4 shrink-0 text-fg-muted" aria-hidden />
+        ) : (
+          <ChevronRight className="h-4 w-4 shrink-0 text-fg-muted" aria-hidden />
+        )}
+        <span className="flex min-w-0 flex-1 items-center gap-2 text-sm text-fg">
           <span className="truncate">{label}</span>
           {edited && <EditedBadge />}
-          {missing.length > 0 && <AlertCircle className="w-4 h-4 text-danger shrink-0" />}
+          {missing.length > 0 && <AlertCircle className="h-4 w-4 shrink-0 text-danger" aria-label="Missing a required variable" />}
         </span>
-        {expanded ? (
-          <ChevronUp className="w-5 h-5 text-fg-muted shrink-0" />
-        ) : (
-          <ChevronDown className="w-5 h-5 text-fg-muted shrink-0" />
-        )}
       </button>
       {expanded && (
-        <div className="p-3 sm:p-4">
+        <div className="px-4 pb-4">
           <textarea
             ref={textareaRef}
             value={value}
@@ -137,119 +138,92 @@ export const CreationStudioTab: React.FC<SettingsTabProps> = ({ draft, setDraft 
     }));
   };
 
-  return (
-    <div className="space-y-5">
-      <SettingsCard id="studio-fields">
-        <h3 className="text-xs font-bold text-fg-muted uppercase tracking-wider mb-4 flex items-center gap-2">
-          <SlidersHorizontal className="w-4 h-4" />
-          Generation Fields
-        </h3>
-        <p className="text-xs text-fg-muted mb-4 leading-relaxed">
-          Name and Description are always generated.
-        </p>
-        <div className="space-y-4">
-          {STUDIO_OPTIONAL_FIELDS.map(({ key, label, hint }) => (
-            <SettingsToggle
-              key={key}
-              stacked
-              checked={draft.studio.enabledFields[key]}
-              onChange={(next) =>
-                setDraft((prev) => ({
-                  ...prev,
-                  studio: {
-                    ...prev.studio,
-                    enabledFields: { ...prev.studio.enabledFields, [key]: next },
-                  },
-                }))
-              }
-              label={label}
-              description={hint}
-            />
-          ))}
-        </div>
-      </SettingsCard>
+  const setTags = (update: (tags: typeof draft.studio.tags) => Partial<typeof draft.studio.tags>) =>
+    setDraft((prev) => ({
+      ...prev,
+      studio: { ...prev.studio, tags: { ...prev.studio.tags, ...update(prev.studio.tags) } },
+    }));
 
-      <SettingsCard id="studio-tags">
-        <h3 className="text-xs font-bold text-fg-muted uppercase tracking-wider mb-4 flex items-center gap-2">
-          <Tag className="w-4 h-4" />
-          Tag Browser
-        </h3>
-        <div className="space-y-4">
+  return (
+    <div className="space-y-6">
+      <SettingsGroup id="studio-fields" title="Generation fields" scope="Name and description always run">
+        {STUDIO_OPTIONAL_FIELDS.map(({ key, label, hint }) => (
           <SettingsToggle
-            stacked
-            checked={draft.studio.tags.hideNsfw}
-            onChange={(checked) =>
+            key={key}
+            trailing
+            id={key === 'first_mes' ? 'studio-first-mes' : 'studio-examples'}
+            checked={draft.studio.enabledFields[key]}
+            onChange={(next) =>
               setDraft((prev) => ({
                 ...prev,
                 studio: {
                   ...prev.studio,
-                  tags: { ...prev.studio.tags, hideNsfw: checked },
+                  enabledFields: { ...prev.studio.enabledFields, [key]: next },
                 },
               }))
             }
-            label="Hide NSFW tags"
-            description="Hides the Kink & Fetish category from the tag browser, search, and I'm Feeling Lucky."
+            label={label}
+            description={hint}
           />
-          <div>
-            <p className="text-sm font-medium text-fg mb-1">Visible categories</p>
-            <p className="text-xs text-fg-muted mb-3 leading-relaxed">
-              Hidden categories stay out of the browser but already-selected tags still generate.
-            </p>
-            <div className="space-y-2">
-              {TAG_CATEGORIES.filter((c) => c.key !== 'generation').map((cat) => {
-                const hidden = draft.studio.tags.hiddenCategories.includes(cat.key);
-                return (
-                  <SettingsToggle
-                    key={cat.key}
-                    checked={!hidden}
-                    onChange={(checked) =>
-                      setDraft((prev) => {
-                        const hiddenList = prev.studio.tags.hiddenCategories.filter(
-                          (k) => k !== cat.key
-                        );
-                        return {
-                          ...prev,
-                          studio: {
-                            ...prev.studio,
-                            tags: {
-                              ...prev.studio.tags,
-                              hiddenCategories: checked ? hiddenList : [...hiddenList, cat.key],
-                            },
-                          },
-                        };
-                      })
-                    }
-                    label={`${cat.label}${cat.nsfw ? ' (NSFW)' : ''}`}
-                  />
-                );
-              })}
-            </div>
-          </div>
-        </div>
-      </SettingsCard>
+        ))}
+      </SettingsGroup>
 
-      <SettingsCard id="studio-prompts">
-        <div className="flex items-center justify-between mb-4">
-          <h3 className="text-xs font-bold text-fg-muted uppercase tracking-wider flex items-center gap-2">
-            <Wand2 className="w-4 h-4" />
-            Generation Prompts
-          </h3>
+      <SettingsGroup id="studio-tags" title="Tag browser">
+        <SettingsToggle
+          trailing
+          id="studio-hide-nsfw"
+          checked={draft.studio.tags.hideNsfw}
+          onChange={(checked) => setTags(() => ({ hideNsfw: checked }))}
+          label="Hide NSFW tags"
+          description="Hides Kink & Fetish from the browser, search and I'm Feeling Lucky."
+        />
+        <div id="studio-categories" className="scroll-mt-4 px-4 pt-2.5 pb-1">
+          <p className="text-sm text-fg">Visible categories</p>
+          <p className="mt-0.5 text-xs text-fg-muted">
+            Hidden ones leave the browser; tags you already picked still generate.
+          </p>
+        </div>
+        {TAG_CATEGORIES.filter((c) => c.key !== 'generation').map((cat) => {
+          const hidden = draft.studio.tags.hiddenCategories.includes(cat.key);
+          return (
+            <SettingsToggle
+              key={cat.key}
+              trailing
+              indent
+              checked={!hidden}
+              onChange={(checked) =>
+                setTags((tags) => {
+                  const rest = tags.hiddenCategories.filter((k) => k !== cat.key);
+                  return { hiddenCategories: checked ? rest : [...rest, cat.key] };
+                })
+              }
+              label={`${cat.label}${cat.nsfw ? ' (NSFW)' : ''}`}
+            />
+          );
+        })}
+      </SettingsGroup>
+
+      <SettingsGroup
+        id="studio-prompts"
+        title="Generation prompts"
+        scope={
           <button
             type="button"
             onClick={() => setConfirmingResetAll(true)}
-            className="inline-flex items-center gap-1.5 px-2.5 py-1.5 text-xs font-medium text-fg-muted hover:text-accent hover:bg-accent-soft rounded-lg transition-colors max-md:min-h-11"
-            title="Reset all Studio prompts to defaults"
+            className="inline-flex min-h-11 items-center gap-1.5 rounded-lg px-2 text-xs font-medium text-fg-muted transition-colors hover:bg-accent-soft hover:text-accent md:min-h-7"
           >
-            <RotateCcw className="w-3.5 h-3.5" />
+            <RotateCcw className="h-3.5 w-3.5" aria-hidden />
             Reset to defaults
           </button>
-        </div>
-        <p className="text-xs text-fg-muted mb-3 leading-relaxed">
-          Fully customizable. Use the variable chips under each prompt to insert the values the Studio fills in.
+        }
+      >
+        <p className="px-4 py-2.5 text-xs text-fg-muted">
+          Use the chips under each prompt to insert the values the Studio fills in.
         </p>
-        {STUDIO_PROMPT_META.map(({ key, label, hint }) => (
+        {STUDIO_PROMPT_META.map(({ key, label, hint }, index) => (
           <StudioPromptEditor
             key={key}
+            id={index === 0 ? 'studio-prompt-editors' : undefined}
             promptKey={key}
             label={label}
             hint={hint}
@@ -259,38 +233,29 @@ export const CreationStudioTab: React.FC<SettingsTabProps> = ({ draft, setDraft 
             onChange={(v) => setStudioPrompt(key, v)}
           />
         ))}
-        <ConfirmDialog
-          open={confirmingResetAll}
-          title="Reset all Studio prompts?"
-          message="All five generation prompts will be replaced with the defaults."
-          confirmLabel="Reset"
-          onConfirm={() => {
-            setConfirmingResetAll(false);
-            resetStudioPrompts();
-          }}
-          onCancel={() => setConfirmingResetAll(false)}
-        />
-      </SettingsCard>
+      </SettingsGroup>
+      <ConfirmDialog
+        open={confirmingResetAll}
+        title="Reset all Studio prompts?"
+        message="All five generation prompts will be replaced with the defaults."
+        confirmLabel="Reset"
+        onConfirm={() => {
+          setConfirmingResetAll(false);
+          resetStudioPrompts();
+        }}
+        onCancel={() => setConfirmingResetAll(false)}
+      />
 
-      <SettingsCard id="studio-vortex">
-        <h3 className="text-xs font-bold text-fg-muted uppercase tracking-wider mb-4 flex items-center gap-2">
-          <Wand2 className="w-4 h-4" />
-          Lucky vortex
-        </h3>
+      <SettingsGroup id="studio-vortex" title="Lucky vortex">
         <SettingsToggle
-          stacked
+          trailing
+          id="studio-lucky-vortex"
           checked={draft.showLuckyVortex}
           onChange={(checked) => setDraft((prev) => ({ ...prev, showLuckyVortex: checked }))}
           label={'Show "I\'m Feeling Lucky" vortex animation'}
-          description={
-            <>
-              When enabled, pressing the &quot;I&apos;m Feeling Lucky&quot; button plays a swirling
-              tag vortex animation before generating. When disabled, random tags are chosen
-              instantly without any visual effect.
-            </>
-          }
+          description="Off picks random tags instantly."
         />
-      </SettingsCard>
+      </SettingsGroup>
     </div>
   );
 };

@@ -68,6 +68,7 @@ export const SETTINGS_TABS: SettingsTabModule[] = [
     },
     groups: [
       { id: 'prompts-toolbar', label: 'Toolbar buttons' },
+      { id: 'prompts-add', label: 'Add buttons' },
       { id: 'prompts-primary', label: 'Primary operations' },
       { id: 'prompts-polish', label: 'Polish operations' },
     ],
@@ -83,6 +84,7 @@ export const SETTINGS_TABS: SettingsTabModule[] = [
       { id: 'agent-model', label: 'Model' },
       { id: 'agent-edits', label: 'Edits' },
       { id: 'agent-skills', label: 'Skills' },
+      { id: 'agent-glossary', label: 'Tools glossary' },
     ],
     Component: AgentTab,
   },
@@ -94,7 +96,7 @@ export const SETTINGS_TABS: SettingsTabModule[] = [
       `${draft.defaultChatPanel === 'agent' ? 'Agent' : 'Orion'} chat · Spellcheck ${onOff(draft.spellcheckEnabled)}`,
     groups: [
       { id: 'editor-chat', label: 'Chat panel' },
-      { id: 'editor-links', label: 'Editor links' },
+      { id: 'editor-links', label: 'Links and previews' },
       { id: 'editor-export', label: 'Export' },
       { id: 'editor-roleplay', label: 'Roleplay colors' },
       { id: 'editor-macros', label: 'Name macros' },

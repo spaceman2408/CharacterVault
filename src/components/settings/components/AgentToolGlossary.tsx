@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
-import { Check, ChevronDown, Copy, Wrench } from 'lucide-react';
+import { Check, Copy } from 'lucide-react';
 import { AGENT_TOOL_REFERENCE, type AgentKind, type AgentToolInfo } from '../../../agent';
-import { SettingsCard } from './SettingsCard';
+import { SettingsGroup } from './SettingsGroup';
 
 const ONLY_LABEL: Record<AgentKind, string> = { card: 'Card only', lorebook: 'Lorebook only' };
 
@@ -55,7 +55,6 @@ function ToolRow({
 }
 
 export function AgentToolGlossary() {
-  const [open, setOpen] = useState(false);
   const [copied, setCopied] = useState<string | null>(null);
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
 
@@ -78,49 +77,34 @@ export function AgentToolGlossary() {
   };
 
   return (
-    <SettingsCard>
-      <button
-        type="button"
-        onClick={() => setOpen((value) => !value)}
-        aria-expanded={open}
-        className="flex w-full items-center gap-2 text-left max-md:min-h-11"
-      >
-        <Wrench className="h-4 w-4 text-fg-muted" aria-hidden />
-        <span className="flex-1 text-sm font-semibold text-fg">Agent tools glossary</span>
-        <ChevronDown
-          className={`h-4 w-4 text-fg-subtle transition-transform ${open ? 'rotate-180' : ''}`}
-          aria-hidden
-        />
-      </button>
-      {open && (
-        <div className="mt-2 space-y-4">
-          <p className="text-xs text-fg-muted">
-            Name a tool in a skill&apos;s instructions to tell the Agent to use it.
-          </p>
-          {AGENT_TOOL_REFERENCE.map((group) => {
-            const sole = soleAgent(group.tools);
-            return (
-              <section key={group.label} aria-label={group.label}>
-                <h4 className="mb-1.5 flex items-center gap-2 text-[11px] font-semibold uppercase tracking-wider text-fg-subtle">
-                  {group.label}
-                  {sole && <OnlyBadge agent={sole} />}
-                </h4>
-                <dl className="divide-y divide-border rounded-lg border border-border">
-                  {group.tools.map((tool) => (
-                    <ToolRow
-                      key={tool.name}
-                      tool={tool}
-                      showAgent={!sole}
-                      copied={copied === tool.name}
-                      onCopy={() => void copy(tool.name)}
-                    />
-                  ))}
-                </dl>
-              </section>
-            );
-          })}
-        </div>
-      )}
-    </SettingsCard>
+    <SettingsGroup id="agent-glossary" title="Agent tools glossary" collapsible>
+      <div className="space-y-4 px-4 py-3">
+        <p className="text-xs text-fg-muted">
+          Name a tool in a skill&apos;s instructions to tell the Agent to use it.
+        </p>
+        {AGENT_TOOL_REFERENCE.map((group) => {
+          const sole = soleAgent(group.tools);
+          return (
+            <section key={group.label} aria-label={group.label}>
+              <h4 className="mb-1.5 flex items-center gap-2 text-[11px] font-semibold uppercase tracking-wider text-fg-subtle">
+                {group.label}
+                {sole && <OnlyBadge agent={sole} />}
+              </h4>
+              <dl className="divide-y divide-border rounded-lg border border-border">
+                {group.tools.map((tool) => (
+                  <ToolRow
+                    key={tool.name}
+                    tool={tool}
+                    showAgent={!sole}
+                    copied={copied === tool.name}
+                    onCopy={() => void copy(tool.name)}
+                  />
+                ))}
+              </dl>
+            </section>
+          );
+        })}
+      </div>
+    </SettingsGroup>
   );
 }

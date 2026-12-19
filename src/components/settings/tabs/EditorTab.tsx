@@ -4,7 +4,6 @@
  */
 
 import React, { useEffect, useState } from 'react';
-import { Bot, Braces, ExternalLink, FileCheck, Languages, MessageSquare, Quote } from 'lucide-react';
 import type {
   DefaultChatPanel,
   MacroHighlightSettings,
@@ -14,19 +13,18 @@ import {
   DEFAULT_MACRO_HIGHLIGHT_SETTINGS,
   DEFAULT_ROLEPLAY_HIGHLIGHT_SETTINGS,
 } from '../../../db/characterTypes';
-import { SettingsCard } from '../components/SettingsCard';
+import { SettingsGroup } from '../components/SettingsGroup';
+import { SettingsRow } from '../components/SettingsRow';
 import { SettingsToggle } from '../components/SettingsToggle';
 import type { SettingsTabProps } from '../types';
 
-const CHAT_PANEL_OPTIONS: Array<{
-  id: DefaultChatPanel;
-  label: string;
-  hint: string;
-  Icon: typeof MessageSquare;
-}> = [
-  { id: 'orion', label: 'Orion', hint: 'Chat that does not write the card', Icon: MessageSquare },
-  { id: 'agent', label: 'Agent', hint: 'Chat that writes the open card or book', Icon: Bot },
+const CHAT_PANEL_OPTIONS: Array<{ id: DefaultChatPanel; label: string; hint: string }> = [
+  { id: 'orion', label: 'Orion', hint: 'Chat that does not write the card' },
+  { id: 'agent', label: 'Agent', hint: 'Chat that writes the open card or book' },
 ];
+
+const linkButtonClass =
+  'inline-flex min-h-11 items-center text-xs font-medium text-accent hover:underline md:min-h-0';
 
 type RoleplayColorKey = 'dialogue' | 'narration' | 'action';
 
@@ -95,15 +93,16 @@ function isHexColor(value: string): boolean {
 }
 
 const EditorColorRow: React.FC<{
+  id?: string;
   colorKey: EditorColorKey;
   label: string;
   hint: string;
   value: string;
-  disabled: boolean;
   /** When true, clearing the field restores the theme default. */
   allowBlank: boolean;
+  indent?: boolean;
   onChange: (hex: string) => void;
-}> = ({ colorKey, label, hint, value, disabled, allowBlank, onChange }) => {
+}> = ({ id, colorKey, label, hint, value, allowBlank, indent, onChange }) => {
   const [text, setText] = useState(value);
 
   useEffect(() => {
@@ -113,24 +112,18 @@ const EditorColorRow: React.FC<{
   const pickerValue = isHexColor(value) ? value : blankDisplayHex(colorKey);
 
   return (
-    <div className="flex items-center gap-3">
+    <SettingsRow id={id} indent={indent} label={label} description={hint}>
       <input
         type="color"
         aria-label={`${label} color picker`}
         value={pickerValue}
-        disabled={disabled}
         onChange={(e) => onChange(e.target.value)}
-        className="h-9 w-12 shrink-0 cursor-pointer max-md:h-11 rounded-lg border border-border-strong bg-surface p-1 disabled:cursor-not-allowed disabled:opacity-50"
+        className="h-9 w-12 shrink-0 cursor-pointer rounded-lg border border-border-strong bg-surface p-1 max-md:h-11"
       />
-      <div className="min-w-0 flex-1">
-        <p className="text-sm font-medium text-fg">{label}</p>
-        <p className="text-xs text-fg-subtle">{hint}</p>
-      </div>
       <input
         type="text"
         aria-label={`${label} hex color`}
         value={text}
-        disabled={disabled}
         spellCheck={false}
         maxLength={7}
         placeholder={allowBlank ? 'auto' : undefined}
@@ -140,9 +133,9 @@ const EditorColorRow: React.FC<{
           else if (isHexColor(e.target.value)) onChange(e.target.value.toLowerCase());
         }}
         onBlur={() => setText(value)}
-        className="w-20 shrink-0 rounded-lg border border-border-strong bg-surface px-2 py-1.5 max-md:min-h-11 font-mono text-xs text-fg focus:outline-none focus:ring-2 focus:ring-accent/50 disabled:opacity-50"
+        className="w-20 shrink-0 rounded-lg border border-border-strong bg-surface px-2 py-1.5 font-mono text-xs text-fg focus:outline-none focus:ring-2 focus:ring-accent/50 max-md:min-h-11"
       />
-    </div>
+    </SettingsRow>
   );
 };
 
@@ -172,266 +165,198 @@ export const EditorTab: React.FC<SettingsTabProps> = ({ draft, setDraft }) => {
     }));
 
   return (
-    <div className="space-y-5">
-      <SettingsCard id="editor-chat">
-        <h3 className="text-xs font-bold text-fg-muted uppercase tracking-wider mb-4 flex items-center gap-2">
-          <MessageSquare className="w-4 h-4" />
-          Chat panel
-        </h3>
-        <p className="text-sm font-medium text-fg mb-1">Default chat</p>
-        <p className="text-xs text-fg-muted mb-3 leading-relaxed">
-          Ask AI opens on this chat when you open a character or lorebook. You can still switch in
-          the header.
-        </p>
-        <div
-          role="radiogroup"
-          aria-label="Default chat panel"
-          className="grid grid-cols-2 gap-2"
+    <div className="space-y-6">
+      <SettingsGroup id="editor-chat" title="Chat panel">
+        <SettingsRow
+          id="editor-default-chat"
+          label="Default chat"
+          description="Ask AI opens on this chat. You can switch in its header."
         >
-          {CHAT_PANEL_OPTIONS.map(({ id, label, hint, Icon }) => {
-            const selected = draft.defaultChatPanel === id;
-            return (
-              <button
-                key={id}
-                type="button"
-                role="radio"
-                aria-checked={selected}
-                onClick={() => setDraft((prev) => ({ ...prev, defaultChatPanel: id }))}
-                className={`flex flex-col items-start gap-1 rounded-xl border px-3 py-2.5 text-left transition-colors ${
-                  selected
-                    ? 'border-accent/40 bg-accent-soft text-accent'
-                    : 'border-border bg-surface text-fg-muted hover:bg-hover/60 hover:text-fg'
-                }`}
-              >
-                <span className="inline-flex items-center gap-1.5 text-sm font-medium">
-                  <Icon className="h-4 w-4 shrink-0" />
+          <div
+            role="radiogroup"
+            aria-label="Default chat panel"
+            className="inline-flex overflow-hidden rounded-lg border border-border-strong"
+          >
+            {CHAT_PANEL_OPTIONS.map(({ id, label, hint }) => {
+              const selected = draft.defaultChatPanel === id;
+              return (
+                <button
+                  key={id}
+                  type="button"
+                  role="radio"
+                  aria-checked={selected}
+                  title={hint}
+                  onClick={() => setDraft((prev) => ({ ...prev, defaultChatPanel: id }))}
+                  className={`min-h-11 px-4 text-sm font-medium transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-accent/50 md:min-h-9 [&+&]:border-l [&+&]:border-border-strong ${
+                    selected ? 'bg-accent-soft text-accent' : 'text-fg-muted hover:bg-hover hover:text-fg'
+                  }`}
+                >
                   {label}
-                </span>
-                <span className={`text-[11px] leading-snug ${selected ? 'text-accent/80' : 'text-fg-subtle'}`}>
-                  {hint}
-                </span>
-              </button>
-            );
-          })}
-        </div>
-      </SettingsCard>
+                </button>
+              );
+            })}
+          </div>
+        </SettingsRow>
+      </SettingsGroup>
 
-      <SettingsCard id="editor-links">
-        <h3 className="text-xs font-bold text-fg-muted uppercase tracking-wider mb-4 flex items-center gap-2">
-          <ExternalLink className="w-4 h-4" />
-          Editor links
-        </h3>
+      <SettingsGroup id="editor-links" title="Links and previews">
         <SettingsToggle
-          stacked
+          trailing
+          id="editor-image-links"
           checked={draft.markdownImageOpenLinks}
-          onChange={(checked) =>
-            setDraft((prev) => ({ ...prev, markdownImageOpenLinks: checked }))
-          }
+          onChange={(checked) => setDraft((prev) => ({ ...prev, markdownImageOpenLinks: checked }))}
           label="Open Markdown image links with Ctrl+click"
           description={
             <>
-              When enabled, Ctrl+click (⌘+click on Mac) or tap image syntax like{' '}
-              <code className="text-xs">![](https://…)</code> to open the URL after a safety
-              warning. A plain click just places the cursor. Highlighting stays on either way.
+              Ctrl+click (⌘+click on Mac) or tap <code className="text-xs">![](https://…)</code> to
+              open it after a warning.
             </>
           }
         />
-        <div className="mt-4">
-          <SettingsToggle
-            stacked
-            checked={draft.creatorNotesRemoteWarning}
-            onChange={(checked) =>
-              setDraft((prev) => ({ ...prev, creatorNotesRemoteWarning: checked }))
-            }
-            label="Warn about remote content in Creator Notes preview"
-            description={
-              <>
-                The preview loads images, fonts, and stylesheets from web addresses in the notes.
-                Each load tells that site your IP address and that you opened the card, so an
-                imported card can track when it is viewed. Scripts never run.
-              </>
-            }
-          />
-        </div>
-      </SettingsCard>
-
-      <SettingsCard id="editor-export">
-        <h3 className="text-xs font-bold text-fg-muted uppercase tracking-wider mb-4 flex items-center gap-2">
-          <FileCheck className="w-4 h-4" />
-          Export
-        </h3>
         <SettingsToggle
-          stacked
+          trailing
+          id="editor-remote-warning"
+          checked={draft.creatorNotesRemoteWarning}
+          onChange={(checked) => setDraft((prev) => ({ ...prev, creatorNotesRemoteWarning: checked }))}
+          label="Warn about remote content in Creator Notes preview"
+          description="Remote images, fonts and styles tell their site you opened the card."
+        />
+      </SettingsGroup>
+
+      <SettingsGroup id="editor-export" title="Export">
+        <SettingsToggle
+          trailing
+          id="editor-export-check"
           checked={draft.exportChecklist}
           onChange={(checked) => setDraft((prev) => ({ ...prev, exportChecklist: checked }))}
           label="Check cards before export"
-          description="Lists likely mistakes, like an empty first message or a broken macro, before the card downloads."
+          description="Lists likely mistakes, like an empty first message, before the download."
         />
-      </SettingsCard>
+      </SettingsGroup>
 
-      <SettingsCard id="editor-roleplay">
-        <h3 className="text-xs font-bold text-fg-muted uppercase tracking-wider mb-4 flex items-center gap-2">
-          <Quote className="w-4 h-4" />
-          Roleplay colors
-        </h3>
-        <div className="space-y-4">
-          <SettingsToggle
-            stacked
-            checked={roleplay.enabled}
-            onChange={(checked) => setRoleplay({ enabled: checked })}
-            label="Color dialogue, narration, and actions"
-            description={
-              <>
-                Applies to every prose editor. Text in <code className="text-xs">&quot;quotes&quot;</code>{' '}
-                uses the dialogue color, <code className="text-xs">*asterisks*</code> use the
-                action color, and everything else uses the narration color.{' '}
-                <code className="text-xs">{'{{char}}'}</code> and{' '}
-                <code className="text-xs">{'{{user}}'}</code> keep their own macro colors.
-              </>
-            }
-          />
-
-          <div className="space-y-3">
-            {ROLEPLAY_COLOR_FIELDS.map(({ key, label, hint }) => (
+      <SettingsGroup id="editor-roleplay" title="Roleplay colors">
+        <SettingsToggle
+          trailing
+          id="editor-roleplay-on"
+          checked={roleplay.enabled}
+          onChange={(checked) => setRoleplay({ enabled: checked })}
+          label="Color dialogue, narration, and actions"
+          description={
+            <>
+              <code className="text-xs">&quot;Quotes&quot;</code> use dialogue,{' '}
+              <code className="text-xs">*asterisks*</code> use action, the rest narration.
+            </>
+          }
+        />
+        {roleplay.enabled && (
+          <>
+            {ROLEPLAY_COLOR_FIELDS.map(({ key, label, hint }, index) => (
               <EditorColorRow
                 key={key}
+                id={index === 0 ? 'editor-roleplay-colors' : undefined}
+                indent
                 colorKey={key}
                 label={label}
                 hint={hint}
                 value={roleplay[key]}
-                disabled={!roleplay.enabled}
                 allowBlank={key === 'narration'}
                 onChange={(hex) => setRoleplay({ [key]: hex })}
               />
             ))}
-          </div>
+            <div className="border-t-0! space-y-2 py-2.5 pl-9 pr-4">
+              <div
+                aria-label="Roleplay color preview"
+                className="rounded-lg border border-border bg-bg px-3 py-2.5 text-sm leading-relaxed"
+              >
+                <span style={{ color: roleplay.action }}>*He steps closer, rain dripping from his coat.* </span>
+                <span style={{ color: roleplay.dialogue }}>&quot;Stay with me.&quot; </span>
+                <span style={{ color: roleplay.narration || undefined }}>The storm keeps falling outside.</span>
+              </div>
+              <button
+                type="button"
+                onClick={() => setRoleplay({ ...DEFAULT_ROLEPLAY_HIGHLIGHT_SETTINGS, enabled: true })}
+                className={linkButtonClass}
+              >
+                Reset to default colors
+              </button>
+            </div>
+          </>
+        )}
+      </SettingsGroup>
 
-          <div
-            aria-label="Roleplay color preview"
-            className="rounded-xl border border-border bg-bg px-3 py-2.5 text-sm leading-relaxed"
-          >
-            <span style={{ color: roleplay.action }}>*He steps closer, rain dripping from his coat.* </span>
-            <span style={{ color: roleplay.dialogue }}>&quot;Stay with me.&quot; </span>
-            <span style={{ color: roleplay.narration || undefined }}>The storm keeps falling outside.</span>
-          </div>
-
-          <button
-            type="button"
-            disabled={!roleplay.enabled}
-            onClick={() => setRoleplay({ ...DEFAULT_ROLEPLAY_HIGHLIGHT_SETTINGS, enabled: true })}
-            className="text-xs font-medium text-accent hover:underline max-md:min-h-11 disabled:cursor-not-allowed disabled:opacity-50 disabled:no-underline"
-          >
-            Reset to default colors
-          </button>
-        </div>
-      </SettingsCard>
-
-      <SettingsCard id="editor-macros">
-        <h3 className="text-xs font-bold text-fg-muted uppercase tracking-wider mb-4 flex items-center gap-2">
-          <Braces className="w-4 h-4" />
-          Name macros
-        </h3>
-        <div className="space-y-4">
-          <SettingsToggle
-            stacked
-            checked={draft.macroAutoConvert}
-            onChange={(checked) => setDraft((prev) => ({ ...prev, macroAutoConvert: checked }))}
-            label="Turn typed char and user into macros"
-            description={
-              <>
-                Typing <code className="text-xs">char</code> or <code className="text-xs">user</code>{' '}
-                then a space or punctuation writes <code className="text-xs">{'{{char}}'}</code> or{' '}
-                <code className="text-xs">{'{{user}}'}</code>. Press Backspace right after to keep the
-                plain word.
-              </>
-            }
+      <SettingsGroup id="editor-macros" title="Name macros">
+        <SettingsToggle
+          trailing
+          id="editor-macro-convert"
+          checked={draft.macroAutoConvert}
+          onChange={(checked) => setDraft((prev) => ({ ...prev, macroAutoConvert: checked }))}
+          label="Turn typed char and user into macros"
+          description={
+            <>
+              <code className="text-xs">char</code> + space becomes{' '}
+              <code className="text-xs">{'{{char}}'}</code>. Backspace right after keeps the word.
+            </>
+          }
+        />
+        {MACRO_COLOR_FIELDS.map(({ key, setting, label, hint }, index) => (
+          <EditorColorRow
+            key={key}
+            id={index === 0 ? 'editor-macro-colors' : undefined}
+            colorKey={key}
+            label={label}
+            hint={`${hint}. Clear to follow the theme.`}
+            value={macro[setting]}
+            allowBlank
+            onChange={(hex) => setMacro({ [setting]: hex })}
           />
-
-          <p className="text-xs text-fg-muted leading-relaxed">
-            <code className="text-xs">{'{{char}}'}</code> and{' '}
-            <code className="text-xs">{'{{user}}'}</code> follow the theme by default. Pick a
-            color to override one; clear the field to go back to automatic.
-          </p>
-
-          <div className="space-y-3">
-            {MACRO_COLOR_FIELDS.map(({ key, setting, label, hint }) => (
-              <EditorColorRow
-                key={key}
-                colorKey={key}
-                label={label}
-                hint={hint}
-                value={macro[setting]}
-                disabled={false}
-                allowBlank
-                onChange={(hex) => setMacro({ [setting]: hex })}
-              />
-            ))}
-          </div>
-
+        ))}
+        <div className="space-y-2 px-4 py-2.5">
           <div
             aria-label="Name macro color preview"
-            className="rounded-xl border border-border bg-bg px-3 py-2.5 text-sm leading-relaxed"
+            className="rounded-lg border border-border bg-bg px-3 py-2.5 text-sm leading-relaxed"
           >
             <span style={{ color: macro.char || themeVarHex('--macro-char') }}>{'{{char}}'}</span>
             {' greets '}
             <span style={{ color: macro.user || themeVarHex('--macro-user') }}>{'{{user}}'}</span>
             {' with a smile.'}
           </div>
-
           <button
             type="button"
             onClick={() => setMacro({ ...DEFAULT_MACRO_HIGHLIGHT_SETTINGS })}
-            className="text-xs font-medium text-accent hover:underline max-md:min-h-11 disabled:cursor-not-allowed disabled:opacity-50 disabled:no-underline"
+            className={linkButtonClass}
           >
             Reset to automatic colors
           </button>
         </div>
-      </SettingsCard>
+      </SettingsGroup>
 
-      <SettingsCard id="editor-spellcheck">
-        <h3 className="text-xs font-bold text-fg-muted uppercase tracking-wider mb-4 flex items-center gap-2">
-          <Languages className="w-4 h-4" />
-          Spellcheck
-        </h3>
-        <div className="space-y-4">
-          <SettingsToggle
-            stacked
-            checked={draft.spellcheckEnabled}
-            onChange={(checked) =>
-              setDraft((prev) => ({ ...prev, spellcheckEnabled: checked }))
-            }
-            label="Enable in-editor spellcheck"
-            description={
-              <>
-                Underlines misspellings and offers quick-fix suggestions when hovering over a
-                flagged word. The dictionary is fetched on first use and cached locally for offline
-                access.
-              </>
-            }
-          />
-
-          <div>
-            <label className="flex items-center gap-2 text-sm font-medium text-fg-muted mb-2">
-              <span className="p-1.5 rounded-md bg-muted text-fg-muted">
-                <Languages className="w-4 h-4" />
-              </span>
-              Language
-            </label>
+      <SettingsGroup id="editor-spellcheck" title="Spellcheck">
+        <SettingsToggle
+          trailing
+          id="editor-spellcheck-on"
+          checked={draft.spellcheckEnabled}
+          onChange={(checked) => setDraft((prev) => ({ ...prev, spellcheckEnabled: checked }))}
+          label="Enable in-editor spellcheck"
+          description="The dictionary downloads on first use, then works offline."
+        />
+        {draft.spellcheckEnabled && (
+          <SettingsRow
+            id="editor-spellcheck-language"
+            indent
+            label="Language"
+            htmlFor="editor-spellcheck-language-select"
+          >
             <select
+              id="editor-spellcheck-language-select"
               value={draft.spellcheckLanguage}
-              onChange={(e) =>
-                setDraft((prev) => ({ ...prev, spellcheckLanguage: e.target.value }))
-              }
-              className="w-full px-3 py-2.5 max-md:min-h-11 border border-border-strong rounded-lg bg-surface text-fg text-sm font-medium focus:outline-none focus:ring-2 focus:ring-accent/50 transition-all duration-200"
+              onChange={(e) => setDraft((prev) => ({ ...prev, spellcheckLanguage: e.target.value }))}
+              className="min-h-11 rounded-lg border border-border-strong bg-surface px-3 text-sm font-medium text-fg focus:outline-none focus:ring-2 focus:ring-accent/50 md:min-h-9"
             >
               <option value="en">English (en-US)</option>
             </select>
-            <p className="mt-2 text-xs text-fg-muted">
-              Additional language packs will appear here as they&apos;re bundled.
-            </p>
-          </div>
-        </div>
-      </SettingsCard>
+          </SettingsRow>
+        )}
+      </SettingsGroup>
     </div>
   );
 };

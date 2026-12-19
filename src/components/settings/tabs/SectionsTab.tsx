@@ -4,13 +4,17 @@
  */
 
 import React from 'react';
-import { ArrowDown, ArrowUp, Eye, EyeOff, LayoutGrid, RotateCcw } from 'lucide-react';
+import { ArrowDown, ArrowUp, Eye, EyeOff, RotateCcw } from 'lucide-react';
 import {
   CHARACTER_SECTIONS,
   DEFAULT_SECTION_ORDER,
   type CharacterSection,
 } from '../../../db/characterTypes';
-import { SettingsCard } from '../components/SettingsCard';
+import { SettingsGroup } from '../components/SettingsGroup';
+import { SettingsRow } from '../components/SettingsRow';
+
+const iconButtonClass =
+  'inline-flex min-h-11 min-w-11 items-center justify-center rounded-md text-fg-muted transition-colors hover:bg-hover hover:text-fg focus:outline-none focus-visible:ring-2 focus-visible:ring-accent/50 disabled:cursor-default disabled:opacity-25 disabled:hover:bg-transparent md:min-h-8 md:min-w-8';
 import type { SettingsTabProps } from '../types';
 
 export const SectionsTab: React.FC<SettingsTabProps> = ({ draft, setDraft }) => {
@@ -32,142 +36,99 @@ export const SectionsTab: React.FC<SettingsTabProps> = ({ draft, setDraft }) => 
     }));
   };
 
+  const visibleIds = localSectionOrder.filter((id) => !localHiddenSections.includes(id));
+  const hiddenIds = localSectionOrder.filter((id) => localHiddenSections.includes(id));
+
+  const swap = (a: number, b: number) => {
+    if (a < 0 || b < 0) return;
+    const next = [...localSectionOrder];
+    [next[a], next[b]] = [next[b], next[a]];
+    setLocalSectionOrder(next);
+  };
+
   return (
-    <div className="space-y-5">
-      <SettingsCard id="sections-order">
-        <h3 className="text-xs font-bold text-fg-muted uppercase tracking-wider mb-2 flex items-center gap-2">
-          <LayoutGrid className="w-4 h-4" />
-          Tab Visibility &amp; Order
-        </h3>
-        <p className="text-xs text-fg-muted mb-4 leading-relaxed">
-          Toggle sections on/off to hide them from the tab strip. Use the arrows to reorder. Hidden
-          sections appear below the divider.
-        </p>
+    <div className="space-y-6">
+      <SettingsGroup
+        id="sections-order"
+        title="Shown in the editor"
+        scope={
+          <button
+            type="button"
+            onClick={() => {
+              setLocalSectionOrder([...DEFAULT_SECTION_ORDER]);
+              setLocalHiddenSections([]);
+            }}
+            className="inline-flex min-h-11 items-center gap-1.5 rounded-lg px-2 text-xs font-medium text-fg-muted transition-colors hover:bg-accent-soft hover:text-accent md:min-h-7"
+          >
+            <RotateCcw className="h-3.5 w-3.5" aria-hidden />
+            Reset to defaults
+          </button>
+        }
+      >
+        {visibleIds.map((sectionId, visIdx) => {
+          const meta = CHARACTER_SECTIONS.find((s) => s.id === sectionId);
+          if (!meta) return null;
+          const realIdx = localSectionOrder.indexOf(sectionId);
+          const prevRealIdx = visIdx > 0 ? localSectionOrder.indexOf(visibleIds[visIdx - 1]) : -1;
+          const nextRealIdx =
+            visIdx < visibleIds.length - 1 ? localSectionOrder.indexOf(visibleIds[visIdx + 1]) : -1;
+          return (
+            <SettingsRow key={sectionId} label={meta.label} description={meta.description}>
+              <button
+                type="button"
+                onClick={() => swap(realIdx, prevRealIdx)}
+                disabled={visIdx === 0}
+                className={iconButtonClass}
+                aria-label={`Move ${meta.label} up`}
+              >
+                <ArrowUp className="h-4 w-4" />
+              </button>
+              <button
+                type="button"
+                onClick={() => swap(realIdx, nextRealIdx)}
+                disabled={visIdx >= visibleIds.length - 1}
+                className={iconButtonClass}
+                aria-label={`Move ${meta.label} down`}
+              >
+                <ArrowDown className="h-4 w-4" />
+              </button>
+              <button
+                type="button"
+                onClick={() => setLocalHiddenSections((prev) => [...prev, sectionId])}
+                className={iconButtonClass}
+                aria-label={`Hide ${meta.label}`}
+                title="Hide tab"
+              >
+                <Eye className="h-4 w-4" />
+              </button>
+            </SettingsRow>
+          );
+        })}
+      </SettingsGroup>
 
-        <button
-          onClick={() => {
-            setLocalSectionOrder([...DEFAULT_SECTION_ORDER]);
-            setLocalHiddenSections([]);
-          }}
-          className="flex items-center gap-1.5 px-3 py-1.5 max-md:min-h-11 text-xs font-medium text-fg-muted hover:bg-accent-soft hover:text-accent rounded-lg transition-colors mb-4 focus:outline-none focus:ring-2 focus:ring-accent/50"
-        >
-          <RotateCcw className="w-3.5 h-3.5" />
-          Reset to Defaults
-        </button>
-
-        <div className="space-y-1">
-          {(() => {
-            const visibleIds = localSectionOrder.filter((id) => !localHiddenSections.includes(id));
-            return visibleIds.map((sectionId, visIdx) => {
-              const meta = CHARACTER_SECTIONS.find((s) => s.id === sectionId);
-              if (!meta) return null;
-              const realIdx = localSectionOrder.indexOf(sectionId);
-              const prevRealIdx =
-                visIdx > 0 ? localSectionOrder.indexOf(visibleIds[visIdx - 1]) : -1;
-              const nextRealIdx =
-                visIdx < visibleIds.length - 1
-                  ? localSectionOrder.indexOf(visibleIds[visIdx + 1])
-                  : -1;
-              return (
-                <div
-                  key={sectionId}
-                  className="flex items-center gap-2 py-2 px-2 rounded-lg hover:bg-hover/50 transition-colors"
+      {hiddenIds.length > 0 && (
+        <SettingsGroup id="sections-hidden" title="Hidden">
+          {hiddenIds.map((sectionId) => {
+            const meta = CHARACTER_SECTIONS.find((s) => s.id === sectionId);
+            if (!meta) return null;
+            return (
+              <SettingsRow key={sectionId} label={meta.label} description={meta.description}>
+                <button
+                  type="button"
+                  onClick={() =>
+                    setLocalHiddenSections((prev) => prev.filter((id) => id !== sectionId))
+                  }
+                  className={iconButtonClass}
+                  aria-label={`Show ${meta.label}`}
+                  title="Show tab"
                 >
-                  <div className="flex flex-col gap-0.5 shrink-0 max-md:flex-row">
-                    <button
-                      onClick={() => {
-                        if (prevRealIdx < 0) return;
-                        const next = [...localSectionOrder];
-                        [next[realIdx], next[prevRealIdx]] = [next[prevRealIdx], next[realIdx]];
-                        setLocalSectionOrder(next);
-                      }}
-                      disabled={visIdx === 0}
-                      className="p-0.5 text-fg-subtle hover:text-fg disabled:opacity-25 disabled:cursor-default transition-colors max-md:inline-flex max-md:min-h-11 max-md:min-w-11 max-md:items-center max-md:justify-center"
-                      aria-label={`Move ${meta.label} up`}
-                    >
-                      <ArrowUp className="w-3.5 h-3.5" />
-                    </button>
-                    <button
-                      onClick={() => {
-                        if (nextRealIdx < 0) return;
-                        const next = [...localSectionOrder];
-                        [next[realIdx], next[nextRealIdx]] = [next[nextRealIdx], next[realIdx]];
-                        setLocalSectionOrder(next);
-                      }}
-                      disabled={visIdx >= visibleIds.length - 1}
-                      className="p-0.5 text-fg-subtle hover:text-fg disabled:opacity-25 disabled:cursor-default transition-colors max-md:inline-flex max-md:min-h-11 max-md:min-w-11 max-md:items-center max-md:justify-center"
-                      aria-label={`Move ${meta.label} down`}
-                    >
-                      <ArrowDown className="w-3.5 h-3.5" />
-                    </button>
-                  </div>
-
-                  <span className="flex-1 text-sm font-medium text-fg truncate">
-                    {meta.label}
-                  </span>
-                  <span className="text-xs text-fg-subtle truncate max-w-30 sm:max-w-50 max-md:hidden">
-                    {meta.description}
-                  </span>
-
-                  <button
-                    onClick={() => {
-                      setLocalHiddenSections((prev) => [...prev, sectionId]);
-                    }}
-                    className="p-1.5 text-fg-muted hover:text-fg rounded-md hover:bg-hover transition-colors shrink-0 max-md:inline-flex max-md:min-h-11 max-md:min-w-11 max-md:items-center max-md:justify-center"
-                    aria-label={`Hide ${meta.label}`}
-                    title="Hide tab"
-                  >
-                    <Eye className="w-4 h-4" />
-                  </button>
-                </div>
-              );
-            });
-          })()}
-        </div>
-
-        {localHiddenSections.length > 0 && (
-          <>
-            <div className="flex items-center gap-2 mt-4 mb-2 px-2">
-              <div className="flex-1 h-px bg-hover" />
-              <span className="text-xs font-medium text-fg-subtle uppercase tracking-wider">
-                Hidden
-              </span>
-              <div className="flex-1 h-px bg-hover" />
-            </div>
-            <div className="space-y-1">
-              {localSectionOrder
-                .filter((id) => localHiddenSections.includes(id))
-                .map((sectionId) => {
-                  const meta = CHARACTER_SECTIONS.find((s) => s.id === sectionId);
-                  if (!meta) return null;
-                  return (
-                    <div
-                      key={sectionId}
-                      className="flex items-center gap-2 py-2 px-2 rounded-lg hover:bg-hover/50 transition-colors opacity-60"
-                    >
-                      <span className="flex-1 text-sm font-medium text-fg-muted truncate">
-                        {meta.label}
-                      </span>
-                      <span className="text-xs text-fg-subtle truncate max-w-30 sm:max-w-50 max-md:hidden">
-                        {meta.description}
-                      </span>
-                      <button
-                        onClick={() => {
-                          setLocalHiddenSections((prev) => prev.filter((id) => id !== sectionId));
-                        }}
-                        className="p-1.5 text-fg-muted hover:text-fg rounded-md hover:bg-hover transition-colors shrink-0 max-md:inline-flex max-md:min-h-11 max-md:min-w-11 max-md:items-center max-md:justify-center"
-                        aria-label={`Show ${meta.label}`}
-                        title="Show tab"
-                      >
-                        <EyeOff className="w-4 h-4" />
-                      </button>
-                    </div>
-                  );
-                })}
-            </div>
-          </>
-        )}
-      </SettingsCard>
+                  <EyeOff className="h-4 w-4" />
+                </button>
+              </SettingsRow>
+            );
+          })}
+        </SettingsGroup>
+      )}
     </div>
   );
 };

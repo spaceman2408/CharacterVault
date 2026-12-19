@@ -58,9 +58,7 @@ export const AgentTab: React.FC<SettingsTabProps> = (props) => {
         />
       </SettingsGroup>
 
-      <section id="agent-skills" className="scroll-mt-4">
-        <SkillsTab {...props} />
-      </section>
+      <SkillsTab {...props} />
     </div>
   );
 };

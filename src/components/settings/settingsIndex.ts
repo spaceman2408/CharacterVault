@@ -173,8 +173,16 @@ export const SETTINGS_INDEX: SettingEntry[] = [
     'prompts-toolbar',
     'Toolbar buttons',
     [
-      { id: 'prompts-toolbar-order', label: 'Toolbar buttons', desc: 'Order, hide and color the buttons.', keywords: 'inline toolbar more menu' },
-      { id: 'prompts-toolbar-custom', label: 'Custom buttons', keywords: 'new button custom prompt' },
+      { id: 'prompts-toolbar-order', label: 'Toolbar buttons', desc: 'Order, remove and edit the buttons.', keywords: 'inline toolbar more menu reset' },
+    ],
+    false
+  ),
+  ...group(
+    'prompts',
+    'prompts-add',
+    'Add buttons',
+    [
+      { id: 'prompts-toolbar-custom', label: 'New custom button', keywords: 'add button custom prompt built-in' },
     ],
     false
   ),
@@ -187,7 +195,6 @@ export const SETTINGS_INDEX: SettingEntry[] = [
       { id: 'prompts-rewrite', label: 'Rewrite prompt', keywords: 'model routing' },
       { id: 'prompts-instruct', label: 'Instruct prompt', keywords: 'model routing' },
     ],
-    false
   ),
   ...group(
     'prompts',
@@ -200,12 +207,11 @@ export const SETTINGS_INDEX: SettingEntry[] = [
       { id: 'prompts-emotion', label: 'Emotion prompt', keywords: 'more menu' },
       { id: 'prompts-grammar', label: 'Grammar prompt', keywords: 'more menu spelling' },
     ],
-    false
   ),
 
   ...group('agent', 'agent-model', 'Model', [
     { id: 'agent-model-row', label: 'Model for Agent', keywords: 'endpoint' },
-  ], false),
+  ]),
   ...group('agent', 'agent-edits', 'Edits', [
     { id: 'agent-review', label: 'Review agent edits before applying', keywords: 'approve deny stage' },
     { id: 'agent-keep-edits', label: 'Remember earlier edits in the chat', keywords: 'tokens history' },
@@ -218,6 +224,12 @@ export const SETTINGS_INDEX: SettingEntry[] = [
       { id: 'agent-skills-on', label: 'Use skills', keywords: 'agent skills' },
       { id: 'agent-skills-list', label: 'Agent skills', desc: 'Add, edit, import and export skills.', keywords: 'new import export' },
     ],
+  ),
+  ...group(
+    'agent',
+    'agent-glossary',
+    'Agent tools glossary',
+    [{ id: 'agent-tools', label: 'Agent tools glossary', desc: 'Every tool the Agent can call.', keywords: 'tool names reference' }],
     false
   ),
 
@@ -226,24 +238,21 @@ export const SETTINGS_INDEX: SettingEntry[] = [
     'editor-chat',
     'Chat panel',
     [{ id: 'editor-default-chat', label: 'Default chat', keywords: 'orion agent ask ai' }],
-    false
   ),
   ...group(
     'editor',
     'editor-links',
-    'Editor links',
+    'Links and previews',
     [
       { id: 'editor-image-links', label: 'Open Markdown image links with Ctrl+click', keywords: 'url' },
       { id: 'editor-remote-warning', label: 'Warn about remote content in Creator Notes preview', keywords: 'privacy tracking images' },
     ],
-    false
   ),
   ...group(
     'editor',
     'editor-export',
     'Export',
     [{ id: 'editor-export-check', label: 'Check cards before export', keywords: 'checklist mistakes' }],
-    false
   ),
   ...group(
     'editor',
@@ -251,9 +260,14 @@ export const SETTINGS_INDEX: SettingEntry[] = [
     'Roleplay colors',
     [
       { id: 'editor-roleplay-on', label: 'Color dialogue, narration, and actions', keywords: 'highlight roleplay' },
-      { id: 'editor-roleplay-colors', label: 'Dialogue, narration and action colors', keywords: 'quotes asterisks' },
+      {
+        id: 'editor-roleplay-colors',
+        label: 'Dialogue, narration and action colors',
+        keywords: 'quotes asterisks',
+        when: (draft) =>
+          shownIf(draft.roleplayHighlight?.enabled ?? true, 'Shown while roleplay colors are on'),
+      },
     ],
-    false
   ),
   ...group(
     'editor',
@@ -263,7 +277,6 @@ export const SETTINGS_INDEX: SettingEntry[] = [
       { id: 'editor-macro-convert', label: 'Turn typed char and user into macros', keywords: '{{char}} {{user}}' },
       { id: 'editor-macro-colors', label: 'Macro colors', keywords: '{{char}} {{user}}' },
     ],
-    false
   ),
   ...group(
     'editor',
@@ -271,9 +284,13 @@ export const SETTINGS_INDEX: SettingEntry[] = [
     'Spellcheck',
     [
       { id: 'editor-spellcheck-on', label: 'Enable in-editor spellcheck', keywords: 'spelling' },
-      { id: 'editor-spellcheck-language', label: 'Spellcheck language', keywords: 'dictionary english' },
+      {
+        id: 'editor-spellcheck-language',
+        label: 'Spellcheck language',
+        keywords: 'dictionary english',
+        when: (draft) => shownIf(draft.spellcheckEnabled, 'Shown while spellcheck is on'),
+      },
     ],
-    false
   ),
 
   ...group(
@@ -292,7 +309,6 @@ export const SETTINGS_INDEX: SettingEntry[] = [
       { id: 'studio-first-mes', label: 'First Message', keywords: 'greeting generate' },
       { id: 'studio-examples', label: 'Examples', keywords: 'dialogue examples generate' },
     ],
-    false
   ),
   ...group(
     'studio',
@@ -302,21 +318,18 @@ export const SETTINGS_INDEX: SettingEntry[] = [
       { id: 'studio-hide-nsfw', label: 'Hide NSFW tags' },
       { id: 'studio-categories', label: 'Visible categories', keywords: 'tags' },
     ],
-    false
   ),
   ...group(
     'studio',
     'studio-prompts',
     'Generation prompts',
     [{ id: 'studio-prompt-editors', label: 'Studio prompts', desc: 'System, name, description, first message and examples.', keywords: 'reset defaults' }],
-    false
   ),
   ...group(
     'studio',
     'studio-vortex',
     'Lucky vortex',
     [{ id: 'studio-lucky-vortex', label: 'Show "I\'m Feeling Lucky" vortex animation', keywords: 'random tags' }],
-    false
   ),
 
   ...group('backup', 'backup-export', 'Export settings', [
