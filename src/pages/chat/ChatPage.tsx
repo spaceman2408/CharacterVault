@@ -122,10 +122,9 @@ function ChatView({ characterId, chatId }: { characterId: string; chatId: string
     const el = scrollRef.current;
     if (!el) return;
     stickToBottomRef.current = true;
-    el.scrollTo({
-      top: el.scrollHeight,
-      behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth',
-    });
+    // A smooth scroll would unstick while a reply streams in.
+    const smooth = !session.isGenerating && !window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    el.scrollTo({ top: el.scrollHeight, behavior: smooth ? 'smooth' : 'auto' });
   };
 
   const handleSend = useCallback(() => {
@@ -179,9 +178,10 @@ function ChatView({ characterId, chatId }: { characterId: string; chatId: string
     };
   });
   useEffect(() => {
+    // On window, so panels and menus that close on Esc get the key first.
     const onKey = (event: KeyboardEvent) => shortcutRef.current(event);
-    document.addEventListener('keydown', onKey);
-    return () => document.removeEventListener('keydown', onKey);
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
   }, []);
 
   if (session.notFound || character === null) {

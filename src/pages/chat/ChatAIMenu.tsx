@@ -33,6 +33,7 @@ export function ChatAIMenu({ ai, sampler, buttonClassName, onOpenSettings }: Cha
     };
     const onKeyDown = (event: KeyboardEvent) => {
       if (event.key !== 'Escape') return;
+      event.preventDefault();
       setPosition(null);
       buttonRef.current?.focus();
     };

@@ -11,7 +11,9 @@ interface ChatSidePanelProps {
 export function ChatSidePanel({ title, onClose, children }: ChatSidePanelProps): React.ReactElement {
   useEffect(() => {
     const handleKey = (event: KeyboardEvent) => {
-      if (event.key === 'Escape' && !event.defaultPrevented) onClose();
+      if (event.key !== 'Escape' || event.defaultPrevented) return;
+      event.preventDefault();
+      onClose();
     };
     document.addEventListener('keydown', handleKey);
     return () => document.removeEventListener('keydown', handleKey);

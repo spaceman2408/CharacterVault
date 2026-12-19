@@ -346,7 +346,10 @@ export function ChatMessageItem({
               value={editing}
               onChange={(e) => setEditing(e.target.value)}
               onKeyDown={(e) => {
-                if (e.key === 'Escape') setEditing(null);
+                if (e.key === 'Escape') {
+                  e.preventDefault();
+                  setEditing(null);
+                }
                 if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)) saveEdit();
               }}
               className={`w-full resize-none bg-transparent px-2 py-1 ${CHAT_TEXT} leading-relaxed outline-none!`}
@@ -359,6 +362,7 @@ export function ChatMessageItem({
               {onEditAndRegenerate && (
                 <button
                   onClick={saveAndRegenerate}
+                  disabled={busy}
                   className={iconBtn}
                   title="Save and regenerate the reply"
                   aria-label="Save and regenerate the reply"
