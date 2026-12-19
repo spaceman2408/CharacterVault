@@ -161,7 +161,7 @@ export function openRouterDataPolicyHint(config: AIConfig, errorBody: unknown): 
   ].filter((name): name is string => name !== null);
   if (enabled.length === 0) return undefined;
 
-  return `${enabled.join(' and ')} ${enabled.length > 1 ? 'are' : 'is'} on in Settings → AI Config → OpenRouter Options.`;
+  return `${enabled.join(' and ')} ${enabled.length > 1 ? 'are' : 'is'} on in Settings → AI.`;
 }
 
 /**

@@ -1,23 +1,6 @@
 import React, { useRef, useState } from 'react';
 import { v4 as uuidv4 } from 'uuid';
-import {
-  ArrowDown,
-  ArrowUp,
-  BookOpen,
-  Brain,
-  Copy,
-  Download,
-  Hash,
-  ListOrdered,
-  MessageCircleMore,
-  Percent,
-  ScrollText,
-  Sliders,
-  Thermometer,
-  Trash2,
-  Upload,
-  UserRound,
-} from 'lucide-react';
+import { ArrowDown, ArrowUp, Copy, Download, Trash2, Upload } from 'lucide-react';
 import type {
   ChatPersona,
   ChatPreset,
@@ -39,20 +22,20 @@ import {
   type PortableChatPreset,
 } from '../../../services/chat/chatPresetTransfer';
 import { ConfirmDialog } from '../../ui/ConfirmDialog';
-import { ContextLengthControl } from '../components/ContextLengthControl';
-import { SettingsCard } from '../components/SettingsCard';
+import { ContextLengthRows } from '../components/ContextLengthControl';
+import { SettingsGroup } from '../components/SettingsGroup';
+import { SettingsRow } from '../components/SettingsRow';
 import { SettingsToggle } from '../components/SettingsToggle';
 import { SliderControl } from '../components/SliderControl';
 import type { SettingsTabProps } from '../types';
 
 // The app's global focus outline is unlayered, so it outranks Tailwind's; `!` keeps one ring, not two.
-const inputClass =
-  'w-full px-3 py-2.5 border border-border-strong rounded-lg bg-surface text-fg text-sm outline-none! focus:ring-2 focus:ring-accent/50';
-const compactInputClass =
-  'px-2.5 py-1.5 border border-border-strong rounded-lg bg-surface text-fg text-sm outline-none! focus:ring-2 focus:ring-accent/50';
-const labelClass = 'block text-sm font-medium text-fg-muted mb-2';
-const listClass = 'divide-y divide-border -my-2';
-const rowClass = 'py-2.5';
+const fieldClass =
+  'min-h-11 w-full rounded-lg border border-border-strong bg-surface px-3 text-sm text-fg outline-none! focus:ring-2 focus:ring-accent/50 md:min-h-9';
+const selectClass =
+  'min-h-11 rounded-lg border border-border-strong bg-surface px-3 text-sm font-medium text-fg outline-none! focus:ring-2 focus:ring-accent/50 md:min-h-9';
+const textareaClass =
+  'w-full resize-y rounded-lg border border-border-strong bg-surface px-3 py-2.5 text-base text-fg outline-none! focus:ring-2 focus:ring-accent/50 sm:text-sm';
 type WorldInfoNumberKey = {
   [K in keyof ChatWorldInfoSettings]: ChatWorldInfoSettings[K] extends number ? K : never;
 }[keyof ChatWorldInfoSettings];
@@ -77,13 +60,26 @@ const WORLD_INFO_TOGGLES: { key: WorldInfoToggleKey; label: string }[] = [
 ];
 
 const iconBtnClass =
-  'p-2 rounded-lg text-fg-muted hover:text-accent hover:bg-accent-soft disabled:opacity-30 disabled:hover:bg-transparent disabled:hover:text-fg-muted transition-colors';
+  'inline-flex min-h-9 min-w-9 items-center justify-center rounded-lg text-fg-muted hover:text-accent hover:bg-accent-soft disabled:opacity-30 disabled:hover:bg-transparent disabled:hover:text-fg-muted transition-colors';
 
-const smallIconBtnClass =
-  'p-1 rounded-md text-fg-muted hover:text-accent hover:bg-accent-soft disabled:opacity-30 disabled:hover:bg-transparent disabled:hover:text-fg-muted transition-colors';
+const buttonClass =
+  'inline-flex min-h-11 items-center gap-1.5 rounded-lg border border-border-strong px-3 text-sm font-medium text-fg-muted transition-colors hover:text-accent hover:bg-accent-soft md:min-h-9';
 
-const linkBtnClass =
-  'inline-flex items-center gap-1.5 rounded-lg px-2.5 py-1.5 text-sm text-fg-muted hover:text-accent hover:bg-accent-soft transition-colors';
+/** A labelled text area that spans the row, for long text inside a SettingsGroup. */
+const TextBlock: React.FC<{
+  id: string;
+  label: string;
+  value: string;
+  rows: number;
+  onChange: (value: string) => void;
+}> = ({ id, label, value, rows, onChange }) => (
+  <div id={`${id}-row`} className="scroll-mt-4 px-4 py-3">
+    <label htmlFor={id} className="mb-2 block text-sm text-fg">
+      {label}
+    </label>
+    <textarea id={id} value={value} onChange={(e) => onChange(e.target.value)} rows={rows} className={textareaClass} />
+  </div>
+);
 
 export const ChatTab: React.FC<SettingsTabProps> = ({ draft, setDraft, addToast }) => {
   const preset = activeChatPreset(draft.chat);
@@ -200,6 +196,15 @@ export const ChatTab: React.FC<SettingsTabProps> = ({ draft, setDraft, addToast 
     });
   };
 
+  const effortOptions: { value: ReasoningEffort; label: string }[] = [
+    { value: 'minimal', label: 'Minimal' },
+    { value: 'low', label: 'Low' },
+    { value: 'medium', label: 'Medium' },
+    { value: 'high', label: 'High' },
+    { value: 'xhigh', label: 'Extra high' },
+    { value: 'max', label: 'Max' },
+  ];
+
   return (
     <div className="space-y-6">
       <ConfirmDialog
@@ -233,384 +238,329 @@ export const ChatTab: React.FC<SettingsTabProps> = ({ draft, setDraft, addToast 
           onCancel={() => setPendingImport(null)}
         />
       )}
+      <input
+        ref={fileRef}
+        type="file"
+        accept=".json,application/json"
+        className="hidden"
+        aria-label="Choose a chat preset file"
+        onChange={(e) => {
+          const file = e.target.files?.[0];
+          if (file) void handleImportFile(file);
+        }}
+      />
 
-      <SettingsCard title="Persona" icon={<UserRound className="w-4 h-4 text-fg-muted" />}>
-        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-          <div>
-            <label className={labelClass} htmlFor="chat-persona-name">
-              Name
-            </label>
-            <input
-              id="chat-persona-name"
-              value={draft.chat.persona.name}
-              onChange={(e) => updatePersona({ name: e.target.value })}
-              placeholder="User"
-              className={inputClass}
-            />
-          </div>
-          <div>
-            <label className={labelClass} htmlFor="chat-style">
-              Message style
-            </label>
-            <select
-              id="chat-style"
-              value={draft.chat.style}
-              onChange={(e) =>
-                setDraft((prev) => ({ ...prev, chat: { ...prev.chat, style: e.target.value as ChatStyle } }))
-              }
-              className={inputClass}
-            >
-              <option value="cv">CharacterVault</option>
-              <option value="flat">Flat</option>
-              <option value="bubbles">Bubbles</option>
-              <option value="document">Document</option>
-            </select>
-          </div>
-        </div>
-        <label className={`${labelClass} mt-4`} htmlFor="chat-persona-description">
-          Description
-        </label>
-        <textarea
+      <SettingsGroup id="chat-persona" title="Persona" scope="All presets">
+        <SettingsRow id="chat-persona-name-row" label="Name" htmlFor="chat-persona-name" wide>
+          <input
+            id="chat-persona-name"
+            value={draft.chat.persona.name}
+            onChange={(e) => updatePersona({ name: e.target.value })}
+            placeholder="User"
+            className={fieldClass}
+          />
+        </SettingsRow>
+        <TextBlock
           id="chat-persona-description"
+          label="Description"
           value={draft.chat.persona.description}
-          onChange={(e) => updatePersona({ description: e.target.value })}
           rows={3}
-          className={`${inputClass} resize-y`}
+          onChange={(v) => updatePersona({ description: v })}
         />
-      </SettingsCard>
+      </SettingsGroup>
 
-      <section aria-labelledby="chat-preset-heading" className="space-y-4">
-        <div className="rounded-xl border border-border bg-surface p-4 sm:p-5 shadow-sm">
-          <div className="flex items-center justify-between gap-2 mb-3">
-            <h3 id="chat-preset-heading" className="flex items-center gap-2 text-sm font-semibold text-fg">
-              <MessageCircleMore className="w-4 h-4 text-fg-muted" />
-              Preset
-            </h3>
-            <div className="flex items-center gap-0.5">
-              <button onClick={duplicatePreset} className={iconBtnClass} title="Duplicate preset" aria-label="Duplicate preset">
-                <Copy className="w-4 h-4" />
-              </button>
-              <button
-                onClick={() => exportPresets([preset])}
-                className={iconBtnClass}
-                title="Export this preset"
-                aria-label="Export this preset"
-              >
-                <Download className="w-4 h-4" />
-              </button>
-              <button
-                onClick={() => fileRef.current?.click()}
-                className={iconBtnClass}
-                title="Import presets"
-                aria-label="Import presets"
-              >
-                <Upload className="w-4 h-4" />
-              </button>
-              <button
-                onClick={() => setConfirmDelete(true)}
-                disabled={draft.chat.presets.length <= 1}
-                className={iconBtnClass}
-                title="Delete preset"
-                aria-label="Delete preset"
-              >
-                <Trash2 className="w-4 h-4" />
-              </button>
-              <input
-                ref={fileRef}
-                type="file"
-                accept=".json,application/json"
-                className="hidden"
-                aria-label="Choose a chat preset file"
-                onChange={(e) => {
-                  const file = e.target.files?.[0];
-                  if (file) void handleImportFile(file);
-                }}
-              />
-            </div>
-          </div>
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-            <div>
-              <label className={labelClass} htmlFor="chat-preset-select">
-                Active
-              </label>
-              <select
-                id="chat-preset-select"
-                value={preset.id}
-                onChange={(e) => selectPreset(e.target.value)}
-                className={inputClass}
-              >
-                {draft.chat.presets.map((p) => (
-                  <option key={p.id} value={p.id}>
-                    {p.name.trim() || 'Untitled'}
-                  </option>
-                ))}
-              </select>
-            </div>
-            <div>
-              <label className={labelClass} htmlFor="chat-preset-name">
-                Name
-              </label>
-              <input
-                id="chat-preset-name"
-                value={preset.name}
-                onChange={(e) => updatePreset({ name: e.target.value })}
-                className={inputClass}
-              />
-            </div>
-          </div>
-          {draft.chat.presets.length > 1 && (
-            <button onClick={() => exportPresets(draft.chat.presets)} className={`${linkBtnClass} mt-2 -ml-2.5`}>
-              <Download className="w-4 h-4" />
-              Export all {draft.chat.presets.length} presets
+      <SettingsGroup id="chat-display" title="Display" scope="All presets">
+        <SettingsRow id="chat-style-row" label="Message style" htmlFor="chat-style">
+          <select
+            id="chat-style"
+            value={draft.chat.style}
+            onChange={(e) =>
+              setDraft((prev) => ({ ...prev, chat: { ...prev.chat, style: e.target.value as ChatStyle } }))
+            }
+            className={selectClass}
+          >
+            <option value="cv">CharacterVault</option>
+            <option value="flat">Flat</option>
+            <option value="bubbles">Bubbles</option>
+            <option value="document">Document</option>
+          </select>
+        </SettingsRow>
+      </SettingsGroup>
+
+      <SettingsGroup
+        id="chat-preset"
+        title="Preset"
+        scope={
+          <span className="flex items-center gap-0.5">
+            <button type="button" onClick={duplicatePreset} className={iconBtnClass} title="Duplicate preset" aria-label="Duplicate preset">
+              <Copy className="h-4 w-4" />
             </button>
-          )}
-        </div>
+            <button
+              type="button"
+              onClick={() => exportPresets([preset])}
+              className={iconBtnClass}
+              title="Export this preset"
+              aria-label="Export this preset"
+            >
+              <Download className="h-4 w-4" />
+            </button>
+            <button
+              type="button"
+              onClick={() => fileRef.current?.click()}
+              className={iconBtnClass}
+              title="Import presets"
+              aria-label="Import presets"
+            >
+              <Upload className="h-4 w-4" />
+            </button>
+            <button
+              type="button"
+              onClick={() => setConfirmDelete(true)}
+              disabled={draft.chat.presets.length <= 1}
+              className={iconBtnClass}
+              title="Delete preset"
+              aria-label="Delete preset"
+            >
+              <Trash2 className="h-4 w-4" />
+            </button>
+          </span>
+        }
+      >
+        <SettingsRow id="chat-preset-select-row" label="Active preset" htmlFor="chat-preset-select" wide>
+          <select
+            id="chat-preset-select"
+            value={preset.id}
+            onChange={(e) => selectPreset(e.target.value)}
+            className={`${selectClass} w-full`}
+          >
+            {draft.chat.presets.map((p) => (
+              <option key={p.id} value={p.id}>
+                {p.name.trim() || 'Untitled'}
+              </option>
+            ))}
+          </select>
+        </SettingsRow>
+        <SettingsRow id="chat-preset-name-row" label="Name" htmlFor="chat-preset-name" wide>
+          <input
+            id="chat-preset-name"
+            value={preset.name}
+            onChange={(e) => updatePreset({ name: e.target.value })}
+            className={fieldClass}
+          />
+        </SettingsRow>
+        {draft.chat.presets.length > 1 && (
+          <SettingsRow id="chat-preset-export-all" label="All presets">
+            <button type="button" onClick={() => exportPresets(draft.chat.presets)} className={buttonClass}>
+              <Download className="h-4 w-4" />
+              Export {draft.chat.presets.length}
+            </button>
+          </SettingsRow>
+        )}
+      </SettingsGroup>
 
-        <div className="ml-3 pl-4 border-l-2 border-border space-y-4">
-          <SettingsCard title="Sampler" icon={<Sliders className="w-4 h-4 text-fg-muted" />}>
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-5">
-              <SliderControl
-                id="chat-temperature"
-                label="Temperature"
-                icon={<Thermometer className="w-4 h-4" />}
-                value={preset.sampler.temperature}
-                min={0}
-                max={2}
-                step={0.05}
-                onChange={(v) => updateSampler('temperature', v)}
-                formatValue={(v) => v.toFixed(2)}
-              />
-              <SliderControl
-                id="chat-topP"
-                label="Top P"
-                icon={<Percent className="w-4 h-4" />}
-                value={preset.sampler.topP}
-                min={0}
-                max={1}
-                step={0.05}
-                onChange={(v) => updateSampler('topP', v)}
-                formatValue={(v) => v.toFixed(2)}
-              />
-              <div>
-                <SliderControl
-                  id="chat-maxTokens"
-                  label="Max response tokens"
-                  icon={<Hash className="w-4 h-4" />}
-                  value={preset.sampler.maxTokens}
-                  min={50}
-                  max={CHAT_MAX_TOKENS_LIMIT}
-                  step={50}
-                  onChange={(v) => updateSampler('maxTokens', Math.round(v))}
-                  formatValue={(v) => Math.round(v).toString()}
-                />
-              </div>
-              <div>
-                <ContextLengthControl
-                  key={preset.id}
-                  value={preset.sampler.contextLength}
-                  onChange={(v) => updateSampler('contextLength', v)}
-                  hint="Older messages drop out to fit"
-                />
-              </div>
-            </div>
-          </SettingsCard>
+      <SettingsGroup id="chat-sampler" title="Sampler" scope="This preset">
+        <SettingsRow id="chat-temperature-row" label="Temperature" htmlFor="chat-temperature" wide>
+          <SliderControl
+            id="chat-temperature"
+            hideLabel
+            label="Temperature"
+            value={preset.sampler.temperature}
+            min={0}
+            max={2}
+            step={0.05}
+            onChange={(v) => updateSampler('temperature', v)}
+            formatValue={(v) => v.toFixed(2)}
+          />
+        </SettingsRow>
+        <SettingsRow id="chat-topP-row" label="Top P" htmlFor="chat-topP" wide>
+          <SliderControl
+            id="chat-topP"
+            hideLabel
+            label="Top P"
+            value={preset.sampler.topP}
+            min={0}
+            max={1}
+            step={0.05}
+            onChange={(v) => updateSampler('topP', v)}
+            formatValue={(v) => v.toFixed(2)}
+          />
+        </SettingsRow>
+        <SettingsRow id="chat-maxTokens-row" label="Max response tokens" htmlFor="chat-maxTokens" wide>
+          <SliderControl
+            id="chat-maxTokens"
+            hideLabel
+            label="Max response tokens"
+            value={preset.sampler.maxTokens}
+            min={50}
+            max={CHAT_MAX_TOKENS_LIMIT}
+            step={50}
+            onChange={(v) => updateSampler('maxTokens', Math.round(v))}
+            formatValue={(v) => Math.round(v).toString()}
+          />
+        </SettingsRow>
+        <ContextLengthRows
+          key={preset.id}
+          rowId="chat-context-row"
+          inputId="chat-context-length"
+          description="Older messages drop out to fit"
+          value={preset.sampler.contextLength}
+          onChange={(v) => updateSampler('contextLength', v)}
+        />
+      </SettingsGroup>
 
-          <SettingsCard title="Thinking" icon={<Brain className="w-4 h-4 text-fg-muted" />}>
-            <div className={listClass}>
-              <div className={rowClass}>
-                <SettingsToggle
-                  trailing
-                  checked={preset.reasoning.request}
-                  onChange={(v) => updateReasoning({ request: v })}
-                  label="Request thinking"
-                />
-              </div>
-              <div className={`${rowClass} flex items-center justify-between gap-4`}>
-                <label
-                  htmlFor="chat-reasoning-effort"
-                  className={`text-sm ${preset.reasoning.request ? 'text-fg' : 'text-fg-subtle'}`}
-                >
-                  Effort
-                </label>
-                <select
-                  id="chat-reasoning-effort"
-                  value={preset.reasoning.effort}
-                  disabled={!preset.reasoning.request}
-                  onChange={(e) => updateReasoning({ effort: e.target.value as ReasoningEffort })}
-                  className={`${compactInputClass} w-36 disabled:opacity-50`}
-                >
-                  <option value="minimal">Minimal</option>
-                  <option value="low">Low</option>
-                  <option value="medium">Medium</option>
-                  <option value="high">High</option>
-                  <option value="xhigh">Extra high</option>
-                  <option value="max">Max</option>
-                </select>
-              </div>
-              <div className={rowClass}>
-                <SettingsToggle
-                  trailing
-                  checked={preset.reasoning.show}
-                  onChange={(v) => updateReasoning({ show: v })}
-                  label="Show thinking"
-                  description="Models that always think are shown either way. Never sent back."
-                />
-              </div>
-            </div>
-          </SettingsCard>
-
-          <SettingsCard title="World info" icon={<BookOpen className="w-4 h-4 text-fg-muted" />}>
-            <div className={listClass}>
-              {WORLD_INFO_NUMBERS.map(({ key, label, min, max, hint }) => (
-                <div key={key} className={`${rowClass} flex items-center justify-between gap-4`}>
-                  <div className="min-w-0">
-                    <label className="text-sm text-fg" htmlFor={`chat-wi-${key}`}>
-                      {label}
-                    </label>
-                    {hint && <p className="text-xs text-fg-muted mt-0.5">{hint}</p>}
-                  </div>
-                  <input
-                    id={`chat-wi-${key}`}
-                    type="number"
-                    min={min}
-                    max={max}
-                    value={preset.worldInfo[key]}
-                    onChange={(e) =>
-                      updateWorldInfo(key, e.target.value === '' ? min : Number(e.target.value), min, max)
-                    }
-                    className={`${compactInputClass} w-28 text-right tabular-nums`}
-                  />
-                </div>
+      <SettingsGroup id="chat-thinking" title="Thinking" scope="This preset">
+        <SettingsToggle
+          trailing
+          id="chat-reasoning-request"
+          checked={preset.reasoning.request}
+          onChange={(v) => updateReasoning({ request: v })}
+          label="Request thinking"
+        />
+        {preset.reasoning.request && (
+          <SettingsRow id="chat-reasoning-effort-row" indent label="Effort" htmlFor="chat-reasoning-effort">
+            <select
+              id="chat-reasoning-effort"
+              value={preset.reasoning.effort}
+              onChange={(e) => updateReasoning({ effort: e.target.value as ReasoningEffort })}
+              className={selectClass}
+            >
+              {effortOptions.map((o) => (
+                <option key={o.value} value={o.value}>
+                  {o.label}
+                </option>
               ))}
-              {WORLD_INFO_TOGGLES.map(({ key, label }) => (
-                <div key={key} className={rowClass}>
-                  <SettingsToggle
-                    trailing
-                    checked={preset.worldInfo[key]}
-                    onChange={(v) => updatePreset({ worldInfo: { ...preset.worldInfo, [key]: v } })}
-                    label={label}
-                  />
-                </div>
-              ))}
-            </div>
-          </SettingsCard>
+            </select>
+          </SettingsRow>
+        )}
+        <SettingsToggle
+          trailing
+          id="chat-reasoning-show"
+          checked={preset.reasoning.show}
+          onChange={(v) => updateReasoning({ show: v })}
+          label="Show thinking"
+          description="Models that always think are shown either way. Never sent back."
+        />
+      </SettingsGroup>
 
-          <SettingsCard title="Prompts" icon={<ScrollText className="w-4 h-4 text-fg-muted" />}>
-            <div className="space-y-5">
-              <div>
-                <label className={labelClass} htmlFor="chat-system-prompt">
-                  System prompt
-                </label>
-                <textarea
-                  id="chat-system-prompt"
-                  value={preset.systemPrompt}
-                  onChange={(e) => updatePreset({ systemPrompt: e.target.value })}
-                  rows={4}
-                  className={`${inputClass} resize-y`}
-                />
-                <div className="mt-3">
-                  <SettingsToggle
-                    checked={preset.preferCardSystemPrompt}
-                    onChange={(v) => updatePreset({ preferCardSystemPrompt: v })}
-                    label="Use the card's system prompt when it has one"
-                    description="{{original}} in the card's prompt inserts this one."
-                    stacked
-                  />
-                </div>
-              </div>
-              <div>
-                <label className={labelClass} htmlFor="chat-post-history">
-                  Post-history instructions
-                </label>
-                <textarea
-                  id="chat-post-history"
-                  value={preset.postHistoryPrompt}
-                  onChange={(e) => updatePreset({ postHistoryPrompt: e.target.value })}
-                  rows={3}
-                  className={`${inputClass} resize-y`}
-                />
-                <div className="mt-3">
-                  <SettingsToggle
-                    checked={preset.preferCardPostHistory}
-                    onChange={(v) => updatePreset({ preferCardPostHistory: v })}
-                    label="Use the card's post-history instructions when it has them"
-                    description="{{original}} in the card's instructions inserts these."
-                    stacked
-                  />
-                </div>
-              </div>
-              <div className="space-y-5">
-                <div>
-                  <label className={labelClass} htmlFor="chat-continue">
-                    Continue prompt
-                  </label>
-                  <textarea
-                    id="chat-continue"
-                    value={preset.continuePrompt}
-                    onChange={(e) => updatePreset({ continuePrompt: e.target.value })}
-                    rows={2}
-                    className={`${inputClass} resize-y`}
-                  />
-                </div>
-                <div>
-                  <label className={labelClass} htmlFor="chat-impersonate">
-                    Impersonate prompt
-                  </label>
-                  <textarea
-                    id="chat-impersonate"
-                    value={preset.impersonatePrompt}
-                    onChange={(e) => updatePreset({ impersonatePrompt: e.target.value })}
-                    rows={3}
-                    className={`${inputClass} resize-y`}
-                  />
-                </div>
-              </div>
-            </div>
-          </SettingsCard>
+      <SettingsGroup id="chat-world-info" title="World info" scope="This preset">
+        {WORLD_INFO_NUMBERS.map(({ key, label, min, max, hint }) => (
+          <SettingsRow
+            key={key}
+            id={`chat-wi-${key}-row`}
+            label={label}
+            description={hint || undefined}
+            htmlFor={`chat-wi-${key}`}
+          >
+            <input
+              id={`chat-wi-${key}`}
+              type="number"
+              min={min}
+              max={max}
+              value={preset.worldInfo[key]}
+              onChange={(e) =>
+                updateWorldInfo(key, e.target.value === '' ? min : Number(e.target.value), min, max)
+              }
+              className={`${selectClass} w-28 text-right tabular-nums`}
+            />
+          </SettingsRow>
+        ))}
+        {WORLD_INFO_TOGGLES.map(({ key, label }) => (
+          <SettingsToggle
+            key={key}
+            trailing
+            id={`chat-wi-${key}-row`}
+            checked={preset.worldInfo[key]}
+            onChange={(v) => updatePreset({ worldInfo: { ...preset.worldInfo, [key]: v } })}
+            label={label}
+          />
+        ))}
+      </SettingsGroup>
 
-          <SettingsCard title="Prompt order" icon={<ListOrdered className="w-4 h-4 text-fg-muted" />}>
-            <ol className="space-y-1.5">
-              {preset.promptOrder.map((block, index) => (
-                <li
-                  key={block.id}
-                  className={`flex items-center gap-3 rounded-lg border border-border px-3 py-1.5 ${
-                    block.enabled ? 'bg-bg' : 'bg-transparent'
-                  }`}
-                >
-                  <span className="w-5 text-xs tabular-nums text-fg-subtle text-right">{index + 1}</span>
-                  <input
-                    type="checkbox"
-                    checked={block.enabled}
-                    disabled={block.id === 'history'}
-                    onChange={(e) => toggleBlock(index, e.target.checked)}
-                    className="w-4 h-4 accent-accent disabled:opacity-40"
-                    aria-label={`Include ${CHAT_BLOCK_LABELS[block.id]}`}
-                  />
-                  <span className={`flex-1 text-sm ${block.enabled ? 'text-fg' : 'text-fg-subtle line-through'}`}>
-                    {CHAT_BLOCK_LABELS[block.id]}
-                  </span>
-                  <button
-                    onClick={() => moveBlock(index, -1)}
-                    disabled={index === 0}
-                    className={smallIconBtnClass}
-                    aria-label={`Move ${CHAT_BLOCK_LABELS[block.id]} up`}
-                  >
-                    <ArrowUp className="w-4 h-4" />
-                  </button>
-                  <button
-                    onClick={() => moveBlock(index, 1)}
-                    disabled={index === preset.promptOrder.length - 1}
-                    className={smallIconBtnClass}
-                    aria-label={`Move ${CHAT_BLOCK_LABELS[block.id]} down`}
-                  >
-                    <ArrowDown className="w-4 h-4" />
-                  </button>
-                </li>
-              ))}
-            </ol>
-          </SettingsCard>
-        </div>
-      </section>
+      <SettingsGroup id="chat-prompts" title="Prompts" scope="This preset">
+        <TextBlock
+          id="chat-system-prompt"
+          label="System prompt"
+          value={preset.systemPrompt}
+          rows={4}
+          onChange={(v) => updatePreset({ systemPrompt: v })}
+        />
+        <SettingsToggle
+          trailing
+          indent
+          id="chat-prefer-card-system"
+          checked={preset.preferCardSystemPrompt}
+          onChange={(v) => updatePreset({ preferCardSystemPrompt: v })}
+          label="Use the card's system prompt when it has one"
+          description="{{original}} in the card's prompt inserts this one."
+        />
+        <TextBlock
+          id="chat-post-history"
+          label="Post-history instructions"
+          value={preset.postHistoryPrompt}
+          rows={3}
+          onChange={(v) => updatePreset({ postHistoryPrompt: v })}
+        />
+        <SettingsToggle
+          trailing
+          indent
+          id="chat-prefer-card-post-history"
+          checked={preset.preferCardPostHistory}
+          onChange={(v) => updatePreset({ preferCardPostHistory: v })}
+          label="Use the card's post-history instructions when it has them"
+          description="{{original}} in the card's instructions inserts these."
+        />
+        <TextBlock
+          id="chat-continue"
+          label="Continue prompt"
+          value={preset.continuePrompt}
+          rows={2}
+          onChange={(v) => updatePreset({ continuePrompt: v })}
+        />
+        <TextBlock
+          id="chat-impersonate"
+          label="Impersonate prompt"
+          value={preset.impersonatePrompt}
+          rows={3}
+          onChange={(v) => updatePreset({ impersonatePrompt: v })}
+        />
+      </SettingsGroup>
+
+      <SettingsGroup id="chat-prompt-order" title="Prompt order" scope="This preset">
+        {preset.promptOrder.map((block, index) => (
+          <div key={block.id} className="flex min-h-12 items-center gap-3 py-1.5 pl-4 pr-2">
+            <span className="w-5 text-right text-xs tabular-nums text-fg-subtle">{index + 1}</span>
+            <input
+              type="checkbox"
+              checked={block.enabled}
+              disabled={block.id === 'history'}
+              onChange={(e) => toggleBlock(index, e.target.checked)}
+              className="h-4 w-4 accent-accent disabled:opacity-40"
+              aria-label={`Include ${CHAT_BLOCK_LABELS[block.id]}`}
+            />
+            <span className={`flex-1 text-sm ${block.enabled ? 'text-fg' : 'text-fg-subtle line-through'}`}>
+              {CHAT_BLOCK_LABELS[block.id]}
+            </span>
+            <button
+              type="button"
+              onClick={() => moveBlock(index, -1)}
+              disabled={index === 0}
+              className={iconBtnClass}
+              aria-label={`Move ${CHAT_BLOCK_LABELS[block.id]} up`}
+            >
+              <ArrowUp className="h-4 w-4" />
+            </button>
+            <button
+              type="button"
+              onClick={() => moveBlock(index, 1)}
+              disabled={index === preset.promptOrder.length - 1}
+              className={iconBtnClass}
+              aria-label={`Move ${CHAT_BLOCK_LABELS[block.id]} down`}
+            >
+              <ArrowDown className="h-4 w-4" />
+            </button>
+          </div>
+        ))}
+      </SettingsGroup>
     </div>
   );
 };

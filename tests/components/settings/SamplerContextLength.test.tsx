@@ -2,7 +2,7 @@
 import { useEffect, useState } from 'react';
 import { cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { afterEach, describe, expect, it } from 'vitest';
-import { SamplerTab } from '../../../src/components/settings/tabs/SamplerTab';
+import { SamplerGroup } from '../../../src/components/settings/tabs/SamplerGroup';
 import { createDefaultDraft } from '../../../src/components/settings/hooks/useSettingsDraft';
 import type { SettingsDraft } from '../../../src/components/settings/types';
 
@@ -21,7 +21,7 @@ function Harness() {
   useEffect(() => {
     drafts.push(value);
   }, [value]);
-  return <SamplerTab draft={value} setDraft={setValue} />;
+  return <SamplerGroup draft={value} setDraft={setValue} />;
 }
 
 describe('custom context length field', () => {

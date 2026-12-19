@@ -88,7 +88,7 @@ const TUTORIAL_STEPS: TutorialStep[] = [
     title: 'Three AI tools',
     subtitle: 'Configure a provider, then pick the tool',
     description:
-      'Open Settings (gear in the workspace) and add a provider under AI Config. After that you have three tools: an inline toolbar, Orion for chat, and an Agent that can edit the open character or lorebook.',
+      'Open Settings (gear in the workspace) and add a provider under AI. After that you have three tools: an inline toolbar, Orion for chat, and an Agent that can edit the open character or lorebook.',
     features: [
       { icon: Zap, label: 'Toolbar', detail: 'Select text in the editor to enhance, rephrase, shorten, lengthen, fix grammar, or run a custom instruction. Streamed results can be accepted or rejected' },
       { icon: MessageCircle, label: 'Orion', detail: 'Open the Ask AI panel to brainstorm and draft in chat. Pin card sections in AI Context. Orion does not change the card unless you copy from it' },

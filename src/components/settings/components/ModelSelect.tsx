@@ -28,6 +28,8 @@ interface ModelSelectProps {
   onFetch: () => void;
   isFetching: boolean;
   disabled?: boolean;
+  /** The surrounding row supplies the label. */
+  hideLabel?: boolean;
 }
 
 /** Prefer 16px text on mobile so iOS does not zoom on focus. */
@@ -41,6 +43,7 @@ export const ModelSelect: React.FC<ModelSelectProps> = ({
   onFetch,
   isFetching,
   disabled = false,
+  hideLabel = false,
 }) => {
   const [isOpen, setIsOpen] = useState(false);
   const [searchTerm, setSearchTerm] = useState('');
@@ -207,12 +210,14 @@ export const ModelSelect: React.FC<ModelSelectProps> = ({
 
   return (
     <div className="space-y-2">
-      <label className="flex items-center gap-2 text-sm font-semibold text-fg">
-        <span className="p-1.5 rounded-md bg-muted text-fg-muted">
-          <Brain className="w-4 h-4" />
-        </span>
-        Model
-      </label>
+      {!hideLabel && (
+        <label className="flex items-center gap-2 text-sm font-semibold text-fg">
+          <span className="p-1.5 rounded-md bg-muted text-fg-muted">
+            <Brain className="w-4 h-4" />
+          </span>
+          Model
+        </label>
+      )}
       <div className="flex flex-col sm:flex-row gap-2">
         <button
           type="button"

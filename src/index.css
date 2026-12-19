@@ -497,6 +497,29 @@ textarea:focus:not(:focus-visible) {
   animation: fade-in 0.2s ease-out;
 }
 
+/* A settings row reached from search. */
+@keyframes settings-flash {
+  0%,
+  40% {
+    background-color: var(--accent-soft);
+  }
+  100% {
+    background-color: transparent;
+  }
+}
+
+.settings-flash {
+  animation: settings-flash 1.6s ease-out;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .settings-flash {
+    animation: none;
+    outline: 2px solid var(--accent);
+    outline-offset: -2px;
+  }
+}
+
 .animate-fade-in-fast {
   animation: fade-in-fast 180ms ease-out;
 }

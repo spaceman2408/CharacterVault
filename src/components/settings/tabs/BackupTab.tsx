@@ -9,7 +9,8 @@ import {
   parseSettingsBackup,
 } from '../../../services/SettingsBackupService';
 import { getFavoriteTags } from '../../../pages/ai-creation-studio/tags/tagData';
-import { SettingsCard } from '../components/SettingsCard';
+import { SettingsGroup } from '../components/SettingsGroup';
+import { SettingsRow } from '../components/SettingsRow';
 import { SettingsToggle } from '../components/SettingsToggle';
 import { ConfirmDialog } from '../../ui/ConfirmDialog';
 import type { SettingsTabProps } from '../types';
@@ -75,97 +76,93 @@ export const BackupTab: React.FC<SettingsTabProps> = ({ setDraft, addToast }) =>
   };
 
   return (
-    <div className="space-y-5">
-      <SettingsCard>
-        <h3 className="text-xs font-bold text-fg-muted uppercase tracking-wider mb-2 flex items-center gap-2">
-          <Download className="w-4 h-4" />
-          Export settings
-        </h3>
-        <p className="text-xs text-fg-muted mb-4 leading-relaxed">
-          Downloads AI config, sampler, prompts, chat presets and persona, studio, favorited
-          studio tags, workspace, and layout preferences as a JSON file.
-        </p>
+    <div className="space-y-6">
+      <SettingsGroup id="backup-export" title="Export settings">
         <SettingsToggle
-          stacked
+          trailing
+          id="backup-include-keys"
           checked={includeKeys}
           onChange={setIncludeKeys}
           label="Include API keys"
-          description="Off by default. Only turn on to move your own setup between browsers."
+          description="Only to move your own setup between browsers."
         />
         {includeKeys && (
           <div
             role="alert"
-            className="mt-3 flex gap-2.5 rounded-lg border border-warning/30 bg-warning-soft px-3 py-2.5 text-xs leading-relaxed text-warning-soft-fg"
+            className="flex gap-2 border-t-0! px-4 pb-3 pl-9 text-xs leading-relaxed text-warning-soft-fg"
           >
-            <AlertCircle className="h-4 w-4 shrink-0 mt-0.5" />
+            <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" />
             <p>
               <span className="font-semibold">This file will contain live API keys.</span>{' '}
-              Anyone with it can spend your AI quota. Store it somewhere private and never share
-              it publicly.
+              Anyone with it can spend your AI quota.
             </p>
           </div>
         )}
-        <button
-          type="button"
-          onClick={() => void handleExport()}
-          disabled={isExporting}
-          className="mt-4 inline-flex min-h-11 items-center gap-2 rounded-lg bg-accent px-4 py-2.5 text-sm font-medium text-accent-fg transition-opacity hover:opacity-90 focus:outline-none focus-visible:ring-2 focus-visible:ring-accent/50 disabled:cursor-not-allowed disabled:opacity-50"
+        <SettingsRow
+          id="backup-export-file"
+          label="Settings file"
+          description="AI config, sampler, prompts, chat presets and persona, studio, favorited tags, workspace and layout, as JSON."
         >
-          {isExporting ? (
-            <Loader2 className="h-4 w-4 animate-spin" />
-          ) : (
-            <Download className="h-4 w-4" />
-          )}
-          {includeKeys ? 'Export with API keys' : 'Export settings'}
-        </button>
-      </SettingsCard>
+          <button
+            type="button"
+            onClick={() => void handleExport()}
+            disabled={isExporting}
+            className="inline-flex min-h-11 items-center gap-2 rounded-lg bg-accent px-4 text-sm font-medium text-accent-fg transition-opacity hover:opacity-90 focus:outline-none focus-visible:ring-2 focus-visible:ring-accent/50 disabled:cursor-not-allowed disabled:opacity-50 md:min-h-9"
+          >
+            {isExporting ? (
+              <Loader2 className="h-4 w-4 animate-spin" />
+            ) : (
+              <Download className="h-4 w-4" />
+            )}
+            {includeKeys ? 'Export with API keys' : 'Export'}
+          </button>
+        </SettingsRow>
+      </SettingsGroup>
 
-      <SettingsCard>
-        <h3 className="text-xs font-bold text-fg-muted uppercase tracking-wider mb-2 flex items-center gap-2">
-          <Upload className="w-4 h-4" />
-          Import settings
-        </h3>
-        <p className="text-xs text-fg-muted mb-4 leading-relaxed">
-          Replaces your current settings with a backup. You will be asked to confirm first. A
-          backup without keys keeps your current keys.
-        </p>
-        <input
-          ref={fileRef}
-          type="file"
-          accept=".json,application/json"
-          className="hidden"
-          aria-label="Choose a settings backup file"
-          onChange={(e) => {
-            const file = e.target.files?.[0];
-            if (file) void handleFile(file);
-          }}
-        />
-        <button
-          type="button"
-          onClick={() => fileRef.current?.click()}
-          disabled={isImporting}
-          className="inline-flex min-h-11 items-center gap-2 rounded-lg border border-border-strong bg-surface px-4 py-2.5 text-sm font-medium text-fg transition-colors hover:bg-hover focus:outline-none focus-visible:ring-2 focus-visible:ring-accent/50 disabled:cursor-not-allowed disabled:opacity-50"
+      <SettingsGroup id="backup-import" title="Import settings">
+        <SettingsRow
+          id="backup-import-file"
+          label="Backup file"
+          description="Replaces your settings after you confirm. A backup without keys keeps your keys."
         >
-          {isImporting ? (
-            <Loader2 className="h-4 w-4 animate-spin" />
-          ) : (
-            <Upload className="h-4 w-4" />
-          )}
-          Choose backup file
-        </button>
+          <input
+            ref={fileRef}
+            type="file"
+            accept=".json,application/json"
+            className="hidden"
+            aria-label="Choose a settings backup file"
+            onChange={(e) => {
+              const file = e.target.files?.[0];
+              if (file) void handleFile(file);
+            }}
+          />
+          <button
+            type="button"
+            onClick={() => fileRef.current?.click()}
+            disabled={isImporting}
+            className="inline-flex min-h-11 items-center gap-2 rounded-lg border border-border-strong bg-surface px-4 text-sm font-medium text-fg transition-colors hover:bg-hover focus:outline-none focus-visible:ring-2 focus-visible:ring-accent/50 disabled:cursor-not-allowed disabled:opacity-50 md:min-h-9"
+          >
+            {isImporting ? (
+              <Loader2 className="h-4 w-4 animate-spin" />
+            ) : (
+              <Upload className="h-4 w-4" />
+            )}
+            Choose backup file
+          </button>
+        </SettingsRow>
         {appliedNotice && (
-          <p className="mt-3 flex items-start gap-2 text-xs leading-relaxed text-success">
+          <p className="flex items-start gap-2 px-4 py-3 text-xs leading-relaxed text-success">
             <Check className="h-4 w-4 shrink-0" />
             {appliedNotice}
           </p>
         )}
         {importError && (
-          <p className="mt-3 flex items-start gap-2 text-xs leading-relaxed text-danger">
+          <p className="flex items-start gap-2 px-4 py-3 text-xs leading-relaxed text-danger">
             <AlertCircle className="h-4 w-4 shrink-0" />
             {importError}
           </p>
         )}
-      </SettingsCard>
+      </SettingsGroup>
       <ConfirmDialog
         open={pendingBackup !== null}
         title="Restore settings from backup?"
