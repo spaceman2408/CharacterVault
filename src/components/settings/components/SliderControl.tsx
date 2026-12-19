@@ -36,7 +36,10 @@ export const SliderControl: React.FC<SliderControlProps> = ({
   warningMessage = '',
   hideLabel = false,
 }) => {
-  const percentage = ((value - min) / (max - min)) * 100;
+  // A range input only lands on min + k·step, so a max off that grid is unreachable.
+  // Extend the track to the next step and clamp back to max.
+  const trackMax = min + Math.ceil((max - min) / step - 1e-9) * step;
+  const percentage = Math.min(100, ((value - min) / (trackMax - min)) * 100);
 
   return (
     <div className="space-y-2">
@@ -57,11 +60,12 @@ export const SliderControl: React.FC<SliderControlProps> = ({
           type="range"
           aria-label={hideLabel && typeof label === 'string' ? label : undefined}
           min={min}
-          max={max}
+          max={trackMax}
+          aria-valuemax={max}
           step={step}
           value={value}
-          onChange={(e) => onChange(parseFloat(e.target.value))}
-          className="w-full h-2 bg-hover rounded-lg appearance-none cursor-pointer accent-accent focus:outline-none focus:ring-2 focus:ring-accent/50"
+          onChange={(e) => onChange(Math.min(max, parseFloat(e.target.value)))}
+          className="w-full h-2 bg-hover rounded-lg appearance-none cursor-pointer accent-accent outline-none! focus:ring-2 focus:ring-accent/50"
           style={{
             background: `linear-gradient(to right, var(--accent) 0%, var(--accent) ${percentage}%, var(--muted) ${percentage}%, var(--muted) 100%)`,
           }}

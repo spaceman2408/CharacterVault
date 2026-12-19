@@ -78,7 +78,7 @@ const StudioPromptEditor: React.FC<{
         type="button"
         onClick={onToggle}
         aria-expanded={expanded}
-        className="flex min-h-12 w-full items-center gap-2 px-4 py-2.5 text-left transition-colors hover:bg-hover focus:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-accent/50"
+        className="flex min-h-12 w-full items-center gap-2 px-4 py-2.5 text-left transition-colors hover:bg-hover outline-none! focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-accent/50"
       >
         {expanded ? (
           <ChevronDown className="h-4 w-4 shrink-0 text-fg-muted" aria-hidden />
@@ -97,7 +97,7 @@ const StudioPromptEditor: React.FC<{
             ref={textareaRef}
             value={value}
             onChange={(e) => onChange(e.target.value)}
-            className="w-full min-h-28 h-40 px-3 py-2.5 border border-border-strong rounded-lg bg-surface text-fg text-base sm:text-sm font-mono focus:outline-none focus:ring-2 focus:ring-accent/50 resize-y transition-all duration-200"
+            className="w-full min-h-28 h-40 px-3 py-2.5 border border-border-strong rounded-lg bg-surface text-fg text-base sm:text-sm font-mono outline-none! focus:ring-2 focus:ring-accent/50 resize-y transition-all duration-200"
             placeholder={`Enter ${label.toLowerCase()}...`}
           />
           <PromptVariableChips variables={variables} value={value} textareaRef={textareaRef} onChange={onChange} />

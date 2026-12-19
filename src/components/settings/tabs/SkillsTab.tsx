@@ -36,7 +36,7 @@ import { SettingsRow } from '../components/SettingsRow';
 import type { SettingsTabProps } from '../types';
 
 const INPUT_CLASS =
-  'w-full px-3 py-2 border border-border-strong rounded-lg bg-surface text-fg text-sm placeholder:text-fg-subtle focus:outline-none focus:ring-2 focus:ring-accent/50';
+  'w-full px-3 py-2 border border-border-strong rounded-lg bg-surface text-fg text-sm placeholder:text-fg-subtle outline-none! focus:ring-2 focus:ring-accent/50';
 
 const LABEL_CLASS = 'text-[11px] font-semibold uppercase tracking-wider text-fg-subtle';
 

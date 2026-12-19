@@ -58,7 +58,7 @@ export const SettingsSearchResults: React.FC<SettingsSearchResultsProps> = ({
                           <button
                             type="button"
                             onClick={() => onOpen(entry)}
-                            className={`block min-h-12 w-full px-4 py-2.5 text-left transition-colors hover:bg-hover focus:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-accent/50 ${
+                            className={`block min-h-12 w-full px-4 py-2.5 text-left transition-colors hover:bg-hover outline-none! focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-accent/50 ${
                               visibility.shown ? '' : 'opacity-60'
                             }`}
                           >

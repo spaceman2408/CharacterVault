@@ -70,7 +70,7 @@ export const SettingsGroup: React.FC<SettingsGroupProps> = ({
           onClick={toggle}
           aria-expanded={open}
           aria-controls={bodyId}
-          className="flex min-h-11 w-full items-center gap-2 px-3 text-left text-sm font-semibold text-fg transition-colors hover:bg-hover focus:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-accent/50"
+          className="flex min-h-11 w-full items-center gap-2 px-3 text-left text-sm font-semibold text-fg transition-colors hover:bg-hover outline-none! focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-accent/50"
         >
           <Chevron className="h-4 w-4 shrink-0 text-fg-muted" />
           <span className="min-w-0 flex-1 truncate">{title}</span>

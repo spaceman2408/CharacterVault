@@ -54,7 +54,7 @@ export const SamplerGroup: React.FC<SettingsTabProps> = ({ draft, setDraft }) =>
               key={preset}
               type="button"
               onClick={() => handlePreset(preset)}
-              className="min-h-11 px-3 text-sm font-medium capitalize text-fg-muted transition-colors hover:bg-accent-soft hover:text-accent focus:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-accent/50 md:min-h-9 [&+&]:border-l [&+&]:border-border-strong"
+              className="min-h-11 px-3 text-sm font-medium capitalize text-fg-muted transition-colors hover:bg-accent-soft hover:text-accent outline-none! focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-accent/50 md:min-h-9 [&+&]:border-l [&+&]:border-border-strong"
             >
               {preset}
             </button>

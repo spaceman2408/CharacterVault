@@ -58,13 +58,13 @@ const SORT_SHORT: Record<string, string> = {
 const ACCOUNT_PRESET_IDS = new Set(['nano-gpt', 'synthetic', 'openrouter']);
 
 const fieldClass =
-  'min-h-11 w-full rounded-lg border border-border-strong bg-surface px-3 text-sm text-fg focus:outline-none focus:ring-2 focus:ring-accent/50 md:min-h-9';
+  'min-h-11 w-full rounded-lg border border-border-strong bg-surface px-3 text-sm text-fg outline-none! focus:ring-2 focus:ring-accent/50 md:min-h-9';
 
 const selectClass =
-  'min-h-11 max-w-full rounded-lg border border-border-strong bg-surface px-3 text-sm font-medium text-fg focus:outline-none focus:ring-2 focus:ring-accent/50 md:min-h-9';
+  'min-h-11 max-w-full rounded-lg border border-border-strong bg-surface px-3 text-sm font-medium text-fg outline-none! focus:ring-2 focus:ring-accent/50 md:min-h-9';
 
 const buttonClass =
-  'inline-flex min-h-11 items-center gap-1.5 rounded-lg px-3 text-sm font-medium transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-accent/50 disabled:cursor-not-allowed disabled:opacity-50 md:min-h-9';
+  'inline-flex min-h-11 items-center gap-1.5 rounded-lg px-3 text-sm font-medium transition-colors outline-none! focus-visible:ring-2 focus-visible:ring-accent/50 disabled:cursor-not-allowed disabled:opacity-50 md:min-h-9';
 
 const noteRowClass = 'border-t-0! px-4 pb-3 -mt-1 text-xs';
 

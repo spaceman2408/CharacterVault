@@ -66,7 +66,7 @@ const CustomPromptField: React.FC<{
         onChange={(e) => onChange(e.target.value)}
         rows={rows}
         placeholder={placeholder}
-        className={`w-full px-3 py-2.5 border border-border-strong rounded-lg bg-surface text-fg focus:outline-none focus:ring-2 focus:ring-accent/50 resize-y ${className}`}
+        className={`w-full px-3 py-2.5 border border-border-strong rounded-lg bg-surface text-fg outline-none! focus:ring-2 focus:ring-accent/50 resize-y ${className}`}
       />
       <PromptVariableChips variables={[TEXT_VARIABLE]} value={value} textareaRef={textareaRef} onChange={onChange} />
     </div>
@@ -113,7 +113,7 @@ const PromptEditor: React.FC<PromptEditorProps> = ({
         type="button"
         onClick={onToggle}
         aria-expanded={expanded}
-        className="flex min-h-12 w-full items-center gap-2 px-4 py-2.5 text-left transition-colors hover:bg-hover focus:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-accent/50"
+        className="flex min-h-12 w-full items-center gap-2 px-4 py-2.5 text-left transition-colors hover:bg-hover outline-none! focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-accent/50"
       >
         {expanded ? (
           <ChevronDown className="h-4 w-4 shrink-0 text-fg-muted" aria-hidden />
@@ -140,7 +140,7 @@ const PromptEditor: React.FC<PromptEditorProps> = ({
             ref={textareaRef}
             value={value}
             onChange={(e) => onChange(e.target.value)}
-            className="w-full min-h-28 h-32 px-3 py-2.5 border border-border-strong rounded-lg bg-surface text-fg text-base sm:text-sm focus:outline-none focus:ring-2 focus:ring-accent/50 resize-y transition-all duration-200"
+            className="w-full min-h-28 h-32 px-3 py-2.5 border border-border-strong rounded-lg bg-surface text-fg text-base sm:text-sm outline-none! focus:ring-2 focus:ring-accent/50 resize-y transition-all duration-200"
             placeholder={`Enter ${promptType} prompt...`}
           />
           <PromptVariableChips
@@ -188,7 +188,7 @@ const ColorSelect: React.FC<{ value: string; onChange: (color: string) => void; 
     aria-label={label}
     title={label}
     style={{ color: value }}
-    className="px-3 py-2 border border-border-strong rounded-lg bg-surface text-sm font-medium focus:outline-none focus:ring-2 focus:ring-accent/50 max-md:min-h-11"
+    className="px-3 py-2 border border-border-strong rounded-lg bg-surface text-sm font-medium outline-none! focus:ring-2 focus:ring-accent/50 max-md:min-h-11"
   >
     {TOOLBAR_COLOR_PALETTE.map((entry) => (
       <option key={entry.value} value={entry.value} style={{ color: entry.value }}>
@@ -505,7 +505,7 @@ const ToolbarButtonsSection: React.FC<{
                         value={custom.label}
                         onChange={(e) => patchCustom(custom.id, { label: e.target.value })}
                         maxLength={40}
-                        className="px-3 py-2 border border-border-strong rounded-lg bg-surface text-fg text-sm focus:outline-none focus:ring-2 focus:ring-accent/50 max-md:min-h-11"
+                        className="px-3 py-2 border border-border-strong rounded-lg bg-surface text-fg text-sm outline-none! focus:ring-2 focus:ring-accent/50 max-md:min-h-11"
                       />
                     </label>
                     <label className="flex flex-col gap-1">
@@ -515,7 +515,7 @@ const ToolbarButtonsSection: React.FC<{
                       <select
                         value={custom.icon}
                         onChange={(e) => patchCustom(custom.id, { icon: e.target.value })}
-                        className="px-3 py-2 border border-border-strong rounded-lg bg-surface text-fg text-sm focus:outline-none focus:ring-2 focus:ring-accent/50 max-md:min-h-11"
+                        className="px-3 py-2 border border-border-strong rounded-lg bg-surface text-fg text-sm outline-none! focus:ring-2 focus:ring-accent/50 max-md:min-h-11"
                       >
                         {TOOLBAR_ICON_PALETTE.map((icon) => (
                           <option key={icon} value={icon}>
@@ -638,14 +638,14 @@ const ToolbarButtonsSection: React.FC<{
               maxLength={40}
               placeholder="Label"
               aria-label="Button label"
-              className="px-3 py-2 border border-border-strong rounded-lg bg-surface text-fg text-sm focus:outline-none focus:ring-2 focus:ring-accent/50 min-w-32 flex-1 max-md:min-h-11"
+              className="px-3 py-2 border border-border-strong rounded-lg bg-surface text-fg text-sm outline-none! focus:ring-2 focus:ring-accent/50 min-w-32 flex-1 max-md:min-h-11"
             />
             <select
               value={newIcon}
               onChange={(e) => setNewIcon(e.target.value)}
               title="Icon"
               aria-label="Button icon"
-              className="px-3 py-2 border border-border-strong rounded-lg bg-surface text-fg text-sm focus:outline-none focus:ring-2 focus:ring-accent/50 max-md:min-h-11"
+              className="px-3 py-2 border border-border-strong rounded-lg bg-surface text-fg text-sm outline-none! focus:ring-2 focus:ring-accent/50 max-md:min-h-11"
             >
               {TOOLBAR_ICON_PALETTE.map((icon) => (
                 <option key={icon} value={icon}>

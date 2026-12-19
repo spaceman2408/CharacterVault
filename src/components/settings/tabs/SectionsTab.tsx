@@ -14,7 +14,7 @@ import { SettingsGroup } from '../components/SettingsGroup';
 import { SettingsRow } from '../components/SettingsRow';
 
 const iconButtonClass =
-  'inline-flex min-h-11 min-w-11 items-center justify-center rounded-md text-fg-muted transition-colors hover:bg-hover hover:text-fg focus:outline-none focus-visible:ring-2 focus-visible:ring-accent/50 disabled:cursor-default disabled:opacity-25 disabled:hover:bg-transparent md:min-h-8 md:min-w-8';
+  'inline-flex min-h-11 min-w-11 items-center justify-center rounded-md text-fg-muted transition-colors hover:bg-hover hover:text-fg outline-none! focus-visible:ring-2 focus-visible:ring-accent/50 disabled:cursor-default disabled:opacity-25 disabled:hover:bg-transparent md:min-h-8 md:min-w-8';
 import type { SettingsTabProps } from '../types';
 
 export const SectionsTab: React.FC<SettingsTabProps> = ({ draft, setDraft }) => {

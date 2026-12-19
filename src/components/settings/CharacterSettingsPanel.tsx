@@ -380,7 +380,7 @@ export function CharacterSettingsPanel({
                   ref={backRef}
                   type="button"
                   onClick={backToList}
-                  className="inline-flex min-h-11 min-w-11 shrink-0 items-center justify-center rounded-lg text-fg-muted transition-colors hover:bg-muted hover:text-fg focus:outline-none focus-visible:ring-2 focus-visible:ring-border-strong md:hidden"
+                  className="inline-flex min-h-11 min-w-11 shrink-0 items-center justify-center rounded-lg text-fg-muted transition-colors hover:bg-muted hover:text-fg outline-none! focus-visible:ring-2 focus-visible:ring-border-strong md:hidden"
                   aria-label="Back to settings sections"
                 >
                   <ChevronLeft className="h-5 w-5" />
@@ -403,7 +403,7 @@ export function CharacterSettingsPanel({
             <button
               type="button"
               onClick={() => void requestClose()}
-              className="inline-flex min-h-11 min-w-11 shrink-0 items-center justify-center rounded-lg text-fg-muted transition-colors hover:bg-muted hover:text-fg focus:outline-none focus-visible:ring-2 focus-visible:ring-border-strong"
+              className="inline-flex min-h-11 min-w-11 shrink-0 items-center justify-center rounded-lg text-fg-muted transition-colors hover:bg-muted hover:text-fg outline-none! focus-visible:ring-2 focus-visible:ring-border-strong"
               aria-label="Close settings panel"
             >
               <X className="h-5 w-5" />
@@ -434,7 +434,7 @@ export function CharacterSettingsPanel({
                   aria-controls="settings-content"
                   autoComplete="off"
                   spellCheck={false}
-                  className="min-h-11 w-full rounded-lg border border-border-strong bg-bg pl-9 pr-3 text-sm text-fg placeholder:text-fg-subtle focus:outline-none focus:ring-2 focus:ring-accent/50 md:min-h-9"
+                  className="min-h-11 w-full rounded-lg border border-border-strong bg-bg pl-9 pr-3 text-sm text-fg placeholder:text-fg-subtle outline-none! focus:ring-2 focus:ring-accent/50 md:min-h-9"
                 />
               </div>
               {searching && (
@@ -461,7 +461,7 @@ export function CharacterSettingsPanel({
                       aria-current={isActive ? 'page' : undefined}
                       aria-controls="settings-content"
                       onClick={() => selectTab(tab.id)}
-                      className={`flex min-h-12 w-full shrink-0 items-center gap-3 rounded-lg px-3 text-left text-[15px] text-fg transition-colors hover:bg-hover focus:outline-none focus-visible:ring-2 focus-visible:ring-accent/50 md:min-h-9 md:text-sm ${
+                      className={`flex min-h-12 w-full shrink-0 items-center gap-3 rounded-lg px-3 text-left text-[15px] text-fg transition-colors hover:bg-hover outline-none! focus-visible:ring-2 focus-visible:ring-accent/50 md:min-h-9 md:text-sm ${
                         isActive ? 'md:bg-hover md:font-medium' : 'md:text-fg-muted md:hover:text-fg'
                       } ${searching ? 'max-md:hidden' : ''} ${searching && hitCount === 0 ? 'opacity-50' : ''}`}
                     >
@@ -488,7 +488,7 @@ export function CharacterSettingsPanel({
                             key={group.id}
                             type="button"
                             onClick={() => jumpToGroup(group.id)}
-                            className="flex min-h-7 w-full items-center rounded-md pl-10 pr-3 text-left text-xs text-fg-muted transition-colors hover:bg-hover hover:text-fg focus:outline-none focus-visible:ring-2 focus-visible:ring-accent/50"
+                            className="flex min-h-7 w-full items-center rounded-md pl-10 pr-3 text-left text-xs text-fg-muted transition-colors hover:bg-hover hover:text-fg outline-none! focus-visible:ring-2 focus-visible:ring-accent/50"
                           >
                             <span className="truncate">{group.label}</span>
                           </button>
@@ -528,7 +528,7 @@ export function CharacterSettingsPanel({
                     <button
                       type="button"
                       onClick={retryLoad}
-                      className="min-h-11 rounded-lg border border-border-strong bg-surface px-4 py-2.5 text-sm font-medium text-fg transition-colors hover:bg-hover focus:outline-none focus-visible:ring-2 focus-visible:ring-accent/50"
+                      className="min-h-11 rounded-lg border border-border-strong bg-surface px-4 py-2.5 text-sm font-medium text-fg transition-colors hover:bg-hover outline-none! focus-visible:ring-2 focus-visible:ring-accent/50"
                     >
                       Try again
                     </button>
@@ -571,7 +571,7 @@ export function CharacterSettingsPanel({
             <button
               type="button"
               onClick={() => void requestClose()}
-              className="min-h-11 shrink-0 rounded-lg bg-accent px-5 py-2.5 text-sm font-medium text-accent-fg transition-opacity hover:opacity-90 focus:outline-none focus-visible:ring-2 focus-visible:ring-accent/50 sm:min-h-9 sm:px-4 sm:py-1.5"
+              className="min-h-11 shrink-0 rounded-lg bg-accent px-5 py-2.5 text-sm font-medium text-accent-fg transition-opacity hover:opacity-90 outline-none! focus-visible:ring-2 focus-visible:ring-accent/50 sm:min-h-9 sm:px-4 sm:py-1.5"
             >
               Close
             </button>

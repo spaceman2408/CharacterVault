@@ -133,7 +133,7 @@ const EditorColorRow: React.FC<{
           else if (isHexColor(e.target.value)) onChange(e.target.value.toLowerCase());
         }}
         onBlur={() => setText(value)}
-        className="w-20 shrink-0 rounded-lg border border-border-strong bg-surface px-2 py-1.5 font-mono text-xs text-fg focus:outline-none focus:ring-2 focus:ring-accent/50 max-md:min-h-11"
+        className="w-20 shrink-0 rounded-lg border border-border-strong bg-surface px-2 py-1.5 font-mono text-xs text-fg outline-none! focus:ring-2 focus:ring-accent/50 max-md:min-h-11"
       />
     </SettingsRow>
   );
@@ -187,7 +187,7 @@ export const EditorTab: React.FC<SettingsTabProps> = ({ draft, setDraft }) => {
                   aria-checked={selected}
                   title={hint}
                   onClick={() => setDraft((prev) => ({ ...prev, defaultChatPanel: id }))}
-                  className={`min-h-11 px-4 text-sm font-medium transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-accent/50 md:min-h-9 [&+&]:border-l [&+&]:border-border-strong ${
+                  className={`min-h-11 px-4 text-sm font-medium transition-colors outline-none! focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-accent/50 md:min-h-9 [&+&]:border-l [&+&]:border-border-strong ${
                     selected ? 'bg-accent-soft text-accent' : 'text-fg-muted hover:bg-hover hover:text-fg'
                   }`}
                 >
@@ -350,7 +350,7 @@ export const EditorTab: React.FC<SettingsTabProps> = ({ draft, setDraft }) => {
               id="editor-spellcheck-language-select"
               value={draft.spellcheckLanguage}
               onChange={(e) => setDraft((prev) => ({ ...prev, spellcheckLanguage: e.target.value }))}
-              className="min-h-11 rounded-lg border border-border-strong bg-surface px-3 text-sm font-medium text-fg focus:outline-none focus:ring-2 focus:ring-accent/50 md:min-h-9"
+              className="min-h-11 rounded-lg border border-border-strong bg-surface px-3 text-sm font-medium text-fg outline-none! focus:ring-2 focus:ring-accent/50 md:min-h-9"
             >
               <option value="en">English (en-US)</option>
             </select>
