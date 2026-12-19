@@ -89,6 +89,8 @@ export interface ChatSession {
   continueLast: () => Promise<void>;
   impersonate: () => Promise<string | null>;
   editMessage: (nodeId: string, text: string) => Promise<void>;
+  /** Saves an edit to your message, then rewrites the reply: a swipe on the latest reply, else a new branch. */
+  editAndRegenerate: (nodeId: string, text: string) => Promise<void>;
   deleteMessage: (nodeId: string) => Promise<void>;
   deleteSwipe: (nodeId: string) => Promise<void>;
   branchFrom: (nodeId: string) => Promise<void>;
@@ -430,6 +432,28 @@ export function useChatSession(chatId: string, character: Character | null | und
     [replaceNode],
   );
 
+  const editAndRegenerate = useCallback(
+    async (nodeId: string, text: string) => {
+      if (busyRef.current) return;
+      const node = nodesRef.current.find((n) => n.id === nodeId);
+      if (!node || node.role !== 'user') return;
+      if (text !== activeText(node)) await editMessage(nodeId, text);
+      const path = currentPath();
+      const index = path.findIndex((n) => n.id === nodeId);
+      if (index < 0) return;
+      const next = path[index + 1];
+      const nextIsTip =
+        next?.role === 'character' && index + 1 === path.length - 1 && childrenOf(buildChatTree(nodesRef.current), next.id).length === 0;
+      if (!next) await run('reply');
+      else if (nextIsTip) await run('swipe');
+      else {
+        await setLeaf(nodeId, true);
+        await run('reply');
+      }
+    },
+    [currentPath, editMessage, run, setLeaf],
+  );
+
   const deleteMessage = useCallback(
     async (nodeId: string) => {
       const currentChat = chatRef.current;
@@ -528,6 +552,7 @@ export function useChatSession(chatId: string, character: Character | null | und
     continueLast,
     impersonate,
     editMessage,
+    editAndRegenerate,
     deleteMessage,
     deleteSwipe,
     branchFrom,

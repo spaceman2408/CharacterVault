@@ -8,6 +8,7 @@ import type {
   VaultChatNode,
   VaultChatRole,
 } from '../../db/characterTypes';
+import { clearUnsentText } from '../../utils/chatUnsentText';
 import { greetingsFromSpec, moveLeaf, type ChatLeafState } from './chatTree';
 
 export interface LoadedChat {
@@ -74,6 +75,7 @@ export class ChatService {
       await characterDb.chatNodes.where('chatId').equals(chatId).delete();
       await characterDb.chats.delete(chatId);
     });
+    clearUnsentText([chatId]);
   }
 
   async addNode(

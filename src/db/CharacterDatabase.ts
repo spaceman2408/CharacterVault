@@ -5,6 +5,7 @@
  */
 
 import Dexie, { type Table } from 'dexie';
+import { clearUnsentText } from '../utils/chatUnsentText';
 import type {
   Character,
   CharacterSnapshot,
@@ -892,6 +893,7 @@ export class CharacterDatabase extends Dexie {
         if (chatIds.length > 0) {
           await this.chatNodes.where('chatId').anyOf(chatIds).delete();
           await this.chats.bulkDelete(chatIds);
+          clearUnsentText(chatIds);
         }
         const victimHashes = new Set(
           (await this.snapshotIndex.where('characterId').equals(id).toArray())

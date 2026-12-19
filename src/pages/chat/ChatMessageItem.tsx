@@ -4,6 +4,7 @@ import {
   ChevronLeft,
   ChevronRight,
   ChevronsRight,
+  Copy,
   GitBranch,
   Pencil,
   RotateCcw,
@@ -19,6 +20,30 @@ import { formatChatText } from './formatChatText';
 const iconBtn =
   'p-1.5 rounded-md text-fg-subtle hover:text-accent hover:bg-accent-soft disabled:opacity-30 disabled:pointer-events-none transition-colors';
 const actionBtn = `${iconBtn} opacity-100 md:opacity-0 md:group-hover:opacity-100 focus:opacity-100`;
+
+function CopyMessageButton({ text }: { text: string }): React.ReactElement {
+  const [copied, setCopied] = useState(false);
+  useEffect(() => {
+    if (!copied) return;
+    const timer = setTimeout(() => setCopied(false), 1500);
+    return () => clearTimeout(timer);
+  }, [copied]);
+  return (
+    <button
+      className={actionBtn}
+      onClick={() => {
+        void navigator.clipboard.writeText(text).then(
+          () => setCopied(true),
+          () => undefined,
+        );
+      }}
+      title={copied ? 'Copied' : 'Copy'}
+      aria-label={copied ? 'Copied' : 'Copy'}
+    >
+      {copied ? <Check className="w-3.5 h-3.5 text-success" /> : <Copy className="w-3.5 h-3.5" />}
+    </button>
+  );
+}
 
 interface Stepper {
   index: number;
@@ -166,6 +191,8 @@ export interface ChatMessageItemProps {
   swipes?: Stepper;
   branches?: Stepper;
   onEdit: (text: string) => void;
+  /** Saves the edit, then writes a new reply to it. */
+  onEditAndRegenerate?: (text: string) => void;
   onDelete: () => void;
   onDeleteSwipe?: () => void;
   onBranch?: () => void;
@@ -173,6 +200,8 @@ export interface ChatMessageItemProps {
   onContinue?: () => void;
   /** Raw text to start editing from (macros unfilled). */
   rawText: string;
+  /** Changes to a new number to open this message for editing. */
+  editRequest?: number;
 }
 
 export function ChatMessageItem({
@@ -188,16 +217,23 @@ export function ChatMessageItem({
   swipes,
   branches,
   onEdit,
+  onEditAndRegenerate,
   onDelete,
   onDeleteSwipe,
   onBranch,
   onRegenerate,
   onContinue,
   rawText,
+  editRequest,
 }: ChatMessageItemProps): React.ReactElement {
   const isUser = node.role === 'user';
   const look = LOOKS[style];
   const [editing, setEditing] = useState<string | null>(null);
+  const [seenEditRequest, setSeenEditRequest] = useState(editRequest);
+  if (editRequest !== seenEditRequest) {
+    setSeenEditRequest(editRequest);
+    if (editRequest !== undefined && !busy && !streaming) setEditing(rawText);
+  }
   const editorRef = useRef<HTMLTextAreaElement>(null);
 
   useEffect(() => {
@@ -212,6 +248,14 @@ export function ChatMessageItem({
     const next = editing.trim();
     setEditing(null);
     if (next && next !== rawText) onEdit(next);
+  };
+
+  const saveAndRegenerate = () => {
+    if (editing === null || !onEditAndRegenerate) return;
+    const next = editing.trim();
+    if (!next) return;
+    setEditing(null);
+    onEditAndRegenerate(next);
   };
 
   const avatarClass = look.avatar(isUser);
@@ -230,6 +274,7 @@ export function ChatMessageItem({
             <RotateCcw className="w-3.5 h-3.5" />
           </button>
         )}
+        <CopyMessageButton text={text} />
         <button
           className={actionBtn}
           onClick={() => setEditing(rawText)}
@@ -294,7 +339,7 @@ export function ChatMessageItem({
         )}
 
         {editing !== null ? (
-          <div className="w-full rounded-2xl border border-accent bg-surface p-2">
+          <div className="w-full rounded-2xl border border-accent bg-surface p-2 ring-2 ring-accent/25">
             <textarea
               ref={editorRef}
               autoFocus
@@ -304,13 +349,23 @@ export function ChatMessageItem({
                 if (e.key === 'Escape') setEditing(null);
                 if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)) saveEdit();
               }}
-              className={`w-full resize-none bg-transparent px-2 py-1 ${CHAT_TEXT} leading-relaxed focus:outline-none`}
+              className={`w-full resize-none bg-transparent px-2 py-1 ${CHAT_TEXT} leading-relaxed outline-none!`}
               aria-label="Edit message"
             />
             <div className="flex justify-end gap-1">
               <button onClick={() => setEditing(null)} className={iconBtn} title="Cancel" aria-label="Cancel edit">
                 <X className="w-4 h-4" />
               </button>
+              {onEditAndRegenerate && (
+                <button
+                  onClick={saveAndRegenerate}
+                  className={iconBtn}
+                  title="Save and regenerate the reply"
+                  aria-label="Save and regenerate the reply"
+                >
+                  <RotateCcw className="w-4 h-4" />
+                </button>
+              )}
               <button onClick={saveEdit} className={iconBtn} title="Save" aria-label="Save edit">
                 <Check className="w-4 h-4" />
               </button>

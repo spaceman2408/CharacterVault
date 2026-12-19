@@ -1,6 +1,7 @@
 import React, { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
 import {
+  ArrowDown,
   GitBranch,
   NotebookPen,
   RotateCcw,
@@ -26,6 +27,7 @@ import { ChatPageHeader } from './ChatPageHeader';
 import { ChatAuthorsNotePanel } from './ChatAuthorsNotePanel';
 import { ChatBranchesPanel } from './ChatBranchesPanel';
 import { ChatPromptInspector, ChatTokenMeter } from './ChatPromptInspector';
+import { loadUnsentText, saveUnsentText } from '../../utils/chatUnsentText';
 import { useChatSession } from './useChatSession';
 import { useLiveCharacter } from './useLiveCharacter';
 
@@ -47,7 +49,8 @@ function ChatView({ characterId, chatId }: { characterId: string; chatId: string
   const navigate = useNavigate();
   const character = useLiveCharacter(characterId);
   const session = useChatSession(chatId, character);
-  const [input, setInput] = useState('');
+  const [input, setInput] = useState(() => loadUnsentText(chatId));
+  useEffect(() => saveUnsentText(chatId, input), [chatId, input]);
   const [settingsOpen, setSettingsOpen] = useState(false);
   const [settingsTab, setSettingsTab] = useState<'ai' | 'chat'>('chat');
   const [panel, setPanel] = useState<'inspector' | 'note' | 'branches' | null>(null);
@@ -71,6 +74,8 @@ function ChatView({ characterId, chatId }: { characterId: string; chatId: string
   };
   const scrollRef = useRef<HTMLDivElement>(null);
   const stickToBottomRef = useRef(true);
+  const [awayFromBottom, setAwayFromBottom] = useState(false);
+  const [editRequest, setEditRequest] = useState<{ id: string; n: number } | null>(null);
   const inputRef = useRef<HTMLTextAreaElement>(null);
 
   const { tree, path, draft } = session;
@@ -110,7 +115,19 @@ function ChatView({ characterId, chatId }: { characterId: string; chatId: string
   const handleScroll = () => {
     const el = scrollRef.current;
     if (!el) return;
-    stickToBottomRef.current = el.scrollHeight - el.scrollTop - el.clientHeight < 80;
+    const fromBottom = el.scrollHeight - el.scrollTop - el.clientHeight;
+    stickToBottomRef.current = fromBottom < 80;
+    setAwayFromBottom(fromBottom > 300);
+  };
+
+  const jumpToLatest = () => {
+    const el = scrollRef.current;
+    if (!el) return;
+    stickToBottomRef.current = true;
+    el.scrollTo({
+      top: el.scrollHeight,
+      behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth',
+    });
   };
 
   const handleSend = useCallback(() => {
@@ -134,6 +151,40 @@ function ChatView({ characterId, chatId }: { characterId: string; chatId: string
     stickToBottomRef.current = true;
     void action();
   };
+
+  const shortcutRef = useRef<(event: KeyboardEvent) => void>(() => undefined);
+  useEffect(() => {
+    shortcutRef.current = (event) => {
+      if (event.defaultPrevented || event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return;
+      if (settingsOpen) return;
+      if (event.key === 'Escape') {
+        if (!session.isGenerating) return;
+        event.preventDefault();
+        session.stop();
+        return;
+      }
+      if (event.key !== 'ArrowLeft' && event.key !== 'ArrowRight') return;
+      const target = event.target instanceof HTMLElement ? event.target : null;
+      const typing = target?.closest('input, textarea, select, [contenteditable="true"]');
+      if (typing && !(target === inputRef.current && input === '')) return;
+      if (session.isGenerating) return;
+      const tip = path.at(-1);
+      if (!tip || tip.role !== 'character' || childrenOf(tree, tip.id).length > 0) return;
+      if (event.key === 'ArrowLeft') {
+        if (tip.activeSwipe === 0) return;
+        event.preventDefault();
+        void session.setSwipe(tip.id, tip.activeSwipe - 1);
+      } else {
+        event.preventDefault();
+        runAtBottom(() => session.swipeNext(tip.id));
+      }
+    };
+  });
+  useEffect(() => {
+    const onKey = (event: KeyboardEvent) => shortcutRef.current(event);
+    document.addEventListener('keydown', onKey);
+    return () => document.removeEventListener('keydown', onKey);
+  }, []);
 
   if (session.notFound || character === null) {
     return (
@@ -252,6 +303,7 @@ function ChatView({ characterId, chatId }: { characterId: string; chatId: string
                     reasoning={showReasoning ? reasoning : undefined}
                     stats={nodeDraft ? null : node.stats?.[node.activeSwipe]}
                     rawText={activeText(node)}
+                    editRequest={editRequest?.id === node.id ? editRequest.n : undefined}
                     streaming={nodeDraft !== null}
                     busy={busy}
                     swipes={
@@ -278,6 +330,9 @@ function ChatView({ characterId, chatId }: { characterId: string; chatId: string
                         : undefined
                     }
                     onEdit={(text) => void session.editMessage(node.id, text)}
+                    onEditAndRegenerate={
+                      node.role === 'user' ? (text) => runAtBottom(() => session.editAndRegenerate(node.id, text)) : undefined
+                    }
                     onDelete={() => void session.deleteMessage(node.id)}
                     onDeleteSwipe={
                       isTip && isCharacter && !isGreeting && node.swipes.length > 1
@@ -348,6 +403,20 @@ function ChatView({ characterId, chatId }: { characterId: string; chatId: string
             </div>
           </main>
 
+          {awayFromBottom && (
+            <div className="relative">
+              <button
+                onClick={jumpToLatest}
+                className="absolute bottom-3 left-1/2 -translate-x-1/2 z-10 flex items-center gap-1.5 rounded-full border border-border bg-surface px-3 py-1.5 text-xs font-medium text-fg-muted shadow-lg hover:text-accent transition-colors"
+                aria-label="Jump to latest"
+              >
+                <ArrowDown className="w-3.5 h-3.5" />
+                {busy ? <span className="w-1.5 h-1.5 rounded-full bg-accent animate-pulse" /> : null}
+                Latest
+              </button>
+            </div>
+          )}
+
           <footer className="shrink-0 border-t border-border bg-surface/80 backdrop-blur-xl">
             <div className={`${width} mx-auto px-4 sm:px-6 pt-1.5 flex justify-end`}>
               <ChatTokenMeter
@@ -376,6 +445,14 @@ function ChatView({ characterId, chatId }: { characterId: string; chatId: string
                 readOnly={impersonating}
                 onChange={(e) => setInput(e.target.value)}
                 onKeyDown={(e) => {
+                  if (e.key === 'ArrowUp' && input === '' && !busy) {
+                    const mine = [...path].reverse().find((n) => n.role === 'user');
+                    if (mine) {
+                      e.preventDefault();
+                      setEditRequest((prev) => ({ id: mine.id, n: (prev?.n ?? 0) + 1 }));
+                    }
+                    return;
+                  }
                   if (e.key === 'Enter' && !e.shiftKey && !e.nativeEvent.isComposing) {
                     e.preventDefault();
                     handleSend();
