@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { CharacterBook, ChatWorldInfoSettings, LorebookEntry, VaultChatNode } from '../../src/db/characterTypes';
-import { DEFAULT_CHAT_WORLD_INFO } from '../../src/db/characterTypes';
+import { DEFAULT_CHAT_WORLD_INFO, DEFAULT_SETTINGS } from '../../src/db/characterTypes';
 import { buildChatPrompt, cloneDefaultChatPreset, resolveChatWorldInfo } from '../../src/services/chat';
 import {
   buildInsertions,
@@ -335,10 +335,11 @@ describe('chat world info in the prompt', () => {
       path,
       names,
       preset,
+      contextLength: DEFAULT_SETTINGS.sampler.contextLength,
       trigger: 'normal',
     });
     expect(wi?.fresh).toHaveLength(2);
-    const messages = buildChatPrompt({ spec: character([]).data.spec, path, names, preset, worldInfo: wi?.insertions });
+    const messages = buildChatPrompt({ spec: character([]).data.spec, path, names, preset, sampler: DEFAULT_SETTINGS.sampler, worldInfo: wi?.insertions });
     const contents = messages.map((m) => m.content);
     expect(contents).toContain('Ava fears dragons.');
     expect(contents.slice(-3)).toEqual(['Hello Sam', 'Depth note', 'Tell me about Ava and the dragon']);
@@ -354,6 +355,7 @@ describe('chat world info in the prompt', () => {
       path,
       names: { char: 'Ava', user: 'Sam' },
       preset,
+      contextLength: DEFAULT_SETTINGS.sampler.contextLength,
       trigger: 'normal',
     });
     expect(wi?.scan.activated.map((a) => a.reason)).toEqual(['sticky']);
@@ -367,6 +369,7 @@ describe('chat world info in the prompt', () => {
         path: [],
         names: { char: 'Ava', user: 'Sam' },
         preset: cloneDefaultChatPreset(),
+        contextLength: DEFAULT_SETTINGS.sampler.contextLength,
         trigger: 'normal',
       }),
     ).toBeNull();
@@ -400,11 +403,12 @@ describe('assembled chat prompt', () => {
       path: nodes,
       names: { char: 'Ava', user: 'Sam' },
       preset,
+      sampler: DEFAULT_SETTINGS.sampler,
     });
     expect(prompt.parts.map((p) => p.section)).toEqual(['main', 'description', 'history', 'history', 'worldInfoDepth']);
     expect(prompt.history).toEqual({ included: 2, total: 2 });
     expect(prompt.tokens).toBe(prompt.parts.reduce((sum, p) => sum + p.tokens, 0));
-    expect(prompt.inputBudget).toBeLessThan(preset.sampler.contextLength);
+    expect(prompt.inputBudget).toBeLessThan(DEFAULT_SETTINGS.sampler.contextLength);
     expect(prompt.worldInfo?.scan.activated[0].reason).toBe('"Hello"');
   });
 });

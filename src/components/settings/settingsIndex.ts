@@ -209,6 +209,12 @@ export const SETTINGS_INDEX: SettingEntry[] = [
     ],
   ),
 
+  ...group('chat', 'chat-ai', 'Chat AI', [
+    { id: 'chat-ai-preset-row', label: 'Chat AI preset', keywords: 'model endpoint switch' },
+    { id: 'chat-ai-model-row', label: 'Chat model', keywords: 'ai' },
+    { id: 'chat-ai-thinking-row', label: 'Chat thinking', keywords: 'reasoning effort' },
+    { id: 'chat-ai-sampler-row', label: 'Chat sampler', keywords: 'temperature top p max tokens context length' },
+  ]),
   ...group('chat', 'chat-persona', 'Persona', [
     { id: 'chat-persona-name-row', label: 'Persona name', keywords: 'user name you' },
     { id: 'chat-persona-description-row', label: 'Persona description', keywords: 'user you' },
@@ -220,25 +226,6 @@ export const SETTINGS_INDEX: SettingEntry[] = [
     { id: 'chat-preset-select-row', label: 'Active chat preset', keywords: 'switch duplicate delete' },
     { id: 'chat-preset-name-row', label: 'Chat preset name', keywords: 'rename' },
     { id: 'chat-preset-share', target: 'chat-preset', label: 'Export or import chat presets', keywords: 'share file json' },
-  ]),
-  ...group('chat', 'chat-sampler', 'Chat sampler', [
-    { id: 'chat-temperature-row', label: 'Chat temperature' },
-    { id: 'chat-topP-row', label: 'Chat top P', keywords: 'nucleus' },
-    { id: 'chat-maxTokens-row', label: 'Max response tokens', keywords: 'chat output length' },
-    { id: 'chat-context-row', label: 'Chat context length', keywords: 'window tokens history' },
-  ]),
-  ...group('chat', 'chat-thinking', 'Chat thinking', [
-    { id: 'chat-reasoning-request', label: 'Request thinking', keywords: 'reasoning chat' },
-    {
-      id: 'chat-reasoning-effort-row',
-      label: 'Thinking effort',
-      keywords: 'reasoning chat',
-      when: (draft) => {
-        const preset = draft.chat.presets.find((p) => p.id === draft.chat.activePresetId) ?? draft.chat.presets[0];
-        return shownIf(!!preset?.reasoning.request, 'Shown with Request thinking on');
-      },
-    },
-    { id: 'chat-reasoning-show', label: 'Show thinking', keywords: 'reasoning chat' },
   ]),
   ...group('chat', 'chat-world-info', 'World info', [
     { id: 'chat-wi-scanDepth-row', label: 'Scan depth', keywords: 'lorebook world info' },

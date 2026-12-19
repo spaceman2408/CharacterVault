@@ -1,16 +1,8 @@
 import React, { useRef, useState } from 'react';
 import { v4 as uuidv4 } from 'uuid';
 import { ArrowDown, ArrowUp, Copy, Download, Trash2, Upload } from 'lucide-react';
-import type {
-  ChatPersona,
-  ChatPreset,
-  ChatReasoningSettings,
-  ChatStyle,
-  ChatWorldInfoSettings,
-  ReasoningEffort,
-  SamplerSettings,
-} from '../../../db/characterTypes';
-import { activeChatPreset, CHAT_BLOCK_LABELS, CHAT_MAX_TOKENS_LIMIT } from '../../../services/chat/chatPresets';
+import type { ChatPersona, ChatPreset, ChatStyle, ChatWorldInfoSettings } from '../../../db/characterTypes';
+import { activeChatPreset, CHAT_BLOCK_LABELS } from '../../../services/chat/chatPresets';
 import {
   buildChatPresetExport,
   buildChatPresetExportFilename,
@@ -22,11 +14,10 @@ import {
   type PortableChatPreset,
 } from '../../../services/chat/chatPresetTransfer';
 import { ConfirmDialog } from '../../ui/ConfirmDialog';
-import { ContextLengthRows } from '../components/ContextLengthControl';
 import { SettingsGroup } from '../components/SettingsGroup';
 import { SettingsRow } from '../components/SettingsRow';
 import { SettingsToggle } from '../components/SettingsToggle';
-import { SliderControl } from '../components/SliderControl';
+import { aiConfigLabel, describeAISettings, findSavedPreset } from '../config/aiBaseUrlPresets';
 import type { SettingsTabProps } from '../types';
 
 // The app's global focus outline is unlayered, so it outranks Tailwind's; `!` keeps one ring, not two.
@@ -81,8 +72,11 @@ const TextBlock: React.FC<{
   </div>
 );
 
-export const ChatTab: React.FC<SettingsTabProps> = ({ draft, setDraft, addToast }) => {
+export const ChatTab: React.FC<SettingsTabProps> = ({ draft, setDraft, helpers, addToast }) => {
   const preset = activeChatPreset(draft.chat);
+  const savedAiPresets = draft.ai.customBaseUrlPresets ?? [];
+  const currentAiPreset = findSavedPreset(savedAiPresets, draft.ai.baseUrl, draft.ai.modelId);
+  const aiInfo = describeAISettings(draft.ai, draft.sampler);
   const [confirmDelete, setConfirmDelete] = useState(false);
   const [pendingImport, setPendingImport] = useState<{ presets: PortableChatPreset[]; conflicts: string[] } | null>(
     null,
@@ -137,14 +131,6 @@ export const ChatTab: React.FC<SettingsTabProps> = ({ draft, setDraft, addToast 
     }));
   };
 
-  const updateSampler = <K extends keyof SamplerSettings>(key: K, value: SamplerSettings[K]) => {
-    updatePreset({ sampler: { ...preset.sampler, [key]: value } });
-  };
-
-  const updateReasoning = (patch: Partial<ChatReasoningSettings>) => {
-    updatePreset({ reasoning: { ...preset.reasoning, ...patch } });
-  };
-
   const updateWorldInfo = (key: WorldInfoNumberKey, value: number, min: number, max: number) => {
     if (!Number.isFinite(value)) return;
     const clamped = Math.min(max, Math.max(min, Math.round(value)));
@@ -164,7 +150,6 @@ export const ChatTab: React.FC<SettingsTabProps> = ({ draft, setDraft, addToast 
       ...preset,
       id: uuidv4(),
       name: `${preset.name} copy`,
-      sampler: { ...preset.sampler },
       promptOrder: preset.promptOrder.map((b) => ({ ...b })),
     };
     setDraft((prev) => ({
@@ -195,15 +180,6 @@ export const ChatTab: React.FC<SettingsTabProps> = ({ draft, setDraft, addToast 
       promptOrder: preset.promptOrder.map((b, i) => (i === index ? { ...b, enabled } : b)),
     });
   };
-
-  const effortOptions: { value: ReasoningEffort; label: string }[] = [
-    { value: 'minimal', label: 'Minimal' },
-    { value: 'low', label: 'Low' },
-    { value: 'medium', label: 'Medium' },
-    { value: 'high', label: 'High' },
-    { value: 'xhigh', label: 'Extra high' },
-    { value: 'max', label: 'Max' },
-  ];
 
   return (
     <div className="space-y-6">
@@ -249,6 +225,45 @@ export const ChatTab: React.FC<SettingsTabProps> = ({ draft, setDraft, addToast 
           if (file) void handleImportFile(file);
         }}
       />
+
+      <SettingsGroup id="chat-ai" title="AI" scope="From the AI section">
+        <SettingsRow id="chat-ai-preset-row" label="AI preset" htmlFor="chat-ai-preset" wide>
+          {savedAiPresets.length > 0 ? (
+            <select
+              id="chat-ai-preset"
+              value={currentAiPreset ? String(savedAiPresets.indexOf(currentAiPreset)) : 'current'}
+              onChange={(e) => {
+                const picked = savedAiPresets[Number(e.target.value)];
+                if (picked) helpers?.selectSavedPreset(picked);
+              }}
+              className={`${selectClass} w-full`}
+            >
+              {!currentAiPreset && <option value="current">{aiConfigLabel(draft.ai)}</option>}
+              {savedAiPresets.map((p, i) => (
+                <option key={`${p.baseUrl}|${p.modelId ?? ''}`} value={i}>
+                  {p.label}
+                </option>
+              ))}
+            </select>
+          ) : (
+            <span className="text-sm text-fg-muted">{aiConfigLabel(draft.ai)}</span>
+          )}
+        </SettingsRow>
+        <SettingsRow id="chat-ai-model-row" label="Model">
+          <span className="break-all text-right text-sm text-fg-muted">{aiInfo.model}</span>
+        </SettingsRow>
+        <SettingsRow id="chat-ai-thinking-row" label="Thinking">
+          <span className="text-sm text-fg-muted">{aiInfo.thinking}</span>
+        </SettingsRow>
+        <SettingsRow id="chat-ai-sampler-row" label="Sampler" description={aiInfo.sampler} />
+        {helpers?.openSection && (
+          <SettingsRow id="chat-ai-edit-row" label="Change these in the AI section">
+            <button type="button" onClick={() => helpers.openSection('ai')} className={buttonClass}>
+              Open AI settings
+            </button>
+          </SettingsRow>
+        )}
+      </SettingsGroup>
 
       <SettingsGroup id="chat-persona" title="Persona" scope="All presets">
         <SettingsRow id="chat-persona-name-row" label="Name" htmlFor="chat-persona-name" wide>
@@ -356,92 +371,6 @@ export const ChatTab: React.FC<SettingsTabProps> = ({ draft, setDraft, addToast 
             </button>
           </SettingsRow>
         )}
-      </SettingsGroup>
-
-      <SettingsGroup id="chat-sampler" title="Sampler" scope="This preset">
-        <SettingsRow id="chat-temperature-row" label="Temperature" htmlFor="chat-temperature" wide>
-          <SliderControl
-            id="chat-temperature"
-            hideLabel
-            label="Temperature"
-            value={preset.sampler.temperature}
-            min={0}
-            max={2}
-            step={0.05}
-            onChange={(v) => updateSampler('temperature', v)}
-            formatValue={(v) => v.toFixed(2)}
-          />
-        </SettingsRow>
-        <SettingsRow id="chat-topP-row" label="Top P" htmlFor="chat-topP" wide>
-          <SliderControl
-            id="chat-topP"
-            hideLabel
-            label="Top P"
-            value={preset.sampler.topP}
-            min={0}
-            max={1}
-            step={0.05}
-            onChange={(v) => updateSampler('topP', v)}
-            formatValue={(v) => v.toFixed(2)}
-          />
-        </SettingsRow>
-        <SettingsRow id="chat-maxTokens-row" label="Max response tokens" htmlFor="chat-maxTokens" wide>
-          <SliderControl
-            id="chat-maxTokens"
-            hideLabel
-            label="Max response tokens"
-            value={preset.sampler.maxTokens}
-            min={50}
-            max={CHAT_MAX_TOKENS_LIMIT}
-            step={50}
-            onChange={(v) => updateSampler('maxTokens', Math.round(v))}
-            formatValue={(v) => Math.round(v).toString()}
-            showWarning={preset.sampler.maxTokens >= preset.sampler.contextLength}
-            warningMessage="Exceeds the context length, leaving no room for the chat."
-          />
-        </SettingsRow>
-        <ContextLengthRows
-          key={preset.id}
-          rowId="chat-context-row"
-          inputId="chat-context-length"
-          description="Older messages drop out to fit"
-          value={preset.sampler.contextLength}
-          onChange={(v) => updateSampler('contextLength', v)}
-        />
-      </SettingsGroup>
-
-      <SettingsGroup id="chat-thinking" title="Thinking" scope="This preset">
-        <SettingsToggle
-          trailing
-          id="chat-reasoning-request"
-          checked={preset.reasoning.request}
-          onChange={(v) => updateReasoning({ request: v })}
-          label="Request thinking"
-        />
-        {preset.reasoning.request && (
-          <SettingsRow id="chat-reasoning-effort-row" indent label="Effort" htmlFor="chat-reasoning-effort">
-            <select
-              id="chat-reasoning-effort"
-              value={preset.reasoning.effort}
-              onChange={(e) => updateReasoning({ effort: e.target.value as ReasoningEffort })}
-              className={selectClass}
-            >
-              {effortOptions.map((o) => (
-                <option key={o.value} value={o.value}>
-                  {o.label}
-                </option>
-              ))}
-            </select>
-          </SettingsRow>
-        )}
-        <SettingsToggle
-          trailing
-          id="chat-reasoning-show"
-          checked={preset.reasoning.show}
-          onChange={(v) => updateReasoning({ show: v })}
-          label="Show thinking"
-          description="Models that always think are shown either way. Never sent back."
-        />
       </SettingsGroup>
 
       <SettingsGroup id="chat-world-info" title="World info" scope="This preset">

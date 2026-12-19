@@ -16,6 +16,7 @@ import {
   subtreeIds,
 } from '../../src/services/chat';
 import { EMPTY_WORLD_INFO } from '../../src/services/chat/worldInfo';
+import { DEFAULT_SETTINGS } from '../../src/db/characterTypes';
 import { formatChatText } from '../../src/pages/chat/formatChatText';
 import type React from 'react';
 
@@ -148,6 +149,7 @@ describe('buildChatPrompt', () => {
   const names = { char: 'Ava', user: 'Sam' };
   const path = [node('root', null, 0, 'Hi {{user}}'), node('u1', 'root', 1, 'Hello')];
   const preset = (patch: Partial<ChatPreset> = {}): ChatPreset => ({ ...cloneDefaultChatPreset(), ...patch });
+  const sampler = DEFAULT_SETTINGS.sampler;
 
   it('follows the default SillyTavern order', () => {
     const messages = buildChatPrompt({
@@ -155,6 +157,7 @@ describe('buildChatPrompt', () => {
       path,
       names,
       preset: preset({ postHistoryPrompt: 'Be brief.' }),
+      sampler,
       persona: '{{user}} is a sailor.',
       worldInfo: { ...EMPTY_WORLD_INFO, before: 'WI-before', after: 'WI-after' },
     });
@@ -181,6 +184,7 @@ describe('buildChatPrompt', () => {
       path,
       names,
       preset: preset({ systemPrompt: 'Preset for {{char}}', postHistoryPrompt: 'Preset post' }),
+      sampler: DEFAULT_SETTINGS.sampler,
     });
     expect(messages[0].content).toBe('Card. Preset for Ava');
     expect(messages.at(-1)?.content).toBe('Card post');
@@ -192,6 +196,7 @@ describe('buildChatPrompt', () => {
       path,
       names,
       preset: preset({ preferCardSystemPrompt: false, preferCardPostHistory: false, postHistoryPrompt: 'P' }),
+      sampler: DEFAULT_SETTINGS.sampler,
     });
     expect(messages[0].content).toContain('fictional chat');
     expect(messages.at(-1)?.content).toBe('P');
@@ -206,6 +211,7 @@ describe('buildChatPrompt', () => {
       path,
       names,
       preset: preset({ promptOrder: order.map((b) => (b.id === 'personality' ? { ...b, enabled: false } : b)) }),
+      sampler: DEFAULT_SETTINGS.sampler,
     });
     expect(messages.map((m) => m.content)).toEqual([
       expect.stringContaining('fictional chat'),
@@ -216,12 +222,12 @@ describe('buildChatPrompt', () => {
   });
 
   it('drops oldest history, then examples, but keeps the newest message', () => {
-    const tight = preset({ sampler: { temperature: 1, topP: 1, contextLength: 2048, maxTokens: 2048 } });
     const messages = buildChatPrompt({
       spec: { ...spec, mes_example: '<START>example' },
       path,
       names,
-      preset: tight,
+      preset: preset(),
+      sampler: { temperature: 1, topP: 1, contextLength: 2048, maxTokens: 2048 },
     });
     expect(messages.map((m) => m.content)).not.toContain('Hi Sam');
     expect(messages.some((m) => m.content?.startsWith('[Example Chat]'))).toBe(false);
@@ -246,6 +252,7 @@ describe('buildChatPrompt nudge', () => {
       path: [node('root', null, 0, 'Hi')],
       names: { char: 'Ava', user: 'Sam' },
       preset: { ...cloneDefaultChatPreset(), postHistoryPrompt: 'Post' },
+      sampler: DEFAULT_SETTINGS.sampler,
       nudge: 'Write as {{user}}.',
     });
     expect(messages.slice(-2).map((m) => m.content)).toEqual(['Post', 'Write as Sam.']);
@@ -255,7 +262,7 @@ describe('buildChatPrompt nudge', () => {
 describe("author's note and persona", () => {
   const path = [node('root', null, 0, 'Hi {{user}}'), node('u1', 'root', 1, 'one'), node('c2', 'u1', 2, 'two')];
   const names = { char: 'Ava', user: 'Sam' };
-  const base = { spec, path, names, preset: cloneDefaultChatPreset() };
+  const base = { spec, path, names, preset: cloneDefaultChatPreset(), sampler: DEFAULT_SETTINGS.sampler };
 
   it('injects the note in the chat at its depth and role, wrapped by author\'s note world info', () => {
     const { parts } = buildChatPromptParts({
@@ -322,17 +329,17 @@ describe('chat text formatting', () => {
 });
 
 describe('chat thinking', () => {
-  it('defaults to not requesting, but showing, thinking', () => {
-    expect(cloneDefaultChatPreset().reasoning).toEqual({ request: false, effort: 'medium', show: true });
+  it('drops the sampler and thinking that older presets carried', () => {
     const settings = normalizeChatSettings({
-      presets: [{ id: 'p', name: 'P', reasoning: { request: true, effort: 'bogus', show: false } }],
+      presets: [{ id: 'p', name: 'P', sampler: { temperature: 2 }, reasoning: { request: true } }],
     });
-    expect(settings.presets[0].reasoning).toEqual({ request: true, effort: 'medium', show: false });
+    expect(settings.presets[0]).not.toHaveProperty('sampler');
+    expect(settings.presets[0]).not.toHaveProperty('reasoning');
   });
 
   it('never sends thinking back in the history', () => {
     const thought: VaultChatNode = { ...node('root', null, 0, 'Hi'), reasoning: ['secret plan'] };
-    const messages = buildChatPrompt({ spec, path: [thought], names: { char: 'Ava', user: 'Sam' }, preset: cloneDefaultChatPreset() });
+    const messages = buildChatPrompt({ spec, path: [thought], names: { char: 'Ava', user: 'Sam' }, preset: cloneDefaultChatPreset(), sampler: DEFAULT_SETTINGS.sampler });
     expect(JSON.stringify(messages)).not.toContain('secret plan');
   });
 });

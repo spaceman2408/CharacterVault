@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import {
   addSavedPreset,
+  applySavedPreset,
   defaultPresetLabel,
   findSavedPreset,
   isPresetUrl,
@@ -8,6 +9,7 @@ import {
   removeSavedPreset,
   suggestPresetLabel,
 } from '../../../src/components/settings/config/aiBaseUrlPresets';
+import { DEFAULT_SETTINGS } from '../../../src/db/characterTypes';
 
 const MINE = 'https://my.host/v1';
 const OPENROUTER = 'https://openrouter.ai/api/v1';
@@ -77,5 +79,32 @@ describe('saved base URL presets', () => {
     expect(defaultPresetLabel('http://127.0.0.1:4599/char/v1')).toBe('127.0.0.1:4599');
     expect(defaultPresetLabel('not a url')).toBe('not a url');
     expect(suggestPresetLabel(MINE, 'org/model-x')).toBe('my.host · model-x');
+  });
+});
+
+describe('switching to a saved preset outside the panel', () => {
+  const ai = {
+    ...DEFAULT_SETTINGS.ai,
+    baseUrl: OPENROUTER,
+    apiKey: 'or-key',
+    modelId: 'or/model',
+    customBaseUrlPresets: [{ label: 'Mine', baseUrl: MINE, modelId: 'local-model' }, { label: 'OR', baseUrl: OPENROUTER }],
+    apiKeysByBaseUrl: { [OPENROUTER]: 'or-key', [MINE]: 'mine-key' },
+    modelIdsByBaseUrl: { [OPENROUTER]: 'or/model', [MINE]: 'old-model' },
+    availableModels: [{ id: 'or/model', name: 'OR model' }],
+    enableReasoning: true,
+    reasoningEffort: 'high' as const,
+  };
+
+  it("takes that URL's key and the preset's model, and keeps everything else", () => {
+    const next = applySavedPreset(ai, ai.customBaseUrlPresets[0]);
+    expect(next).toMatchObject({ baseUrl: MINE, apiKey: 'mine-key', modelId: 'local-model', availableModels: [] });
+    expect(next.enableReasoning).toBe(true);
+    expect(next.reasoningEffort).toBe('high');
+  });
+
+  it("falls back to the URL's remembered model when the preset pins none", () => {
+    const next = applySavedPreset({ ...ai, baseUrl: MINE, apiKey: 'mine-key', modelId: 'x' }, ai.customBaseUrlPresets[1]);
+    expect(next).toMatchObject({ baseUrl: OPENROUTER, apiKey: 'or-key', modelId: 'or/model' });
   });
 });

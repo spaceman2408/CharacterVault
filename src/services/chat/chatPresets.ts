@@ -1,24 +1,16 @@
 import type {
-  ChatReasoningSettings,
   ChatWorldInfoSettings,
-  ReasoningEffort,
   ChatPreset,
   ChatPromptBlock,
   ChatPromptBlockId,
   ChatSettings,
-  SamplerSettings,
 } from '../../db/characterTypes';
 import {
-  clampContextLength,
   DEFAULT_CHAT_PRESET,
   CHAT_STYLES,
-  DEFAULT_CHAT_REASONING,
   DEFAULT_CHAT_WORLD_INFO,
   DEFAULT_CHAT_PROMPT_ORDER,
-  MAX_TOKENS_LIMIT,
 } from '../../db/characterTypes';
-
-export const CHAT_MAX_TOKENS_LIMIT = MAX_TOKENS_LIMIT;
 
 export const CHAT_BLOCK_LABELS: Record<ChatPromptBlockId, string> = {
   main: 'System prompt',
@@ -39,35 +31,12 @@ function num(value: unknown, fallback: number): number {
   return typeof value === 'number' && Number.isFinite(value) ? value : fallback;
 }
 
-function normalizeSampler(raw: unknown): SamplerSettings {
-  const s = (raw && typeof raw === 'object' ? raw : {}) as Partial<SamplerSettings>;
-  const d = DEFAULT_CHAT_PRESET.sampler;
-  return {
-    temperature: Math.min(2, Math.max(0, num(s.temperature, d.temperature))),
-    topP: Math.min(1, Math.max(0, num(s.topP, d.topP))),
-    contextLength: clampContextLength(num(s.contextLength, d.contextLength)),
-    maxTokens: Math.min(CHAT_MAX_TOKENS_LIMIT, Math.max(16, Math.round(num(s.maxTokens, d.maxTokens)))),
-  };
-}
-
 function bool(value: unknown, fallback: boolean): boolean {
   return typeof value === 'boolean' ? value : fallback;
 }
 
 function intIn(value: unknown, fallback: number, min: number, max: number): number {
   return Math.min(max, Math.max(min, Math.round(num(value, fallback))));
-}
-
-const REASONING_EFFORTS: readonly ReasoningEffort[] = ['minimal', 'low', 'medium', 'high', 'xhigh', 'max'];
-
-export function normalizeReasoningSettings(raw: unknown): ChatReasoningSettings {
-  const r = (raw && typeof raw === 'object' ? raw : {}) as Partial<ChatReasoningSettings>;
-  const d = DEFAULT_CHAT_REASONING;
-  return {
-    request: bool(r.request, d.request),
-    effort: REASONING_EFFORTS.find((e) => e === r.effort) ?? d.effort,
-    show: bool(r.show, d.show),
-  };
 }
 
 export function normalizeWorldInfoSettings(raw: unknown): ChatWorldInfoSettings {
@@ -112,7 +81,6 @@ export function normalizeChatPreset(raw: unknown): ChatPreset | null {
   return {
     id: p.id,
     name: typeof p.name === 'string' ? p.name : '',
-    sampler: normalizeSampler(p.sampler),
     systemPrompt: typeof p.systemPrompt === 'string' ? p.systemPrompt : DEFAULT_CHAT_PRESET.systemPrompt,
     postHistoryPrompt: typeof p.postHistoryPrompt === 'string' ? p.postHistoryPrompt : '',
     preferCardSystemPrompt: p.preferCardSystemPrompt !== false,
@@ -121,7 +89,6 @@ export function normalizeChatPreset(raw: unknown): ChatPreset | null {
     impersonatePrompt:
       typeof p.impersonatePrompt === 'string' ? p.impersonatePrompt : DEFAULT_CHAT_PRESET.impersonatePrompt,
     worldInfo: normalizeWorldInfoSettings(p.worldInfo),
-    reasoning: normalizeReasoningSettings(p.reasoning),
     promptOrder: normalizePromptOrder(p.promptOrder),
   };
 }
@@ -129,9 +96,7 @@ export function normalizeChatPreset(raw: unknown): ChatPreset | null {
 export function cloneDefaultChatPreset(): ChatPreset {
   return {
     ...DEFAULT_CHAT_PRESET,
-    sampler: { ...DEFAULT_CHAT_PRESET.sampler },
     worldInfo: { ...DEFAULT_CHAT_PRESET.worldInfo },
-    reasoning: { ...DEFAULT_CHAT_PRESET.reasoning },
     promptOrder: DEFAULT_CHAT_PRESET.promptOrder.map((block) => ({ ...block })),
   };
 }

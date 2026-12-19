@@ -1,4 +1,4 @@
-import type { Character, ChatAuthorsNote, ChatPreset, VaultChatNode } from '../../db/characterTypes';
+import type { Character, ChatAuthorsNote, ChatPreset, SamplerSettings, VaultChatNode } from '../../db/characterTypes';
 import { buildChatPromptParts, type ChatPromptResult } from './ChatPromptBuilder';
 import { resolveChatWorldInfo, type ChatWorldInfoResult } from './chatWorldInfo';
 import type { MacroNames } from './macros';
@@ -19,6 +19,8 @@ export interface AssembleChatPromptInput {
   path: readonly VaultChatNode[];
   names: MacroNames;
   preset: ChatPreset;
+  /** The app's AI sampler: chat has none of its own. */
+  sampler: SamplerSettings;
   /** Persona description; the persona name is `names.user`. */
   persona?: string;
   authorsNote?: ChatAuthorsNote;
@@ -31,6 +33,7 @@ export function assembleChatPrompt({
   path,
   names,
   preset,
+  sampler,
   persona = '',
   authorsNote,
   random,
@@ -43,6 +46,7 @@ export function assembleChatPrompt({
     chatLength: mode === 'continue' ? path.length - 1 : promptPath.length,
     names,
     preset,
+    contextLength: sampler.contextLength,
     persona,
     trigger: mode === 'reply' ? 'normal' : mode,
     random,
@@ -54,6 +58,7 @@ export function assembleChatPrompt({
     path: promptPath,
     names,
     preset,
+    sampler,
     persona,
     worldInfo: worldInfo?.insertions,
     nudge,
@@ -63,7 +68,7 @@ export function assembleChatPrompt({
     ...prompt,
     mode,
     worldInfo,
-    contextLength: preset.sampler.contextLength,
-    maxTokens: preset.sampler.maxTokens,
+    contextLength: sampler.contextLength,
+    maxTokens: sampler.maxTokens,
   };
 }

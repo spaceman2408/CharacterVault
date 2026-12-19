@@ -346,6 +346,7 @@ export function CharacterSettingsPanel({
     removeCustomPreset: modelCatalog.removeCustomPreset,
     handleClearAISettings,
     startSignIn: nanoGPT.startSignIn,
+    openSection: selectTab,
   };
 
   const activeModule = SETTINGS_TABS.find((t) => t.id === activeTab);

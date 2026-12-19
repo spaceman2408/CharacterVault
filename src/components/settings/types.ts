@@ -108,6 +108,8 @@ export interface SettingsPanelHelpers {
   removeCustomPreset: (preset: CustomBaseUrlPreset) => void;
   handleClearAISettings: () => Promise<void>;
   startSignIn: () => void;
+  /** Opens another settings section. */
+  openSection: (id: SettingsTabId) => void;
 }
 
 export interface SettingsTabProps {

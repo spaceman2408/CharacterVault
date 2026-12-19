@@ -22,6 +22,7 @@ export interface ChatWorldInfoInput {
   chatLength?: number;
   names: MacroNames;
   preset: ChatPreset;
+  contextLength: number;
   persona?: string;
   trigger: WorldInfoTrigger;
   random?: () => number;
@@ -82,7 +83,7 @@ export function resolveChatWorldInfo(input: ChatWorldInfoInput): ChatWorldInfoRe
       text: macro(activeText(node)),
     })),
     settings: input.preset.worldInfo,
-    contextLength: input.preset.sampler.contextLength,
+    contextLength: input.contextLength,
     trigger: input.trigger,
     timed,
     macro,

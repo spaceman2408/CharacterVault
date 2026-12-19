@@ -8,12 +8,14 @@ import type {
   ChatPreset,
   ChatStyle,
   RequestCost,
+  AIConfig,
   RoleplayHighlightSettings,
+  SamplerSettings,
   StoredChatResponseStats,
   VaultChat,
   VaultChatNode,
 } from '../../db/characterTypes';
-import { normalizeRoleplayHighlight } from '../../db/characterTypes';
+import { DEFAULT_SETTINGS, normalizeRoleplayHighlight } from '../../db/characterTypes';
 import { computeResponseStats } from '../../components/ai/utils';
 import { AIService } from '../../services/AIService';
 import { characterSettingsService } from '../../services/CharacterSettingsService';
@@ -63,6 +65,12 @@ export interface ChatSession {
   style: ChatStyle;
   /** The editor's roleplay colors, reused for chat text. */
   roleplay: RoleplayHighlightSettings;
+  /** The app's AI settings; null while loading. */
+  ai: AIConfig | null;
+  /** The app's AI sampler, which chat uses as is. */
+  sampler: SamplerSettings;
+  /** The AI section's Show reasoning switch. */
+  showReasoning: boolean;
   /** The active chat preset, kept in step with Settings; null while loading. */
   preset: ChatPreset | null;
   /** The prompt the next reply would send, rebuilt as the chat, card or preset change. */
@@ -113,6 +121,12 @@ export function useChatSession(chatId: string, character: Character | null | und
     () => normalizeRoleplayHighlight(settingsRow?.ui?.roleplayHighlight),
     [settingsRow],
   );
+  const sampler = useMemo<SamplerSettings>(
+    () => ({ ...DEFAULT_SETTINGS.sampler, ...settingsRow?.sampler }),
+    [settingsRow],
+  );
+  const ai = settingsRow === undefined ? null : { ...DEFAULT_SETTINGS.ai, ...settingsRow?.ai };
+  const showReasoning = settingsRow?.ai?.showReasoning !== false;
   const persona = chatSettings?.persona;
   const userName = personaName(persona);
 
@@ -174,10 +188,11 @@ export function useChatSession(chatId: string, character: Character | null | und
       path,
       names: { char: character.name, user: userName },
       preset,
+      sampler,
       persona: persona?.description,
       authorsNote: chat?.authorsNote,
     });
-  }, [character, preset, path, userName, persona?.description, chat?.authorsNote]);
+  }, [character, preset, sampler, path, userName, persona?.description, chat?.authorsNote]);
 
   /** Applies a change to state and to the refs, so a follow-up call in the same tick sees it. */
   const commit = useCallback((nextNodes: VaultChatNode[], leafId?: string | null) => {
@@ -231,8 +246,9 @@ export function useChatSession(chatId: string, character: Character | null | und
       let streamed = '';
 
       try {
-        const [config, chatSettings] = await Promise.all([
+        const [config, runSampler, chatSettings] = await Promise.all([
           characterSettingsService.getAISettings(),
+          characterSettingsService.getSamplerSettings(),
           characterSettingsService.getChatSettings(),
         ]);
         const runPreset = activeChatPreset(chatSettings);
@@ -248,6 +264,7 @@ export function useChatSession(chatId: string, character: Character | null | und
           path: fullPath,
           names: { char: currentCharacter.name, user: personaName(runPersona) },
           preset: runPreset,
+          sampler: runSampler,
           persona: runPersona.description,
           authorsNote: currentChat.authorsNote,
         });
@@ -255,14 +272,7 @@ export function useChatSession(chatId: string, character: Character | null | und
         const fresh = prompt.worldInfo?.fresh ?? [];
         setLastSent({ ...prompt, sentAt: new Date().toISOString() });
 
-        const service = new AIService(
-          {
-            ...config,
-            enableReasoning: runPreset.reasoning.request,
-            reasoningEffort: runPreset.reasoning.effort,
-          },
-          runPreset.sampler,
-        );
+        const service = new AIService(config, runSampler);
         serviceRef.current = service;
         const costs: (RequestCost | null)[] = [];
         service.onBilling = ({ cost }) => costs.push(cost);
@@ -477,6 +487,9 @@ export function useChatSession(chatId: string, character: Character | null | und
     userName,
     style: chatSettings?.style ?? 'cv',
     roleplay,
+    ai,
+    sampler,
+    showReasoning,
     preset,
     preview,
     lastSent,

@@ -399,7 +399,7 @@ describe('buildBackupFilename', () => {
 
 describe('chat settings in the settings backup', () => {
   const chat = normalizeChatSettings({
-    presets: [{ id: 'p1', name: 'Spicy', sampler: { temperature: 1.3 } }],
+    presets: [{ id: 'p1', name: 'Spicy', postHistoryPrompt: 'Be spicy.' }],
     activePresetId: 'p1',
     persona: { name: 'Sam', description: 'A deckhand.' },
   });
@@ -414,7 +414,7 @@ describe('chat settings in the settings backup', () => {
     const backup = parseSettingsBackup(JSON.parse(JSON.stringify(buildSettingsBackup({ ...makeSaved(), chat }, false))));
     const next = applyBackupToDraft(makeDraft(), backup);
     expect(next.chat.activePresetId).toBe('p1');
-    expect(next.chat.presets[0].sampler.temperature).toBe(1.3);
+    expect(next.chat.presets[0].postHistoryPrompt).toBe('Be spicy.');
     expect(next.chat.persona.name).toBe('Sam');
   });
 

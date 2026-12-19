@@ -923,19 +923,9 @@ export interface ChatWorldInfoSettings {
   useGroupScoring: boolean;
 }
 
-export interface ChatReasoningSettings {
-  /** Ask the provider to think. Models that always think (or write <think> tags) are shown either way. */
-  request: boolean;
-  effort: ReasoningEffort;
-  show: boolean;
-}
-
-export const DEFAULT_CHAT_REASONING: ChatReasoningSettings = { request: false, effort: 'medium', show: true };
-
 export interface ChatPreset {
   id: UUID;
   name: string;
-  sampler: SamplerSettings;
   systemPrompt: string;
   postHistoryPrompt: string;
   /** The card's system prompt replaces this preset's; `{{original}}` in it inserts the preset's. */
@@ -944,7 +934,6 @@ export interface ChatPreset {
   continuePrompt: string;
   impersonatePrompt: string;
   worldInfo: ChatWorldInfoSettings;
-  reasoning: ChatReasoningSettings;
   promptOrder: ChatPromptBlock[];
 }
 
@@ -993,7 +982,6 @@ export const DEFAULT_CHAT_WORLD_INFO: ChatWorldInfoSettings = {
 export const DEFAULT_CHAT_PRESET: ChatPreset = {
   id: 'default',
   name: 'Default',
-  sampler: { temperature: 1, topP: 1, contextLength: 32768, maxTokens: 400 },
   systemPrompt:
     "Write {{char}}'s next reply in a fictional chat between {{char}} and {{user}}. Stay in character.",
   postHistoryPrompt: '',
@@ -1003,7 +991,6 @@ export const DEFAULT_CHAT_PRESET: ChatPreset = {
   impersonatePrompt:
     "[Write your next reply from the point of view of {{user}}, using the chat history so far as a guideline for the writing style of {{user}}. Don't write as {{char}} or system. Don't describe actions of {{char}}.]",
   worldInfo: DEFAULT_CHAT_WORLD_INFO,
-  reasoning: DEFAULT_CHAT_REASONING,
   promptOrder: DEFAULT_CHAT_PROMPT_ORDER.map((id) => ({ id, enabled: true })),
 };
 

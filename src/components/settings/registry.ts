@@ -12,7 +12,7 @@ import { EditorTab } from './tabs/EditorTab';
 import { PromptsTab } from './tabs/PromptsTab';
 import { SectionsTab } from './tabs/SectionsTab';
 import { CreationStudioTab } from './tabs/CreationStudioTab';
-import { builtinPresetForUrl, findSavedPreset } from './config/aiBaseUrlPresets';
+import { aiConfigLabel, builtinPresetForUrl } from './config/aiBaseUrlPresets';
 import { isOpenRouterBaseUrl } from '../../services/providers';
 import type { SettingsGroupLink, SettingsTabModule } from './types';
 
@@ -34,12 +34,7 @@ export const SETTINGS_TABS: SettingsTabModule[] = [
     id: 'ai',
     label: 'AI',
     icon: Brain,
-    summary: ({ ai }) => {
-      const saved = findSavedPreset(ai.customBaseUrlPresets ?? [], ai.baseUrl, ai.modelId);
-      if (saved) return saved.label;
-      const endpoint = builtinPresetForUrl(ai.baseUrl)?.label ?? (ai.baseUrl ? 'Custom URL' : 'Not set up');
-      return ai.modelId ? `${endpoint} · ${ai.modelId}` : endpoint;
-    },
+    summary: ({ ai }) => aiConfigLabel(ai),
     groups: (draft) => {
       const presetId = builtinPresetForUrl(draft.ai.baseUrl)?.id;
       const links: Array<SettingsGroupLink | false> = [
@@ -84,11 +79,10 @@ export const SETTINGS_TABS: SettingsTabModule[] = [
       return joinOr([chat.persona.name.trim(), preset?.name.trim() ?? ''], 'Defaults');
     },
     groups: [
+      { id: 'chat-ai', label: 'AI' },
       { id: 'chat-persona', label: 'Persona' },
       { id: 'chat-display', label: 'Display' },
       { id: 'chat-preset', label: 'Preset' },
-      { id: 'chat-sampler', label: 'Sampler' },
-      { id: 'chat-thinking', label: 'Thinking' },
       { id: 'chat-world-info', label: 'World info' },
       { id: 'chat-prompts', label: 'Prompts' },
       { id: 'chat-prompt-order', label: 'Prompt order' },

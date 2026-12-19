@@ -35,7 +35,6 @@ export {
 export {
   activeChatPreset,
   CHAT_BLOCK_LABELS,
-  CHAT_MAX_TOKENS_LIMIT,
   cloneDefaultChatPreset,
   normalizeChatSettings,
   normalizePromptOrder,

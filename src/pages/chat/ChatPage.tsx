@@ -19,6 +19,7 @@ import {
 } from '../../services/chat';
 import { CharacterSettingsPanel } from '../../components/settings/CharacterSettingsPanel';
 import type { ChatStyle } from '../../db/characterTypes';
+import { ChatAIMenu } from './ChatAIMenu';
 import { ChatAvatar } from './ChatAvatar';
 import { ChatMessageItem } from './ChatMessageItem';
 import { ChatPageHeader } from './ChatPageHeader';
@@ -69,7 +70,7 @@ function ChatView({ characterId, chatId }: { characterId: string; chatId: string
   const lastRole = leaf?.role;
   const leafHasChildren = leaf ? childrenOf(tree, leaf.id).length > 0 : false;
   const impersonating = draft?.mode === 'impersonate';
-  const showReasoning = session.preset?.reasoning.show !== false;
+  const { showReasoning } = session;
   const style = session.style;
   const { roleplay } = session;
   const roleplayVars = (
@@ -154,6 +155,12 @@ function ChatView({ characterId, chatId }: { characterId: string; chatId: string
         backLabel="Back to chats"
         onBack={() => navigate(`/chat/${characterId}`)}
       >
+        <ChatAIMenu
+          ai={session.ai}
+          sampler={session.sampler}
+          buttonClassName={headerButtonClass(false)}
+          onOpenSettings={() => openSettings('ai')}
+        />
         <button
           onClick={() => togglePanel('note')}
           aria-pressed={panel === 'note'}

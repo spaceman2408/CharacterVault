@@ -3,6 +3,7 @@ import type {
   ChatAuthorsNote,
   ChatPreset,
   ChatPromptBlockId,
+  SamplerSettings,
   VaultChatNode,
 } from '../../db/characterTypes';
 import { DEFAULT_CHAT_AUTHORS_NOTE } from '../../db/characterTypes';
@@ -20,6 +21,7 @@ export interface ChatPromptInput {
   path: readonly VaultChatNode[];
   names: MacroNames;
   preset: ChatPreset;
+  sampler: SamplerSettings;
   persona?: string;
   /** Content already has macros filled. */
   worldInfo?: WorldInfoInsertions;
@@ -84,6 +86,7 @@ export function buildChatPromptParts({
   path,
   names,
   preset,
+  sampler,
   persona = '',
   worldInfo,
   nudge,
@@ -128,7 +131,7 @@ export function buildChatPromptParts({
 
   const tail = system('nudge', macro(nudge ?? ''));
 
-  const inputBudget = AIService.inputTokenBudget(preset.sampler);
+  const inputBudget = AIService.inputTokenBudget(sampler);
   // World info placed at the author's note wraps the note, as in SillyTavern, even when the note is empty.
   const noteText = [worldInfo?.anTop ?? '', macro(authorsNote.text), worldInfo?.anBottom ?? '']
     .map((t) => t.trim())
