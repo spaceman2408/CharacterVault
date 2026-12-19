@@ -351,6 +351,9 @@ describe('chat style setting', () => {
   it('defaults to the CharacterVault style and drops unknown values', () => {
     expect(normalizeChatSettings(undefined).style).toBe('cv');
     expect(normalizeChatSettings({ style: 'bubbles' }).style).toBe('bubbles');
+    expect(normalizeChatSettings(undefined).textSize).toBe('default');
+    expect(normalizeChatSettings({ textSize: 'large' }).textSize).toBe('large');
+    expect(normalizeChatSettings({ textSize: 'toString' }).textSize).toBe('default');
     expect(normalizeChatSettings({ style: 'waifu' }).style).toBe('cv');
   });
 });

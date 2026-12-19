@@ -97,6 +97,10 @@ interface StyleLook {
 }
 
 // Italics use the editor's action color, or a muted tone while roleplay colors are off.
+/** Font sizes scaled by the chat's text size setting (`--chat-scale` on the page). */
+export const CHAT_TEXT = 'text-[length:calc(0.875rem*var(--chat-scale,1))]';
+const DOCUMENT_TEXT = 'text-[length:calc(1.0625rem*var(--chat-scale,1))]';
+
 const MUTED_EM = '[&_em]:text-[var(--rp-action,var(--fg-muted))]';
 // The accent bubble keeps its own text color: roleplay colors would not read on it.
 const OWN_COLORS = '[--rp-dialogue:currentColor] [--rp-action:currentColor] [--rp-narration:currentColor]';
@@ -140,7 +144,7 @@ const LOOKS: Record<ChatStyle, StyleLook> = {
     avatar: (isUser) => (isUser ? 'w-7 h-7 rounded-full mt-1' : null),
     column: () => 'min-w-0 flex-1 flex flex-col',
     text: (isUser) =>
-      `font-serif text-[1.0625rem] leading-[1.75] ${MUTED_EM} ${isUser ? 'text-fg-muted' : ''}`,
+      `font-serif leading-[1.75] ${MUTED_EM} ${isUser ? 'text-fg-muted' : ''}`,
     thinking: 'mb-2 font-sans',
     showName: false,
     actionsInHeader: false,
@@ -300,7 +304,7 @@ export function ChatMessageItem({
                 if (e.key === 'Escape') setEditing(null);
                 if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)) saveEdit();
               }}
-              className="w-full resize-none bg-transparent px-2 py-1 text-sm leading-relaxed focus:outline-none"
+              className={`w-full resize-none bg-transparent px-2 py-1 ${CHAT_TEXT} leading-relaxed focus:outline-none`}
               aria-label="Edit message"
             />
             <div className="flex justify-end gap-1">
@@ -313,9 +317,11 @@ export function ChatMessageItem({
             </div>
           </div>
         ) : (
-          <div className={`text-sm leading-relaxed whitespace-pre-wrap break-words ${look.text(isUser)}`}>
+          <div
+            className={`${style === 'document' ? DOCUMENT_TEXT : CHAT_TEXT} leading-relaxed whitespace-pre-wrap break-words ${look.text(isUser)}`}
+          >
             {reasoning?.trim() && (
-              <div className={`whitespace-normal text-sm leading-normal ${look.thinking}`}>
+              <div className={`whitespace-normal ${CHAT_TEXT} leading-normal ${look.thinking}`}>
                 <FoldedText label={streaming && !text ? 'Thinking…' : 'Thinking'}>{reasoning.trim()}</FoldedText>
               </div>
             )}

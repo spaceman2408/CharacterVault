@@ -18,10 +18,10 @@ import {
   type MacroNames,
 } from '../../services/chat';
 import { CharacterSettingsPanel } from '../../components/settings/CharacterSettingsPanel';
-import type { ChatStyle } from '../../db/characterTypes';
+import { CHAT_TEXT_SCALE, type ChatStyle } from '../../db/characterTypes';
 import { ChatAIMenu } from './ChatAIMenu';
 import { ChatAvatar } from './ChatAvatar';
-import { ChatMessageItem } from './ChatMessageItem';
+import { CHAT_TEXT, ChatMessageItem } from './ChatMessageItem';
 import { ChatPageHeader } from './ChatPageHeader';
 import { ChatAuthorsNotePanel } from './ChatAuthorsNotePanel';
 import { ChatBranchesPanel } from './ChatBranchesPanel';
@@ -105,7 +105,7 @@ function ChatView({ characterId, chatId }: { characterId: string; chatId: string
     if (!el) return;
     el.style.height = 'auto';
     el.style.height = `${Math.min(el.scrollHeight, 240)}px`;
-  }, [composerText]);
+  }, [composerText, session.textSize]);
 
   const handleScroll = () => {
     const el = scrollRef.current;
@@ -149,7 +149,10 @@ function ChatView({ characterId, chatId }: { characterId: string; chatId: string
   const busy = session.isGenerating;
 
   return (
-    <div className="h-dvh flex flex-col bg-bg text-fg overflow-hidden">
+    <div
+      className="h-dvh flex flex-col bg-bg text-fg overflow-hidden"
+      style={{ '--chat-scale': CHAT_TEXT_SCALE[session.textSize] } as React.CSSProperties}
+    >
       <CharacterSettingsPanel
         key={settingsTab}
         isOpen={settingsOpen}
@@ -384,7 +387,7 @@ function ChatView({ characterId, chatId }: { characterId: string; chatId: string
                     ? `${draft.reasoning ? 'Thinking' : 'Writing'} as ${names.user}…`
                     : `Message ${names.char}`
                 }
-                className={`flex-1 resize-none bg-transparent px-2 py-2 text-sm leading-relaxed outline-none! ${impersonating && !draft.text ? 'animate-pulse' : ''}`}
+                className={`flex-1 resize-none bg-transparent px-2 py-2 ${CHAT_TEXT} leading-relaxed outline-none! ${impersonating && !draft.text ? 'animate-pulse' : ''}`}
                 aria-label="Message"
               />
               {busy ? (

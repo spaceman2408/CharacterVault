@@ -1,7 +1,7 @@
 import React, { useRef, useState } from 'react';
 import { v4 as uuidv4 } from 'uuid';
 import { ArrowDown, ArrowUp, Copy, Download, Trash2, Upload } from 'lucide-react';
-import type { ChatPersona, ChatPreset, ChatStyle, ChatWorldInfoSettings } from '../../../db/characterTypes';
+import type { ChatPersona, ChatPreset, ChatStyle, ChatTextSize, ChatWorldInfoSettings } from '../../../db/characterTypes';
 import { activeChatPreset, CHAT_BLOCK_LABELS } from '../../../services/chat/chatPresets';
 import {
   buildChatPresetExport,
@@ -298,6 +298,21 @@ export const ChatTab: React.FC<SettingsTabProps> = ({ draft, setDraft, helpers, 
             <option value="flat">Flat</option>
             <option value="bubbles">Bubbles</option>
             <option value="document">Document</option>
+          </select>
+        </SettingsRow>
+        <SettingsRow id="chat-text-size-row" label="Text size" htmlFor="chat-text-size">
+          <select
+            id="chat-text-size"
+            value={draft.chat.textSize}
+            onChange={(e) =>
+              setDraft((prev) => ({ ...prev, chat: { ...prev.chat, textSize: e.target.value as ChatTextSize } }))
+            }
+            className={selectClass}
+          >
+            <option value="small">Small</option>
+            <option value="default">Default</option>
+            <option value="large">Large</option>
+            <option value="larger">Larger</option>
           </select>
         </SettingsRow>
       </SettingsGroup>

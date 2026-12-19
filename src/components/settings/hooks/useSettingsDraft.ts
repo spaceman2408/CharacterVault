@@ -112,6 +112,7 @@ export function createDefaultDraft(): SettingsDraft {
       activePresetId: cloneDefaultChatPreset().id,
       persona: { name: '', description: '' },
       style: 'cv',
+      textSize: 'default',
     },
   };
 }

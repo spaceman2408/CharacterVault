@@ -8,6 +8,7 @@ import type {
 import {
   DEFAULT_CHAT_PRESET,
   CHAT_STYLES,
+  CHAT_TEXT_SCALE,
   DEFAULT_CHAT_WORLD_INFO,
   DEFAULT_CHAT_PROMPT_ORDER,
 } from '../../db/characterTypes';
@@ -123,6 +124,7 @@ export function normalizeChatSettings(raw: unknown): ChatSettings {
       description: typeof persona.description === 'string' ? persona.description : '',
     },
     style: CHAT_STYLES.find((style) => style === s.style) ?? 'cv',
+    textSize: typeof s.textSize === 'string' && Object.hasOwn(CHAT_TEXT_SCALE, s.textSize) ? s.textSize : 'default',
   };
 }
 

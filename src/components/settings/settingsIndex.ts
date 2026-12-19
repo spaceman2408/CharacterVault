@@ -221,6 +221,7 @@ export const SETTINGS_INDEX: SettingEntry[] = [
   ]),
   ...group('chat', 'chat-display', 'Display', [
     { id: 'chat-style-row', label: 'Message style', keywords: 'flat bubbles document look theme' },
+    { id: 'chat-text-size-row', label: 'Chat text size', keywords: 'font bigger smaller zoom readability' },
   ]),
   ...group('chat', 'chat-preset', 'Chat preset', [
     { id: 'chat-preset-select-row', label: 'Active chat preset', keywords: 'switch duplicate delete' },

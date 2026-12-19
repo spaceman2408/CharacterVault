@@ -7,6 +7,7 @@ import type {
   ChatPersona,
   ChatPreset,
   ChatStyle,
+  ChatTextSize,
   RequestCost,
   AIConfig,
   RoleplayHighlightSettings,
@@ -64,6 +65,7 @@ export interface ChatSession {
   needsSetup: boolean;
   userName: string;
   style: ChatStyle;
+  textSize: ChatTextSize;
   /** The editor's roleplay colors, reused for chat text. */
   roleplay: RoleplayHighlightSettings;
   /** The app's AI settings; null while loading. */
@@ -509,6 +511,7 @@ export function useChatSession(chatId: string, character: Character | null | und
     needsSetup,
     userName,
     style: chatSettings?.style ?? 'cv',
+    textSize: chatSettings?.textSize ?? 'default',
     roleplay,
     ai,
     sampler,

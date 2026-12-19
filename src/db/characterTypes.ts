@@ -950,11 +950,17 @@ export type ChatStyle = 'cv' | 'flat' | 'bubbles' | 'document';
 
 export const CHAT_STYLES: readonly ChatStyle[] = ['cv', 'flat', 'bubbles', 'document'];
 
+export type ChatTextSize = 'small' | 'default' | 'large' | 'larger';
+
+/** Multiplies each style's own text size. */
+export const CHAT_TEXT_SCALE: Record<ChatTextSize, number> = { small: 0.9, default: 1, large: 1.15, larger: 1.3 };
+
 export interface ChatSettings {
   presets: ChatPreset[];
   activePresetId: UUID;
   persona: ChatPersona;
   style: ChatStyle;
+  textSize: ChatTextSize;
 }
 
 export const DEFAULT_CHAT_PROMPT_ORDER: readonly ChatPromptBlockId[] = [
@@ -1003,6 +1009,7 @@ export const DEFAULT_CHAT_SETTINGS: ChatSettings = {
   activePresetId: DEFAULT_CHAT_PRESET.id,
   persona: { name: '', description: '' },
   style: 'cv',
+  textSize: 'default',
 };
 
 export type BuiltinOperation =
