@@ -328,7 +328,7 @@ export const ChatTab: React.FC<SettingsTabProps> = ({ draft, setDraft, helpers, 
           trailing
           id="chat-persona-warning"
           label="Warn on persona change"
-          description="Ask before sending as a different persona in an unlocked chat."
+          description="Ask before sending as a different persona than your earlier messages."
           checked={draft.chat.personaWarning}
           onChange={(checked) => setDraft((prev) => ({ ...prev, chat: { ...prev.chat, personaWarning: checked } }))}
         />

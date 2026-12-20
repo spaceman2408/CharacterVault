@@ -72,7 +72,7 @@ export function ConfirmDialog({
         <h2 className="text-base font-semibold text-fg">{title}</h2>
         <p className="mt-1 text-sm text-fg-muted">{message}</p>
         {children}
-        <div className="mt-4 flex justify-end gap-2">
+        <div className="mt-4 flex flex-wrap justify-end gap-2 [&>button]:whitespace-nowrap">
           <button
             type="button"
             onClick={onCancel}

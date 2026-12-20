@@ -156,9 +156,8 @@ function ChatView({ characterId, chatId }: { characterId: string; chatId: string
   const handleSend = useCallback(() => {
     if (session.isGenerating) return;
     if (!input.trim() && lastRole !== 'user') return;
-    const locked = !!session.chatPersonaId && session.chatPersonaId === session.personaId;
     const lastMine = [...path].reverse().find((n) => n.role === 'user');
-    if (input.trim() && session.personaWarning && !locked && lastMine?.personaId && lastMine.personaId !== session.personaId) {
+    if (input.trim() && session.personaWarning && lastMine?.personaId && session.personaId && lastMine.personaId !== session.personaId) {
       setQuietPersonaCheck(false);
       setPersonaCheck({
         id: session.personaAvatars.has(lastMine.personaId) ? lastMine.personaId : undefined,
@@ -247,9 +246,9 @@ function ChatView({ characterId, chatId }: { characterId: string; chatId: string
       <ConfirmDialog
         open={!!personaCheck}
         title="Different persona"
-        message={`Your last message here was written as ${personaCheck?.name}. You're now ${names.user}.`}
+        message={`Your earlier messages here were written as ${personaCheck?.name}. You're now ${names.user}. Continue with the new persona?`}
         confirmLabel={`Continue as ${names.user}`}
-        secondaryLabel={personaCheck?.id ? `Lock to ${personaCheck.name}` : undefined}
+        secondaryLabel={personaCheck?.id ? `Switch back to ${personaCheck.name}` : undefined}
         onSecondary={() => void resolvePersonaCheck(true)}
         onConfirm={() => void resolvePersonaCheck(false)}
         onCancel={() => setPersonaCheck(null)}
