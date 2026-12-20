@@ -61,7 +61,7 @@ function PersonaCard({ item, vault, view, clash }: { item: PersonaEntry; vault: 
           className={`inline-flex min-h-9 items-center justify-center gap-1 rounded-lg px-2 text-xs font-semibold sm:text-sm ${grid ? 'grow' : 'mr-auto'} ${active ? 'bg-accent-soft text-accent' : 'text-fg hover:bg-accent-soft hover:text-accent'}`}
         >
           {active && <Check className="size-4" />}
-          {active ? 'Active' : 'Use in chat'}
+          {active ? 'Active' : 'Use in all chats'}
         </button>
         <div className="ml-auto flex items-center">
           {vault.connected && <IconButton icon={Send} title={`Send ${name} to SillyTavern`} onClick={() => vault.transfer(item.id)} />}

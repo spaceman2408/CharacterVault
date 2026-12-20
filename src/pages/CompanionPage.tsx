@@ -9,7 +9,25 @@ import { SettingsToggle } from '../components/settings/components/SettingsToggle
 import { logoSrc } from '../components/vault/utils';
 import { ChatAvatar } from './chat/ChatAvatar';
 import { importTavernCard, sendCharacter } from '../services/companion/characters';
+import { usePersonaVault } from '../hooks/usePersonaVault';
 import { connectCompanion, fastTransfers, parseInvitation, useCompanion, type CompanionInvitation, type Connection } from '../services/companion/connection';
+
+function PersonasSection() {
+  const vault = usePersonaVault(false);
+  return (
+    <SettingsGroup title="Personas">
+      <SettingsRow label="From SillyTavern" description="Pick personas from this profile to add or refresh in the Vault.">
+        <button type="button" className={primary} disabled={vault.loading} onClick={() => vault.openImport(true)}>
+          <Download className="size-4" /> Import
+        </button>
+      </SettingsRow>
+      <SettingsRow label="Persona Vault" description="Edit linked personas or send new ones.">
+        <Link className={secondary} to="/personas">Open <ArrowRight className="size-4" /></Link>
+      </SettingsRow>
+      {vault.dialogs}
+    </SettingsGroup>
+  );
+}
 
 const primary = 'inline-flex min-h-10 items-center justify-center gap-2 rounded-lg bg-accent px-4 py-2 text-sm font-medium text-accent-fg hover:opacity-90 disabled:opacity-50';
 const secondary = 'inline-flex min-h-10 items-center justify-center gap-2 rounded-lg border border-border-strong px-3 py-2 text-sm font-medium text-fg hover:bg-hover disabled:opacity-50';
@@ -222,13 +240,7 @@ export function CompanionPage() {
               <ConnectionSection connection={connection} invitation={invitation}
                 onApproved={() => setParams({}, { replace: true })} />
             )}
-            {connection && active === 'personas' && (
-              <SettingsGroup title="Persona Vault">
-                <SettingsRow label="Personas" description="Import personas from this profile, edit linked copies or send new ones.">
-                  <Link className={primary} to="/personas">Open <ArrowRight className="size-4" /></Link>
-                </SettingsRow>
-              </SettingsGroup>
-            )}
+            {connection && active === 'personas' && <PersonasSection />}
             {connection && active === 'cards' && <CardTransfers connection={connection} />}
             {connection && active === 'approvals' && <TransferSettings connection={connection} />}
           </div>
