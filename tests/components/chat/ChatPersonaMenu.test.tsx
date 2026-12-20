@@ -15,6 +15,7 @@ const library = {
 const commitPersonas = vi.fn((update: (l: typeof library) => typeof library) => Promise.resolve(update(library)));
 
 vi.mock('dexie-react-hooks', () => ({ useLiveQuery: (fn: () => unknown) => (fn() ? library : undefined) }));
+vi.mock('../../../src/hooks/usePersonaThumbnails', () => ({ usePersonaThumbnails: () => new Map() }));
 vi.mock('../../../src/services/chat/personaVault', () => ({
   readPersonaVault: () => library,
   commitPersonas: (update: (l: typeof library) => typeof library) => commitPersonas(update),

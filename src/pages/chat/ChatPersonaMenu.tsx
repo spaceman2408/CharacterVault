@@ -6,6 +6,7 @@ import { ArrowUpRight, Check, Search } from 'lucide-react';
 import type { PersonaEntry } from '../../db/characterTypes';
 import { commitPersonas, readPersonaVault } from '../../services/chat/personaVault';
 import { showEphemeralToast } from '../../utils/ephemeralToast';
+import { usePersonaThumbnails } from '../../hooks/usePersonaThumbnails';
 import { ChatAvatar } from './ChatAvatar';
 
 interface ChatPersonaMenuProps {
@@ -22,7 +23,8 @@ export function ChatPersonaMenu({ name, avatar, disabled }: ChatPersonaMenuProps
   const buttonRef = useRef<HTMLButtonElement>(null);
   const menuRef = useRef<HTMLDivElement>(null);
   const open = position !== null;
-  const library = useLiveQuery(() => (open ? readPersonaVault(true) : undefined), [open]);
+  const library = useLiveQuery(() => (open ? readPersonaVault(false) : undefined), [open]);
+  const thumbnails = usePersonaThumbnails(library?.items.map(item => item.id) ?? [], open);
 
   const close = (focus = true) => {
     setPosition(null);
@@ -124,7 +126,7 @@ export function ChatPersonaMenu({ name, avatar, disabled }: ChatPersonaMenuProps
                     onClick={() => choose(item)}
                     className="flex w-full items-center gap-2 rounded-lg p-2 text-left text-sm hover:bg-hover focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-accent"
                   >
-                    <ChatAvatar name={label(item)} src={item.avatar} tone="user" className="size-8 rounded-lg" />
+                    <ChatAvatar name={label(item)} src={thumbnails.get(item.id) ?? item.avatar} tone="user" className="size-8 rounded-lg" />
                     <span className="min-w-0 flex-1">
                       <span className="block truncate font-medium text-fg">{label(item)}</span>
                       {sub && <span className="block truncate text-xs text-fg-muted">{sub}</span>}

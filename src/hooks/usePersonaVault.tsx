@@ -1,31 +1,42 @@
 import { useState } from 'react';
 import { useLiveQuery } from 'dexie-react-hooks';
-import { DEFAULT_CHAT_SETTINGS, type PersonaEntry } from '../db/characterTypes';
+import { DEFAULT_CHAT_SETTINGS, type PersonaEntry, type PersonaLibrary } from '../db/characterTypes';
 import { PersonaEditor } from '../components/personas/PersonaEditor';
 import { PersonaTransfers } from '../components/companion/PersonaTransfers';
 import { ConfirmDialog } from '../components/ui/ConfirmDialog';
-import { commitPersonas, copyPersona, deletePersona, readPersonaVault, savePersona } from '../services/chat/personaVault';
+import { commitPersonas, copyPersona, deletePersona, readPersonaEntry, readPersonaVault, savePersona } from '../services/chat/personaVault';
 import { useCompanion } from '../services/companion/connection';
 import { previewPersonas, sendPersona, type PersonaPreview } from '../services/companion/personas';
 import { showEphemeralToast } from '../utils/ephemeralToast';
+import { usePersonaThumbnails } from './usePersonaThumbnails';
 
 type Action =
-  | { type: 'edit'; initial: PersonaEntry; isNew: boolean }
+  | { type: 'edit'; initial: PersonaEntry; isNew: boolean; library: PersonaLibrary }
   | { type: 'delete'; initial: PersonaEntry }
   | { type: 'transfer'; initial?: PersonaEntry; incoming?: Promise<PersonaPreview> };
 
 export function usePersonaVault(visible: boolean) {
   const [action, setAction] = useState<Action | null>(null);
   const connection = useCompanion();
-  const snapshot = useLiveQuery(async () => ({ library: await readPersonaVault(visible), visible }), [visible]);
+  const snapshot = useLiveQuery(async () => ({ library: await readPersonaVault(false), visible }), [visible]);
   const library = snapshot?.library ?? DEFAULT_CHAT_SETTINGS.personaLibrary;
   const loading = !snapshot || snapshot.visible !== visible;
+  const thumbnails = usePersonaThumbnails(library.items.map(item => item.id), visible && !loading);
   const find = (id: string) => !loading && library.items.find(item => item.id === id);
   const close = () => setAction(null);
   const fail = (error: unknown) => showEphemeralToast({
     type: 'error', title: 'Could not save persona', message: error instanceof Error ? error.message : 'Try again.',
   });
-  const start = (initial: PersonaEntry, isNew = true) => setAction({ type: 'edit', initial, isNew });
+  // The list holds thumbnails only; editing needs every full portrait for inherit and change checks.
+  const start = (pick: (full: PersonaLibrary) => PersonaEntry | undefined, isNew = true) => {
+    void readPersonaVault(true).then(full => {
+      const initial = pick(full);
+      if (initial) setAction({ type: 'edit', initial, isNew, library: full });
+    }).catch(fail);
+  };
+  const withEntry = (id: string, then: (entry: PersonaEntry) => void) => {
+    if (find(id)) void readPersonaEntry(id).then(entry => entry && then(entry)).catch(fail);
+  };
 
   function activate(id: string) {
     const item = find(id);
@@ -40,7 +51,7 @@ export function usePersonaVault(visible: boolean) {
   if (action?.type === 'edit') {
     dialogs = (
       <PersonaEditor
-        library={library} initial={action.initial} isNew={action.isNew} onClose={close}
+        library={action.library} initial={action.initial} isNew={action.isNew} onClose={close}
         onSave={async (entry, makeActive) => {
           await commitPersonas(current => savePersona(current, entry, makeActive, action.isNew ? undefined : action.initial));
           close();
@@ -71,18 +82,20 @@ export function usePersonaVault(visible: boolean) {
     );
   } else if (action?.type === 'transfer') {
     dialogs = (
-      <PersonaTransfers library={library} persona={action.initial} incoming={action.incoming} onClose={close} onFile={entry => start(entry)} />
+      <PersonaTransfers library={library} persona={action.initial} incoming={action.incoming} onClose={close} onFile={entry => start(() => entry)} />
     );
   }
 
   return {
-    library, loading, connected: !!connection && !connection.reconnecting, reconnecting: connection?.reconnecting, dialogs,
-    create: () => start(copyPersona()),
-    edit: (id: string) => { const entry = find(id); if (entry) start(entry, false); },
-    duplicate: (id: string) => { const entry = find(id); if (entry) start(copyPersona(entry)); },
-    remove: (id: string) => { const entry = find(id); if (entry && library.items.length > 1) setAction({ type: 'delete', initial: entry }); },
+    library, thumbnails, loading, connected: !!connection && !connection.reconnecting, reconnecting: connection?.reconnecting, dialogs,
+    create: () => start(() => copyPersona()),
+    edit: (id: string) => { if (find(id)) start(full => full.items.find(item => item.id === id), false); },
+    duplicate: (id: string) => {
+      if (find(id)) start(full => { const entry = full.items.find(item => item.id === id); return entry && copyPersona(entry); });
+    },
+    remove: (id: string) => { if (library.items.length > 1) withEntry(id, initial => setAction({ type: 'delete', initial })); },
     activate,
-    transfer: (id: string) => { const entry = find(id); if (entry) setAction({ type: 'transfer', initial: entry }); },
+    transfer: (id: string) => withEntry(id, initial => setAction({ type: 'transfer', initial })),
     openImport: (fromTavern = false) => setAction({
       type: 'transfer', incoming: fromTavern && connection ? previewPersonas(connection) : undefined,
     }),

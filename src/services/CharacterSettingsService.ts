@@ -235,9 +235,13 @@ export class CharacterSettingsService {
     });
     // Keep full portraits out of the settings row read by every AI operation.
     const table = characterDb.personaPortraits;
-    await characterDb.transaction('rw', table, characterDb.settings, async () => {
+    const thumbnails = characterDb.personaThumbnails;
+    const replaced = new Set(changed.map(item => item.id));
+    await characterDb.transaction('rw', [table, thumbnails, characterDb.settings], async () => {
       const removed = (await table.toCollection().primaryKeys()).filter(id => !retained.has(id));
       if (removed.length) await table.bulkDelete(removed);
+      const stale = (await thumbnails.toCollection().primaryKeys()).filter(id => !retained.has(id) || replaced.has(id));
+      if (stale.length) await thumbnails.bulkDelete(stale);
       if (changed.length) await table.bulkPut(changed.map(item => item.avatar!), changed.map(item => item.id));
       await characterDb.settings.put({
         ...settings,

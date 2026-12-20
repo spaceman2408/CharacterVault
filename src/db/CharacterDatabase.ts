@@ -317,6 +317,7 @@ export class CharacterDatabase extends Dexie {
 
   chatNodes!: Table<VaultChatNode, string>;
   personaPortraits!: Table<string, string>;
+  personaThumbnails!: Table<string, string>;
 
   constructor() {
     super('character-vault-db');
@@ -654,6 +655,7 @@ export class CharacterDatabase extends Dexie {
     });
 
     this.version(18).stores({ personaPortraits: '' });
+    this.version(19).stores({ personaThumbnails: '' });
   }
 
   private async syncLorebookListIndex(lorebook: VaultLorebook): Promise<void> {

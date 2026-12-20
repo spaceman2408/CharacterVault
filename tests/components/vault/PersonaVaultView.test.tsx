@@ -19,6 +19,7 @@ function fixture() {
         { id: 'c', name: 'Alex', description: 'Engineer' },
       ],
     },
+    thumbnails: new Map<string, string | undefined>(),
     loading: false,
     connected: true,
     reconnecting: false,
@@ -74,4 +75,15 @@ it('shows the avatar filename only for untitled linked personas that share a nam
   expect(screen.getByText('2-Andy.png')).toBeTruthy();
   expect(screen.queryByText('alex.png')).toBeNull();
   expect(screen.getByText('Linked to SillyTavern')).toBeTruthy();
+});
+
+it('shows the stored thumbnail instead of the full portrait', () => {
+  const vault = fixture();
+  vault.thumbnails = new Map([['c', 'data:image/webp;base64,THUMB']]);
+  vault.library.items = [{ id: 'c', name: 'Alex', description: 'Engineer', avatar: 'data:image/png;base64,FULL' }] as unknown as typeof vault.library.items;
+  vault.library.activeId = 'c';
+  const { container } = render(<PersonaVaultView vault={vault} searchQuery="" />);
+  const sources = [...container.querySelectorAll('img')].map(img => img.getAttribute('src'));
+  expect(sources).toContain('data:image/webp;base64,THUMB');
+  expect(sources).not.toContain('data:image/png;base64,FULL');
 });

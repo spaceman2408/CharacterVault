@@ -4,6 +4,7 @@ import type { PersonaEntry, PersonaLibrary } from '../../db/characterTypes';
 import { characterSettingsService } from '../CharacterSettingsService';
 import { normalizeChatSettings } from './chatPresets';
 import { normalizePersonaLibrary, withPersonaLibrary } from './personaLibrary';
+import { generatePortraitThumbnail } from '../../utils/thumbnail';
 
 export async function readPersonaVault(portraits: boolean): Promise<PersonaLibrary> {
   const raw = await characterDb.settings.get('app-settings');
@@ -76,4 +77,33 @@ export async function readPersonaFile(file: File): Promise<PersonaEntry> {
     await image.decode();
   }
   return { id: uuid(), name, description, avatar, ...(title ? { title } : {}) };
+}
+
+export async function readPersonaEntry(id: string): Promise<PersonaEntry | undefined> {
+  const entry = (await readPersonaVault(false)).items.find(item => item.id === id);
+  const avatar = entry && await characterDb.personaPortraits.get(id);
+  return entry && (avatar ? { ...entry, avatar } : entry);
+}
+
+const generating = new Set<string>();
+
+export async function ensurePersonaThumbnails(ids: string[]) {
+  for (const id of ids) {
+    if (generating.has(id)) continue;
+    generating.add(id);
+    try {
+      const portrait = await characterDb.personaPortraits.get(id);
+      if (!portrait) continue;
+      let thumbnail = portrait;
+      try {
+        const small = await generatePortraitThumbnail(portrait);
+        if (small.length < portrait.length) thumbnail = small;
+      } catch { /* Keep the original when this browser cannot resize it. */ }
+      await characterDb.transaction('rw', characterDb.personaPortraits, characterDb.personaThumbnails, async () => {
+        if (await characterDb.personaPortraits.get(id) === portrait) await characterDb.personaThumbnails.put(thumbnail, id);
+      });
+    } finally {
+      generating.delete(id);
+    }
+  }
 }

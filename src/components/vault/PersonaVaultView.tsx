@@ -32,7 +32,7 @@ function PersonaCard({ item, vault, view, clash }: { item: PersonaEntry; vault: 
         className={`flex min-w-0 flex-1 text-left focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-accent ${grid ? 'flex-col' : 'items-center gap-3 p-3 sm:p-4'}`}
       >
         <span className={`relative block shrink-0 overflow-hidden ${grid ? 'aspect-5/4 w-full' : 'size-16 rounded-xl'}`}>
-          <ChatAvatar name={name} src={item.avatar} tone="user" className={`size-full ${grid ? 'text-4xl! sm:text-5xl!' : 'text-lg!'}`} />
+          <ChatAvatar name={name} src={vault.thumbnails.get(item.id) ?? item.avatar} tone="user" className={`size-full ${grid ? 'text-4xl! sm:text-5xl!' : 'text-lg!'}`} />
           {grid && (
             <span className="absolute right-2 top-2 rounded-lg bg-surface/95 p-2 text-fg-muted shadow-sm transition-colors group-hover:text-accent">
               <Pencil className="size-4" />
@@ -95,7 +95,7 @@ export function PersonaVaultView({ vault, searchQuery }: { vault: Vault; searchQ
       <div className="mb-6 flex flex-wrap items-center justify-between gap-4 rounded-2xl border border-border bg-surface p-4 sm:p-5">
         {active && (
           <button type="button" className="flex min-w-0 items-center gap-3 rounded-xl text-left hover:text-accent" onClick={() => vault.edit(active.id)}>
-            <ChatAvatar name={label(active)} src={active.avatar} tone="user" className="size-12 rounded-full ring-2 ring-accent/40 ring-offset-2 ring-offset-surface" />
+            <ChatAvatar name={label(active)} src={vault.thumbnails.get(active.id) ?? active.avatar} tone="user" className="size-12 rounded-full ring-2 ring-accent/40 ring-offset-2 ring-offset-surface" />
             <span className="min-w-0">
               <span className="block text-xs font-medium text-fg-muted">Active in all chats</span>
               <span className="block truncate font-semibold" aria-live="polite">{label(active)}</span>

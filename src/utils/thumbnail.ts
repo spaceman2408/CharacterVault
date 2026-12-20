@@ -33,3 +33,21 @@ export async function generateThumbnail(imageDataUrl: string): Promise<string> {
     img.src = imageDataUrl;
   });
 }
+
+/** Sharp, display-sized copy of a persona portrait. Throws where canvas decoding is unavailable. */
+export async function generatePortraitThumbnail(imageDataUrl: string, maxWidth = 480, maxHeight = 960): Promise<string> {
+  const bitmap = await createImageBitmap(await (await fetch(imageDataUrl)).blob());
+  try {
+    const scale = Math.min(maxWidth / bitmap.width, maxHeight / bitmap.height, 1);
+    const canvas = document.createElement('canvas');
+    canvas.width = Math.max(1, Math.round(bitmap.width * scale));
+    canvas.height = Math.max(1, Math.round(bitmap.height * scale));
+    const ctx = canvas.getContext('2d');
+    if (!ctx) throw new Error('Canvas is unavailable.');
+    ctx.imageSmoothingQuality = 'high';
+    ctx.drawImage(bitmap, 0, 0, canvas.width, canvas.height);
+    return canvas.toDataURL('image/webp', 0.85);
+  } finally {
+    bitmap.close();
+  }
+}
