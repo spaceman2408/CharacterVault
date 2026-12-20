@@ -69,13 +69,14 @@ const TextBlock: React.FC<{
   label: string;
   value: string;
   rows: number;
+  autoSize?: boolean;
   onChange: (value: string) => void;
-}> = ({ id, label, value, rows, onChange }) => (
+}> = ({ id, label, value, rows, autoSize = true, onChange }) => (
   <div id={`${id}-row`} className="scroll-mt-4 px-4 py-3">
     <label htmlFor={id} className="mb-2 block text-sm text-fg">
       {label}
     </label>
-    <textarea id={id} value={value} onChange={(e) => onChange(e.target.value)} rows={rows} className={textareaClass} />
+    <textarea id={id} value={value} onChange={(e) => onChange(e.target.value)} rows={rows} className={autoSize ? textareaClass + ' field-sizing-content min-h-18' : textareaClass} />
   </div>
 );
 

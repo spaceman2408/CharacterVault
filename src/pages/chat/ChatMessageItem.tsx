@@ -21,7 +21,7 @@ const iconBtn =
   'p-1.5 rounded-md text-fg-subtle hover:text-accent hover:bg-accent-soft disabled:opacity-30 disabled:pointer-events-none transition-colors';
 const actionBtn = `${iconBtn} opacity-100 md:opacity-0 md:group-hover:opacity-100 focus:opacity-100`;
 
-function CopyMessageButton({ text }: { text: string }): React.ReactElement {
+function CopyMessageButton({ text, disabled }: { text: string; disabled: boolean }): React.ReactElement {
   const [copied, setCopied] = useState(false);
   useEffect(() => {
     if (!copied) return;
@@ -31,6 +31,7 @@ function CopyMessageButton({ text }: { text: string }): React.ReactElement {
   return (
     <button
       className={actionBtn}
+      disabled={disabled}
       onClick={() => {
         void navigator.clipboard.writeText(text).then(
           () => setCopied(true),
@@ -274,7 +275,7 @@ export function ChatMessageItem({
             <RotateCcw className="w-3.5 h-3.5" />
           </button>
         )}
-        <CopyMessageButton text={text} />
+        <CopyMessageButton text={text} disabled={busy || streaming || !text} />
         <button
           className={actionBtn}
           onClick={() => setEditing(rawText)}
