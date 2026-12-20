@@ -21,6 +21,7 @@ function fixture() {
     },
     loading: false,
     connected: true,
+    reconnecting: false,
     dialogs: null,
     create: vi.fn(), edit: vi.fn(), duplicate: vi.fn(), remove: vi.fn(),
     activate: vi.fn(), transfer: vi.fn(), openImport: vi.fn(),

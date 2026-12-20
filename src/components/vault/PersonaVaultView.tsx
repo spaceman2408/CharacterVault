@@ -106,7 +106,7 @@ export function PersonaVaultView({ vault, searchQuery }: { vault: Vault; searchQ
         <div className="flex flex-wrap items-center gap-3">
           <a href="#/companion" className="inline-flex items-center gap-2 text-sm text-fg-muted hover:text-accent hover:underline">
             <span className={`size-2 rounded-full ${vault.connected ? 'bg-success' : 'bg-fg-subtle'}`} />
-            {vault.connected ? 'Companion connected' : 'Connect SillyTavern'}
+            {vault.reconnecting ? 'Reconnecting…' : vault.connected ? 'Companion connected' : 'Connect SillyTavern'}
           </a>
           <button
             type="button"

@@ -162,7 +162,7 @@ export function CompanionPage() {
         <div className="flex flex-wrap items-center gap-3">
           <h1 className="text-2xl font-semibold tracking-tight">SillyTavern Companion</h1>
           {connection && <span className="flex items-center gap-2 rounded-full border border-border bg-surface px-3 py-1 text-xs">
-            <span className="size-2 rounded-full bg-success" />Connected
+            {connection.reconnecting ? 'Reconnecting…' : <><span className="size-2 rounded-full bg-success" />Connected</>}
           </span>}
         </div>
         {connection ? (

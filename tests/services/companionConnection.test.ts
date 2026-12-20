@@ -1,12 +1,59 @@
 // @vitest-environment jsdom
 import { afterEach, expect, it, vi } from 'vitest';
 import { act, cleanup, renderHook } from '@testing-library/react';
-import { connectCompanion, fastTransfers, useCompanion } from '../../src/services/companion/connection';
+import { connectCompanion, fastTransfers, restoreCompanion, useCompanion } from '../../src/services/companion/connection';
 
 afterEach(() => {
   cleanup();
   localStorage.clear();
+  sessionStorage.clear();
   vi.unstubAllGlobals();
+});
+
+it('resumes only the approved profile, pauses transfers during reload and forgets a disconnected pair', async () => {
+  const channels: TestChannel[] = [];
+  class TestChannel {
+    onmessage?: (event: { data: unknown }) => void;
+    postMessage = vi.fn();
+    close = vi.fn();
+    name: string;
+    constructor(name: string) {
+      this.name = name;
+      channels.push(this);
+    }
+    receive(data: unknown) { this.onmessage?.({ data }); }
+  }
+  vi.stubGlobal('BroadcastChannel', TestChannel);
+  vi.stubGlobal('performance', { getEntriesByType: () => [{ type: 'reload' }], now: () => 0 });
+  const origin = 'http://127.0.0.1:8000';
+  const session = crypto.randomUUID();
+  const profile = origin + '/a';
+  const ready = { type: 'ready', resume: session, profile, origin };
+  const { result } = renderHook(() => useCompanion());
+  const restore = async (account: string) => {
+    sessionStorage.setItem('cv.companion.pair', JSON.stringify({ origin, session, profile }));
+    await act(async () => {
+      const pending = restoreCompanion();
+      channels.at(-1)!.receive({ ...ready, profile: account });
+      await pending;
+    });
+  };
+  await restore(origin + '/b');
+  expect(result.current).toBeNull();
+  expect(sessionStorage.getItem('cv.companion.pair')).toBeNull();
+  await restore(profile);
+  const channel = channels.at(-1)!;
+  expect(channel.name).toBe('cv:' + session);
+  expect(result.current?.profile).toBe(profile);
+  act(() => channel.receive({ type: 'pause' }));
+  await expect(result.current!.request('personas.list')).rejects.toThrow(/reconnecting/);
+  act(() => channel.receive({ type: 'relay-ready', origin }));
+  expect(channel.postMessage).toHaveBeenLastCalledWith({ type: 'cv-connect', session });
+  act(() => channel.receive(ready));
+  expect(result.current?.reconnecting).toBeFalsy();
+  act(() => result.current!.disconnect());
+  expect(restoreCompanion()).toBeUndefined();
+  expect(channels).toHaveLength(2);
 });
 
 it('requires both opt-ins on every request, scopes trust to the profile, and reacts to revocation', async () => {

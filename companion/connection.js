@@ -45,6 +45,7 @@ export function installCompanion(getVaultBaseUrl, getSettings) {
     const button = document.getElementById('charvault_connect');
     const status = document.getElementById('charvault_connection');
     const fast = document.getElementById('charvault_fast');
+    const storageKey = 'cv.companion.pair';
     let current;
     const allowed = origin => new URL(getVaultBaseUrl()).origin === origin && getSettings().fastTransfersOrigin === origin;
 
@@ -80,6 +81,7 @@ export function installCompanion(getVaultBaseUrl, getSettings) {
     });
 
     function disconnect(message = 'Connect to exchange character cards and personas.') {
+        try { sessionStorage.removeItem(storageKey); } catch { /* Storage is optional. */ }
         if (!current) return;
         const { timer, frame, port } = current;
         clearTimeout(timer);
@@ -106,22 +108,27 @@ export function installCompanion(getVaultBaseUrl, getSettings) {
             status.textContent = 'Allow popups for SillyTavern and try again.';
             return;
         }
+        startRelay(url, session, popup);
+        showState('Connecting', 'Approve the connection in ' + url.origin + '.', 'Cancel connection', 'xmark');
+    });
+
+    function startRelay(url, session, popup, saved) {
+        const params = new URLSearchParams({ origin: location.origin, session });
         const frame = document.createElement('iframe');
         frame.hidden = true;
         frame.title = 'CharacterVault connection';
         frame.src = new URL('companion-relay.html#' + params, url).href;
         const timer = setTimeout(() => disconnect('Connection timed out. Use the same hostname and scheme on both sites, or use clipboard export.'), 120000);
-        current = { popup, frame, session, origin: url.origin, timer };
+        current = { popup, frame, session, origin: url.origin, timer, saved };
         document.body.append(frame);
-        showState('Connecting', 'Approve the connection in ' + url.origin + '.', 'Cancel connection', 'xmark');
-    });
+    }
 
     window.addEventListener('message', async event => {
         const link = current;
         if (!link || link.port || event.origin !== link.origin || event.data?.session !== link.session) return;
         const relay = event.source === link.frame.contentWindow;
         if (relay && event.data.type === 'cv-relay') {
-            event.source.postMessage({ type: 'cv-relay-init', session: link.session }, link.origin);
+            event.source.postMessage({ type: 'cv-relay-init', session: link.session, resume: link.saved?.resume }, link.origin);
             return;
         }
         if ((!relay && event.source !== link.popup) || event.data.type !== 'cv-connect' || !event.ports[0]) return;
@@ -138,10 +145,36 @@ export function installCompanion(getVaultBaseUrl, getSettings) {
                 allowFastTransfers: allowed,
                 context: () => SillyTavern.getContext(), connected: () => current === link,
             });
+            if (link.saved && link.saved.profile !== transfers.profile) {
+                return disconnect('Profile changed. Connect again to approve this profile.');
+            }
+            if (relay && !link.saved) {
+                const saved = { resume: crypto.randomUUID(), profile: transfers.profile, url: getVaultBaseUrl() };
+                try {
+                    sessionStorage.setItem(storageKey, JSON.stringify(saved));
+                    link.saved = saved;
+                } catch { /* Keep a one-time connection if storage is blocked. */ }
+            }
+            function ready() {
+                if (location.origin + '/' + encodeURIComponent(user.getCurrentUserHandle()) !== transfers.profile) {
+                    return disconnect('Profile changed. Connect again.');
+                }
+                clearTimeout(link.timer);
+                showState('Connected', link.origin + ' · Keep both tabs open.', 'Disconnect', 'link-slash');
+                port.postMessage({ type: 'ready', origin: location.origin, profile: transfers.profile,
+                    resume: link.saved?.resume, fastTransfers: allowed(link.origin) });
+            }
             let busy = false;
             port.onmessage = async ({ data }) => {
                 if (current !== link) return;
                 if (data?.type === 'disconnect') return disconnect();
+                if (data?.type === 'resume') return ready();
+                if (data?.type === 'pause') {
+                    clearTimeout(link.timer);
+                    link.timer = setTimeout(() => disconnect('Vault tab closed. Connect again.'), 120000);
+                    showState('Connecting', 'Waiting for CharacterVault to reload…', 'Disconnect', 'link-slash');
+                    return;
+                }
                 if (typeof data?.id !== 'string') return;
                 const { id, method, payload } = data;
                 if (busy) return port.postMessage({ id, error: 'Another transfer is in progress.' });
@@ -155,12 +188,21 @@ export function installCompanion(getVaultBaseUrl, getSettings) {
                     busy = false;
                 }
             };
-            showState('Connected', link.origin + ' · Keep both tabs open.', 'Disconnect', 'link-slash');
-            port.postMessage({ type: 'ready', origin: location.origin, profile: transfers.profile, fastTransfers: allowed(link.origin) });
+            ready();
         } catch {
             disconnect('Unable to load the SillyTavern companion functions. Check your version.');
         }
     });
-    window.addEventListener('pagehide', () => disconnect());
+    window.addEventListener('pagehide', () => {
+        if (!current?.saved) disconnect();
+    });
+    try {
+        const saved = JSON.parse(sessionStorage.getItem(storageKey));
+        if (saved?.resume && saved.url === getVaultBaseUrl() &&
+            performance.getEntriesByType('navigation')[0]?.type === 'reload') {
+            startRelay(new URL(saved.url), crypto.randomUUID(), null, saved);
+            showState('Connecting', 'Reconnecting to CharacterVault…', 'Disconnect', 'link-slash');
+        } else sessionStorage.removeItem(storageKey);
+    } catch { /* Fall back to manual connection. */ }
     return disconnect;
 }
