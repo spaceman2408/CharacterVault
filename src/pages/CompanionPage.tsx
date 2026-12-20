@@ -91,7 +91,7 @@ function CardTransfers({ connection }: { connection: Connection }) {
           <fieldset className="grid max-h-80 gap-2 overflow-y-auto sm:grid-cols-2">
             <legend className="sr-only">Choose a card to send</legend>
             {filtered?.map(item => (
-              <label key={item.id} className={`flex min-w-0 cursor-pointer items-center gap-3 rounded-lg border p-2 focus-within:ring-2 focus-within:ring-inset focus-within:ring-accent ${selected === item.id ? 'border-accent bg-accent-soft' : 'border-border hover:bg-hover'}`}>
+              <label key={item.id} className={`relative flex min-w-0 cursor-pointer items-center gap-3 rounded-lg border p-2 focus-within:ring-2 focus-within:ring-inset focus-within:ring-accent ${selected === item.id ? 'border-accent bg-accent-soft' : 'border-border hover:bg-hover'}`}>
                 <input type="radio" className="sr-only" name="card" value={item.id} checked={selected === item.id}
                   disabled={busy} onChange={() => setSelected(item.id)} />
                 <ChatAvatar name={item.name} src={item.thumbnailData} tone="character" className="size-10 rounded-lg" />
