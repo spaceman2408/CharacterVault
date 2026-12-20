@@ -22,9 +22,9 @@ import {
 import { CharacterSettingsPanel } from '../../components/settings/CharacterSettingsPanel';
 import { CHAT_TEXT_SCALE, type ChatStyle, type ChatWidth } from '../../db/characterTypes';
 import { ChatAIMenu } from './ChatAIMenu';
-import { ChatAvatar } from './ChatAvatar';
 import { CHAT_TEXT, ChatMessageItem } from './ChatMessageItem';
 import { ChatPageHeader } from './ChatPageHeader';
+import { ChatPersonaMenu } from './ChatPersonaMenu';
 import { ChatAuthorsNotePanel } from './ChatAuthorsNotePanel';
 import { ChatBranchesPanel } from './ChatBranchesPanel';
 import { ChatPromptInspector, ChatTokenMeter } from './ChatPromptInspector';
@@ -428,9 +428,7 @@ function ChatView({ characterId, chatId }: { characterId: string; chatId: string
             </div>
             <div className={`${width} mx-auto px-4 sm:px-6 pb-3 pt-1`}>
             <div className="flex items-end gap-1 rounded-2xl border border-border bg-surface p-1.5 focus-within:border-accent focus-within:ring-2 focus-within:ring-accent/25 transition-colors">
-              <div className="p-1.5" title={names.user}>
-                <ChatAvatar name={names.user} src={session.userAvatar} tone="user" className="w-7 h-7 rounded-lg" />
-              </div>
+              <ChatPersonaMenu name={names.user} avatar={session.userAvatar} disabled={busy} />
               <button
                 onClick={() => void handleImpersonate()}
                 disabled={busy || !session.chat || input.trim() !== ''}
