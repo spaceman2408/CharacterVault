@@ -18,8 +18,8 @@ function PersonaCard({ item, vault, view }: { item: PersonaEntry; vault: Vault; 
   const active = item.id === vault.library.activeId;
   const grid = view === 'grid';
   const name = label(item);
-  const title = item.link?.metadata.title;
-  const detail = typeof title === 'string' && title.trim() ? title : item.link?.key;
+  const title = item.title?.trim();
+  const detail = title || item.link?.key;
   return (
     <article
       aria-label={name}
@@ -44,7 +44,7 @@ function PersonaCard({ item, vault, view }: { item: PersonaEntry; vault: Vault; 
           {item.link && (
             <span className="flex items-center gap-1.5 text-xs text-accent" title={`Linked to SillyTavern · ${item.link.key}`}>
               <Link2 className="size-3.5 shrink-0" />
-              <span className="truncate">{typeof title === 'string' && title.trim() ? title : 'Linked to SillyTavern'}</span>
+              <span className="truncate">{title || 'Linked to SillyTavern'}</span>
             </span>
           )}
           <span className={`wrap-anywhere text-sm leading-relaxed text-fg-muted ${grid ? 'line-clamp-3' : 'line-clamp-2'}`}>
@@ -82,7 +82,7 @@ export function PersonaVaultView({ vault, searchQuery }: { vault: Vault; searchQ
   const active = items.find(item => item.id === activeId);
   const query = searchQuery.trim().toLowerCase();
   const sorted = items.filter(item => !query ||
-    [label(item), item.description, item.link?.key, item.link?.metadata.title]
+    [label(item), item.description, item.link?.key, item.title]
       .some(value => typeof value === 'string' && value.toLowerCase().includes(query)));
   if (sort !== 'library') {
     sorted.sort((a, b) => {

@@ -13,7 +13,7 @@ function fixture() {
       items: [
         { id: 'a', name: 'Sam', description: 'Sailor' },
         {
-          id: 'b', name: 'Sam', description: 'Pilot',
+          id: 'b', name: 'Sam', description: 'Pilot', title: 'Aviator',
           link: { profile: 'local', key: 'fly.png', digest: 'abc', metadata: { title: 'Aviator' } },
         },
         { id: 'c', name: 'Alex', description: 'Engineer' },

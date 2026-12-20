@@ -32,8 +32,8 @@ async function readPortrait(file: File): Promise<string> {
   return data;
 }
 
-function downloadPersona({ name, description, avatar }: PersonaEntry) {
-  const file = { kind: 'charactervault-persona', version: 1, persona: { name, description, avatar } };
+function downloadPersona({ name, description, avatar, title }: PersonaEntry) {
+  const file = { kind: 'charactervault-persona', version: 1, persona: { name, description, avatar, title } };
   const url = URL.createObjectURL(new Blob([JSON.stringify(file, null, 2)], { type: 'application/json' }));
   const anchor = document.createElement('a');
   anchor.href = url;
@@ -102,7 +102,8 @@ export function PersonaEditor({ library, initial, isNew, onSave, onClose }: Pers
   const close = () => {
     if (busy) return;
     if (discard) setDiscard(false);
-    else if (fields.some(([key]) => draft[key] !== initial[key]) || active !== makeActive) setDiscard(true);
+    else if (fields.some(([key]) => draft[key] !== initial[key]) || (draft.title ?? '') !== (initial.title ?? '') ||
+      active !== makeActive) setDiscard(true);
     else onClose();
   };
 
@@ -168,6 +169,11 @@ export function PersonaEditor({ library, initial, isNew, onSave, onClose }: Pers
               <label className="block space-y-2 text-sm font-medium">
                 <span>Name</span>
                 <input autoFocus className={field} placeholder="User" value={draft.name} onChange={e => setDraft({ ...draft, name: e.target.value })} />
+              </label>
+              <label className="block space-y-2 text-sm font-medium">
+                <span>Title <span className="font-normal text-fg-muted">(optional, display only)</span></span>
+                <input className={field} value={draft.title ?? ''}
+                  onChange={e => setDraft({ ...draft, title: e.target.value })} />
               </label>
               <div>
                 <div className="flex items-center justify-between">

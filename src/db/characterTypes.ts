@@ -958,6 +958,8 @@ export interface PersonaLink {
 
 export interface PersonaEntry extends ChatPersona {
   id: UUID;
+  /** Display-only label, as in SillyTavern. */
+  title?: string;
   avatar?: string;
   link?: PersonaLink;
 }

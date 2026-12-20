@@ -23,13 +23,15 @@ async function decodeAvatar(value: unknown): Promise<string | undefined> {
 async function readEntry(profile: string, raw: unknown): Promise<PersonaEntry> {
   if (!isObject(raw) || typeof raw.key !== 'string' || !raw.key || /[\\/:]/.test(raw.key)
     || typeof raw.name !== 'string' || typeof raw.digest !== 'string' || !raw.digest
-    || !isObject(raw.metadata) || (raw.metadata.description != null && typeof raw.metadata.description !== 'string')) {
+    || !isObject(raw.metadata) || (raw.metadata.description != null && typeof raw.metadata.description !== 'string')
+    || (raw.metadata.title != null && typeof raw.metadata.title !== 'string')) {
     throw new Error('Invalid SillyTavern persona.');
   }
   return {
     id: crypto.randomUUID(),
     name: raw.name,
     description: raw.metadata.description ?? '',
+    ...(raw.metadata.title ? { title: raw.metadata.title } : {}),
     avatar: await decodeAvatar(raw.avatar),
     link: { profile, key: raw.key, digest: raw.digest, metadata: raw.metadata },
   };
@@ -85,11 +87,12 @@ export async function sendPersona(connection: Connection, persona: PersonaEntry,
   const portraitDigest = avatar && Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256', await avatar.arrayBuffer())))
     .map(byte => byte.toString(16).padStart(2, '0')).join('');
   const result = await connection.request('personas.save', {
-    key: link?.key, digest: link?.digest, name: persona.name, description: persona.description,
+    key: link?.key, digest: link?.digest, name: persona.name, description: persona.description, title: persona.title ?? '',
     avatar: portraitDigest === link?.sentPortraitDigest ? undefined : avatar,
   });
   const saved = await readEntry(connection.profile, result);
-  if ((link && link.key !== saved.link?.key) || saved.name !== persona.name || saved.description !== persona.description) {
+  if ((link && link.key !== saved.link?.key) || saved.name !== persona.name || saved.description !== persona.description ||
+    (saved.title ?? '') !== (persona.title ?? '')) {
     throw new Error('Unexpected response. Verify the persona in SillyTavern before retrying.');
   }
   // SillyTavern may resize a portrait on upload. Keep the Vault original without resending it on text edits.

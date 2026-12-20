@@ -110,8 +110,9 @@ export function createTransfers({ app, personas, user, context, connected, origi
         check((await response.json()).path === key, 'Unexpected avatar filename. Inspect SillyTavern before retrying.');
     }
 
-    async function save({ key, digest, avatar, name, description }, fastTransfers) {
+    async function save({ key, digest, avatar, name, description, title = '' }, fastTransfers) {
         check(typeof name === 'string' && name.trim() && typeof description === 'string', 'Provide a persona name and description.');
+        check(typeof title === 'string', 'Invalid persona title.');
         check(avatar === undefined || (avatar instanceof Blob && avatar.size && /^image\/(png|jpeg|webp|gif)$/.test(avatar.type)),
             'Use a PNG, JPEG, WebP, or GIF portrait.');
         const update = key !== undefined;
@@ -121,7 +122,7 @@ export function createTransfers({ app, personas, user, context, connected, origi
         if (update) check(Object.hasOwn(settings.personas, key), conflict);
         else key = 'cv-' + crypto.randomUUID() + '.png';
         await approve(fastTransfers, (update ? 'Update persona ' + key + ' in SillyTavern?' : 'Create a new SillyTavern persona?') +
-            '\n\n' + name + '\n' + description.slice(0, 500) + (description.length > 500 ? '…' : '') +
+            '\n\n' + name + (title ? ' · ' + title : '') + '\n' + description.slice(0, 500) + (description.length > 500 ? '…' : '') +
             (avatar ? '\nIncludes a portrait.' : ''));
         const saved = await persisted();
         const before = personaState(settings);
@@ -151,19 +152,21 @@ export function createTransfers({ app, personas, user, context, connected, origi
             ensureCurrent();
             if (update) {
                 settings.personas[key] = name;
-                settings.persona_descriptions[key] = { ...old.metadata, description };
+                const { title: _previous, ...metadata } = old.metadata;
+                settings.persona_descriptions[key] = { ...metadata, description, ...(title ? { title } : {}) };
                 if (personas.user_avatar === key) {
                     app.setUserName(name, { toastPersonaNameChange: false });
                     settings.persona_description = description;
                     personas.setPersonaDescription();
                 }
             } else {
-                await personas.initPersona(key, name, description, '');
+                await personas.initPersona(key, name, description, title);
             }
             await app.saveSettings();
             const after = await persisted();
             check(JSON.stringify(snapshot(after.power_user, key)) === JSON.stringify(snapshot(settings, key)) &&
                 after.power_user.personas[key] === name && after.power_user.persona_descriptions[key].description === description &&
+                (after.power_user.persona_descriptions[key].title ?? '') === title &&
                 (after.user_avatar !== key || (after.username === name && after.power_user.persona_description === description)),
                 'Unable to verify saved persona.');
             if (replace && update) {

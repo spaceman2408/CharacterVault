@@ -69,6 +69,18 @@ describe('persona library', () => {
     expect(client.request).toHaveBeenLastCalledWith('personas.save', expect.objectContaining({ key: undefined, digest: undefined }));
   });
 
+  it('migrates titles from SillyTavern metadata, keeps a cleared title and sends titles back', async () => {
+    const titled = { ...person, link: { ...link, metadata: { ...link.metadata, title: 'Pilot' } } };
+    const read = (items: object[]) => normalizeChatSettings({ personaLibrary: { ...library, items } }).personaLibrary.items[0];
+    expect(read([titled]).title).toBe('Pilot');
+    expect(read([{ ...titled, title: '' }]).title).toBe('');
+    const client = connection({ ...link, digest: 'new', name: person.name, metadata: { description: person.description, title: 'Captain' } });
+    const saved = await sendPersona(client, { ...person, title: 'Captain' }, true);
+    expect(saved.title).toBe('Captain');
+    expect(client.request).toHaveBeenCalledWith('personas.save', expect.objectContaining({ title: 'Captain' }));
+    await expect(sendPersona(client, { ...person, title: 'Other' }, true)).rejects.toThrow(/Unexpected/);
+  });
+
   it('accepts exact secure and loopback origins with a session only', () => {
     const session = crypto.randomUUID();
     const invitation = (origin: string) => parseInvitation(new URLSearchParams({ origin, session }));

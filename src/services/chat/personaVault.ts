@@ -28,7 +28,7 @@ export function commitPersonas(update: (current: PersonaLibrary) => PersonaLibra
 
 export function checkPersona(current: PersonaLibrary, expected: PersonaEntry) {
   const entry = current.items.find(item => item.id === expected.id);
-  if (!entry || entry.name !== expected.name || entry.description !== expected.description ||
+  if (!entry || entry.name !== expected.name || entry.description !== expected.description || (entry.title ?? '') !== (expected.title ?? '') ||
     entry.avatar !== expected.avatar || entry.link?.digest !== expected.link?.digest ||
     entry.link?.key !== expected.link?.key || entry.link?.profile !== expected.link?.profile) {
     throw new Error('This persona changed in another view. Reopen it to see the latest version.');
@@ -53,6 +53,7 @@ export function copyPersona(source?: PersonaEntry): PersonaEntry {
     id: uuid(),
     name: source ? (source.name.trim() || 'User') + ' copy' : '',
     description: source?.description ?? '',
+    title: source?.title,
     avatar: source?.avatar,
   };
 }
@@ -64,7 +65,8 @@ export async function readPersonaFile(file: File): Promise<PersonaEntry> {
       typeof data.persona?.name !== 'string' || typeof data.persona.description !== 'string') {
     throw new Error('Choose a persona JSON file exported by CharacterVault.');
   }
-  const { name, description, avatar } = data.persona;
+  const { name, description, avatar, title } = data.persona;
+  if (title !== undefined && typeof title !== 'string') throw new Error('Choose a persona JSON file exported by CharacterVault.');
   if (avatar !== undefined) {
     if (typeof avatar !== 'string' || !/^data:image\/(png|jpeg|webp|gif);base64,/i.test(avatar)) {
       throw new Error('This portrait is not a supported image.');
@@ -73,5 +75,5 @@ export async function readPersonaFile(file: File): Promise<PersonaEntry> {
     image.src = avatar;
     await image.decode();
   }
-  return { id: uuid(), name, description, avatar };
+  return { id: uuid(), name, description, avatar, ...(title ? { title } : {}) };
 }

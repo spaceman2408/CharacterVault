@@ -27,6 +27,9 @@ export function normalizePersonaLibrary(raw: PersonaLibrary | undefined, legacy?
     }
     ids.add(item.id);
     const entry: PersonaEntry = { id: item.id, ...readPersona(item) };
+    // Libraries saved before titles were editable carry them only in the SillyTavern metadata.
+    const title = item.title === undefined ? item.link?.metadata?.title : item.title;
+    if (typeof title === 'string') entry.title = title;
     if (item.avatar) {
       if (typeof item.avatar !== 'string' || !/^data:image\/(png|jpeg|webp|gif);base64,/i.test(item.avatar)) {
         throw new Error('Invalid persona portrait. Use PNG, JPEG, GIF or WebP.');
