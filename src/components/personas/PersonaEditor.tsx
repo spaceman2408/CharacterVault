@@ -10,6 +10,8 @@ interface PersonaEditorProps {
   isNew: boolean;
   onSave: (entry: PersonaEntry, makeActive: boolean) => Promise<void>;
   onSaveToTavern?: (entry: PersonaEntry, makeActive: boolean) => Promise<void>;
+  /** Full portrait for a library item whose `avatar` is only a thumbnail. */
+  loadPortrait?: (id: string) => Promise<string | undefined>;
   onClose: () => void;
 }
 
@@ -47,7 +49,7 @@ const fields = [['name', 'Name'], ['description', 'Description'], ['avatar', 'Po
 
 function InheritFields({ items, onApply }: {
   items: PersonaEntry[];
-  onApply: (patch: Partial<PersonaEntry>) => void;
+  onApply: (patch: Partial<PersonaEntry>, source: PersonaEntry) => void;
 }) {
   const [source, setSource] = useState<PersonaEntry>();
   const [chosen, setChosen] = useState({ name: false, description: true, avatar: false });
@@ -71,7 +73,7 @@ function InheritFields({ items, onApply }: {
             ))}
           </div>
           <button type="button" className={primary} disabled={!selected.length}
-            onClick={() => onApply(Object.fromEntries(selected.map(([key]) => [key, source[key]])))}>
+            onClick={() => onApply(Object.fromEntries(selected.map(([key]) => [key, source[key]])), source)}>
             Copy selected fields
           </button>
         </>
@@ -80,7 +82,7 @@ function InheritFields({ items, onApply }: {
   );
 }
 
-export function PersonaEditor({ library, initial, isNew, onSave, onSaveToTavern, onClose }: PersonaEditorProps) {
+export function PersonaEditor({ library, initial, isNew, onSave, onSaveToTavern, loadPortrait, onClose }: PersonaEditorProps) {
   const dialog = useRef<HTMLDialogElement>(null);
   const portrait = useRef<HTMLInputElement>(null);
   const [draft, setDraft] = useState(initial);
@@ -199,10 +201,14 @@ export function PersonaEditor({ library, initial, isNew, onSave, onSaveToTavern,
                   <button type="button" aria-expanded={inherit} className={`${button} text-accent`} onClick={() => setInherit(!inherit)}>
                     <Copy className="size-4" aria-hidden="true" /> Inherit from another persona
                   </button>
-                  {inherit && <InheritFields items={sources} onApply={patch => {
-                    setDraft({ ...draft, ...patch });
-                    setInherit(false);
-                    setPreview(false);
+                  {inherit && <InheritFields items={sources} onApply={(patch, source) => {
+                    const apply = (full = patch) => {
+                      setDraft(prev => ({ ...prev, ...full }));
+                      setInherit(false);
+                      setPreview(false);
+                    };
+                    if (!patch.avatar || !loadPortrait) apply();
+                    else void run(async () => apply({ ...patch, avatar: (await loadPortrait(source.id)) ?? patch.avatar }));
                   }} />}
                 </div>
               )}

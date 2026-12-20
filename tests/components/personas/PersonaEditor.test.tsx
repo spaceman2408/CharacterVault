@@ -99,4 +99,19 @@ describe('PersonaEditor', () => {
     expect((await screen.findByRole('alert')).textContent).toBe('Connect to the linked profile first.');
     expect(onSave).not.toHaveBeenCalled();
   });
+
+  it('copies the full source portrait, not the thumbnail shown in the picker', async () => {
+    const onSave = vi.fn();
+    const loadPortrait = vi.fn(async () => 'data:image/png;base64,FULL');
+    render(<PersonaEditor initial={library.items[1]} library={library} isNew={false} onSave={onSave} loadPortrait={loadPortrait} onClose={vi.fn()} />);
+    click('Inherit from another persona');
+    click('Choose a source persona');
+    click(/pilot.png/);
+    fireEvent.click(screen.getByRole('checkbox', { name: 'Portrait' }));
+    click('Copy selected fields');
+    await waitFor(() => expect(screen.queryByRole('button', { name: 'Copy selected fields' })).toBeNull());
+    expect(loadPortrait).toHaveBeenCalledWith('a');
+    click('Save changes');
+    expect(onSave.mock.calls[0][0].avatar).toBe('data:image/png;base64,FULL');
+  });
 });
