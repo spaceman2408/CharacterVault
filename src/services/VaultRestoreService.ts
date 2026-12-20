@@ -390,7 +390,7 @@ export class VaultRestoreService {
       ...(data.agentSkills
         ? { agentSkills: isDefaultAgentSkills(data.agentSkills) ? undefined : data.agentSkills }
         : {}),
-    });
+    }, data.chat ? 'replace' : undefined);
 
     const storedSpell = await characterSettingsService.getSpellcheckSettings();
     await characterSettingsService.saveSpellcheckSettings({

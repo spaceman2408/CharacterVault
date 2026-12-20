@@ -361,6 +361,8 @@ export type VaultChatRole = 'user' | 'character';
 /** One message in a chat tree. Branches are siblings that share a parentId. */
 export interface VaultChatNode {
   id: string;
+  userName?: string;
+  personaId?: UUID;
   chatId: UUID;
   parentId: string | null;
   role: VaultChatRole;
@@ -946,6 +948,26 @@ export interface ChatPersona {
   description: string;
 }
 
+export interface PersonaLink {
+  profile: string;
+  key: string;
+  digest: string;
+  sentPortraitDigest?: string;
+  metadata: Record<string, unknown>;
+}
+
+export interface PersonaEntry extends ChatPersona {
+  id: UUID;
+  avatar?: string;
+  link?: PersonaLink;
+}
+
+export interface PersonaLibrary {
+  version: 1;
+  activeId: UUID;
+  items: PersonaEntry[];
+}
+
 export type ChatStyle = 'cv' | 'flat' | 'bubbles' | 'document';
 
 export const CHAT_STYLES: readonly ChatStyle[] = ['cv', 'flat', 'bubbles', 'document'];
@@ -964,6 +986,7 @@ export interface ChatSettings {
   presets: ChatPreset[];
   activePresetId: UUID;
   persona: ChatPersona;
+  personaLibrary: PersonaLibrary;
   style: ChatStyle;
   textSize: ChatTextSize;
   width: ChatWidth;
@@ -1016,6 +1039,7 @@ export const DEFAULT_CHAT_SETTINGS: ChatSettings = {
   presets: [DEFAULT_CHAT_PRESET],
   activePresetId: DEFAULT_CHAT_PRESET.id,
   persona: { name: '', description: '' },
+  personaLibrary: { version: 1, activeId: 'legacy', items: [{ id: 'legacy', name: '', description: '' }] },
   style: 'cv',
   textSize: 'default',
   width: 'default',

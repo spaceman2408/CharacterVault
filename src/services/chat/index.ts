@@ -15,7 +15,7 @@ export {
   type ChatLeafState,
   type ChatTree,
 } from './chatTree';
-export { applyChatMacros, DEFAULT_USER_NAME, type MacroContext, type MacroNames } from './macros';
+export { applyChatMacros, DEFAULT_USER_NAME, messageContext, personaName, type MacroContext, type MacroNames } from './macros';
 export {
   buildChatPrompt,
   buildChatPromptParts,

@@ -10,10 +10,18 @@ import type {
 } from '../../db/characterTypes';
 import { clearUnsentText } from '../../utils/chatUnsentText';
 import { greetingsFromSpec, moveLeaf, type ChatLeafState } from './chatTree';
+import { normalizeChatSettings } from './chatPresets';
+import { personaName } from './macros';
 
 export interface LoadedChat {
   chat: VaultChat;
   nodes: VaultChatNode[];
+}
+
+async function currentIdentity() {
+  const settings = await characterDb.settings.get('app-settings');
+  const { persona, personaLibrary } = normalizeChatSettings(settings?.chat);
+  return { userName: personaName(persona), personaId: personaLibrary.activeId };
 }
 
 export class ChatService {
@@ -34,6 +42,7 @@ export class ChatService {
       updatedAt: now,
     };
     const greetings = greetingsFromSpec(character.data.spec);
+    const greetingUser = greetings.length ? (await currentIdentity()).userName : undefined;
     await characterDb.transaction('rw', [characterDb.chats, characterDb.chatNodes], async () => {
       if (greetings.length > 0) {
         const root: VaultChatNode = {
@@ -41,6 +50,7 @@ export class ChatService {
           chatId: chat.id,
           parentId: null,
           role: 'character',
+          userName: greetingUser,
           swipes: greetings,
           activeSwipe: 0,
           createdAt: now,
@@ -83,14 +93,17 @@ export class ChatService {
     parentId: string | null,
     role: VaultChatRole,
     text: string,
-    extras: SwipeExtras = {},
+    extras: SwipeExtras & Pick<VaultChatNode, 'userName' | 'personaId'> = {},
   ): Promise<VaultChatNode> {
+    const identity = extras.userName ? extras : await currentIdentity();
     const now = new Date().toISOString();
     const node: VaultChatNode = {
       id: uuidv4(),
       chatId,
       parentId,
       role,
+      userName: identity.userName,
+      ...(role === 'user' ? { personaId: identity.personaId } : {}),
       swipes: [text],
       activeSwipe: 0,
       ...(extras.activations?.length ? { activations: [extras.activations] } : {}),

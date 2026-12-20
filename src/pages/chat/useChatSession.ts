@@ -4,7 +4,6 @@ import { characterDb } from '../../db/CharacterDatabase';
 import type {
   Character,
   ChatAuthorsNote,
-  ChatPersona,
   ChatPreset,
   ChatStyle,
   ChatTextSize,
@@ -28,11 +27,11 @@ import {
   buildChatTree,
   chatService,
   childrenOf,
-  DEFAULT_USER_NAME,
   greetingsFromSpec,
   joinContinuation,
   moveLeaf,
   normalizeChatSettings,
+  personaName,
   rememberedLeaf,
   resolveActivePath,
   subtreeIds,
@@ -65,6 +64,8 @@ export interface ChatSession {
   error: string | null;
   needsSetup: boolean;
   userName: string;
+  userAvatar?: string;
+  personaAvatars: ReadonlyMap<string, string | undefined>;
   style: ChatStyle;
   textSize: ChatTextSize;
   width: ChatWidth;
@@ -106,10 +107,6 @@ export interface ChatSession {
   renameChat: (title: string) => Promise<void>;
 }
 
-function personaName(persona: ChatPersona | undefined): string {
-  return persona?.name.trim() || DEFAULT_USER_NAME;
-}
-
 function errorMessage(error: unknown): string {
   return error instanceof Error && error.message ? error.message : 'The request failed.';
 }
@@ -141,6 +138,18 @@ export function useChatSession(chatId: string, character: Character | null | und
   const showReasoning = settingsRow?.ai?.showReasoning !== false;
   const persona = chatSettings?.persona;
   const userName = personaName(persona);
+  const library = chatSettings?.personaLibrary;
+  const portraitIds = useMemo(() => {
+    const ids = new Set<string>();
+    if (library) ids.add(library.activeId);
+    for (const node of nodes) if (node.personaId) ids.add(node.personaId);
+    return [...ids];
+  }, [library, nodes]);
+  const portraits = useLiveQuery(async () => {
+    const images = await characterDb.personaPortraits.bulkGet(portraitIds);
+    return new Map(portraitIds.map((id, i) => [id, images[i]]));
+  }, [portraitIds]);
+  const personaAvatars = useMemo(() => new Map(library?.items.map(item => [item.id, portraits?.get(item.id) ?? item.avatar])), [library, portraits]);
 
   const serviceRef = useRef<AIService | null>(null);
   const stoppedRef = useRef(false);
@@ -264,7 +273,7 @@ export function useChatSession(chatId: string, character: Character | null | und
         const [config, runSampler, chatSettings] = await Promise.all([
           characterSettingsService.getAISettings(),
           characterSettingsService.getSamplerSettings(),
-          characterSettingsService.getChatSettings(),
+          characterSettingsService.getChatSettings(false),
         ]);
         const runPreset = activeChatPreset(chatSettings);
         const runPersona = chatSettings.persona;
@@ -342,7 +351,9 @@ export function useChatSession(chatId: string, character: Character | null | und
         };
         const extras = { activations: fresh, reasoning, stats };
         if (mode === 'reply') {
-          const node = await chatService.addNode(currentChat.id, last?.id ?? null, 'character', text, extras);
+          const node = await chatService.addNode(currentChat.id, last?.id ?? null, 'character', text, {
+            ...extras, userName: personaName(runPersona),
+          });
           if (mountedRef.current) commit([...nodesRef.current, node], node.id);
         } else if (mode === 'swipe' && target) {
           replaceNode(await chatService.addSwipe(target.id, text, extras));
@@ -377,13 +388,14 @@ export function useChatSession(chatId: string, character: Character | null | und
       const trimmed = text.trim();
       if (trimmed) {
         const parentId = currentPath().at(-1)?.id ?? null;
-        const node = await chatService.addNode(currentChat.id, parentId, 'user', trimmed);
+        const identity = library ? { userName, personaId: library.activeId } : undefined;
+        const node = await chatService.addNode(currentChat.id, parentId, 'user', trimmed, identity);
         if (!mountedRef.current) return;
         commit([...nodesRef.current, node], node.id);
       }
       await run('reply');
     },
-    [commit, currentPath, run],
+    [commit, currentPath, run, library, userName],
   );
 
   const stop = useCallback(() => {
@@ -547,6 +559,8 @@ export function useChatSession(chatId: string, character: Character | null | und
     error,
     needsSetup,
     userName,
+    userAvatar: library && personaAvatars.get(library.activeId),
+    personaAvatars,
     style: chatSettings?.style ?? 'cv',
     textSize: chatSettings?.textSize ?? 'default',
     width: chatSettings?.width ?? 'default',

@@ -312,7 +312,7 @@ export function ChatMessageItem({
           {actions}
         </div>
       )}
-      {avatarClass && <ChatAvatar name={name} src={isUser ? undefined : thumbnail} tone={isUser ? 'user' : 'character'} className={avatarClass} />}
+      {avatarClass && <ChatAvatar name={name} src={thumbnail} tone={isUser ? 'user' : 'character'} className={avatarClass} />}
       <div className={look.column(isUser)}>
         {showHeader && (
           <div className={`flex items-center gap-2 mb-1 min-h-7 ${isUser && !look.actionsInHeader ? 'flex-row-reverse' : ''}`}>

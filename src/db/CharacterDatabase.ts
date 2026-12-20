@@ -316,6 +316,7 @@ export class CharacterDatabase extends Dexie {
   chats!: Table<VaultChat, string>;
 
   chatNodes!: Table<VaultChatNode, string>;
+  personaPortraits!: Table<string, string>;
 
   constructor() {
     super('character-vault-db');
@@ -639,6 +640,20 @@ export class CharacterDatabase extends Dexie {
       chats: 'id, characterId',
       chatNodes: 'id, chatId',
     });
+
+    this.version(17).stores({}).upgrade(async (tx) => {
+      const settings = await tx.table<CharacterVaultSettings, string>('settings').get('app-settings');
+      const chat = settings?.chat;
+      const name = chat?.persona?.name;
+      const userName = (typeof name === 'string' && name.trim()) || 'User';
+      const personaId = chat?.personaLibrary?.activeId || 'legacy';
+      await tx.table<VaultChatNode, string>('chatNodes').toCollection().modify(node => {
+        node.userName ??= userName;
+        if (node.role === 'user') node.personaId ??= personaId;
+      });
+    });
+
+    this.version(18).stores({ personaPortraits: '' });
   }
 
   private async syncLorebookListIndex(lorebook: VaultLorebook): Promise<void> {

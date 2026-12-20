@@ -10,7 +10,7 @@ import { DEFAULT_CHAT_AUTHORS_NOTE } from '../../db/characterTypes';
 import type { ChatMessage } from '../AIService';
 import { AIService, estimateTokens } from '../AIService';
 import { activeText } from './chatTree';
-import { applyChatMacros, type MacroContext, type MacroNames } from './macros';
+import { applyChatMacros, messageContext, type MacroContext, type MacroNames } from './macros';
 import type { DepthInjection, WorldInfoInsertions } from './worldInfo';
 
 const MESSAGE_OVERHEAD_TOKENS = 6;
@@ -165,7 +165,7 @@ export function buildChatPromptParts({
     const node = path[i];
     const item = part('history', {
       role: node.role === 'user' ? 'user' : 'assistant',
-      content: applyChatMacros(activeText(node), ctx),
+      content: applyChatMacros(activeText(node), messageContext(node, ctx)),
     });
     if (item.tokens > budget && history.length > 0) break;
     budget -= item.tokens;

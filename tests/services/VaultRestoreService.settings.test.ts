@@ -46,6 +46,7 @@ describe('vaultRestoreService.applySettingsBackup', () => {
     );
     expect(saveSettings).toHaveBeenCalledWith(
       expect.objectContaining({ ui: expect.objectContaining({ agentKeepEdits: true }) }),
+      'replace',
     );
   });
 
@@ -54,6 +55,7 @@ describe('vaultRestoreService.applySettingsBackup', () => {
     await vaultRestoreService.applySettingsBackup(buildSettingsBackup(savedSettings(), false));
     expect(saveSettings).toHaveBeenCalledWith(
       expect.objectContaining({ ui: expect.objectContaining({ agentKeepEdits: false }) }),
+      'replace',
     );
   });
 });

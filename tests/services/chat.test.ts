@@ -299,6 +299,22 @@ describe("author's note and persona", () => {
     expect(messages.map((m) => m.content)).toContain('Sam is a sailor.');
   });
 
+  it('uses the current persona in the prompt and each saved user name in its own message', () => {
+    const { parts } = buildChatPromptParts({
+      ...base,
+      persona: '{{user}} is a sailor.',
+      path: [
+        { ...node('g', null, 0, 'Hello {{user}}.'), userName: 'Lee' },
+        { ...node('a', 'g', 1, 'I am <USER>.'), userName: 'Lee', personaId: 'old' },
+        { ...node('b', 'a', 2, 'Welcome {{user}}.'), userName: 'Sam' },
+      ],
+    });
+    expect(parts.find(p => p.section === 'persona')?.message.content).toBe('Sam is a sailor.');
+    expect(parts.filter(p => p.section === 'history').map(p => p.message.content)).toEqual([
+      'Hello Lee.', 'I am Lee.', 'Welcome Sam.',
+    ]);
+  });
+
   it('keeps the persona through settings normalization', () => {
     expect(normalizeChatSettings({ persona: { name: 'Sam', description: 'd' } }).persona).toEqual({
       name: 'Sam',

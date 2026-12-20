@@ -35,7 +35,7 @@ export const BackupTab: React.FC<SettingsTabProps> = ({ setDraft, addToast }) =>
   const handleExport = async () => {
     setIsExporting(true);
     try {
-      const saved = await characterSettingsService.getSettings();
+      const saved = await characterSettingsService.getSettings({ includePortraits: true });
       const file = buildSettingsBackup(saved, includeKeys, getFavoriteTags());
       downloadSettingsBackup(file, buildBackupFilename());
       addToast?.(
@@ -101,7 +101,7 @@ export const BackupTab: React.FC<SettingsTabProps> = ({ setDraft, addToast }) =>
         <SettingsRow
           id="backup-export-file"
           label="Settings file"
-          description="AI config, sampler, prompts, chat presets and persona, studio, favorited tags, workspace and layout, as JSON."
+          description="AI config, sampler, prompts, chat presets and persona library, studio, favorited tags, workspace and layout, as JSON."
         >
           <button
             type="button"

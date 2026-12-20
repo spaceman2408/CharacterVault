@@ -1,3 +1,5 @@
+import type { ChatPersona, VaultChatNode } from '../../db/characterTypes';
+
 export interface MacroNames {
   char: string;
   user: string;
@@ -14,6 +16,14 @@ export interface MacroContext extends MacroNames {
 }
 
 export const DEFAULT_USER_NAME = 'User';
+
+export function personaName(persona?: ChatPersona): string {
+  return persona?.name.trim() || DEFAULT_USER_NAME;
+}
+
+export function messageContext(node: VaultChatNode, context: MacroContext): MacroContext {
+  return node.userName ? { ...context, user: node.userName } : context;
+}
 
 const FIELD_MACROS = ['description', 'personality', 'scenario', 'persona', 'mesExamples'] as const;
 

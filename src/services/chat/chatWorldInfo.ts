@@ -1,6 +1,6 @@
 import type { Character, ChatPreset, VaultChatNode } from '../../db/characterTypes';
 import { activeText } from './chatTree';
-import { applyChatMacros, type MacroContext, type MacroNames } from './macros';
+import { applyChatMacros, messageContext, type MacroContext, type MacroNames } from './macros';
 import {
   buildInsertions,
   collectEntries,
@@ -78,10 +78,13 @@ export function resolveChatWorldInfo(input: ChatWorldInfoInput): ChatWorldInfoRe
 
   const scan = scanWorldInfo({
     entries,
-    messages: input.path.map((node) => ({
-      name: node.role === 'user' ? input.names.user : input.names.char,
-      text: macro(activeText(node)),
-    })),
+    messages: input.path.map((node) => {
+      const context = messageContext(node, ctx);
+      return {
+        name: node.role === 'user' ? context.user : context.char,
+        text: applyChatMacros(activeText(node), context),
+      };
+    }),
     settings: input.preset.worldInfo,
     contextLength: input.contextLength,
     trigger: input.trigger,

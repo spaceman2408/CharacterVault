@@ -278,7 +278,7 @@ export function useVaultIO({
     if (isExportingVault) return;
     setIsExportingVault(true);
     try {
-      const saved = await characterSettingsService.getSettings();
+      const saved = await characterSettingsService.getSettings({ includePortraits: true });
       const settings = buildSettingsBackup(saved, includeBackupKeys, getFavoriteTags());
       const result = await characterExportService.exportFullVaultAsZip(
         characterDb.iterateAllCharacters(),

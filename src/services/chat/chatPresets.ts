@@ -1,3 +1,4 @@
+import { activePersona, normalizePersonaLibrary } from './personaLibrary';
 import type {
   ChatWorldInfoSettings,
   ChatPreset,
@@ -116,14 +117,13 @@ export function normalizeChatSettings(raw: unknown): ChatSettings {
   if (presets.length === 0) presets.push(cloneDefaultChatPreset());
   const activePresetId =
     typeof s.activePresetId === 'string' && ids.has(s.activePresetId) ? s.activePresetId : presets[0].id;
-  const persona = (s.persona && typeof s.persona === 'object' ? s.persona : {}) as Partial<ChatSettings['persona']>;
+  const personaLibrary = normalizePersonaLibrary(s.personaLibrary, s.persona);
+  const { name, description } = activePersona(personaLibrary);
   return {
     presets,
     activePresetId,
-    persona: {
-      name: typeof persona.name === 'string' ? persona.name : '',
-      description: typeof persona.description === 'string' ? persona.description : '',
-    },
+    personaLibrary,
+    persona: { name, description },
     style: CHAT_STYLES.find((style) => style === s.style) ?? 'cv',
     textSize: typeof s.textSize === 'string' && Object.hasOwn(CHAT_TEXT_SCALE, s.textSize) ? s.textSize : 'default',
     width: CHAT_WIDTHS.find((w) => w === s.width) ?? 'default',

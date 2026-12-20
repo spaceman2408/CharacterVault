@@ -16,6 +16,7 @@ import {
   applyChatMacros,
   childrenOf,
   joinContinuation,
+  messageContext,
   type MacroNames,
 } from '../../services/chat';
 import { CharacterSettingsPanel } from '../../components/settings/CharacterSettingsPanel';
@@ -271,6 +272,7 @@ function ChatView({ characterId, chatId }: { characterId: string; chatId: string
                 const isLast = index === path.length - 1;
                 const hasChildren = childrenOf(tree, node.id).length > 0;
                 const isCharacter = node.role === 'character';
+                const context = messageContext(node, names);
                 const isGreeting = isCharacter && node.parentId === null;
                 const isTip = isLast && !hasChildren;
                 const nodeDraft = draft && draft.nodeId === node.id ? draft : null;
@@ -295,10 +297,10 @@ function ChatView({ characterId, chatId }: { characterId: string; chatId: string
                   <ChatMessageItem
                     key={node.id}
                     node={node}
-                    name={node.role === 'user' ? names.user : names.char}
-                    thumbnail={character?.thumbnailData}
+                    name={isCharacter ? context.char : context.user}
+                    thumbnail={isCharacter ? character?.thumbnailData : node.personaId && session.personaAvatars.get(node.personaId)}
                     style={style}
-                    text={applyChatMacros(display, names)}
+                    text={applyChatMacros(display, context)}
                     reasoning={showReasoning ? reasoning : undefined}
                     stats={nodeDraft ? null : node.stats?.[node.activeSwipe]}
                     rawText={activeText(node)}
@@ -427,7 +429,7 @@ function ChatView({ characterId, chatId }: { characterId: string; chatId: string
             <div className={`${width} mx-auto px-4 sm:px-6 pb-3 pt-1`}>
             <div className="flex items-end gap-1 rounded-2xl border border-border bg-surface p-1.5 focus-within:border-accent focus-within:ring-2 focus-within:ring-accent/25 transition-colors">
               <div className="p-1.5" title={names.user}>
-                <ChatAvatar name={names.user} tone="user" className="w-7 h-7 rounded-lg" />
+                <ChatAvatar name={names.user} src={session.userAvatar} tone="user" className="w-7 h-7 rounded-lg" />
               </div>
               <button
                 onClick={() => void handleImpersonate()}

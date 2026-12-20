@@ -345,6 +345,20 @@ describe('chat world info in the prompt', () => {
     expect(contents.slice(-3)).toEqual(['Hello Sam', 'Depth note', 'Tell me about Ava and the dragon']);
   });
 
+  it('scans the historical user name without changing the active persona', () => {
+    const wi = resolveChatWorldInfo({
+      character: character([
+        entry({ keys: ['Lee'], content: 'Archive for {{user}}.', position: 'after_char' }),
+      ]),
+      path: [{ ...chatNode('g', 0, 'Hello {{user}}'), userName: 'Lee' }],
+      names: { char: 'Ava', user: 'Sam' },
+      preset: cloneDefaultChatPreset(),
+      contextLength: DEFAULT_SETTINGS.sampler.contextLength,
+      trigger: 'normal',
+    });
+    expect(wi?.insertions.after).toBe('Archive for Sam.');
+  });
+
   it('replays sticky entries from earlier messages on the branch', () => {
     const preset = cloneDefaultChatPreset();
     const sticky = entry({ keys: ['dragon'], content: 'Sticky lore', extensions: { sticky: 4 } });
