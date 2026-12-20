@@ -68,13 +68,11 @@ const storageKey = 'cv.companion.pair';
 
 export function restoreCompanion() {
   try {
-    const saved = JSON.parse(sessionStorage.getItem(storageKey) ?? 'null');
-    if (!saved || window.parent !== window) return;
+    const saved = JSON.parse(localStorage.getItem(storageKey) ?? 'null');
+    if (!saved || window.parent !== window || location.hash.startsWith('#/companion?')) return;
     const invitation = parseInvitation(new URLSearchParams(saved));
-    if (!invitation || typeof saved.profile !== 'string' || !saved.profile.startsWith(invitation.origin + '/') ||
-        (performance.getEntriesByType('navigation')[0] as PerformanceNavigationTiming | undefined)?.type !== 'reload' ||
-        location.hash.startsWith('#/companion?')) {
-      sessionStorage.removeItem(storageKey);
+    if (!invitation || typeof saved.profile !== 'string' || !saved.profile.startsWith(invitation.origin + '/')) {
+      localStorage.removeItem(storageKey);
       return;
     }
     return connectCompanion(invitation, new AbortController().signal, saved.profile).catch(() => undefined);
@@ -105,15 +103,21 @@ export function connectCompanion({ origin, session }: CompanionInvitation, signa
       refreshPreference();
     }
     let pending: { id: string; finish: (result: unknown, error?: string) => void } | undefined;
-    let timer = window.setTimeout(() => close('No response. Use the same hostname and scheme in both apps and reconnect from SillyTavern.'), profile ? 120000 : 15000);
+    const saved = profile ? localStorage.getItem(storageKey) : null;
+    const timer = profile ? undefined : window.setTimeout(() => close('No response. Use the same hostname and scheme in both apps and reconnect from SillyTavern.'), 15000);
 
-    function close(reason: string) {
+    function replaced(event: StorageEvent) {
+      if (event.key === storageKey && event.newValue !== saved) close('Paired again elsewhere.', false);
+    }
+
+    function close(reason: string, forget = true) {
       if (closed) return;
       closed = true;
       clearTimeout(timer);
       window.removeEventListener('pagehide', pause);
-      if (profile) {
-        try { sessionStorage.removeItem(storageKey); } catch { /* Storage may be disabled. */ }
+      window.removeEventListener('storage', replaced);
+      if (profile && forget) {
+        try { localStorage.removeItem(storageKey); } catch { /* Storage may be disabled. */ }
       }
       window.removeEventListener('storage', refreshPreference);
       signal.removeEventListener('abort', disconnect);
@@ -125,7 +129,7 @@ export function connectCompanion({ origin, session }: CompanionInvitation, signa
 
     function pause() {
       if (!profile) return disconnect();
-      channel.postMessage({ type: 'pause' });
+      channel.postMessage({ type: 'pause', vault: true });
       channel.close();
     }
 
@@ -140,7 +144,7 @@ export function connectCompanion({ origin, session }: CompanionInvitation, signa
         if (connection?.reconnecting) throw new Error('Wait for SillyTavern to finish reconnecting.');
         if (closed || !linked || pending) throw new Error('Reconnect or finish the pending transfer first.');
         const id = crypto.randomUUID();
-        const timeout = window.setTimeout(() => close('Transfer timed out. Check SillyTavern before retrying.'), 120000);
+        const timeout = window.setTimeout(() => close('Transfer timed out. Check SillyTavern before retrying.', false), 120000);
         pending = {
           id,
           finish(result, error) {
@@ -163,11 +167,13 @@ export function connectCompanion({ origin, session }: CompanionInvitation, signa
     channel.onmessage = function receive({ data }: MessageEvent) {
       if (!data || closed) return;
       if (data.type === 'disconnect') return close('SillyTavern disconnected.');
+      if (data.type === 'pause' && data.vault) {
+        if (linked) channel.postMessage(hello());
+        return;
+      }
       if (profile && data.type === 'pause') {
         if (connection) publish({ ...connection, reconnecting: true });
-        pending?.finish(null, 'SillyTavern reloaded. Check the transfer before retrying.');
-        clearTimeout(timer);
-        timer = window.setTimeout(() => close('SillyTavern disconnected.'), 120000);
+        pending?.finish(null, 'SillyTavern closed. Check the transfer before retrying.');
         return;
       }
       if (!pair && data.type === 'relay-ready' && data.origin === origin) return channel.postMessage(hello());
@@ -181,14 +187,14 @@ export function connectCompanion({ origin, session }: CompanionInvitation, signa
           channel = new BroadcastChannel('cv:' + session);
           channel.onmessage = receive;
           try {
-            sessionStorage.setItem(storageKey, JSON.stringify({ origin, session, profile: data.profile }));
+            localStorage.setItem(storageKey, JSON.stringify({ origin, session, profile: data.profile }));
             profile = data.profile;
           } catch { /* Allow transfers without resuming on reload. */ }
         }
         clearTimeout(timer);
         signal.removeEventListener('abort', disconnect);
+        if (!linked) window.addEventListener('storage', refreshPreference);
         linked = true;
-        window.addEventListener('storage', refreshPreference);
         publish({
           origin, profile: data.profile, request, disconnect, setFast,
           vaultFast: readPreference(data.profile), tavernFast: data.fastTransfers === true,
@@ -202,6 +208,16 @@ export function connectCompanion({ origin, session }: CompanionInvitation, signa
     };
     window.addEventListener('pagehide', pause);
     signal.addEventListener('abort', disconnect);
+    if (profile) {
+      window.addEventListener('storage', replaced);
+      linked = true;
+      window.addEventListener('storage', refreshPreference);
+      publish({
+        origin, profile, request, disconnect, setFast, reconnecting: true,
+        vaultFast: readPreference(profile), tavernFast: false,
+      });
+      resolve();
+    }
     if (pair) opener.postMessage(hello(), origin, [pair.port2]);
     else channel.postMessage(hello());
   });

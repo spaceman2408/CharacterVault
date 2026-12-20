@@ -47,6 +47,7 @@ export function installCompanion(getVaultBaseUrl, getSettings) {
     const fast = document.getElementById('charvault_fast');
     const storageKey = 'cv.companion.pair';
     let current;
+    let owner = !navigator.locks;
     const allowed = origin => new URL(getVaultBaseUrl()).origin === origin && getSettings().fastTransfersOrigin === origin;
 
     function showState(title, detail, action, icon) {
@@ -81,7 +82,7 @@ export function installCompanion(getVaultBaseUrl, getSettings) {
     });
 
     function disconnect(message = 'Connect to exchange character cards and personas.') {
-        try { sessionStorage.removeItem(storageKey); } catch { /* Storage is optional. */ }
+        try { localStorage.removeItem(storageKey); } catch { /* Storage is optional. */ }
         if (!current) return;
         const { timer, frame, port } = current;
         clearTimeout(timer);
@@ -94,6 +95,10 @@ export function installCompanion(getVaultBaseUrl, getSettings) {
 
     button.addEventListener('click', () => {
         if (current) return disconnect();
+        if (!owner) {
+            status.textContent = 'Use the SillyTavern tab that opened first.';
+            return;
+        }
         const url = new URL(getVaultBaseUrl());
         if (!window.isSecureContext || (url.protocol !== 'https:' &&
             !(url.protocol === 'http:' && ['localhost', '127.0.0.1', '[::1]'].includes(url.hostname)))) {
@@ -118,7 +123,7 @@ export function installCompanion(getVaultBaseUrl, getSettings) {
         frame.hidden = true;
         frame.title = 'CharacterVault connection';
         frame.src = new URL('companion-relay.html#' + params, url).href;
-        const timer = setTimeout(() => disconnect('Connection timed out. Use the same hostname and scheme on both sites, or use clipboard export.'), 120000);
+        const timer = saved ? undefined : setTimeout(() => disconnect('Connection timed out. Use the same hostname and scheme on both sites, or use clipboard export.'), 120000);
         current = { popup, frame, session, origin: url.origin, timer, saved };
         document.body.append(frame);
     }
@@ -151,7 +156,7 @@ export function installCompanion(getVaultBaseUrl, getSettings) {
             if (relay && !link.saved) {
                 const saved = { resume: crypto.randomUUID(), profile: transfers.profile, url: getVaultBaseUrl() };
                 try {
-                    sessionStorage.setItem(storageKey, JSON.stringify(saved));
+                    localStorage.setItem(storageKey, JSON.stringify(saved));
                     link.saved = saved;
                 } catch { /* Keep a one-time connection if storage is blocked. */ }
             }
@@ -160,7 +165,7 @@ export function installCompanion(getVaultBaseUrl, getSettings) {
                     return disconnect('Profile changed. Connect again.');
                 }
                 clearTimeout(link.timer);
-                showState('Connected', link.origin + ' · Keep both tabs open.', 'Disconnect', 'link-slash');
+                showState('Connected', link.origin, 'Disconnect', 'link-slash');
                 port.postMessage({ type: 'ready', origin: location.origin, profile: transfers.profile,
                     resume: link.saved?.resume, fastTransfers: allowed(link.origin) });
             }
@@ -171,8 +176,8 @@ export function installCompanion(getVaultBaseUrl, getSettings) {
                 if (data?.type === 'resume') return ready();
                 if (data?.type === 'pause') {
                     clearTimeout(link.timer);
-                    link.timer = setTimeout(() => disconnect('Vault tab closed. Connect again.'), 120000);
-                    showState('Connecting', 'Waiting for CharacterVault to reload…', 'Disconnect', 'link-slash');
+                    if (!link.saved) link.timer = setTimeout(() => disconnect('Vault tab closed. Connect again.'), 120000);
+                    showState('Connecting', 'Waiting for CharacterVault…', 'Disconnect', 'link-slash');
                     return;
                 }
                 if (typeof data?.id !== 'string') return;
@@ -194,15 +199,25 @@ export function installCompanion(getVaultBaseUrl, getSettings) {
         }
     });
     window.addEventListener('pagehide', () => {
-        if (!current?.saved) disconnect();
+        if (current && !current.saved) disconnect();
     });
-    try {
-        const saved = JSON.parse(sessionStorage.getItem(storageKey));
-        if (saved?.resume && saved.url === getVaultBaseUrl() &&
-            performance.getEntriesByType('navigation')[0]?.type === 'reload') {
-            startRelay(new URL(saved.url), crypto.randomUUID(), null, saved);
-            showState('Connecting', 'Reconnecting to CharacterVault…', 'Disconnect', 'link-slash');
-        } else sessionStorage.removeItem(storageKey);
-    } catch { /* Fall back to manual connection. */ }
+    function restore() {
+        owner = true;
+        try {
+            const saved = JSON.parse(localStorage.getItem(storageKey));
+            if (saved?.resume && saved.url === getVaultBaseUrl()) {
+                startRelay(new URL(saved.url), crypto.randomUUID(), null, saved);
+                showState('Connecting', 'Waiting for CharacterVault…', 'Disconnect', 'link-slash');
+            } else showState('Disconnected', 'Connect to exchange character cards and personas.', 'Connect to CharacterVault', 'link');
+        } catch { /* Fall back to manual connection. */ }
+    }
+    if (navigator.locks) {
+        showState('Disconnected', 'Open in another SillyTavern tab.', 'Connect to CharacterVault', 'link');
+        // Holding the lock for the page's lifetime keeps one tab per profile answering the paired Vault.
+        navigator.locks.request(storageKey, () => {
+            restore();
+            return new Promise(() => {});
+        }).catch(restore);
+    } else restore();
     return disconnect;
 }

@@ -10,7 +10,7 @@ afterEach(() => {
   vi.unstubAllGlobals();
 });
 
-it('resumes only the approved profile, pauses transfers during reload and forgets a disconnected pair', async () => {
+it('resumes only the approved profile, pauses transfers while SillyTavern is closed and forgets a disconnected pair', async () => {
   const channels: TestChannel[] = [];
   class TestChannel {
     onmessage?: (event: { data: unknown }) => void;
@@ -24,14 +24,13 @@ it('resumes only the approved profile, pauses transfers during reload and forget
     receive(data: unknown) { this.onmessage?.({ data }); }
   }
   vi.stubGlobal('BroadcastChannel', TestChannel);
-  vi.stubGlobal('performance', { getEntriesByType: () => [{ type: 'reload' }], now: () => 0 });
   const origin = 'http://127.0.0.1:8000';
   const session = crypto.randomUUID();
   const profile = origin + '/a';
   const ready = { type: 'ready', resume: session, profile, origin };
   const { result } = renderHook(() => useCompanion());
   const restore = async (account: string) => {
-    sessionStorage.setItem('cv.companion.pair', JSON.stringify({ origin, session, profile }));
+    localStorage.setItem('cv.companion.pair', JSON.stringify({ origin, session, profile }));
     await act(async () => {
       const pending = restoreCompanion();
       channels.at(-1)!.receive({ ...ready, profile: account });
@@ -40,11 +39,14 @@ it('resumes only the approved profile, pauses transfers during reload and forget
   };
   await restore(origin + '/b');
   expect(result.current).toBeNull();
-  expect(sessionStorage.getItem('cv.companion.pair')).toBeNull();
+  expect(localStorage.getItem('cv.companion.pair')).toBeNull();
   await restore(profile);
   const channel = channels.at(-1)!;
   expect(channel.name).toBe('cv:' + session);
   expect(result.current?.profile).toBe(profile);
+  act(() => channel.receive({ type: 'pause', vault: true }));
+  expect(result.current?.reconnecting).toBeFalsy();
+  expect(channel.postMessage).toHaveBeenLastCalledWith({ type: 'cv-connect', session });
   act(() => channel.receive({ type: 'pause' }));
   await expect(result.current!.request('personas.list')).rejects.toThrow(/reconnecting/);
   act(() => channel.receive({ type: 'relay-ready', origin }));
@@ -54,6 +56,38 @@ it('resumes only the approved profile, pauses transfers during reload and forget
   act(() => result.current!.disconnect());
   expect(restoreCompanion()).toBeUndefined();
   expect(channels).toHaveLength(2);
+});
+
+it('waits for a remembered SillyTavern without timing out and keeps the pair when the tab closes', async () => {
+  vi.useFakeTimers();
+  const channels: { name: string; postMessage: ReturnType<typeof vi.fn>; onmessage?: (event: { data: unknown }) => void }[] = [];
+  vi.stubGlobal('BroadcastChannel', class {
+    postMessage = vi.fn();
+    close = vi.fn();
+    onmessage?: (event: { data: unknown }) => void;
+    name: string;
+    constructor(name: string) {
+      this.name = name;
+      channels.push(this);
+    }
+  });
+  const origin = 'http://127.0.0.1:8000';
+  const session = crypto.randomUUID();
+  const profile = origin + '/a';
+  const pair = JSON.stringify({ origin, session, profile });
+  localStorage.setItem('cv.companion.pair', pair);
+  const { result } = renderHook(() => useCompanion());
+  await act(async () => { await restoreCompanion(); });
+  expect(result.current).toMatchObject({ profile, reconnecting: true });
+  await act(async () => { vi.advanceTimersByTime(600000); });
+  expect(result.current?.reconnecting).toBe(true);
+  act(() => channels[0].onmessage?.({ data: { type: 'ready', resume: session, profile, origin } }));
+  expect(result.current?.reconnecting).toBeFalsy();
+  act(() => { window.dispatchEvent(new Event('pagehide')); });
+  expect(channels[0].postMessage).toHaveBeenLastCalledWith({ type: 'pause', vault: true });
+  expect(localStorage.getItem('cv.companion.pair')).toBe(pair);
+  act(() => result.current!.disconnect());
+  vi.useRealTimers();
 });
 
 it('requires both opt-ins on every request, scopes trust to the profile, and reacts to revocation', async () => {
