@@ -60,3 +60,18 @@ it('sorts linked personas first and retains actions in list view', () => {
   expect(vault.duplicate).toHaveBeenCalledWith('b');
   expect(vault.remove).toHaveBeenCalledWith('b');
 });
+
+it('shows the avatar filename only for untitled linked personas that share a name', () => {
+  const vault = fixture();
+  const link = (key: string) => ({ profile: 'local', key, digest: key, metadata: {} });
+  vault.library.items = [
+    { id: 'a', name: 'Andy', description: 'One', link: link('1-Andy.png') },
+    { id: 'b', name: 'Andy', description: 'Two', link: link('2-Andy.png') },
+    { id: 'c', name: 'Alex', description: 'Three', link: link('alex.png') },
+  ] as typeof vault.library.items;
+  render(<PersonaVaultView vault={vault} searchQuery="" />);
+  expect(screen.getByText('1-Andy.png')).toBeTruthy();
+  expect(screen.getByText('2-Andy.png')).toBeTruthy();
+  expect(screen.queryByText('alex.png')).toBeNull();
+  expect(screen.getByText('Linked to SillyTavern')).toBeTruthy();
+});

@@ -16,7 +16,7 @@ function Identity({ item }: { item: PersonaEntry }) {
       <ChatAvatar name={item.name || 'User'} src={item.avatar} tone="user" className="size-10 rounded-lg" />
       <span className="min-w-0 flex-1">
         <span className="block truncate font-medium">{item.name.trim() || 'User'}</span>
-        <span className="block truncate text-xs text-fg-muted">{item.link?.key || item.description.trim().slice(0, 100) || 'No description'}</span>
+        <span className="block truncate text-xs text-fg-muted">{item.title?.trim() || item.link?.key || item.description.trim().slice(0, 100) || 'No description'}</span>
       </span>
     </>
   );
@@ -28,7 +28,7 @@ export function PersonaPicker({ label, items, value, onChange }: PersonaPickerPr
   const trigger = useRef<HTMLButtonElement>(null);
   const id = useId();
   const query = search.trim().toLowerCase();
-  const matches = open ? items.filter(item => [item.name || 'User', item.description, item.link?.key]
+  const matches = open ? items.filter(item => [item.name || 'User', item.title, item.description, item.link?.key]
     .some(text => text?.toLowerCase().includes(query))) : [];
 
   const close = () => {

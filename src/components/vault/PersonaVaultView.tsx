@@ -14,7 +14,7 @@ function label(item: PersonaEntry) {
   return item.name.trim() || 'User';
 }
 
-function PersonaCard({ item, vault, view }: { item: PersonaEntry; vault: Vault; view: View }) {
+function PersonaCard({ item, vault, view, clash }: { item: PersonaEntry; vault: Vault; view: View; clash: boolean }) {
   const active = item.id === vault.library.activeId;
   const grid = view === 'grid';
   const name = label(item);
@@ -44,7 +44,7 @@ function PersonaCard({ item, vault, view }: { item: PersonaEntry; vault: Vault; 
           {item.link && (
             <span className="flex items-center gap-1.5 text-xs text-accent" title={`Linked to SillyTavern · ${item.link.key}`}>
               <Link2 className="size-3.5 shrink-0" />
-              <span className="truncate">{title || 'Linked to SillyTavern'}</span>
+              <span className="truncate">{title || (clash ? item.link.key : 'Linked to SillyTavern')}</span>
             </span>
           )}
           <span className={`wrap-anywhere text-sm leading-relaxed text-fg-muted ${grid ? 'line-clamp-3' : 'line-clamp-2'}`}>
@@ -149,6 +149,8 @@ export function PersonaVaultView({ vault, searchQuery }: { vault: Vault; searchQ
 }
 
 function PersonaResults({ vault, sorted, view, searchQuery }: { vault: Vault; sorted: PersonaEntry[]; view: View; searchQuery: string }) {
+  const counts = new Map<string, number>();
+  vault.library.items.forEach(item => counts.set(label(item), (counts.get(label(item)) ?? 0) + 1));
   const [page, setPage] = useState(1);
   const pageSize = getVaultPageSize();
   const totalPages = Math.max(1, Math.ceil(sorted.length / pageSize));
@@ -166,7 +168,7 @@ function PersonaResults({ vault, sorted, view, searchQuery }: { vault: Vault; so
       totalPages={totalPages}
       onPageChange={next => setPage(typeof next === 'function' ? next(current) : next)}
       gridClassName={view === 'grid' ? 'grid grid-cols-2 gap-3 sm:grid-cols-3 sm:gap-5 lg:grid-cols-4' : 'grid gap-3'}
-      renderItem={item => <PersonaCard key={item.id} item={item} view={view} vault={vault} />}
+      renderItem={item => <PersonaCard key={item.id} item={item} view={view} vault={vault} clash={(counts.get(label(item)) ?? 0) > 1} />}
       renderSkeleton={i => <div key={i} className="h-64 animate-pulse rounded-2xl bg-muted" />}
       emptyIcon={<ContactRound className="size-10 text-fg-subtle" />}
       emptyMessage="Create a persona or import one from SillyTavern."
