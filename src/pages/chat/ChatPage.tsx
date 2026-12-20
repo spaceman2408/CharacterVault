@@ -73,6 +73,7 @@ function ChatView({ characterId, chatId }: { characterId: string; chatId: string
   };
   const scrollRef = useRef<HTMLDivElement>(null);
   const stickToBottomRef = useRef(true);
+  const contentRef = useRef<HTMLDivElement>(null);
   const [awayFromBottom, setAwayFromBottom] = useState(false);
   const [editRequest, setEditRequest] = useState<{ id: string; n: number } | null>(null);
   const inputRef = useRef<HTMLTextAreaElement>(null);
@@ -103,6 +104,19 @@ function ChatView({ characterId, chatId }: { characterId: string; chatId: string
     const el = scrollRef.current;
     if (el && stickToBottomRef.current) el.scrollTop = el.scrollHeight;
   }, [path, draft, session.error]);
+
+  // Messages settle and the footer grows after the first paint; keep a pinned view at the bottom while they do.
+  useEffect(() => {
+    const el = scrollRef.current;
+    const content = contentRef.current;
+    if (!el || !content) return;
+    const observer = new ResizeObserver(() => {
+      if (stickToBottomRef.current) el.scrollTop = el.scrollHeight;
+    });
+    observer.observe(el);
+    observer.observe(content);
+    return () => observer.disconnect();
+  }, []);
 
   useEffect(() => {
     const el = inputRef.current;
@@ -267,7 +281,7 @@ function ChatView({ characterId, chatId }: { characterId: string; chatId: string
       <div className="flex-1 min-h-0 flex">
         <div className="flex-1 min-w-0 flex flex-col">
           <main ref={scrollRef} onScroll={handleScroll} className="flex-1 overflow-y-auto">
-            <div className={`${width} mx-auto ${LIST_CLASS[style]}`} style={roleplayVars}>
+            <div ref={contentRef} className={`${width} mx-auto ${LIST_CLASS[style]}`} style={roleplayVars}>
               {path.map((node, index) => {
                 const isLast = index === path.length - 1;
                 const hasChildren = childrenOf(tree, node.id).length > 0;
