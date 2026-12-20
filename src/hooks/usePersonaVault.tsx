@@ -6,7 +6,7 @@ import { PersonaTransfers } from '../components/companion/PersonaTransfers';
 import { ConfirmDialog } from '../components/ui/ConfirmDialog';
 import { commitPersonas, copyPersona, deletePersona, readPersonaVault, savePersona } from '../services/chat/personaVault';
 import { useCompanion } from '../services/companion/connection';
-import { previewPersonas, type PersonaPreview } from '../services/companion/personas';
+import { previewPersonas, sendPersona, type PersonaPreview } from '../services/companion/personas';
 import { showEphemeralToast } from '../utils/ephemeralToast';
 
 type Action =
@@ -46,6 +46,16 @@ export function usePersonaVault(visible: boolean) {
           close();
           showEphemeralToast({ title: makeActive ? 'Persona saved and active in all chats' : 'Persona saved' });
         }}
+        onSaveToTavern={connection && !connection.reconnecting && action.initial.link?.profile === connection.profile ? async (entry, makeActive) => {
+          const saved = await sendPersona(connection, entry, true);
+          try {
+            await commitPersonas(current => savePersona(current, { ...entry, link: saved.link }, makeActive, action.initial));
+          } catch {
+            throw new Error('Updated in SillyTavern, but Vault could not save. Reopen the persona and save again.');
+          }
+          close();
+          showEphemeralToast({ title: 'Saved and updated in SillyTavern' });
+        } : undefined}
       />
     );
   } else if (action?.type === 'delete') {

@@ -87,4 +87,16 @@ describe('PersonaEditor', () => {
     click('Discard');
     expect(close).toHaveBeenCalledOnce();
   });
+
+  it('saves and updates SillyTavern only when offered, keeping errors in the editor', async () => {
+    const onSave = vi.fn();
+    const toTavern = vi.fn().mockRejectedValue(new Error('Connect to the linked profile first.'));
+    const { rerender } = render(<PersonaEditor initial={library.items[0]} library={library} isNew={false} onSave={onSave} onClose={vi.fn()} />);
+    expect(screen.queryByRole('button', { name: 'Save & update SillyTavern' })).toBeNull();
+    rerender(<PersonaEditor initial={library.items[0]} library={library} isNew={false} onSave={onSave} onSaveToTavern={toTavern} onClose={vi.fn()} />);
+    click('Save & update SillyTavern');
+    expect(toTavern).toHaveBeenCalledWith(library.items[0], true);
+    expect((await screen.findByRole('alert')).textContent).toBe('Connect to the linked profile first.');
+    expect(onSave).not.toHaveBeenCalled();
+  });
 });

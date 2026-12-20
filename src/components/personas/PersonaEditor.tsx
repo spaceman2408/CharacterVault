@@ -9,6 +9,7 @@ interface PersonaEditorProps {
   initial: PersonaEntry;
   isNew: boolean;
   onSave: (entry: PersonaEntry, makeActive: boolean) => Promise<void>;
+  onSaveToTavern?: (entry: PersonaEntry, makeActive: boolean) => Promise<void>;
   onClose: () => void;
 }
 
@@ -79,7 +80,7 @@ function InheritFields({ items, onApply }: {
   );
 }
 
-export function PersonaEditor({ library, initial, isNew, onSave, onClose }: PersonaEditorProps) {
+export function PersonaEditor({ library, initial, isNew, onSave, onSaveToTavern, onClose }: PersonaEditorProps) {
   const dialog = useRef<HTMLDialogElement>(null);
   const portrait = useRef<HTMLInputElement>(null);
   const [draft, setDraft] = useState(initial);
@@ -225,10 +226,15 @@ export function PersonaEditor({ library, initial, isNew, onSave, onClose }: Pers
                 </label>
               )}
               <button type="button" className={button} disabled={busy} onClick={close}>Cancel</button>
-              <button type="button" className={primary} disabled={busy}
+              <button type="button" className={onSaveToTavern && !isNew ? `${button} border border-border-strong` : primary} disabled={busy}
                 onClick={() => void run(() => onSave(isNew ? { ...draft, link: undefined } : draft, makeActive))}>
                 {isNew ? 'Create persona' : 'Save changes'}
               </button>
+              {onSaveToTavern && !isNew && (
+                <button type="button" className={primary} disabled={busy} onClick={() => void run(() => onSaveToTavern(draft, makeActive))}>
+                  Save &amp; update SillyTavern
+                </button>
+              )}
             </>
           )}
         </footer>
