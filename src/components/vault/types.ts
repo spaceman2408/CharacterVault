@@ -1,5 +1,5 @@
 export type VaultSortMode = 'name' | 'recent' | 'created';
-export type CardExportFormat = 'png' | 'json';
+export type CardExportFormat = 'png' | 'json' | 'sillytavern';
 export type VaultTab = 'characters' | 'lorebooks';
 
 export const VAULT_SORT_STORAGE_KEY = 'characterVaultSort';

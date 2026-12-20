@@ -12,12 +12,14 @@ import {
   Loader2,
   MessageCircleMore,
   Pencil,
+  Send,
   Trash2,
   User,
 } from 'lucide-react';
 import { formatTokenEstimate } from '../../services/AIService';
 import type { CharacterListItem } from '../../db';
 import type { CardExportFormat } from './types';
+import { useCompanion } from '../../services/companion/connection';
 import { formatRelativeTime } from './utils';
 import { CharacterCardDetailsSheet } from './CharacterCardDetailsSheet';
 import {
@@ -80,7 +82,7 @@ export function CharacterCard({
     if (!exportBtnRef.current) return;
 
     const rect = exportBtnRef.current.getBoundingClientRect();
-    const menuWidth = 168;
+    const menuWidth = 208;
     const menuHeight = 96;
     const pad = 8;
 
@@ -133,6 +135,7 @@ export function CharacterCard({
     };
   }, [exportMenuOpen]);
 
+  const companion = useCompanion();
   const handleExport = async (format: CardExportFormat) => {
     setExportMenuOpen(false);
     await onExport(character.id, format);
@@ -322,7 +325,7 @@ export function CharacterCard({
           ref={exportMenuRef}
           role="menu"
           aria-label={`Export ${character.name}`}
-          className="fixed z-9999 w-44 rounded-xl border border-border bg-surface shadow-xl py-1 animate-in fade-in zoom-in-95"
+          className="fixed z-9999 w-52 rounded-xl border border-border bg-surface shadow-xl py-1 animate-in fade-in zoom-in-95"
           style={{ top: menuPosition.top, left: menuPosition.left }}
           onClick={(e) => e.stopPropagation()}
         >
@@ -344,6 +347,17 @@ export function CharacterCard({
             <FileJson className="w-4 h-4 shrink-0 text-fg-muted" />
             <span>Export JSON</span>
           </button>
+          {companion && !companion.reconnecting && (
+            <button
+              type="button"
+              role="menuitem"
+              className="flex w-full items-center gap-2.5 px-3 py-2.5 sm:py-2 text-sm text-fg hover:bg-accent-soft hover:text-accent active:bg-hover touch-manipulation"
+              onClick={() => void handleExport('sillytavern')}
+            >
+              <Send className="w-4 h-4 shrink-0 text-fg-muted" />
+              <span>Export to SillyTavern</span>
+            </button>
+          )}
         </div>,
         document.body
       )}

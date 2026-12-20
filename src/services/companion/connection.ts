@@ -60,6 +60,10 @@ function subscribe(listener: () => void) {
   return () => { listeners.delete(listener); };
 }
 
+export function getCompanion() {
+  return connection;
+}
+
 export function useCompanion() {
   return useSyncExternalStore(subscribe, () => connection);
 }

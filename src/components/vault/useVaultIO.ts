@@ -14,6 +14,7 @@ import { characterDb } from '../../db/CharacterDatabase';
 import { checkCardForExport, type ExportCheckFinding } from '../../services/exportChecklist';
 import type { CardExportFormat, VaultTab } from './types';
 import { downloadBlob } from './utils';
+import { exportToTavern } from '../../services/companion/characters';
 
 interface UseVaultIOOptions {
   characterCount: number;
@@ -334,6 +335,16 @@ export function useVaultIO({
             setCardExportCheck({ id, name: character.name, format, findings });
             return;
           }
+        }
+
+        if (format === 'sillytavern') {
+          try {
+            const filename = await exportToTavern(character, message => showStatus(message, 120000));
+            showStatus(`Imported “${character.name}” into SillyTavern as ${filename}.`);
+          } catch (error) {
+            showStatus(error instanceof Error ? error.message : 'Export to SillyTavern failed.', 7000);
+          }
+          return;
         }
 
         const result =

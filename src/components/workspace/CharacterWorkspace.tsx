@@ -27,6 +27,8 @@ import { showUndoneToast, showUndoRefusedToast, useFindReplace } from '../editor
 import { sameFindReplaceCard, type FindReplaceCard } from '../../services/findReplace';
 import { estimateCharacterCardTokens, formatTokenEstimate } from '../../services/AIService';
 import { characterExportService } from '../../services/CharacterExportService';
+import { exportToTavern } from '../../services/companion/characters';
+import { useCompanion } from '../../services/companion/connection';
 import { characterSnapshotService } from '../../services/CharacterSnapshotService';
 import { customContextService } from '../../services/CustomContextService';
 import { checkCardForExport, type ExportCheckFinding } from '../../services/exportChecklist';
@@ -66,6 +68,7 @@ import {
   X,
   FileJson,
   Search,
+  Send,
   Image as ImageIcon,
 } from 'lucide-react';
 import { ConfirmDeleteDialog } from '../editor/ConfirmDeleteDialog';
@@ -480,7 +483,7 @@ interface CharacterHeaderProps {
   onOpenTarget: (target: AgentToolTarget) => void;
 }
 
-type ExportFormat = 'json' | 'png';
+type ExportFormat = 'json' | 'png' | 'sillytavern';
 
 function CharacterHeader({
   onClose,
@@ -533,6 +536,16 @@ function CharacterHeader({
   const runExport = async (format: ExportFormat) => {
     const character = await latestForExport();
     if (!character) return;
+
+    if (format === 'sillytavern') {
+      try {
+        const filename = await exportToTavern(character, message => showEphemeralToast({ title: message }));
+        showEphemeralToast({ type: 'success', title: `Imported into SillyTavern as ${filename}` });
+      } catch (error) {
+        showEphemeralToast({ type: 'error', title: 'Export to SillyTavern failed', message: error instanceof Error ? error.message : undefined });
+      }
+      return;
+    }
 
     const result =
       format === 'png'
@@ -735,6 +748,7 @@ function CharacterHeader({
         <ExportDropdown 
           onExportJSON={() => void handleExport('json')}
           onExportPNG={() => void handleExport('png')}
+          onExportTavern={() => void handleExport('sillytavern')}
         />
       </div>
 
@@ -764,9 +778,11 @@ function CharacterHeader({
 interface ExportDropdownProps {
   onExportJSON: () => void;
   onExportPNG: () => void;
+  onExportTavern: () => void;
 }
 
-function ExportDropdown({ onExportJSON, onExportPNG }: ExportDropdownProps): React.ReactElement {
+function ExportDropdown({ onExportJSON, onExportPNG, onExportTavern }: ExportDropdownProps): React.ReactElement {
+  const companion = useCompanion();
   const [isOpen, setIsOpen] = useState(false);
   const buttonRef = React.useRef<HTMLButtonElement>(null);
   const menuRef = React.useRef<HTMLDivElement>(null);
@@ -828,7 +844,7 @@ function ExportDropdown({ onExportJSON, onExportPNG }: ExportDropdownProps): Rea
       {isOpen && menuPosition && createPortal(
         <div
           ref={menuRef}
-          className="fixed w-40 bg-surface rounded-xl border border-border shadow-lg py-1 z-9999"
+          className="fixed w-52 bg-surface rounded-xl border border-border shadow-lg py-1 z-9999"
           style={{ top: menuPosition.top, right: menuPosition.right }}
         >
           <button
@@ -845,6 +861,18 @@ function ExportDropdown({ onExportJSON, onExportPNG }: ExportDropdownProps): Rea
             <ImageIcon className="w-4 h-4" />
             <span>Export PNG</span>
           </button>
+          {companion && !companion.reconnecting && (
+            <button
+              onClick={() => {
+                onExportTavern();
+                setIsOpen(false);
+              }}
+              className="flex items-center gap-2 w-full px-4 py-2 text-sm text-fg-muted hover:bg-accent-soft hover:text-accent transition-colors"
+            >
+              <Send className="w-4 h-4" />
+              <span>Export to SillyTavern</span>
+            </button>
+          )}
         </div>,
         document.body
       )}

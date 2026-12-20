@@ -1,18 +1,27 @@
 import { useEffect, useRef, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import { useLiveQuery } from 'dexie-react-hooks';
-import { ArrowLeft, ArrowRight, Check, ContactRound, Download, Link2, Loader2, Search, Send, Unlink, Users, Zap } from 'lucide-react';
+import { ArrowLeft, ArrowRight, Check, ContactRound, Download, Link2, Loader2, Search, Send, Unlink, Users, Zap, type LucideIcon } from 'lucide-react';
 import { characterDb } from '../db';
+import { SettingsGroup } from '../components/settings/components/SettingsGroup';
+import { SettingsRow } from '../components/settings/components/SettingsRow';
 import { SettingsToggle } from '../components/settings/components/SettingsToggle';
 import { logoSrc } from '../components/vault/utils';
 import { ChatAvatar } from './chat/ChatAvatar';
 import { characterImportService } from '../services/CharacterImportService';
-import { characterExportService } from '../services/CharacterExportService';
-import { connectCompanion, fastTransfers, parseInvitation, useCompanion, type Connection } from '../services/companion/connection';
+import { sendCharacter } from '../services/companion/characters';
+import { connectCompanion, fastTransfers, parseInvitation, useCompanion, type CompanionInvitation, type Connection } from '../services/companion/connection';
 
-const primary = 'inline-flex min-h-10 items-center justify-center gap-2 rounded-xl bg-accent px-4 py-2 text-sm font-medium text-accent-fg hover:opacity-90 disabled:opacity-50';
-const secondary = 'inline-flex min-h-10 items-center justify-center gap-2 rounded-xl border border-border-strong px-4 py-2 text-sm font-medium hover:bg-accent-soft hover:text-accent disabled:opacity-50';
-const panel = 'overflow-hidden rounded-2xl border border-border bg-surface shadow-sm';
+const primary = 'inline-flex min-h-10 items-center justify-center gap-2 rounded-lg bg-accent px-4 py-2 text-sm font-medium text-accent-fg hover:opacity-90 disabled:opacity-50';
+const secondary = 'inline-flex min-h-10 items-center justify-center gap-2 rounded-lg border border-border-strong px-3 py-2 text-sm font-medium text-fg hover:bg-hover disabled:opacity-50';
+
+type SectionId = 'connection' | 'personas' | 'cards' | 'approvals';
+const SECTIONS: [SectionId, string, LucideIcon][] = [
+  ['connection', 'Connection', Link2],
+  ['personas', 'Personas', ContactRound],
+  ['cards', 'Character cards', Users],
+  ['approvals', 'Transfer approvals', Zap],
+];
 
 function CardTransfers({ connection }: { connection: Connection }) {
   const cards = useLiveQuery(() => characterDb.getAllCharacterListItems(), []);
@@ -30,14 +39,7 @@ function CardTransfers({ connection }: { connection: Connection }) {
       if (send) {
         const source = await characterDb.getCharacter(selected);
         if (!source) throw new Error('Choose an existing character.');
-        const result = await (source.imageData
-          ? characterExportService.exportAsPNG(source)
-          : characterExportService.exportAsJSON(source));
-        if (!result.success || !result.blob || !result.filename) throw new Error(result.error || 'Export failed.');
-        const file = new File([result.blob], result.filename, { type: result.blob.type });
-        const filename = await connection.request('character.add', file);
-        if (typeof filename !== 'string' || !filename) throw new Error('Check SillyTavern to verify the import.');
-        setStatus(`Imported ${filename} into SillyTavern.`);
+        setStatus(`Imported ${await sendCharacter(connection, source)} into SillyTavern.`);
       } else {
         const file = await connection.request('character.get');
         if (!(file instanceof File) || file.type !== 'image/png') throw new Error('Expected a character PNG.');
@@ -55,42 +57,44 @@ function CardTransfers({ connection }: { connection: Connection }) {
   }
 
   return (
-    <section className={panel}>
-      <div className="flex flex-wrap items-center justify-between gap-3 border-b border-border p-5">
-        <h2 className="flex items-center gap-2 text-base font-semibold"><Users className="size-5 text-accent" /> Character cards</h2>
-        <button className={secondary} disabled={busy} onClick={() => void transfer(false)}>
-          <Download className="size-4" /> Import open ST card
-        </button>
-      </div>
-      <div className="space-y-4 p-5">
-        <label className="flex items-center gap-2 rounded-xl border border-border-strong bg-bg px-3 focus-within:ring-2 focus-within:ring-accent/50">
-          <Search className="size-4 shrink-0 text-fg-muted" />
-          <input type="search" aria-label="Search Vault cards" placeholder="Search Vault cards…" value={query}
-            onChange={e => setQuery(e.target.value)} className="h-10 min-w-0 flex-1 bg-transparent outline-none!" />
-        </label>
-        <fieldset className="grid max-h-80 gap-2 overflow-y-auto sm:grid-cols-2">
-          <legend className="sr-only">Choose a card to send</legend>
-          {filtered?.map(item => (
-            <label key={item.id} className={`flex min-w-0 cursor-pointer items-center gap-3 rounded-xl border p-2.5 focus-within:ring-2 focus-within:ring-inset focus-within:ring-accent ${selected === item.id ? 'border-accent bg-accent-soft' : 'border-border hover:bg-hover'}`}>
-              <input type="radio" className="sr-only" name="card" value={item.id} checked={selected === item.id}
-                disabled={busy} onChange={() => setSelected(item.id)} />
-              <ChatAvatar name={item.name} src={item.thumbnailData} tone="character" className="size-12 rounded-lg" />
-              <span className="min-w-0 flex-1">
-                <span className="block truncate font-semibold">{item.name}</span>
-                <span className="block truncate text-xs text-fg-muted">{new Date(item.updatedAt).toLocaleString()}</span>
-              </span>
-              {selected === item.id && <Check className="size-4 shrink-0 text-accent" />}
-            </label>
-          ))}
-          {!filtered?.length && <p className="col-span-full py-8 text-center text-fg-muted">{query ? 'No matching cards.' : 'Import a card from SillyTavern to get started.'}</p>}
-        </fieldset>
-        <div className="flex flex-wrap items-center justify-between gap-3">
-          <p className="max-w-xs text-xs leading-relaxed text-fg-muted">Transfers create separate copies. Original cards and chats stay in place.</p>
-          <button className={primary} disabled={busy || !card} onClick={() => void transfer(true)}><Send className="size-4" /> Send as new</button>
+    <>
+      <SettingsGroup title="From SillyTavern">
+        <SettingsRow label="Open card" description="Import the card open in SillyTavern as a new Vault character.">
+          <button className={secondary} disabled={busy} onClick={() => void transfer(false)}>
+            <Download className="size-4" /> Import
+          </button>
+        </SettingsRow>
+      </SettingsGroup>
+      <SettingsGroup title="To SillyTavern" scope="Creates a copy">
+        <div className="space-y-3 p-4">
+          <label className="flex items-center gap-2 rounded-lg border border-border-strong bg-bg px-3 focus-within:ring-2 focus-within:ring-accent/50">
+            <Search className="size-4 shrink-0 text-fg-muted" />
+            <input type="search" aria-label="Search Vault cards" placeholder="Search Vault cards…" value={query}
+              onChange={e => setQuery(e.target.value)} className="h-10 min-w-0 flex-1 bg-transparent outline-none!" />
+          </label>
+          <fieldset className="grid max-h-80 gap-2 overflow-y-auto sm:grid-cols-2">
+            <legend className="sr-only">Choose a card to send</legend>
+            {filtered?.map(item => (
+              <label key={item.id} className={`flex min-w-0 cursor-pointer items-center gap-3 rounded-lg border p-2 focus-within:ring-2 focus-within:ring-inset focus-within:ring-accent ${selected === item.id ? 'border-accent bg-accent-soft' : 'border-border hover:bg-hover'}`}>
+                <input type="radio" className="sr-only" name="card" value={item.id} checked={selected === item.id}
+                  disabled={busy} onChange={() => setSelected(item.id)} />
+                <ChatAvatar name={item.name} src={item.thumbnailData} tone="character" className="size-10 rounded-lg" />
+                <span className="min-w-0 flex-1">
+                  <span className="block truncate text-sm font-medium">{item.name}</span>
+                  <span className="block truncate text-xs text-fg-muted">{new Date(item.updatedAt).toLocaleString()}</span>
+                </span>
+                {selected === item.id && <Check className="size-4 shrink-0 text-accent" />}
+              </label>
+            ))}
+            {!filtered?.length && <p className="col-span-full py-8 text-center text-sm text-fg-muted">{query ? 'No matching cards.' : 'No cards yet.'}</p>}
+          </fieldset>
+          <div className="flex justify-end">
+            <button className={primary} disabled={busy || !card} onClick={() => void transfer(true)}><Send className="size-4" /> Send as new</button>
+          </div>
         </div>
-        {status && <p role="status" className="flex items-center gap-2 break-words">{busy && <Loader2 className="size-4 animate-spin" />}{status}</p>}
-      </div>
-    </section>
+      </SettingsGroup>
+      {status && <p role="status" className="flex items-center gap-2 break-words px-1 text-sm">{busy && <Loader2 className="size-4 animate-spin" />}{status}</p>}
+    </>
   );
 }
 
@@ -98,14 +102,7 @@ function TransferSettings({ connection }: { connection: Connection }) {
   const [error, setError] = useState('');
   const fast = fastTransfers(connection);
   return (
-    <section className={panel}>
-      <div className="flex items-center gap-2 border-b border-border px-4 py-3">
-        <Zap className="size-4 text-accent" />
-        <h2 className="flex-1 font-semibold">Transfer approvals</h2>
-        <span className={`rounded-lg px-2 py-1 text-xs font-medium ${fast ? 'bg-accent-soft text-accent' : 'bg-bg text-fg-muted'}`}>
-          {fast ? 'Automatic' : 'Ask each time'}
-        </span>
-      </div>
+    <SettingsGroup title="Approvals" scope={fast ? 'Automatic' : 'Ask each time'}>
       <SettingsToggle trailing label="Fast transfers (YOLO)" checked={connection.vaultFast} onChange={enabled => {
         try {
           connection.setFast(enabled);
@@ -113,20 +110,21 @@ function TransferSettings({ connection }: { connection: Connection }) {
         } catch {
           setError('Browser storage is unavailable. Check site permissions.');
         }
-      }} description="Allow transfers for this profile without another prompt in SillyTavern. This includes reading personas and cards, adding cards and updating linked personas." />
-      <div className="border-t border-border px-4 py-3 text-xs leading-relaxed text-fg-muted" role="status">
-        {error || (fast ? 'Enabled on both sides. Turn off either switch to restore prompts.'
-          : connection.tavernFast ? 'Enabled in SillyTavern. Turn on the Vault switch to skip prompts.'
-          : 'Enable Fast transfers in both apps. The SillyTavern switch is in Extensions → CharacterVault Companion.')}
-      </div>
-    </section>
+      }} description="Skip the SillyTavern prompt for reading personas and cards, adding cards and updating linked personas on this profile." />
+      <p className="px-4 py-3 text-xs leading-relaxed text-fg-muted" role="status">
+        {error || (fast ? 'On in both apps. Turn off either switch to restore prompts.'
+          : connection.tavernFast ? 'On in SillyTavern. Turn on the Vault switch to skip prompts.'
+          : 'Also turn it on in SillyTavern under Extensions → CharacterVault Companion.')}
+      </p>
+    </SettingsGroup>
   );
 }
 
-export function CompanionPage() {
-  const connection = useCompanion();
-  const [params, setParams] = useSearchParams();
-  const invitation = parseInvitation(params);
+function ConnectionSection({ connection, invitation, onApproved }: {
+  connection: Connection | null;
+  invitation: CompanionInvitation | null;
+  onApproved: () => void;
+}) {
   const [waiting, setWaiting] = useState(false);
   const [error, setError] = useState('');
   const pending = useRef<AbortController | null>(null);
@@ -140,7 +138,7 @@ export function CompanionPage() {
     pending.current = new AbortController();
     try {
       await connectCompanion(invitation, pending.current.signal);
-      setParams({}, { replace: true });
+      onApproved();
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Could not connect.');
     } finally {
@@ -148,58 +146,93 @@ export function CompanionPage() {
     }
   }
 
-  return (
-    <div className="h-dvh overflow-y-auto bg-bg text-sm text-fg">
-      <header className="border-b border-border bg-surface/85">
-        <div className="mx-auto flex h-16 max-w-7xl items-center gap-4 px-4 sm:px-6 lg:px-8">
-          <Link to="/" className="flex items-center gap-2 rounded-lg text-fg-muted hover:text-accent">
-            <ArrowLeft className="size-4" /><img src={logoSrc} alt="Character Vault" className="h-8 w-auto dark:grayscale" />
-          </Link>
-          {connection && <button className="ml-auto inline-flex items-center gap-2 rounded-lg p-2 text-fg-muted hover:bg-hover hover:text-fg" onClick={connection.disconnect}><Unlink className="size-4" />Disconnect</button>}
+  if (connection) {
+    return (
+      <SettingsGroup title="SillyTavern">
+        <SettingsRow label={connection.reconnecting ? 'Waiting for SillyTavern' : 'Connected'}
+          description={connection.reconnecting ? 'Reconnects when SillyTavern opens.' : undefined}>
+          <span className={`size-2.5 rounded-full ${connection.reconnecting ? 'bg-fg-muted' : 'bg-success'}`} aria-hidden="true" />
+        </SettingsRow>
+        <SettingsRow label="Profile" description={<span className="break-all">{connection.profile}</span>} />
+        <SettingsRow label="Disconnect" description="Forget this pairing in both apps.">
+          <button className={secondary} onClick={connection.disconnect}><Unlink className="size-4" /> Disconnect</button>
+        </SettingsRow>
+      </SettingsGroup>
+    );
+  }
+  if (invitation) {
+    return (
+      <SettingsGroup title="Connect to SillyTavern?">
+        <div className="space-y-3 p-4">
+          <p className="break-all font-medium">{invitation.origin}</p>
+          <p className="text-sm leading-relaxed text-fg-muted">Only connect if you opened this page from your own SillyTavern.</p>
+          <button className={primary} disabled={waiting} onClick={() => void connect()}>{waiting ? 'Connecting…' : 'Connect'}</button>
+          {error && <p role="alert" className="text-sm text-danger">{error}</p>}
         </div>
-      </header>
-      <main className="mx-auto max-w-7xl space-y-6 px-4 py-8 sm:px-6 lg:px-8">
-        <div className="flex flex-wrap items-center gap-3">
-          <h1 className="text-2xl font-semibold tracking-tight">SillyTavern Companion</h1>
-          {connection && <span className="flex items-center gap-2 rounded-full border border-border bg-surface px-3 py-1 text-xs">
-            {connection.reconnecting ? 'Reconnecting…' : <><span className="size-2 rounded-full bg-success" />Connected</>}
+      </SettingsGroup>
+    );
+  }
+  return (
+    <SettingsGroup title="Connect from SillyTavern">
+      <div className="space-y-3 p-4">
+        <p className="text-sm leading-relaxed text-fg-muted">In SillyTavern, open Extensions → CharacterVault Companion, enter this address and select Connect to CharacterVault.</p>
+        <p className="break-all rounded-lg bg-bg p-3 font-mono text-sm">{location.origin}{location.pathname}</p>
+      </div>
+    </SettingsGroup>
+  );
+}
+
+export function CompanionPage() {
+  const connection = useCompanion();
+  const [params, setParams] = useSearchParams();
+  const invitation = connection ? null : parseInvitation(params);
+  const [section, setSection] = useState<SectionId>('connection');
+  const active = connection ? section : 'connection';
+
+  return (
+    <div className="flex h-dvh flex-col bg-bg text-sm text-fg">
+      <header className="shrink-0 border-b border-border bg-surface">
+        <div className="flex h-14 items-center gap-3 px-4">
+          <Link to="/" aria-label="Back to Vault" className="flex items-center gap-2 rounded-lg text-fg-muted hover:text-accent">
+            <ArrowLeft className="size-4" /><img src={logoSrc} alt="" className="h-7 w-auto dark:grayscale" />
+          </Link>
+          <h1 className="truncate text-base font-semibold">SillyTavern Companion</h1>
+          {connection && <span className="ml-auto flex shrink-0 items-center gap-2 rounded-full border border-border px-3 py-1 text-xs">
+            <span className={`size-2 rounded-full ${connection.reconnecting ? 'bg-fg-muted' : 'bg-success'}`} />
+            {connection.reconnecting ? 'Reconnecting…' : 'Connected'}
           </span>}
         </div>
-        {connection ? (
-          <div className="grid items-start gap-5 lg:grid-cols-[minmax(20rem,2fr)_3fr]">
-            <div className="space-y-5">
-              <section className={panel + ' space-y-4 p-5'}>
-                <h2 className="flex items-center gap-2 text-base font-semibold"><ContactRound className="size-5 text-accent" /> Persona Vault</h2>
-                <p className="break-all text-xs text-fg-muted">{connection.profile}</p>
-                <p className="leading-relaxed text-fg-muted">Import personas from this profile, edit a linked copy or create one from an existing persona.</p>
-                <Link className={primary} to="/personas">Open Persona Vault <ArrowRight className="size-4" /></Link>
-              </section>
-              <TransferSettings connection={connection} />
-            </div>
-            <CardTransfers connection={connection} />
-          </div>
-        ) : (
-          <section className={panel + ' max-w-xl space-y-4 p-6'}>
-            <Link2 className="size-7 text-accent" />
-            {invitation ? (
-              <>
-                <h2 className="text-lg font-semibold">Connect to SillyTavern?</h2>
-                <p className="break-all font-medium">{invitation.origin}</p>
-                <p className="leading-relaxed text-fg-muted">Only connect if you opened this page from your own SillyTavern. Keep both tabs open while transferring.</p>
-                <button className={primary} disabled={waiting} onClick={() => void connect()}>{waiting ? 'Connecting…' : 'Connect'}</button>
-                {error && <p role="alert">{error}</p>}
-              </>
-            ) : (
-              <>
-                <h2 className="text-lg font-semibold">Connect from SillyTavern</h2>
-                <p className="leading-relaxed text-fg-muted">Go to Extensions → CharacterVault Companion, enter the Vault address below and select Connect to CharacterVault.</p>
-                <p className="break-all rounded-lg bg-bg p-3 font-mono">{location.origin}{location.pathname}</p>
-                <Link to="/personas" className={secondary}>Open Persona Vault</Link>
-              </>
+      </header>
+      <div className="flex min-h-0 flex-1 flex-col md:flex-row">
+        <nav aria-label="Companion sections" className="flex shrink-0 gap-0.5 overflow-x-auto border-b border-border bg-surface p-2 md:w-60 md:flex-col md:overflow-x-visible md:border-r md:border-b-0 md:p-2.5">
+          {SECTIONS.map(([id, label, Icon]) => (
+            <button key={id} type="button" disabled={id !== 'connection' && !connection}
+              aria-current={active === id ? 'page' : undefined} onClick={() => setSection(id)}
+              className={`flex min-h-9 shrink-0 items-center gap-3 rounded-lg px-3 text-left text-sm transition-colors outline-none! hover:bg-hover focus-visible:ring-2 focus-visible:ring-accent/50 disabled:opacity-50 disabled:hover:bg-transparent ${
+                active === id ? 'bg-hover font-medium text-fg' : 'text-fg-muted hover:text-fg'}`}>
+              <Icon className="size-4 shrink-0" />
+              <span className="truncate">{label}</span>
+            </button>
+          ))}
+        </nav>
+        <main className="min-h-0 min-w-0 flex-1 overflow-y-auto overscroll-contain p-4 [scrollbar-gutter:stable] sm:p-6">
+          <div className="mx-auto max-w-3xl space-y-4 sm:space-y-6">
+            {active === 'connection' && (
+              <ConnectionSection connection={connection} invitation={invitation}
+                onApproved={() => setParams({}, { replace: true })} />
             )}
-          </section>
-        )}
-      </main>
+            {connection && active === 'personas' && (
+              <SettingsGroup title="Persona Vault">
+                <SettingsRow label="Personas" description="Import personas from this profile, edit linked copies or send new ones.">
+                  <Link className={primary} to="/personas">Open <ArrowRight className="size-4" /></Link>
+                </SettingsRow>
+              </SettingsGroup>
+            )}
+            {connection && active === 'cards' && <CardTransfers connection={connection} />}
+            {connection && active === 'approvals' && <TransferSettings connection={connection} />}
+          </div>
+        </main>
+      </div>
     </div>
   );
 }
