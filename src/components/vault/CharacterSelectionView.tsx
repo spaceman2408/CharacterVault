@@ -1,7 +1,8 @@
 import React, { useState } from 'react';
-import { Book, Coffee, ContactRound, Upload, User, X } from 'lucide-react';
+import { Book, Coffee, ContactRound, Link2, Upload, User, X } from 'lucide-react';
 import { useLocation, useNavigate } from 'react-router-dom';
 import { usePersonaVault } from '../../hooks/usePersonaVault';
+import { useCompanion } from '../../services/companion/connection';
 import { useCharacterContext, useLorebookContext } from '../../context';
 import { PromoBanner } from '../PromoBanner';
 import { showEphemeralToast } from '../../utils/ephemeralToast';
@@ -70,6 +71,7 @@ export function CharacterSelectionView({
   const isPersonasTab = pathname === '/personas';
   const vaultTab = isPersonasTab ? 'personas' : libraryTab;
   const personas = usePersonaVault(isPersonasTab);
+  const companion = useCompanion();
   const [personaSearch, setPersonaSearch] = useState('');
 
   const [isCreating, setIsCreating] = useState(false);
@@ -238,6 +240,19 @@ export function CharacterSelectionView({
                 <span className="hidden text-xs opacity-70 min-[380px]:inline">{count}</span>
               </button>
             ))}
+          </div>
+          <div className="inline-flex rounded-xl border border-border bg-surface p-1">
+            <a
+              href="#/companion"
+              title={companion ? (companion.reconnecting ? 'Waiting for SillyTavern' : 'Connected to SillyTavern') : 'Connect SillyTavern'}
+              className="inline-flex items-center gap-1 rounded-lg px-2 py-2 text-xs font-medium text-fg-muted transition-colors hover:text-fg sm:gap-2 sm:px-3 sm:py-1.5 sm:text-sm"
+            >
+              <Link2 className="hidden size-4 sm:block" />
+              Companion
+              {companion && (
+                <span className={`size-2 rounded-full ${companion.reconnecting ? 'bg-fg-muted' : 'bg-success'}`} aria-hidden="true" />
+              )}
+            </a>
           </div>
           {vaultTab === 'characters' && <ThumbnailNote />}
         </div>

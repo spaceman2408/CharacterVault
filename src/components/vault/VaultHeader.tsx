@@ -3,7 +3,6 @@ import {
   BookOpen,
   Download,
   HelpCircle,
-  Link2,
   Loader2,
   Moon,
   MoreVertical,
@@ -16,7 +15,6 @@ import {
   X,
 } from 'lucide-react';
 import { StagingPromoBanner } from '../StagingPromoBanner';
-import { useCompanion } from '../../services/companion/connection';
 import { IconButton } from './IconButton';
 import { logoSrc } from './utils';
 
@@ -118,7 +116,6 @@ export function VaultHeader({
   createLabel = 'Create',
 }: VaultHeaderProps): React.ReactElement {
   const [isMoreOpen, setIsMoreOpen] = useState(false);
-  const companion = useCompanion();
   const moreButtonRef = useRef<HTMLButtonElement>(null);
   const moreMenuRef = useRef<HTMLDivElement>(null);
   const desktopSearchRef = useRef<HTMLInputElement>(null);
@@ -192,12 +189,6 @@ export function VaultHeader({
             <div className="flex-1 sm:hidden" />
 
             <div className="flex items-center gap-0.5 sm:gap-1 shrink-0">
-              {companion && (
-                <a href="#/companion" className="rounded-lg bg-accent-soft p-2 text-accent"
-                  title="SillyTavern Companion" aria-label="Open SillyTavern Companion">
-                  <Link2 className="size-5" />
-                </a>
-              )}
               <input
                 ref={fileInputRef}
                 type="file"
