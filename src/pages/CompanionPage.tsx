@@ -14,6 +14,8 @@ import { connectCompanion, fastTransfers, parseInvitation, useCompanion, type Co
 const primary = 'inline-flex min-h-10 items-center justify-center gap-2 rounded-lg bg-accent px-4 py-2 text-sm font-medium text-accent-fg hover:opacity-90 disabled:opacity-50';
 const secondary = 'inline-flex min-h-10 items-center justify-center gap-2 rounded-lg border border-border-strong px-3 py-2 text-sm font-medium text-fg hover:bg-hover disabled:opacity-50';
 
+const COMPANION_URL = 'https://github.com/spaceman2408/SillyTavern-CharacterVaultCompanion';
+
 type SectionId = 'connection' | 'personas' | 'cards' | 'approvals';
 const SECTIONS: [SectionId, string, LucideIcon][] = [
   ['connection', 'Connection', Link2],
@@ -171,7 +173,10 @@ function ConnectionSection({ connection, invitation, onApproved }: {
   return (
     <SettingsGroup title="Connect from SillyTavern">
       <div className="space-y-3 p-4">
-        <p className="text-sm leading-relaxed text-fg-muted">In SillyTavern, open Extensions → CharacterVault Companion, enter this address and select Connect to CharacterVault.</p>
+        <p className="text-sm leading-relaxed text-fg-muted">
+          Install <a className="text-accent underline-offset-2 hover:underline" href={COMPANION_URL} target="_blank" rel="noopener noreferrer">CharacterVault Companion</a> in
+          SillyTavern. Then open Extensions → CharacterVault Companion, enter this address and select Connect to CharacterVault.
+        </p>
         <p className="break-all rounded-lg bg-bg p-3 font-mono text-sm">{location.origin}{location.pathname}</p>
       </div>
     </SettingsGroup>
