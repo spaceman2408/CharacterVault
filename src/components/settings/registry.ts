@@ -80,7 +80,7 @@ export const SETTINGS_TABS: SettingsTabModule[] = [
     },
     groups: [
       { id: 'chat-ai', label: 'AI' },
-      { id: 'chat-persona', label: 'Persona' },
+      { id: 'chat-persona', label: 'Personas' },
       { id: 'chat-display', label: 'Display' },
       { id: 'chat-preset', label: 'Preset' },
       { id: 'chat-world-info', label: 'World info' },

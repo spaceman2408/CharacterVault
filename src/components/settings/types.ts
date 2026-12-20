@@ -110,6 +110,7 @@ export interface SettingsPanelHelpers {
   startSignIn: () => void;
   /** Opens another settings section. */
   openSection: (id: SettingsTabId) => void;
+  openPersonaVault: () => Promise<void>;
 }
 
 export interface SettingsTabProps {

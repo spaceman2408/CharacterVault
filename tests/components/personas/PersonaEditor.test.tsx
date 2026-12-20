@@ -1,0 +1,90 @@
+// @vitest-environment jsdom
+import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { PersonaEditor } from '../../../src/components/personas/PersonaEditor';
+import { readPersonaFile } from '../../../src/services/chat/personaVault';
+import type { PersonaLibrary } from '../../../src/db/characterTypes';
+
+beforeEach(() => {
+  Object.assign(HTMLDialogElement.prototype, {
+    showModal(this: HTMLDialogElement) { this.open = true; },
+    close(this: HTMLDialogElement) { this.open = false; },
+  });
+});
+
+afterEach(() => {
+  cleanup();
+  vi.restoreAllMocks();
+  vi.unstubAllGlobals();
+});
+
+const link = { profile: 'default', key: 'pilot.png', digest: 'abc', metadata: { title: 'Pilot' } };
+const library: PersonaLibrary = {
+  version: 1, activeId: 'a',
+  items: [
+    { id: 'a', name: 'Sam', description: '{{user}} is a pilot.', link, avatar: 'data:image/png;base64,AAAA' },
+    { id: 'b', name: 'Alex', description: 'Astronaut' },
+  ],
+};
+
+const click = (name: string | RegExp) => fireEvent.click(screen.getByRole('button', { name }));
+
+describe('PersonaEditor', () => {
+  it('copies selected fields once, resolves the preview and keeps identity and links separate', () => {
+    const onSave = vi.fn();
+    render(<PersonaEditor initial={library.items[1]} library={library} isNew={false} onSave={onSave} onClose={vi.fn()} />);
+    click('Inherit from another persona');
+    click('Choose a source persona');
+    click(/pilot.png/);
+    fireEvent.click(screen.getByRole('checkbox', { name: 'Portrait' }));
+    click('Copy selected fields');
+    expect(onSave).not.toHaveBeenCalled();
+    click('Preview');
+    expect(screen.getByRole('region').textContent).toBe('Alex is a pilot.');
+    fireEvent.click(screen.getByLabelText('Use in all chats'));
+    click('Save changes');
+    expect(onSave).toHaveBeenCalledWith({
+      ...library.items[1], description: library.items[0].description, avatar: library.items[0].avatar,
+    }, true);
+  });
+
+  it('loads a portrait, exports and reads back the portable fields without reusing the link or ID', async () => {
+    vi.stubGlobal('Image', class { decode() { return Promise.resolve(); } });
+    const createObjectURL = vi.fn<(blob: Blob) => string>(() => 'blob:download');
+    vi.stubGlobal('URL', { createObjectURL, revokeObjectURL: vi.fn() });
+    vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(() => {});
+    render(<PersonaEditor initial={library.items[0]} library={library} isNew={false} onSave={vi.fn()} onClose={vi.fn()} />);
+    click('Remove portrait');
+    fireEvent.change(screen.getByLabelText('Choose portrait file'), {
+      target: { files: [new File(['ABC'], 'new.png', { type: 'image/png' })] },
+    });
+    await screen.findByRole('img');
+    click('Export persona as JSON');
+    const [blob] = createObjectURL.mock.calls[0];
+    const text = await new Promise<string>(resolve => {
+      const reader = new FileReader();
+      reader.onload = () => resolve(String(reader.result));
+      reader.readAsText(blob);
+    });
+    const persona = JSON.parse(text).persona;
+    expect(persona).toEqual({ name: 'Sam', description: library.items[0].description, avatar: 'data:image/png;base64,QUJD' });
+    const result = await readPersonaFile(Object.assign(new File([text], 'test.json'), { text: async () => text }));
+    expect(result).toMatchObject(persona);
+    expect(result.id).not.toBe('a');
+    expect(result.link).toBeUndefined();
+  });
+
+  it('does not discard failed saves and requires explicit discard after editing', async () => {
+    const close = vi.fn();
+    const save = vi.fn().mockRejectedValue(new Error('Changed elsewhere'));
+    render(<PersonaEditor initial={library.items[1]} library={library} isNew onSave={save} onClose={close} />);
+    fireEvent.change(screen.getByLabelText('Name'), { target: { value: 'Pilot' } });
+    click('Create persona');
+    await waitFor(() => expect(screen.getByRole('alert').textContent).toBe('Changed elsewhere'));
+    expect(screen.getByDisplayValue('Pilot')).toBeTruthy();
+    click('Cancel');
+    expect(close).not.toHaveBeenCalled();
+    click('Discard');
+    expect(close).toHaveBeenCalledOnce();
+  });
+});

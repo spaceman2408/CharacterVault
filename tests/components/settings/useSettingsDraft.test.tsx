@@ -8,6 +8,7 @@ import {
 } from '../../../src/components/settings/hooks/useSettingsDraft';
 import {
   DEFAULT_CHARACTER_VAULT_SETTINGS,
+  DEFAULT_CHAT_SETTINGS,
   DEFAULT_SETTINGS,
   type CharacterVaultSettings,
 } from '../../../src/db/characterTypes';
@@ -131,6 +132,44 @@ describe('useSettingsDraft', () => {
       await waitFor(() => expect(hook.result.current.isLoading).toBe(false));
       return hook;
     }
+
+    it('switches personas without reverting changes made in the Vault since opening settings', async () => {
+      mockStorage();
+      const items = [...DEFAULT_CHAT_SETTINGS.personaLibrary.items, { id: 'pilot', name: 'Sam', description: 'Pilot' }];
+      const settings = {
+        ...DEFAULT_CHARACTER_VAULT_SETTINGS, id: 'app-settings' as const,
+        chat: { ...DEFAULT_CHAT_SETTINGS, personaLibrary: { ...DEFAULT_CHAT_SETTINGS.personaLibrary, items } },
+      };
+      vi.mocked(characterSettingsService.getSettings).mockResolvedValue(settings);
+      const { hook } = setup();
+      await waitFor(() => expect(hook.result.current.isLoading).toBe(false));
+      const updated = [...items, { id: 'extra', name: 'New', description: '' }];
+      vi.mocked(characterSettingsService.getSettings).mockResolvedValue({
+        ...settings, chat: { ...settings.chat, personaLibrary: { ...settings.chat.personaLibrary, items: updated } },
+      });
+      act(() => hook.result.current.setDraft(prev => ({
+        ...prev, chat: { ...prev.chat, personaLibrary: { ...prev.chat.personaLibrary, activeId: 'pilot' } },
+      })));
+      await act(async () => { await hook.result.current.flush(); });
+      const saved = vi.mocked(characterSettingsService.saveSettings).mock.calls[0][0];
+      expect(saved.chat?.personaLibrary).toMatchObject({ activeId: 'pilot', items: updated });
+      expect(saved.chat?.persona.name).toBe('Sam');
+    });
+
+    it('tracks portrait-only changes independently of the text settings', async () => {
+      const hook = await loaded();
+      const changePortrait = (avatar: string) => act(() => hook.result.current.setDraft((prev) => {
+        const library = prev.chat.personaLibrary;
+        const items = library.items.map((item) => ({ ...item, avatar }));
+        return { ...prev, chat: { ...prev.chat, personaLibrary: { ...library, items } } };
+      }));
+      changePortrait('data:image/png;base64,AAAA');
+      expect(hook.result.current.isDirty).toBe(true);
+      await act(async () => { await hook.result.current.flush(); });
+      expect(hook.result.current.isDirty).toBe(false);
+      changePortrait('data:image/png;base64,BBBB');
+      expect(hook.result.current.isDirty).toBe(true);
+    });
 
     it('is clean after load and dirty after an edit', async () => {
       const hook = await loaded();

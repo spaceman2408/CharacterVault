@@ -2,7 +2,6 @@ import React, { useRef, useState } from 'react';
 import { v4 as uuidv4 } from 'uuid';
 import { ArrowDown, ArrowUp, Copy, Download, Trash2, Upload } from 'lucide-react';
 import type {
-  ChatPersona,
   ChatPreset,
   ChatStyle,
   ChatTextSize,
@@ -21,6 +20,7 @@ import {
   type PortableChatPreset,
 } from '../../../services/chat/chatPresetTransfer';
 import { ConfirmDialog } from '../../ui/ConfirmDialog';
+import { ActivePersona } from '../components/ActivePersona';
 import { SettingsGroup } from '../components/SettingsGroup';
 import { SettingsRow } from '../components/SettingsRow';
 import { SettingsToggle } from '../components/SettingsToggle';
@@ -143,10 +143,6 @@ export const ChatTab: React.FC<SettingsTabProps> = ({ draft, setDraft, helpers, 
     if (!Number.isFinite(value)) return;
     const clamped = Math.min(max, Math.max(min, Math.round(value)));
     updatePreset({ worldInfo: { ...preset.worldInfo, [key]: clamped } });
-  };
-
-  const updatePersona = (patch: Partial<ChatPersona>) => {
-    setDraft((prev) => ({ ...prev, chat: { ...prev.chat, persona: { ...prev.chat.persona, ...patch } } }));
   };
 
   const selectPreset = (id: string) => {
@@ -273,24 +269,7 @@ export const ChatTab: React.FC<SettingsTabProps> = ({ draft, setDraft, helpers, 
         )}
       </SettingsGroup>
 
-      <SettingsGroup id="chat-persona" title="Persona" scope="All presets">
-        <SettingsRow id="chat-persona-name-row" label="Name" htmlFor="chat-persona-name" wide>
-          <input
-            id="chat-persona-name"
-            value={draft.chat.persona.name}
-            onChange={(e) => updatePersona({ name: e.target.value })}
-            placeholder="User"
-            className={fieldClass}
-          />
-        </SettingsRow>
-        <TextBlock
-          id="chat-persona-description"
-          label="Description"
-          value={draft.chat.persona.description}
-          rows={3}
-          onChange={(v) => updatePersona({ description: v })}
-        />
-      </SettingsGroup>
+      <ActivePersona draft={draft} setDraft={setDraft} helpers={helpers} />
 
       <SettingsGroup id="chat-display" title="Display" scope="All presets">
         <SettingsRow id="chat-style-row" label="Message style" htmlFor="chat-style">

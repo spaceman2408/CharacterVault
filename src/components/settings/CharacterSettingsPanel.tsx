@@ -347,6 +347,10 @@ export function CharacterSettingsPanel({
     handleClearAISettings,
     startSignIn: nanoGPT.startSignIn,
     openSection: selectTab,
+    openPersonaVault: async () => {
+      await requestClose();
+      window.location.hash = '/personas';
+    },
   };
 
   const activeModule = SETTINGS_TABS.find((t) => t.id === activeTab);

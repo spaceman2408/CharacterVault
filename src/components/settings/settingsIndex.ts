@@ -215,9 +215,9 @@ export const SETTINGS_INDEX: SettingEntry[] = [
     { id: 'chat-ai-thinking-row', label: 'Chat thinking', keywords: 'reasoning effort' },
     { id: 'chat-ai-sampler-row', label: 'Chat sampler', keywords: 'temperature top p max tokens context length' },
   ]),
-  ...group('chat', 'chat-persona', 'Persona', [
-    { id: 'chat-persona-name-row', label: 'Persona name', keywords: 'user name you' },
-    { id: 'chat-persona-description-row', label: 'Persona description', keywords: 'user you' },
+  ...group('chat', 'chat-persona', 'Personas', [
+    { id: 'chat-personas-row', label: 'Active persona', keywords: 'select search switch user you' },
+    { id: 'chat-persona-vault', label: 'Persona Vault', keywords: 'library avatar portrait picture name description create duplicate edit' },
   ]),
   ...group('chat', 'chat-display', 'Display', [
     { id: 'chat-style-row', label: 'Message style', keywords: 'flat bubbles document look theme' },
