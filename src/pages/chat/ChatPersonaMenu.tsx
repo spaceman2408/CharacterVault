@@ -2,9 +2,10 @@ import React, { useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { Link } from 'react-router-dom';
 import { useLiveQuery } from 'dexie-react-hooks';
-import { ArrowUpRight, Check, Search } from 'lucide-react';
+import { ArrowUpRight, Check, Lock, LockOpen, Search } from 'lucide-react';
 import type { PersonaEntry } from '../../db/characterTypes';
-import { commitPersonas, readPersonaVault } from '../../services/chat/personaVault';
+import { activePersona } from '../../services/chat/personaLibrary';
+import { readPersonaVault } from '../../services/chat/personaVault';
 import { showEphemeralToast } from '../../utils/ephemeralToast';
 import { usePersonaThumbnails } from '../../hooks/usePersonaThumbnails';
 import { ChatAvatar } from './ChatAvatar';
@@ -13,11 +14,16 @@ interface ChatPersonaMenuProps {
   name: string;
   avatar?: string;
   disabled?: boolean;
+  /** Persona this chat uses now. */
+  current?: string;
+  /** Set when this chat has its own persona instead of the default. */
+  chatPersonaId?: string;
+  onChoose: (personaId: string | undefined) => Promise<void>;
 }
 
 const label = (item: PersonaEntry) => item.name.trim() || 'User';
 
-export function ChatPersonaMenu({ name, avatar, disabled }: ChatPersonaMenuProps): React.ReactElement {
+export function ChatPersonaMenu({ name, avatar, disabled, current, chatPersonaId, onChoose }: ChatPersonaMenuProps): React.ReactElement {
   const [position, setPosition] = useState<{ bottom: number; left: number } | null>(null);
   const [search, setSearch] = useState('');
   const buttonRef = useRef<HTMLButtonElement>(null);
@@ -58,16 +64,15 @@ export function ChatPersonaMenu({ name, avatar, disabled }: ChatPersonaMenuProps
     if (rect) setPosition({ bottom: window.innerHeight - rect.top + 6, left: rect.left });
   };
 
-  const choose = (item: PersonaEntry) => {
+  const choose = (personaId: string | undefined) => {
     close();
-    if (item.id === library?.activeId) return;
-    void commitPersonas(current => {
-      if (!current.items.some(entry => entry.id === item.id)) throw new Error('This persona no longer exists.');
-      return { ...current, activeId: item.id };
-    }).catch(error => showEphemeralToast({
+    if (personaId === chatPersonaId) return;
+    onChoose(personaId).catch(error => showEphemeralToast({
       type: 'error', title: 'Could not switch persona', message: error instanceof Error ? error.message : 'Try again.',
     }));
   };
+  const fallback = library && activePersona(library);
+  const overridden = !!chatPersonaId && chatPersonaId === current;
 
   const items = library?.items ?? [];
   const counts = new Map<string, number>();
@@ -85,13 +90,16 @@ export function ChatPersonaMenu({ name, avatar, disabled }: ChatPersonaMenuProps
         type="button"
         onClick={toggle}
         disabled={disabled}
-        className="p-1.5 rounded-xl hover:bg-accent-soft disabled:opacity-60 transition-colors"
-        title={`Persona: ${name}`}
-        aria-label={`Persona: ${name}`}
+        className="relative p-1.5 rounded-xl hover:bg-accent-soft disabled:opacity-60 transition-colors"
+        title={overridden ? `${name} is locked to this chat` : `${name} (default persona, not locked)`}
+        aria-label={`Persona: ${name}, ${overridden ? 'locked' : 'not locked'}`}
         aria-expanded={open}
         aria-haspopup="dialog"
       >
-        <ChatAvatar name={name} src={avatar} tone="user" className="w-7 h-7 rounded-lg" />
+        <ChatAvatar name={name} src={avatar} tone="user" className={`w-7 h-7 rounded-lg ring-2 ${overridden ? 'ring-success' : 'ring-danger/70'}`} />
+        <span aria-hidden="true" className={`absolute bottom-0.5 right-0.5 rounded-full bg-surface p-0.5 ${overridden ? 'text-success' : 'text-danger'}`}>
+          {overridden ? <Lock className="size-2.5" /> : <LockOpen className="size-2.5" />}
+        </span>
       </button>
       {open &&
         createPortal(
@@ -114,16 +122,30 @@ export function ChatPersonaMenu({ name, avatar, disabled }: ChatPersonaMenuProps
                 className="min-h-9 min-w-0 flex-1 bg-transparent text-sm outline-none!"
               />
             </label>
+            {overridden && fallback ? (
+              <button
+                type="button"
+                onClick={() => choose(undefined)}
+                className="mx-1 mb-1 flex items-center gap-2 rounded-lg p-2 text-left text-sm text-fg-muted hover:bg-hover hover:text-fg focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-accent"
+              >
+                <LockOpen aria-hidden="true" className="size-4 shrink-0 text-danger" />
+                <span className="min-w-0 flex-1 truncate">Unlock · use default ({label(fallback)})</span>
+              </button>
+            ) : (
+              <p className="mx-3 mb-1 flex items-center gap-2 text-xs text-fg-muted">
+                <LockOpen aria-hidden="true" className="size-3.5 shrink-0 text-danger" /> Following the default. Pick one to lock it here.
+              </p>
+            )}
             <div className="max-h-80 overflow-y-auto overscroll-contain px-1 pb-1">
               {matches.map(item => {
-                const active = item.id === library?.activeId;
+                const active = item.id === current;
                 const sub = detail(item);
                 return (
                   <button
                     key={item.id}
                     type="button"
                     aria-current={active ? 'true' : undefined}
-                    onClick={() => choose(item)}
+                    onClick={() => choose(item.id)}
                     className="flex w-full items-center gap-2 rounded-lg p-2 text-left text-sm hover:bg-hover focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-accent"
                   >
                     <ChatAvatar name={label(item)} src={thumbnails.get(item.id) ?? item.avatar} tone="user" className="size-8 rounded-lg" />

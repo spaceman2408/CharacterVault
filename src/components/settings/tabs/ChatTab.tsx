@@ -324,6 +324,14 @@ export const ChatTab: React.FC<SettingsTabProps> = ({ draft, setDraft, helpers, 
           checked={draft.chat.enterToSend}
           onChange={(checked) => setDraft((prev) => ({ ...prev, chat: { ...prev.chat, enterToSend: checked } }))}
         />
+        <SettingsToggle
+          trailing
+          id="chat-persona-warning"
+          label="Warn on persona change"
+          description="Ask before sending as a different persona in an unlocked chat."
+          checked={draft.chat.personaWarning}
+          onChange={(checked) => setDraft((prev) => ({ ...prev, chat: { ...prev.chat, personaWarning: checked } }))}
+        />
       </SettingsGroup>
 
       <SettingsGroup

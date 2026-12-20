@@ -20,6 +20,8 @@ import {
   type MacroNames,
 } from '../../services/chat';
 import { CharacterSettingsPanel } from '../../components/settings/CharacterSettingsPanel';
+import { ConfirmDialog } from '../../components/ui/ConfirmDialog';
+import { characterSettingsService } from '../../services/CharacterSettingsService';
 import { CHAT_TEXT_SCALE, type ChatStyle, type ChatWidth } from '../../db/characterTypes';
 import { ChatAIMenu } from './ChatAIMenu';
 import { CHAT_TEXT, ChatMessageItem } from './ChatMessageItem';
@@ -142,14 +144,39 @@ function ChatView({ characterId, chatId }: { characterId: string; chatId: string
     el.scrollTo({ top: el.scrollHeight, behavior: smooth ? 'smooth' : 'auto' });
   };
 
-  const handleSend = useCallback(() => {
-    if (session.isGenerating) return;
-    if (!input.trim() && lastRole !== 'user') return;
-    const text = input;
+  const [personaCheck, setPersonaCheck] = useState<{ id?: string; name: string } | null>(null);
+  const [quietPersonaCheck, setQuietPersonaCheck] = useState(false);
+
+  const sendNow = useCallback((text: string) => {
     setInput('');
     stickToBottomRef.current = true;
     void session.send(text);
-  }, [input, lastRole, session]);
+  }, [session]);
+
+  const handleSend = useCallback(() => {
+    if (session.isGenerating) return;
+    if (!input.trim() && lastRole !== 'user') return;
+    const locked = !!session.chatPersonaId && session.chatPersonaId === session.personaId;
+    const lastMine = [...path].reverse().find((n) => n.role === 'user');
+    if (input.trim() && session.personaWarning && !locked && lastMine?.personaId && lastMine.personaId !== session.personaId) {
+      setQuietPersonaCheck(false);
+      setPersonaCheck({
+        id: session.personaAvatars.has(lastMine.personaId) ? lastMine.personaId : undefined,
+        name: lastMine.userName || 'another persona',
+      });
+      return;
+    }
+    sendNow(input);
+  }, [input, lastRole, path, session, sendNow]);
+
+  const resolvePersonaCheck = async (switchBack: boolean) => {
+    const check = personaCheck;
+    setPersonaCheck(null);
+    if (!check) return;
+    if (quietPersonaCheck) void characterSettingsService.setPersonaWarning(false);
+    if (switchBack && check.id) await session.setPersona(check.id);
+    sendNow(input);
+  };
 
   const handleImpersonate = useCallback(async () => {
     const text = await session.impersonate();
@@ -217,6 +244,22 @@ function ChatView({ characterId, chatId }: { characterId: string; chatId: string
       className="h-dvh flex flex-col bg-bg text-fg overflow-hidden"
       style={{ '--chat-scale': CHAT_TEXT_SCALE[session.textSize] } as React.CSSProperties}
     >
+      <ConfirmDialog
+        open={!!personaCheck}
+        title="Different persona"
+        message={`Your last message here was written as ${personaCheck?.name}. You're now ${names.user}.`}
+        confirmLabel={`Continue as ${names.user}`}
+        secondaryLabel={personaCheck?.id ? `Lock to ${personaCheck.name}` : undefined}
+        onSecondary={() => void resolvePersonaCheck(true)}
+        onConfirm={() => void resolvePersonaCheck(false)}
+        onCancel={() => setPersonaCheck(null)}
+      >
+        <label className="mt-3 flex items-center gap-2 text-sm text-fg-muted">
+          <input type="checkbox" className="size-4 accent-accent" checked={quietPersonaCheck}
+            onChange={(event) => setQuietPersonaCheck(event.target.checked)} />
+          Don't show this again
+        </label>
+      </ConfirmDialog>
       <CharacterSettingsPanel
         key={settingsTab}
         isOpen={settingsOpen}
@@ -442,7 +485,14 @@ function ChatView({ characterId, chatId }: { characterId: string; chatId: string
             </div>
             <div className={`${width} mx-auto px-4 sm:px-6 pb-3 pt-1`}>
             <div className="flex items-end gap-1 rounded-2xl border border-border bg-surface p-1.5 focus-within:border-accent focus-within:ring-2 focus-within:ring-accent/25 transition-colors">
-              <ChatPersonaMenu name={names.user} avatar={session.userAvatar} disabled={busy} />
+              <ChatPersonaMenu
+                name={names.user}
+                avatar={session.userAvatar}
+                disabled={busy}
+                current={session.personaId}
+                chatPersonaId={session.chatPersonaId}
+                onChoose={session.setPersona}
+              />
               <button
                 onClick={() => void handleImpersonate()}
                 disabled={busy || !session.chat || input.trim() !== ''}

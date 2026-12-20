@@ -20,6 +20,7 @@ import { DEFAULT_SETTINGS, normalizeRoleplayHighlight } from '../../db/character
 import { computeResponseStats } from '../../components/ai/utils';
 import { AIService } from '../../services/AIService';
 import { characterSettingsService } from '../../services/CharacterSettingsService';
+import { chatPersona } from '../../services/chat/personaLibrary';
 import {
   activeChatPreset,
   activeText,
@@ -65,11 +66,16 @@ export interface ChatSession {
   needsSetup: boolean;
   userName: string;
   userAvatar?: string;
+  /** Persona this chat uses now. */
+  personaId?: string;
+  /** This chat's own persona, if set. */
+  chatPersonaId?: string;
   personaAvatars: ReadonlyMap<string, string | undefined>;
   style: ChatStyle;
   textSize: ChatTextSize;
   width: ChatWidth;
   enterToSend: boolean;
+  personaWarning: boolean;
   /** The editor's roleplay colors, reused for chat text. */
   roleplay: RoleplayHighlightSettings;
   /** The app's AI settings; null while loading. */
@@ -104,6 +110,8 @@ export interface ChatSession {
   /** Opens a branch: an ending goes there, a split point reopens where its branch was left. */
   jumpTo: (nodeId: string) => Promise<void>;
   setAuthorsNote: (note: ChatAuthorsNote) => Promise<void>;
+  /** Sets this chat's persona; undefined follows the default from the Persona Vault. */
+  setPersona: (personaId: string | undefined) => Promise<void>;
   renameChat: (title: string) => Promise<void>;
 }
 
@@ -136,15 +144,15 @@ export function useChatSession(chatId: string, character: Character | null | und
   );
   const ai = settingsRow === undefined ? null : { ...DEFAULT_SETTINGS.ai, ...settingsRow?.ai };
   const showReasoning = settingsRow?.ai?.showReasoning !== false;
-  const persona = chatSettings?.persona;
-  const userName = personaName(persona);
   const library = chatSettings?.personaLibrary;
+  const persona = library ? chatPersona(library, chat?.personaId) : undefined;
+  const userName = personaName(persona);
   const portraitIds = useMemo(() => {
     const ids = new Set<string>();
-    if (library) ids.add(library.activeId);
+    if (persona) ids.add(persona.id);
     for (const node of nodes) if (node.personaId) ids.add(node.personaId);
     return [...ids];
-  }, [library, nodes]);
+  }, [persona, nodes]);
   const portraits = useLiveQuery(async () => {
     const images = await characterDb.personaPortraits.bulkGet(portraitIds);
     return new Map(portraitIds.map((id, i) => [id, images[i]]));
@@ -276,7 +284,7 @@ export function useChatSession(chatId: string, character: Character | null | und
           characterSettingsService.getChatSettings(false),
         ]);
         const runPreset = activeChatPreset(chatSettings);
-        const runPersona = chatSettings.persona;
+        const runPersona = chatPersona(chatSettings.personaLibrary, currentChat.personaId);
         if (!config.baseUrl || !config.modelId) {
           setNeedsSetup(true);
           throw new Error('Add an AI provider and model in Settings first.');
@@ -388,14 +396,15 @@ export function useChatSession(chatId: string, character: Character | null | und
       const trimmed = text.trim();
       if (trimmed) {
         const parentId = currentPath().at(-1)?.id ?? null;
-        const identity = library ? { userName, personaId: library.activeId } : undefined;
+        const sender = library && chatPersona(library, currentChat.personaId);
+        const identity = sender ? { userName: personaName(sender), personaId: sender.id } : undefined;
         const node = await chatService.addNode(currentChat.id, parentId, 'user', trimmed, identity);
         if (!mountedRef.current) return;
         commit([...nodesRef.current, node], node.id);
       }
       await run('reply');
     },
-    [commit, currentPath, run, library, userName],
+    [commit, currentPath, run, library],
   );
 
   const stop = useCallback(() => {
@@ -519,6 +528,14 @@ export function useChatSession(chatId: string, character: Character | null | und
     await chatService.setAuthorsNote(currentChat.id, note);
   }, []);
 
+  const setPersona = useCallback(async (personaId: string | undefined) => {
+    const currentChat = chatRef.current;
+    if (!currentChat) return;
+    chatRef.current = { ...currentChat, personaId };
+    setChat(chatRef.current);
+    await chatService.setPersona(currentChat.id, personaId);
+  }, []);
+
   const renameChat = useCallback(async (title: string) => {
     const currentChat = chatRef.current;
     const trimmed = title.trim();
@@ -559,12 +576,15 @@ export function useChatSession(chatId: string, character: Character | null | und
     error,
     needsSetup,
     userName,
-    userAvatar: library && personaAvatars.get(library.activeId),
+    userAvatar: persona && personaAvatars.get(persona.id),
+    personaId: persona?.id,
+    chatPersonaId: chat?.personaId,
     personaAvatars,
     style: chatSettings?.style ?? 'cv',
     textSize: chatSettings?.textSize ?? 'default',
     width: chatSettings?.width ?? 'default',
     enterToSend: chatSettings?.enterToSend ?? true,
+    personaWarning: chatSettings?.personaWarning ?? true,
     roleplay,
     ai,
     sampler,
@@ -589,6 +609,7 @@ export function useChatSession(chatId: string, character: Character | null | und
     resumeBranch,
     jumpTo,
     setAuthorsNote,
+    setPersona,
     renameChat,
   };
 }

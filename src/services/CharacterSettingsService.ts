@@ -393,6 +393,11 @@ export class CharacterSettingsService {
     }, 'replace');
   }
 
+  async setPersonaWarning(enabled: boolean): Promise<void> {
+    const settings = await this.getSettings();
+    await this.saveSettings({ ...settings, chat: { ...normalizeChatSettings(settings.chat), personaWarning: enabled } });
+  }
+
   async getStudioSettings(): Promise<StudioSettings> {
     const settings = await this.getSettings();
     return normalizeStudioSettings(settings.studio ?? DEFAULT_STUDIO_SETTINGS);

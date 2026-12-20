@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from 'vitest';
 import { normalizeChatSettings } from '../../src/services/chat/chatPresets';
-import { withPersonaLibrary } from '../../src/services/chat/personaLibrary';
+import { chatPersona, withPersonaLibrary } from '../../src/services/chat/personaLibrary';
 import { importPersonas, previewPersonas, sendPersona } from '../../src/services/companion/personas';
 import { parseInvitation, type Connection } from '../../src/services/companion/connection';
 import { normalizeBackupData } from '../../src/services/SettingsBackupService';
@@ -90,4 +90,11 @@ describe('persona library', () => {
     expect(invitation('http://example.org')).toBeNull();
     expect(parseInvitation(new URLSearchParams({ origin }))).toBeNull();
   });
+});
+
+it('uses the chat persona and falls back to the default when it is unset or deleted', () => {
+  const lib = { version: 1 as const, activeId: 'p1', items: [person, { id: 'p2', name: 'Sam', description: 'chat' }] };
+  expect(chatPersona(lib, 'p2').name).toBe('Sam');
+  expect(chatPersona(lib).name).toBe('Alex');
+  expect(chatPersona(lib, 'deleted').name).toBe('Alex');
 });

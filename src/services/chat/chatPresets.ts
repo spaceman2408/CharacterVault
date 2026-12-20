@@ -128,6 +128,7 @@ export function normalizeChatSettings(raw: unknown): ChatSettings {
     textSize: typeof s.textSize === 'string' && Object.hasOwn(CHAT_TEXT_SCALE, s.textSize) ? s.textSize : 'default',
     width: CHAT_WIDTHS.find((w) => w === s.width) ?? 'default',
     enterToSend: s.enterToSend !== false,
+    personaWarning: s.personaWarning !== false,
   };
 }
 

@@ -52,6 +52,10 @@ export function activePersona(library: PersonaLibrary): PersonaEntry {
   return library.items.find(item => item.id === library.activeId) ?? library.items[0];
 }
 
+export function chatPersona(library: PersonaLibrary, personaId?: string): PersonaEntry {
+  return (personaId && library.items.find(item => item.id === personaId)) || activePersona(library);
+}
+
 export function withPersonaLibrary(chat: ChatSettings, library: PersonaLibrary): ChatSettings {
   return { ...chat, personaLibrary: library, persona: readPersona(activePersona(library)) };
 }

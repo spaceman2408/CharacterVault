@@ -80,6 +80,10 @@ export class ChatService {
     await characterDb.chats.update(chatId, { authorsNote, updatedAt: new Date().toISOString() });
   }
 
+  async setPersona(chatId: string, personaId: string | undefined): Promise<void> {
+    await characterDb.chats.update(chatId, { personaId, updatedAt: new Date().toISOString() });
+  }
+
   async deleteChat(chatId: string): Promise<void> {
     await characterDb.transaction('rw', [characterDb.chats, characterDb.chatNodes], async () => {
       await characterDb.chatNodes.where('chatId').equals(chatId).delete();

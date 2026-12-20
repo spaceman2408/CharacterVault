@@ -339,6 +339,8 @@ export interface VaultChat {
   /** Where the chat was before the last jump to another branch. */
   previousLeafId?: string | null;
   authorsNote?: ChatAuthorsNote;
+  /** Persona for this chat only. Unset, or pointing at a deleted persona, means the default from the Persona Vault. */
+  personaId?: string;
   createdAt: Timestamp;
   updatedAt: Timestamp;
 }
@@ -994,6 +996,8 @@ export interface ChatSettings {
   width: ChatWidth;
   /** Off: Enter adds a line and Ctrl+Enter sends. */
   enterToSend: boolean;
+  /** Ask before sending as a different persona than the chat's last message, unless the chat is locked. */
+  personaWarning: boolean;
 }
 
 export const DEFAULT_CHAT_PROMPT_ORDER: readonly ChatPromptBlockId[] = [
@@ -1046,6 +1050,7 @@ export const DEFAULT_CHAT_SETTINGS: ChatSettings = {
   textSize: 'default',
   width: 'default',
   enterToSend: true,
+  personaWarning: true,
 };
 
 export type BuiltinOperation =
