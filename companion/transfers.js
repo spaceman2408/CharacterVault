@@ -37,7 +37,7 @@ async function entry(settings, key) {
     return { ...data, key, avatar, digest };
 }
 
-export function createTransfers({ app, personas, user, context, connected, origin, backups, allowFastTransfers }) {
+export function createTransfers({ app, personas, user, context, connected, origin, backups, allowFastTransfers, prepareCard }) {
     const handle = user.getCurrentUserHandle();
     const profile = location.origin + '/' + encodeURIComponent(handle);
     const userSettings = () => context().powerUserSettings;
@@ -189,15 +189,15 @@ export function createTransfers({ app, personas, user, context, connected, origi
         if (method === 'personas.list') return list(fastTransfers);
         if (method === 'personas.save') return save(payload, fastTransfers);
         if (method === 'character.get') {
-            const selected = () => context().characters[context().characterId]?.avatar;
+            const characterId = context().characterId;
+            const selected = () => context().characters[characterId]?.avatar;
             const avatar = selected();
-            check(avatar, 'Open a SillyTavern character first.');
-            await approve(fastTransfers, 'Send the saved character card ' + avatar + ' to CharacterVault?');
-            check(selected() === avatar, 'Selected character changed.');
-            const response = await post('/api/characters/export', { format: 'png', avatar_url: avatar });
-            const blob = await response.blob();
-            check(blob.type === 'image/png' && selected() === avatar, 'Could not export the selected PNG.');
-            return new File([blob], avatar, { type: 'image/png' });
+            check(avatar && characterId === context().characterId, 'Open a SillyTavern character first.');
+            await approve(fastTransfers, 'Send the character ' + avatar + ' to CharacterVault?');
+            check(selected() === avatar && characterId === context().characterId, 'Selected character changed.');
+            const card = await prepareCard(characterId);
+            check(selected() === avatar && characterId === context().characterId, 'Selected character changed.');
+            return card;
         }
         if (method === 'character.add') {
             check(context().characterCards?.import, 'This SillyTavern version does not support character import.');

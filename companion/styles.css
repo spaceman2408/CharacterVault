@@ -1,24 +1,24 @@
-/* CharacterVault Export Extension Styles */
+/* CharacterVault Companion */
 
 /* Settings panel styling. The layout lives on an inner wrapper: SillyTavern opens and
    closes drawers by toggling .inline-drawer-content's display, so it must not be set here. */
-#character_vault_export_settings .charvault-settings {
+#cvc_settings .cvc-settings {
     padding-block: 4px;
     overflow-wrap: anywhere;
 }
 
-#character_vault_export_settings section {
+#cvc_settings section {
     display: flex;
     flex-direction: column;
     gap: 6px;
     padding: 12px 4px;
 }
 
-#character_vault_export_settings section + section {
+#cvc_settings section + section {
     border-top: 1px solid var(--SmartThemeBorderColor);
 }
 
-#character_vault_export_settings .charvault-state {
+#cvc_settings .cvc-state {
     display: grid;
     grid-template-columns: auto 1fr;
     align-items: center;
@@ -26,71 +26,71 @@
     margin-bottom: 6px;
 }
 
-#character_vault_export_settings .charvault-state small {
+#cvc_settings .cvc-state small {
     grid-column: 2;
 }
 
-#charvault_indicator {
+#cvc_indicator {
     font-size: 0.65em;
     opacity: 0.65;
 }
 
-#charvault_indicator[data-state="Connected"] {
+#cvc_indicator[data-state="Connected"] {
     color: var(--fullgreen, #6adf9a);
     opacity: 1;
 }
 
-#charvault_indicator[data-state="Connecting"] {
+#cvc_indicator[data-state="Connecting"] {
     color: var(--SmartThemeQuoteColor);
     opacity: 1;
 }
 
-#character_vault_export_settings small {
+#cvc_settings small {
     line-height: 1.4;
     opacity: 0.85;
 }
 
-#character_vault_export_settings .checkbox_label,
-#character_vault_export_settings .charvault-actions,
-#character_vault_export_settings .charvault-settings-url {
+#cvc_settings .checkbox_label,
+#cvc_settings .cvc-actions,
+#cvc_settings .cvc-settings-url {
     display: flex;
     align-items: center;
     gap: 8px;
     margin: 0;
 }
 
-#character_vault_export_settings .charvault-actions {
+#cvc_settings .cvc-actions {
     display: grid;
     grid-template-columns: minmax(0, 1fr) auto;
     margin-top: 5px;
 }
 
-#character_vault_export_settings .charvault-actions .menu_button {
+#cvc_settings .cvc-actions .menu_button {
     justify-content: center;
     min-height: 38px;
     width: 100%;
     border-radius: 8px;
 }
 
-#character_vault_export_settings #charvault_connect {
+#cvc_settings #cvc_connect {
     background: color-mix(in srgb, var(--SmartThemeBodyColor) 10%, transparent);
     font-weight: 600;
 }
 
-#character_vault_export_settings #charvault_connect:hover {
+#cvc_settings #cvc_connect:hover {
     background: color-mix(in srgb, var(--SmartThemeBodyColor) 18%, transparent);
 }
 
-#character_vault_export_settings .checkbox_label {
+#cvc_settings .checkbox_label {
     cursor: pointer;
 }
 
-#character_vault_export_settings .checkbox_label input,
-#character_vault_export_settings .menu_button {
+#cvc_settings .checkbox_label input,
+#cvc_settings .menu_button {
     margin: 0;
 }
 
-#character_vault_export_settings .menu_button {
+#cvc_settings .menu_button {
     min-height: 2em;
     padding-inline: 9px;
     max-width: 100%;
@@ -99,196 +99,16 @@
     font-family: inherit;
 }
 
-#character_vault_export_settings .charvault-settings-url .text_pole {
+#cvc_settings .cvc-settings-url .text_pole {
     flex: 1;
     min-width: 0;
     margin: 0;
 }
 
-#character_vault_export_settings .charvault-actions b {
+#cvc_settings .cvc-actions b {
     width: 100%;
 }
 
-#charvault_recovery {
+#cvc_recovery {
     font-size: 0.9em;
-}
-/* Off-screen textarea used for execCommand copies */
-.charvault-clipboard-proxy {
-    position: fixed;
-    top: 0;
-    left: 0;
-    width: 1px;
-    height: 1px;
-    margin: 0;
-    padding: 0;
-    border: 0;
-    opacity: 0;
-    pointer-events: none;
-    /* 16px or more stops iOS zooming in when it gets focus */
-    font-size: 16px;
-}
-
-/* Export dialog */
-.charvault-export {
-    display: flex;
-    flex-direction: column;
-    gap: 12px;
-    text-align: left;
-}
-
-.charvault-export [hidden] {
-    display: none !important;
-}
-
-.charvault-export-header {
-    display: flex;
-    align-items: center;
-    gap: 12px;
-}
-
-.charvault-export-avatar {
-    flex-shrink: 0;
-    width: 56px;
-    height: 56px;
-    object-fit: cover;
-    object-position: top;
-    border: 1px solid var(--SmartThemeBorderColor);
-    border-radius: 10px;
-    background-color: var(--black30a);
-}
-
-.charvault-export-heading {
-    min-width: 0;
-}
-
-.charvault-export-title {
-    font-size: 0.85em;
-    opacity: 0.7;
-}
-
-.charvault-export-name {
-    font-size: 1.2em;
-    font-weight: bold;
-    overflow-wrap: anywhere;
-}
-
-.charvault-export-status {
-    display: flex;
-    align-items: flex-start;
-    gap: 8px;
-    padding: 8px 10px;
-    border: 1px solid var(--SmartThemeBorderColor);
-    border-radius: 8px;
-    background-color: var(--black30a);
-    font-size: 0.95em;
-}
-
-.charvault-export-status-icon {
-    margin-top: 0.2em;
-}
-
-.charvault-export-status[data-kind="ready"] .charvault-export-status-icon,
-.charvault-export-status[data-kind="success"] .charvault-export-status-icon {
-    color: var(--active, #58b600);
-}
-
-.charvault-export-status[data-kind="warning"] .charvault-export-status-icon {
-    color: var(--golden, #f8d300);
-}
-
-.charvault-export-status[data-kind="error"] .charvault-export-status-icon {
-    color: var(--fullred, #f00);
-}
-
-.charvault-export-facts {
-    display: grid;
-    gap: 4px;
-    margin: 0;
-    padding: 0;
-    list-style: none;
-    font-size: 0.9em;
-    opacity: 0.85;
-}
-
-.charvault-export-facts li {
-    display: flex;
-    align-items: baseline;
-    gap: 8px;
-}
-
-.charvault-export-facts i {
-    width: 1.2em;
-    text-align: center;
-    opacity: 0.7;
-}
-
-.charvault-export-avatar-toggle {
-    margin: 0;
-}
-
-.charvault-export-actions {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 8px;
-}
-
-.charvault-export-actions .menu_button {
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    gap: 8px;
-    width: auto;
-    min-height: 40px;
-    margin: 0;
-    padding: 8px 14px;
-    color: inherit;
-    text-decoration: none;
-}
-
-.charvault-export-primary {
-    flex: 1 1 auto;
-    font-weight: bold;
-}
-
-.charvault-export-primary[aria-disabled="true"],
-.charvault-export-copy:disabled {
-    opacity: 0.5;
-    pointer-events: none;
-}
-
-.charvault-export-manual p {
-    margin: 0 0 6px;
-    font-size: 0.9em;
-}
-
-.charvault-export-manual textarea {
-    box-sizing: border-box;
-    width: 100%;
-    min-height: 110px;
-    max-height: 240px;
-    padding: 8px;
-    resize: vertical;
-    border: 1px solid var(--SmartThemeBorderColor);
-    border-radius: 6px;
-    background-color: var(--black30a);
-    color: inherit;
-    font-family: var(--monoFontFamily, monospace);
-    font-size: 0.8em;
-    word-break: break-all;
-}
-
-/* Phones: stacked, full-width tap targets */
-@media (max-width: 600px) {
-    .charvault-export-actions {
-        flex-direction: column;
-    }
-
-    .charvault-export-actions .menu_button {
-        width: 100%;
-        min-height: 44px;
-    }
-
-    .charvault-export-manual textarea {
-        font-size: 16px;
-    }
 }

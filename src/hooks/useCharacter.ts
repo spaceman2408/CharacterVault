@@ -18,6 +18,7 @@ import {
   registerCharacterPayloadDrop,
 } from '../utils/workspaceExclusive';
 import { discardPendingSavesForCharacter } from '../utils/characterPendingSaveDiscard';
+import { CHARACTERS_CHANGED } from '../services/companion/characters';
 import { flushChatSessions } from '../utils/chatSessionFlush';
 import {
   dropPendingChatWritesForOwner,
@@ -125,6 +126,12 @@ export function useCharacter(): [CharacterResult, CharacterOperations] {
       setError(err instanceof Error ? err : new Error('Failed to refresh characters'));
     }
   }, []);
+
+  useEffect(() => {
+    const refresh = () => void refreshCharacters();
+    window.addEventListener(CHARACTERS_CHANGED, refresh);
+    return () => window.removeEventListener(CHARACTERS_CHANGED, refresh);
+  }, [refreshCharacters]);
 
   /**
    * Create a new character

@@ -52,7 +52,8 @@ function fixture(allowFastTransfers) {
         const img = images.get(path.split('/').at(-1));
         return img ? new Response(img) : new Response(null, { status: 404 });
     }));
-    const { run } = createTransfers({ app, personas, user, context: () => context, connected: () => true, origin: 'https://vault.test', backups, allowFastTransfers });
+    const prepareCard = vi.fn(async () => ({ source: 'st', character: { spec: 'chara_card_v2', data: { name: 'Test' } }, avatar: null }));
+    const { run } = createTransfers({ app, personas, user, context: () => context, connected: () => true, origin: 'https://vault.test', backups, allowFastTransfers, prepareCard });
     return { run, app, personas, images, context, backups, saved };
 }
 
@@ -67,8 +68,9 @@ describe('SillyTavern companion', () => {
         await run('character.get');
         await run('character.get', null, 'true');
         expect(context.callGenericPopup).toHaveBeenCalledTimes(4);
-        const file = await run('character.get', null, true);
-        await run('character.add', file, true);
+        const card = await run('character.get', null, true);
+        expect(card.source).toBe('st');
+        await run('character.add', new File(['{}'], 'test.json', { type: 'application/json' }), true);
         expect(context.callGenericPopup).toHaveBeenCalledTimes(4);
         trusted = '';
         await run('character.get', null, true);
@@ -148,12 +150,12 @@ describe('SillyTavern companion', () => {
         expect(personas.initUserAvatar).toHaveBeenCalledWith('one.png');
     });
 
-    it('requires explicit approval and uses the new card import path', async () => {
+    it('requires explicit approval, sends the live card package and imports new cards', async () => {
         const { run, context } = fixture();
         context.callGenericPopup.mockResolvedValueOnce(0);
         await expect(run('personas.list')).rejects.toThrow('cancelled');
-        const file = await run('character.get');
-        expect(file).toBeInstanceOf(File);
+        expect(await run('character.get')).toMatchObject({ source: 'st', character: { data: { name: 'Test' } } });
+        const file = new File(['png'], 'test.png', { type: 'image/png' });
         expect(await run('character.add', file)).toBe('test_1.png');
         expect(context.characterCards.import).toHaveBeenCalledWith([file]);
         const json = new File(['{}'], 'test.json', { type: 'application/json' });

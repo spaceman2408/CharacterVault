@@ -8,8 +8,7 @@ import { SettingsRow } from '../components/settings/components/SettingsRow';
 import { SettingsToggle } from '../components/settings/components/SettingsToggle';
 import { logoSrc } from '../components/vault/utils';
 import { ChatAvatar } from './chat/ChatAvatar';
-import { characterImportService } from '../services/CharacterImportService';
-import { sendCharacter } from '../services/companion/characters';
+import { importTavernCard, sendCharacter } from '../services/companion/characters';
 import { connectCompanion, fastTransfers, parseInvitation, useCompanion, type CompanionInvitation, type Connection } from '../services/companion/connection';
 
 const primary = 'inline-flex min-h-10 items-center justify-center gap-2 rounded-lg bg-accent px-4 py-2 text-sm font-medium text-accent-fg hover:opacity-90 disabled:opacity-50';
@@ -41,13 +40,10 @@ function CardTransfers({ connection }: { connection: Connection }) {
         if (!source) throw new Error('Choose an existing character.');
         setStatus(`Imported ${await sendCharacter(connection, source)} into SillyTavern.`);
       } else {
-        const file = await connection.request('character.get');
-        if (!(file instanceof File) || file.type !== 'image/png') throw new Error('Expected a character PNG.');
-        const result = await characterImportService.importFromFile(file);
-        if (!result.success || !result.character) throw new Error(result.error || 'Import failed.');
+        const character = await importTavernCard(await connection.request('character.get'));
         setQuery('');
-        setSelected(result.character.id);
-        setStatus(`Added ${result.character.name} to your Vault.`);
+        setSelected(character.id);
+        setStatus(`Added ${character.name} to your Vault.`);
       }
     } catch (error) {
       setStatus(error instanceof Error ? error.message : 'Transfer failed.');

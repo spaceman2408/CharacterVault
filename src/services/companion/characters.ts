@@ -1,6 +1,26 @@
 import type { Character } from '../../db/characterTypes';
 import { characterExportService } from '../CharacterExportService';
+import { characterImportService } from '../CharacterImportService';
+import { showEphemeralToast } from '../../utils/ephemeralToast';
 import { fastTransfers, getCompanion, type Connection } from './connection';
+
+export const CHARACTERS_CHANGED = 'cv:characters-changed';
+
+export async function importTavernCard(payload: unknown) {
+  if (!payload || typeof payload !== 'object' || (payload as { source?: unknown }).source !== 'st') {
+    throw new Error('Expected a SillyTavern character.');
+  }
+  const result = await characterImportService.importFromClipboardData(payload);
+  if (!result.success || !result.character) throw new Error(result.error || 'Import failed.');
+  window.dispatchEvent(new Event(CHARACTERS_CHANGED));
+  return result.character;
+}
+
+export async function receiveTavernCard(payload: unknown) {
+  const character = await importTavernCard(payload);
+  showEphemeralToast({ type: 'success', title: `Added ${character.name} from SillyTavern` });
+  return character.name;
+}
 
 export async function sendCharacter(connection: Connection, character: Character): Promise<string> {
   const result = await (character.imageData

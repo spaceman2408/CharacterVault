@@ -1,4 +1,7 @@
+import { prepareCard } from './card.js';
 import { createTransfers } from './transfers.js';
+
+const version = fetch(new URL('./manifest.json', import.meta.url)).then(response => response.json()).then(manifest => manifest.version);
 
 async function openBackups() {
     const { localforage } = await import('/lib.js');
@@ -16,7 +19,7 @@ async function showBackups(container) {
         if (!previous) continue;
         const { key, name, metadata, avatar } = previous;
         const row = document.createElement('div');
-        row.className = 'charvault-actions';
+        row.className = 'cvc-actions';
         const label = document.createElement('b');
         label.textContent = name + ' (' + key + ')';
         row.append(label);
@@ -42,17 +45,17 @@ async function showBackups(container) {
 }
 
 export function installCompanion(getVaultBaseUrl, getSettings) {
-    const button = document.getElementById('charvault_connect');
-    const status = document.getElementById('charvault_connection');
-    const fast = document.getElementById('charvault_fast');
+    const button = document.getElementById('cvc_connect');
+    const status = document.getElementById('cvc_connection');
+    const fast = document.getElementById('cvc_fast');
     const storageKey = 'cv.companion.pair';
     let current;
     let owner = !navigator.locks;
     const allowed = origin => new URL(getVaultBaseUrl()).origin === origin && getSettings().fastTransfersOrigin === origin;
 
     function showState(title, detail, action, icon) {
-        document.getElementById('charvault_state').textContent = title;
-        document.getElementById('charvault_indicator').dataset.state = title;
+        document.getElementById('cvc_state').textContent = title;
+        document.getElementById('cvc_indicator').dataset.state = title;
         status.textContent = detail;
         button.querySelector('span').textContent = action;
         button.querySelector('i').className = 'fa-solid fa-' + icon;
@@ -66,9 +69,9 @@ export function installCompanion(getVaultBaseUrl, getSettings) {
         if (current?.port) current.port.postMessage({ type: 'preferences', fastTransfers: allowed(current.origin) });
     });
 
-    const recovery = document.getElementById('charvault_recover');
+    const recovery = document.getElementById('cvc_recover');
     recovery.addEventListener('click', async () => {
-        const container = document.getElementById('charvault_recovery');
+        const container = document.getElementById('cvc_recovery');
         container.hidden = !container.hidden;
         recovery.setAttribute('aria-expanded', String(!container.hidden));
         recovery.querySelector('span').textContent = container.hidden ? 'View interrupted updates' : 'Hide interrupted updates';
@@ -84,8 +87,9 @@ export function installCompanion(getVaultBaseUrl, getSettings) {
     function disconnect(message = 'Connect to exchange character cards and personas.') {
         try { localStorage.removeItem(storageKey); } catch { /* Storage is optional. */ }
         if (!current) return;
-        const { timer, frame, port } = current;
+        const { timer, frame, port, sending } = current;
         clearTimeout(timer);
+        sending?.finish(new Error('Disconnected from CharacterVault.'));
         port?.postMessage({ type: 'disconnect' });
         port?.close();
         setTimeout(() => frame.remove(), 100);
@@ -141,12 +145,12 @@ export function installCompanion(getVaultBaseUrl, getSettings) {
         if (!relay) link.frame.remove();
         clearTimeout(link.timer);
         try {
-            const [app, personas, user, backups] = await Promise.all([
-                import('/script.js'), import('/scripts/personas.js'), import('/scripts/user.js'), openBackups(),
+            const [app, personas, user, backups, extensionVersion] = await Promise.all([
+                import('/script.js'), import('/scripts/personas.js'), import('/scripts/user.js'), openBackups(), version,
             ]);
             if (current !== link) return;
             const transfers = createTransfers({
-                app, personas, user, backups, origin: link.origin,
+                app, personas, user, backups, origin: link.origin, prepareCard,
                 allowFastTransfers: allowed,
                 context: () => SillyTavern.getContext(), connected: () => current === link,
             });
@@ -165,16 +169,27 @@ export function installCompanion(getVaultBaseUrl, getSettings) {
                     return disconnect('Profile changed. Connect again.');
                 }
                 clearTimeout(link.timer);
+                link.vaultOpen = true;
                 showState('Connected', link.origin, 'Disconnect', 'link-slash');
                 port.postMessage({ type: 'ready', origin: location.origin, profile: transfers.profile,
-                    resume: link.saved?.resume, fastTransfers: allowed(link.origin) });
+                    resume: link.saved?.resume, fastTransfers: allowed(link.origin), version: extensionVersion });
             }
             let busy = false;
             port.onmessage = async ({ data }) => {
                 if (current !== link) return;
-                if (data?.type === 'disconnect') return disconnect();
+                if (data?.type === 'disconnect') {
+                    return disconnect(typeof data.reason === 'string' ? data.reason.slice(0, 200) : undefined);
+                }
                 if (data?.type === 'resume') return ready();
+                if (data?.type === 'card-result') {
+                    if (link.sending?.id === data.id) {
+                        link.sending.finish(typeof data.error === 'string' ? new Error(data.error) : null, data.name);
+                    }
+                    return;
+                }
                 if (data?.type === 'pause') {
+                    link.vaultOpen = false;
+                    link.sending?.finish(new Error('CharacterVault closed. Check your Vault before sending again.'));
                     clearTimeout(link.timer);
                     if (!link.saved) link.timer = setTimeout(() => disconnect('Vault tab closed. Connect again.'), 120000);
                     showState('Connecting', 'Waiting for CharacterVault…', 'Disconnect', 'link-slash');
@@ -219,5 +234,32 @@ export function installCompanion(getVaultBaseUrl, getSettings) {
             return new Promise(() => {});
         }).catch(restore);
     } else restore();
-    return disconnect;
+    async function sendCard(characterId) {
+        const link = current;
+        if (!link?.port || !link.vaultOpen) throw new Error('Open CharacterVault first.');
+        if (link.sending) throw new Error('Another card is still sending.');
+        const id = crypto.randomUUID();
+        const result = new Promise((resolve, reject) => {
+            const timeout = setTimeout(() => link.sending?.finish(new Error('CharacterVault did not respond. Check your Vault before sending again.')), 120000);
+            link.sending = {
+                id,
+                finish(error, name) {
+                    clearTimeout(timeout);
+                    link.sending = null;
+                    if (error) reject(error);
+                    else resolve(typeof name === 'string' && name ? name : 'the character');
+                },
+            };
+        });
+        try {
+            const payload = await prepareCard(characterId);
+            if (current !== link || !link.vaultOpen) throw new Error('CharacterVault disconnected. Send again.');
+            link.port.postMessage({ type: 'card', id, payload });
+        } catch (error) {
+            link.sending?.finish(error);
+        }
+        return result;
+    }
+
+    return { disconnect, sendCard, connected: () => !!current?.port && !!current.vaultOpen };
 }

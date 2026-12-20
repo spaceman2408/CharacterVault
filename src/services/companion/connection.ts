@@ -19,6 +19,23 @@ export function parseInvitation(params: URLSearchParams): CompanionInvitation | 
   }
 }
 
+export const MIN_COMPANION_VERSION = '2.0.0';
+
+export function supportedVersion(version: unknown) {
+  if (typeof version !== 'string' || !/^\d+\.\d+\.\d+/.test(version)) return false;
+  const parts = version.split('.').map(Number);
+  const min = MIN_COMPANION_VERSION.split('.').map(Number);
+  const index = parts.findIndex((part, i) => part !== min[i]);
+  return index === -1 || parts[index] > min[index];
+}
+
+type CardReceiver = (payload: unknown) => Promise<string>;
+let cardReceiver: CardReceiver | null = null;
+
+export function receiveCards(receiver: CardReceiver) {
+  cardReceiver = receiver;
+}
+
 export type TransferMethod = 'personas.list' | 'personas.save' | 'character.get' | 'character.add';
 export interface Connection {
   origin: string;
@@ -26,6 +43,7 @@ export interface Connection {
   vaultFast: boolean;
   tavernFast: boolean;
   reconnecting?: boolean;
+  version?: string;
   setFast: (enabled: boolean) => void;
   request: (method: TransferMethod, payload?: unknown) => Promise<unknown>;
   disconnect: () => void;
@@ -69,6 +87,7 @@ export function useCompanion() {
 }
 
 const storageKey = 'cv.companion.pair';
+const cardKey = 'cv.companion.card';
 
 export function restoreCompanion() {
   try {
@@ -167,6 +186,21 @@ export function connectCompanion({ origin, session }: CompanionInvitation, signa
       });
     }
 
+    // Every Vault tab hears the card; the lock and the recorded ID let exactly one import it.
+    async function receiveCard(id: string, payload: unknown) {
+      const claim = async () => {
+        if (closed || !cardReceiver || localStorage.getItem(cardKey) === id) return;
+        localStorage.setItem(cardKey, id);
+        try {
+          channel.postMessage({ type: 'card-result', id, name: await cardReceiver(payload) });
+        } catch (error) {
+          channel.postMessage({ type: 'card-result', id, error: error instanceof Error ? error.message : 'Import failed.' });
+        }
+      };
+      if (navigator.locks) await navigator.locks.request(cardKey, { ifAvailable: true }, lock => lock ? claim() : undefined);
+      else await claim();
+    }
+
     const hello = () => ({ type: 'cv-connect', session });
     channel.onmessage = function receive({ data }: MessageEvent) {
       if (!data || closed) return;
@@ -184,6 +218,11 @@ export function connectCompanion({ origin, session }: CompanionInvitation, signa
       if (!linked || data.type === 'ready') {
         if (data.origin !== origin) return;
         if (data.type !== 'ready' || typeof data.profile !== 'string' || !data.profile.startsWith(origin + '/')) return;
+        if (!supportedVersion(data.version)) {
+          const reason = `Update CharacterVault Companion in SillyTavern to ${MIN_COMPANION_VERSION} or newer.`;
+          channel.postMessage({ type: 'disconnect', reason });
+          return close(reason);
+        }
         if (profile && (data.profile !== profile || data.resume !== session)) return disconnect();
         if (!profile && !pair && typeof data.resume === 'string' && data.resume !== session) {
           session = data.resume;
@@ -200,10 +239,12 @@ export function connectCompanion({ origin, session }: CompanionInvitation, signa
         if (!linked) window.addEventListener('storage', refreshPreference);
         linked = true;
         publish({
-          origin, profile: data.profile, request, disconnect, setFast,
+          origin, profile: data.profile, request, disconnect, setFast, version: data.version,
           vaultFast: readPreference(data.profile), tavernFast: data.fastTransfers === true,
         });
         resolve();
+      } else if (data.type === 'card' && typeof data.id === 'string') {
+        void receiveCard(data.id, data.payload);
       } else if (data.type === 'preferences' && connection) {
         publish({ ...connection, tavernFast: data.fastTransfers === true });
       } else if (pending && data.id === pending.id) {
