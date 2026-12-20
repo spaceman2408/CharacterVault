@@ -11,13 +11,14 @@ import { WelcomeTutorial } from './components/WelcomeTutorial';
 import { CharacterSelectionView } from './components/vault';
 import { StagingTesterNotes } from './components/StagingTesterNotes';
 import { ImportPage } from './pages/ImportPage';
+import { CompanionPage } from './pages/CompanionPage';
 import { AICreationStudio } from './pages/ai-creation-studio/AICreationStudio';
 import { ChatListPage } from './pages/chat/ChatListPage';
 import { ChatPage } from './pages/chat/ChatPage';
 import { blockStrayFileDrop } from './utils/strayFileDrop';
 import { lorebookAttachmentService } from './services/LorebookAttachmentService';
 
-function AppContent(): React.ReactNode {
+function AppContent({ personas = false }: { personas?: boolean }): React.ReactNode {
   const { isCharacterOpen, openCharacter, closeCharacter } = useCharacterContext();
   const { isLorebookOpen, openLorebook, closeLorebook } = useLorebookContext();
   const [isReady, setIsReady] = useState(false);
@@ -30,15 +31,20 @@ function AppContent(): React.ReactNode {
 
   useEffect(() => {
     const completed = WelcomeTutorial.isCompleted?.() ?? false;
-    const shouldShow = !completed;
+    const shouldShow = !completed && !personas;
     requestAnimationFrame(() => {
       setShowTutorial(shouldShow);
       setIsInitialTutorial(shouldShow);
       setIsReady(true);
     });
-  }, []);
+  }, [personas]);
 
   useEffect(() => {
+    if (personas) {
+      if (isCharacterOpen) closeCharacter();
+      if (isLorebookOpen) closeLorebook();
+      return;
+    }
     const hash = window.location.hash;
     const queryIndex = hash.indexOf('?');
     if (queryIndex === -1) return;
@@ -58,7 +64,7 @@ function AppContent(): React.ReactNode {
       const newHash = hash.slice(0, queryIndex);
       window.history.replaceState({}, document.title, window.location.pathname + newHash);
     }
-  }, [openCharacter, openLorebook, closeCharacter, closeLorebook]);
+  }, [personas, isCharacterOpen, isLorebookOpen, openCharacter, openLorebook, closeCharacter, closeLorebook]);
 
   const handleTutorialComplete = useCallback(() => {
     setShowTutorial(false);
@@ -108,7 +114,9 @@ function App(): React.ReactElement {
       <LorebookProvider>
         <Routes>
           <Route path="/" element={<AppContent />} />
+          <Route path="/personas" element={<AppContent personas />} />
           <Route path="/import" element={<ImportPage />} />
+          <Route path="/companion" element={<CompanionPage />} />
           <Route path="/ai-create" element={<AICreationStudio />} />
           <Route path="/chat/:characterId" element={<ChatListPage />} />
           <Route path="/chat/:characterId/:chatId" element={<ChatPage />} />
