@@ -1,0 +1,34 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>CharacterVault Companion relay</title>
+<script type="module">
+    const params = new URLSearchParams(location.hash.slice(1));
+    const origin = params.get('origin');
+    const session = params.get('session');
+    if (parent !== window && /^https?:$/.test(new URL(origin).protocol) &&
+        new URL(origin).origin === origin && /^[a-f0-9-]{36}$/.test(session)) {
+        const channel = new BroadcastChannel('cv:' + session);
+        let port;
+        function announce(event) {
+            if (event.source !== parent || event.origin !== origin ||
+                event.data?.type !== 'cv-relay-init' || event.data.session !== session) return;
+            window.removeEventListener('message', announce);
+            channel.onmessage = ({ data }) => {
+                if (!port && data?.type === 'cv-connect' && data.session === session) {
+                    const pair = new MessageChannel();
+                    port = pair.port1;
+                    port.onmessage = ({ data }) => {
+                        channel.postMessage(data.type === 'ready' ? { ...data, origin } : data);
+                        if (data.type === 'disconnect') channel.close();
+                    };
+                    parent.postMessage({ type: 'cv-connect', session }, origin, [pair.port2]);
+                } else if (port && data?.type !== 'cv-connect') {
+                    port.postMessage(data);
+                }
+            };
+            channel.postMessage({ type: 'relay-ready', origin });
+        }
+        window.addEventListener('message', announce);
+        parent.postMessage({ type: 'cv-relay', session }, origin);
+    }
+</script>

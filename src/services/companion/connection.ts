@@ -1,0 +1,158 @@
+import { useSyncExternalStore } from 'react';
+
+export interface CompanionInvitation {
+  origin: string;
+  session: string;
+}
+
+export function parseInvitation(params: URLSearchParams): CompanionInvitation | null {
+  const origin = params.get('origin');
+  const session = params.get('session');
+  if (!origin || !session || !/^[\da-f]{8}-(?:[\da-f]{4}-){3}[\da-f]{12}$/i.test(session)) return null;
+  try {
+    const url = new URL(origin);
+    const local = ['localhost', '127.0.0.1', '[::1]'].includes(url.hostname);
+    if (url.origin !== origin || !(url.protocol === 'https:' || (local && url.protocol === 'http:'))) return null;
+    return { origin, session };
+  } catch {
+    return null;
+  }
+}
+
+export type TransferMethod = 'personas.list' | 'personas.save' | 'character.get' | 'character.add';
+export interface Connection {
+  origin: string;
+  profile: string;
+  vaultFast: boolean;
+  tavernFast: boolean;
+  setFast: (enabled: boolean) => void;
+  request: (method: TransferMethod, payload?: unknown) => Promise<unknown>;
+  disconnect: () => void;
+}
+
+export function fastTransfers(connection: Connection) {
+  return connection.vaultFast === true && connection.tavernFast === true;
+}
+
+function preferenceKey(profile: string) {
+  return 'cv.fastTransfers:' + profile;
+}
+
+function readPreference(profile: string) {
+  try {
+    return localStorage.getItem(preferenceKey(profile)) === 'true';
+  } catch {
+    return false;
+  }
+}
+
+let connection: Connection | null = null;
+const listeners = new Set<() => void>();
+
+function publish(next: Connection | null) {
+  connection = next;
+  listeners.forEach(listener => listener());
+}
+
+function subscribe(listener: () => void) {
+  listeners.add(listener);
+  return () => { listeners.delete(listener); };
+}
+
+export function useCompanion() {
+  return useSyncExternalStore(subscribe, () => connection);
+}
+
+export function connectCompanion({ origin, session }: CompanionInvitation, signal: AbortSignal): Promise<void> {
+  return new Promise((resolve, reject) => {
+    if (connection || signal.aborted || window.parent !== window) throw new Error('Open a fresh connection in SillyTavern.');
+    const opener = window.opener;
+    const pair = opener ? new MessageChannel() : null;
+    const channel = pair?.port1 ?? new BroadcastChannel('cv:' + session);
+    let linked = false;
+    let closed = false;
+    function refreshPreference() {
+      if (linked && !closed && connection) publish({ ...connection, vaultFast: readPreference(connection.profile) });
+    }
+
+    function setFast(enabled: boolean) {
+      if (closed || !connection) return;
+      const key = preferenceKey(connection.profile);
+      if (enabled) localStorage.setItem(key, 'true');
+      else localStorage.removeItem(key);
+      refreshPreference();
+    }
+    let pending: { id: string; finish: (result: unknown, error?: string) => void } | undefined;
+    const timer = window.setTimeout(() => close('No response. Use the same hostname and scheme in both apps and reconnect from SillyTavern.'), 15000);
+
+    function close(reason: string) {
+      if (closed) return;
+      closed = true;
+      clearTimeout(timer);
+      window.removeEventListener('pagehide', disconnect);
+      window.removeEventListener('storage', refreshPreference);
+      signal.removeEventListener('abort', disconnect);
+      pending?.finish(null, reason);
+      if (linked) publish(null);
+      else reject(new Error(reason));
+      channel.close();
+    }
+
+    function disconnect() {
+      if (closed) return;
+      channel.postMessage({ type: 'disconnect' });
+      close('Disconnected from SillyTavern.');
+    }
+
+    function request(method: TransferMethod, payload?: unknown) {
+      return new Promise<unknown>((accept, fail) => {
+        if (closed || !linked || pending) throw new Error('Reconnect or finish the pending transfer first.');
+        const id = crypto.randomUUID();
+        const timeout = window.setTimeout(() => close('Transfer timed out. Check SillyTavern before retrying.'), 120000);
+        pending = {
+          id,
+          finish(result, error) {
+            clearTimeout(timeout);
+            pending = undefined;
+            if (error) fail(new Error(error));
+            else accept(result);
+          },
+        };
+        try {
+          const fast = !!connection && fastTransfers(connection) && readPreference(connection.profile);
+          channel.postMessage({ id, method, payload, fastTransfers: fast });
+        } catch {
+          pending.finish(null, 'This browser could not send the transfer.');
+        }
+      });
+    }
+
+    const hello = { type: 'cv-connect', session };
+    channel.onmessage = ({ data }: MessageEvent) => {
+      if (!data || closed) return;
+      if (data.type === 'disconnect') return close('SillyTavern disconnected.');
+      if (!linked) {
+        if (data.origin !== origin) return;
+        if (data.type === 'relay-ready' && !pair) return channel.postMessage(hello);
+        if (data.type !== 'ready' || typeof data.profile !== 'string' || !data.profile.startsWith(origin + '/')) return;
+        clearTimeout(timer);
+        signal.removeEventListener('abort', disconnect);
+        linked = true;
+        window.addEventListener('storage', refreshPreference);
+        publish({
+          origin, profile: data.profile, request, disconnect, setFast,
+          vaultFast: readPreference(data.profile), tavernFast: data.fastTransfers === true,
+        });
+        resolve();
+      } else if (data.type === 'preferences' && connection) {
+        publish({ ...connection, tavernFast: data.fastTransfers === true });
+      } else if (pending && data.id === pending.id) {
+        pending.finish(data.result, typeof data.error === 'string' ? data.error : undefined);
+      }
+    };
+    window.addEventListener('pagehide', disconnect);
+    signal.addEventListener('abort', disconnect);
+    if (pair) opener.postMessage(hello, origin, [pair.port2]);
+    else channel.postMessage(hello);
+  });
+}
