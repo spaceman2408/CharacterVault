@@ -94,8 +94,12 @@ describe('PersonaEditor', () => {
     const { rerender } = render(<PersonaEditor initial={library.items[0]} library={library} isNew={false} onSave={onSave} onClose={vi.fn()} />);
     expect(screen.queryByRole('button', { name: 'Save & update SillyTavern' })).toBeNull();
     rerender(<PersonaEditor initial={library.items[0]} library={library} isNew={false} onSave={onSave} onSaveToTavern={toTavern} onClose={vi.fn()} />);
+    const saves = screen.getAllByRole<HTMLButtonElement>('button', { name: /^Save/ });
+    expect(saves.map(button => button.disabled)).toEqual([true, true]);
+    fireEvent.change(screen.getByLabelText('Name'), { target: { value: 'Sammy' } });
+    expect(saves.map(button => button.disabled)).toEqual([false, false]);
     click('Save & update SillyTavern');
-    expect(toTavern).toHaveBeenCalledWith(library.items[0], true);
+    expect(toTavern).toHaveBeenCalledWith({ ...library.items[0], name: 'Sammy' }, true);
     expect((await screen.findByRole('alert')).textContent).toBe('Connect to the linked profile first.');
     expect(onSave).not.toHaveBeenCalled();
   });

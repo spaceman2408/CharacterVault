@@ -86,7 +86,7 @@ export function PersonaEditor({ library, initial, isNew, onSave, onSaveToTavern,
   const dialog = useRef<HTMLDialogElement>(null);
   const portrait = useRef<HTMLInputElement>(null);
   const [draft, setDraft] = useState(initial);
-  const active = library.activeId === initial.id;
+  const [active] = useState(library.activeId === initial.id);
   const [makeActive, setMakeActive] = useState(active);
   const [preview, setPreview] = useState(false);
   const [inherit, setInherit] = useState(false);
@@ -102,11 +102,20 @@ export function PersonaEditor({ library, initial, isNew, onSave, onSaveToTavern,
     return () => modal.close();
   }, []);
 
+  const [baseline, setBaseline] = useState({ draft: initial, makeActive: active });
+  const dirty = fields.some(([key]) => draft[key] !== baseline.draft[key]) ||
+    (draft.title ?? '') !== (baseline.draft.title ?? '') || draft.link !== baseline.draft.link ||
+    makeActive !== baseline.makeActive;
+  const canSave = !busy && (isNew ? !!draft.name.trim() : dirty);
+  const save = (persist: PersonaEditorProps['onSave']) => run(async () => {
+    await persist(isNew ? { ...draft, link: undefined } : draft, makeActive);
+    setBaseline({ draft, makeActive });
+  });
+
   const close = () => {
     if (busy) return;
     if (discard) setDiscard(false);
-    else if (fields.some(([key]) => draft[key] !== initial[key]) || (draft.title ?? '') !== (initial.title ?? '') ||
-      active !== makeActive) setDiscard(true);
+    else if (dirty) setDiscard(true);
     else onClose();
   };
 
@@ -232,12 +241,12 @@ export function PersonaEditor({ library, initial, isNew, onSave, onSaveToTavern,
                 </label>
               )}
               <button type="button" className={button} disabled={busy} onClick={close}>Cancel</button>
-              <button type="button" className={onSaveToTavern && !isNew ? `${button} border border-border-strong` : primary} disabled={busy}
-                onClick={() => void run(() => onSave(isNew ? { ...draft, link: undefined } : draft, makeActive))}>
+              <button type="button" className={onSaveToTavern && !isNew ? `${button} border border-border-strong` : primary} disabled={!canSave}
+                onClick={() => void save(onSave)}>
                 {isNew ? 'Create persona' : 'Save changes'}
               </button>
               {onSaveToTavern && !isNew && (
-                <button type="button" className={primary} disabled={busy} onClick={() => void run(() => onSaveToTavern(draft, makeActive))}>
+                <button type="button" className={primary} disabled={!canSave} onClick={() => void save(onSaveToTavern)}>
                   Save &amp; update SillyTavern
                 </button>
               )}
