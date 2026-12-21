@@ -385,14 +385,6 @@ export class CharacterSettingsService {
     return normalizeChatSettings(settings.chat);
   }
 
-  async saveChatSettings(chat: ChatSettings): Promise<void> {
-    const settings = await this.getSettings();
-    await this.saveSettings({
-      ...settings,
-      chat: normalizeChatSettings(chat),
-    }, 'replace');
-  }
-
   async setPersonaWarning(enabled: boolean): Promise<void> {
     const settings = await this.getSettings();
     await this.saveSettings({ ...settings, chat: { ...normalizeChatSettings(settings.chat), personaWarning: enabled } });
