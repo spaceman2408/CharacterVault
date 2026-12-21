@@ -14,6 +14,7 @@ import { createEmptyCharacterBook, DEFAULT_EXPORT_CHECKLIST } from '../../db/cha
 import { useChatPanelMode } from '../../hooks/useChatPanelMode';
 import { generateThumbnail } from '../../utils/thumbnail';
 import { SectionEditor } from '../editor/SectionEditor';
+import { chatService } from '../../services/chat/ChatService';
 import { flushChatSessions } from '../../utils/chatSessionFlush';
 import { flushLorebookDraft } from '../editor/lorebook/draftFlush';
 import { ContextPanel } from '../ai/ContextPanel';
@@ -1183,9 +1184,16 @@ function CharacterWorkspaceInner({
       await flushChatSessions();
       flushLorebookDraft();
       await flushPendingSaves();
+      const chatId = await chatService.lastChatId(characterId);
+      navigate(chatId ? `/chat/${characterId}/${chatId}` : `/chat/${characterId}`);
+    } catch (error) {
+      showEphemeralToast({
+        type: 'error',
+        title: "Couldn't open chat",
+        message: error instanceof Error ? error.message : undefined,
+      });
     } finally {
       closingRef.current = false;
-      navigate(`/chat/${characterId}`);
     }
   }, [currentCharacter, flushPendingSaves, navigate]);
 

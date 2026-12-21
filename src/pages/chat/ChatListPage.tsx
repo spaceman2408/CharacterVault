@@ -83,7 +83,7 @@ export function ChatListPage(): React.ReactElement {
     await chatService.deleteChat(target.id);
   }, [pendingDelete]);
 
-  if (character === null) {
+  if (!characterId || character === null) {
     return (
       <div className="h-dvh flex flex-col items-center justify-center gap-3 bg-bg text-fg">
         <p className="text-sm text-fg-muted">This character no longer exists.</p>
@@ -116,6 +116,7 @@ export function ChatListPage(): React.ReactElement {
       />
 
       <ChatPageHeader
+        characterId={characterId}
         title={character?.name ?? ''}
         subtitle="Chats"
         thumbnail={character?.thumbnailData}

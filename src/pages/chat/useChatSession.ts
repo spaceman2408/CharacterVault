@@ -124,6 +124,12 @@ function errorMessage(error: unknown): string {
   return error instanceof Error && error.message ? error.message : 'The request failed.';
 }
 
+async function loadAttachedBooks(characterId: string) {
+  const links = await characterDb.characterLorebookAttachments.get(characterId);
+  const books = await characterDb.lorebooks.bulkGet(links?.lorebookIds ?? []);
+  return books.filter((book) => book !== undefined);
+}
+
 export function useChatSession(chatId: string, character: Character | null | undefined): ChatSession {
   const [chat, setChat] = useState<VaultChat | null>(null);
   const [nodes, setNodes] = useState<VaultChatNode[]>([]);
@@ -132,12 +138,7 @@ export function useChatSession(chatId: string, character: Character | null | und
   const [isGenerating, setIsGenerating] = useState(false);
   const [overflow, setOverflow] = useState(0);
   const characterId = character?.id;
-  const attached = useLiveQuery(async () => {
-    if (!characterId) return [];
-    const links = await characterDb.characterLorebookAttachments.get(characterId);
-    const books = await characterDb.lorebooks.bulkGet(links?.lorebookIds ?? []);
-    return books.filter((book) => book !== undefined);
-  }, [characterId]);
+  const attached = useLiveQuery(async () => characterId ? loadAttachedBooks(characterId) : [], [characterId]);
   const [error, setError] = useState<string | null>(null);
   const [needsSetup, setNeedsSetup] = useState(false);
   const [lastSent, setLastSent] = useState<SentPrompt | null>(null);
@@ -176,12 +177,10 @@ export function useChatSession(chatId: string, character: Character | null | und
   const stoppedRef = useRef(false);
   const busyRef = useRef(false);
   const mountedRef = useRef(true);
-  const characterRef = useRef(character);
   const chatRef = useRef(chat);
   const nodesRef = useRef(nodes);
 
   useEffect(() => {
-    characterRef.current = character;
     chatRef.current = chat;
     nodesRef.current = nodes;
   });
@@ -305,8 +304,7 @@ export function useChatSession(chatId: string, character: Character | null | und
   const run = useCallback(
     async (mode: GenerationMode): Promise<string | null> => {
       const currentChat = chatRef.current;
-      const currentCharacter = characterRef.current;
-      if (!currentChat || !currentCharacter || busyRef.current) return null;
+      if (!currentChat || !characterId || currentChat.characterId !== characterId || busyRef.current) return null;
 
       const fullPath = currentPath();
       const last = fullPath.at(-1) ?? null;
@@ -322,11 +320,14 @@ export function useChatSession(chatId: string, character: Character | null | und
       let streamed = '';
 
       try {
-        const [config, runSampler, chatSettings] = await Promise.all([
+        const [config, runSampler, chatSettings, currentCharacter, runBooks] = await Promise.all([
           characterSettingsService.getAISettings(),
           characterSettingsService.getSamplerSettings(),
           characterSettingsService.getChatSettings(false),
+          characterDb.getCharacter(characterId),
+          loadAttachedBooks(characterId),
         ]);
+        if (!currentCharacter) throw new Error('This character no longer exists.');
         const runPreset = activeChatPreset(chatSettings);
         const runPersona = chatPersona(chatSettings.personaLibrary, currentChat.personaId);
         if (!config.baseUrl || !config.modelId) {
@@ -336,7 +337,7 @@ export function useChatSession(chatId: string, character: Character | null | und
 
         const prompt = assembleChatPrompt({
           mode,
-          attached,
+          attached: runBooks,
           character: currentCharacter,
           path: fullPath,
           names: { char: currentCharacter.name, user: personaName(runPersona) },
@@ -459,7 +460,7 @@ export function useChatSession(chatId: string, character: Character | null | und
         }
       }
     },
-    [attached, commit, currentPath, replaceNode],
+    [characterId, commit, currentPath, replaceNode],
   );
 
   const generate = useCallback(async () => {

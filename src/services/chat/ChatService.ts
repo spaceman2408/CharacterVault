@@ -30,6 +30,15 @@ export class ChatService {
     return chats.sort((a, b) => b.updatedAt.localeCompare(a.updatedAt));
   }
 
+  async lastChatId(characterId: string): Promise<string | undefined> {
+    const chats = await this.listChats(characterId);
+    let latest = chats[0];
+    for (const chat of chats) {
+      if ((chat.lastOpenedAt ?? '') > (latest.lastOpenedAt ?? '')) latest = chat;
+    }
+    return latest?.id;
+  }
+
   async createChat(character: Character): Promise<VaultChat> {
     const now = new Date().toISOString();
     const existing = await characterDb.chats.where('characterId').equals(character.id).count();
@@ -66,8 +75,10 @@ export class ChatService {
   async loadChat(chatId: string): Promise<LoadedChat | null> {
     const chat = await characterDb.chats.get(chatId);
     if (!chat) return null;
+    const lastOpenedAt = new Date().toISOString();
     const nodes = await characterDb.chatNodes.where('chatId').equals(chatId).toArray();
-    return { chat, nodes };
+    await characterDb.chats.update(chatId, { lastOpenedAt });
+    return { chat: { ...chat, lastOpenedAt }, nodes };
   }
 
   async renameChat(chatId: string, title: string): Promise<void> {

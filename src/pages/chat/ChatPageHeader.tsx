@@ -1,8 +1,10 @@
 import React, { useState } from 'react';
-import { ArrowLeft } from 'lucide-react';
+import { ArrowLeft, Pencil } from 'lucide-react';
+import { Link } from 'react-router-dom';
 import { ChatAvatar } from './ChatAvatar';
 
 interface ChatPageHeaderProps {
+  characterId: string;
   title: string;
   subtitle?: string;
   thumbnail?: string;
@@ -14,6 +16,7 @@ interface ChatPageHeaderProps {
 }
 
 export function ChatPageHeader({
+  characterId,
   title,
   subtitle,
   thumbnail,
@@ -42,7 +45,17 @@ export function ChatPageHeader({
         </button>
         <ChatAvatar name={title} src={thumbnail} tone="character" className="w-10 h-10 rounded-xl" />
         <div className="min-w-0 flex-1">
-          <h1 className="text-sm font-semibold truncate">{title}</h1>
+          <h1 className="text-sm font-semibold">
+            <Link
+              to={`/?char=${encodeURIComponent(characterId)}`}
+              title="Edit character"
+              aria-label={`Edit character: ${title}`}
+              className="group flex w-fit max-w-full items-center gap-1.5 rounded hover:text-accent"
+            >
+              <span className="truncate">{title}</span>
+              <Pencil className="size-3 shrink-0 text-fg-muted group-hover:text-accent" />
+            </Link>
+          </h1>
           {renaming !== null ? (
             <input
               autoFocus

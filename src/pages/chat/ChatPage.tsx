@@ -283,6 +283,7 @@ function ChatView({ characterId, chatId }: { characterId: string; chatId: string
       />
 
       <ChatPageHeader
+        characterId={characterId}
         title={character?.name ?? ''}
         subtitle={session.chat?.title}
         onRenameSubtitle={(title) => void session.renameChat(title)}
