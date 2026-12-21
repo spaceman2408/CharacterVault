@@ -298,7 +298,21 @@ export interface RequestCost {
   cacheCost?: number;
 }
 
+/** What a chat request held, kept small: the full text is rebuilt on demand. */
+export interface StoredChatPromptSummary {
+  mode: 'reply' | 'swipe' | 'continue' | 'impersonate';
+  tokens: number;
+  inputBudget: number;
+  contextLength: number;
+  maxTokens: number;
+  sections: { section: string; tokens: number; count: number }[];
+  history: { included: number; total: number };
+  examples: { included: number; total: number };
+  worldInfo: { tokens: number; budget: number; entries: { label: string; reason: string; tokens: number }[] } | null;
+}
+
 export interface StoredChatResponseStats {
+  prompt?: StoredChatPromptSummary;
   costs?: (RequestCost | null)[];
   agentRun?: AgentRunUsage;
   ttft?: number;

@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
+import React, { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
 import {
   ArrowDown,
@@ -29,7 +29,7 @@ import { ChatPageHeader } from './ChatPageHeader';
 import { ChatPersonaMenu } from './ChatPersonaMenu';
 import { ChatAuthorsNotePanel } from './ChatAuthorsNotePanel';
 import { ChatBranchesPanel } from './ChatBranchesPanel';
-import { ChatPromptInspector, ChatTokenMeter } from './ChatPromptInspector';
+import { ChatPromptInspector, ChatTokenMeter, type InspectedMessage } from './ChatPromptInspector';
 import { loadUnsentText, saveUnsentText } from '../../utils/chatUnsentText';
 import { useChatSession } from './useChatSession';
 import { useLiveCharacter } from './useLiveCharacter';
@@ -57,8 +57,10 @@ function ChatView({ characterId, chatId }: { characterId: string; chatId: string
   const [panel, setPanel] = useState<'inspector' | 'note' | 'branches' | null>(null);
   const [branchFocus, setBranchFocus] = useState<{ parentId: string | null } | undefined>(undefined);
   const closePanel = useCallback(() => setPanel(null), []);
+  const [inspecting, setInspecting] = useState<string | null>(null);
   const togglePanel = (next: 'inspector' | 'note' | 'branches') => {
     setBranchFocus(undefined);
+    setInspecting(null);
     setPanel((open) => (open === next ? null : next));
   };
   const openBranches = (parentId: string | null) => {
@@ -83,6 +85,20 @@ function ChatView({ characterId, chatId }: { characterId: string; chatId: string
   const { tree, path, draft } = session;
   const names: MacroNames = { char: character?.name ?? '', user: session.userName };
   const leaf = path.at(-1);
+  const { rebuildPrompt } = session;
+  const inspectedNode = panel === 'inspector' && inspecting ? path.find((n) => n.id === inspecting) : undefined;
+  const inspectedMessage = useMemo<InspectedMessage | null>(
+    () =>
+      inspectedNode
+        ? {
+            key: `${inspectedNode.id}:${inspectedNode.activeSwipe}`,
+            name: names.char,
+            sent: inspectedNode.stats?.[inspectedNode.activeSwipe]?.prompt,
+            rebuilt: rebuildPrompt(inspectedNode.id),
+          }
+        : null,
+    [inspectedNode, names.char, rebuildPrompt],
+  );
   const lastRole = leaf?.role;
   const leafHasChildren = leaf ? childrenOf(tree, leaf.id).length > 0 : false;
   const impersonating = draft?.mode === 'impersonate';
@@ -399,6 +415,14 @@ function ChatView({ characterId, chatId }: { characterId: string; chatId: string
                     onBranch={isLast ? undefined : () => void session.branchFrom(node.id)}
                     onRegenerate={isTip && isCharacter && !isGreeting ? () => runAtBottom(session.regenerate) : undefined}
                     onContinue={isTip && isCharacter ? () => runAtBottom(session.continueLast) : undefined}
+                    onInspect={
+                      isCharacter && !isGreeting
+                        ? () => {
+                            setInspecting(node.id);
+                            setPanel('inspector');
+                          }
+                        : undefined
+                    }
                   />
                 );
               })}
@@ -556,7 +580,12 @@ function ChatView({ characterId, chatId }: { characterId: string; chatId: string
           </footer>
         </div>
         {panel === 'inspector' && (
-          <ChatPromptInspector preview={session.preview} lastSent={session.lastSent} onClose={closePanel} />
+          <ChatPromptInspector
+            preview={session.preview}
+            lastSent={session.lastSent}
+            message={inspectedMessage}
+            onClose={closePanel}
+          />
         )}
         {panel === 'branches' && (
           <ChatBranchesPanel

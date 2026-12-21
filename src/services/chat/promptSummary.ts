@@ -1,0 +1,28 @@
+import type { StoredChatPromptSummary } from '../../db/characterTypes';
+import type { AssembledChatPrompt } from './assembleChatPrompt';
+
+export function summarizePrompt(prompt: AssembledChatPrompt): StoredChatPromptSummary {
+  const totals = new Map<string, { tokens: number; count: number }>();
+  for (const part of prompt.parts) {
+    const current = totals.get(part.section) ?? { tokens: 0, count: 0 };
+    totals.set(part.section, { tokens: current.tokens + part.tokens, count: current.count + 1 });
+  }
+  const scan = prompt.worldInfo?.scan;
+  return {
+    mode: prompt.mode,
+    tokens: prompt.tokens,
+    inputBudget: prompt.inputBudget,
+    contextLength: prompt.contextLength,
+    maxTokens: prompt.maxTokens,
+    sections: [...totals].map(([section, value]) => ({ section, ...value })),
+    history: prompt.history,
+    examples: prompt.examples,
+    worldInfo: scan
+      ? {
+          tokens: scan.tokens,
+          budget: scan.budget,
+          entries: scan.activated.map((a) => ({ label: a.entry.label, reason: a.reason, tokens: a.tokens })),
+        }
+      : null,
+  };
+}

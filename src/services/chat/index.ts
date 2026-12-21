@@ -25,6 +25,7 @@ export {
   type ChatPromptResult,
   type ChatPromptSection,
 } from './ChatPromptBuilder';
+export { summarizePrompt } from './promptSummary';
 export {
   assembleChatPrompt,
   type AssembleChatPromptInput,

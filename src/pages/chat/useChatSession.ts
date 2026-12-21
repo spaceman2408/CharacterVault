@@ -36,6 +36,7 @@ import {
   rememberedLeaf,
   resolveActivePath,
   subtreeIds,
+  summarizePrompt,
   type AssembledChatPrompt,
   type ChatGenerationMode,
   type ChatTree,
@@ -90,6 +91,8 @@ export interface ChatSession {
   preview: AssembledChatPrompt | null;
   /** The last prompt this page sent. */
   lastSent: SentPrompt | null;
+  /** The prompt that would write this message again, with today's card and settings. */
+  rebuildPrompt: (nodeId: string) => AssembledChatPrompt | null;
   send: (text: string) => Promise<void>;
   generate: () => Promise<void>;
   stop: () => void;
@@ -222,6 +225,24 @@ export function useChatSession(chatId: string, character: Character | null | und
       authorsNote: chat?.authorsNote,
     });
   }, [character, preset, sampler, path, userName, persona?.description, chat?.authorsNote]);
+
+  const rebuildPrompt = useCallback(
+    (nodeId: string) => {
+      const index = path.findIndex((n) => n.id === nodeId);
+      if (!character || !preset || index < 1) return null;
+      return assembleChatPrompt({
+        mode: 'swipe',
+        character,
+        path: path.slice(0, index + 1),
+        names: { char: character.name, user: userName },
+        preset,
+        sampler,
+        persona: persona?.description,
+        authorsNote: chat?.authorsNote,
+      });
+    },
+    [character, preset, sampler, path, userName, persona?.description, chat?.authorsNote],
+  );
 
   /** Applies a change to state and to the refs, so a follow-up call in the same tick sees it. */
   const commit = useCallback(
@@ -356,6 +377,7 @@ export function useChatSession(chatId: string, character: Character | null | und
           ...(usage?.outputTokens !== undefined ? { outputTokens: usage.outputTokens } : {}),
           ...(usage?.reasoningTokens !== undefined ? { reasoningTokens: usage.reasoningTokens } : {}),
           ...(costs.length ? { costs } : {}),
+          prompt: summarizePrompt(prompt),
         };
         const extras = { activations: fresh, reasoning, stats };
         if (mode === 'reply') {
@@ -592,6 +614,7 @@ export function useChatSession(chatId: string, character: Character | null | und
     preset,
     preview,
     lastSent,
+    rebuildPrompt,
     send,
     generate,
     stop,

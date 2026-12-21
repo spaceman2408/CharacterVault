@@ -8,6 +8,7 @@ import {
   GitBranch,
   Pencil,
   RotateCcw,
+  ScanText,
   X,
 } from 'lucide-react';
 import type { ChatStyle, StoredChatResponseStats, VaultChatNode } from '../../db/characterTypes';
@@ -199,6 +200,7 @@ export interface ChatMessageItemProps {
   onBranch?: () => void;
   onRegenerate?: () => void;
   onContinue?: () => void;
+  onInspect?: () => void;
   /** Raw text to start editing from (macros unfilled). */
   rawText: string;
   /** Changes to a new number to open this message for editing. */
@@ -224,6 +226,7 @@ export function ChatMessageItem({
   onBranch,
   onRegenerate,
   onContinue,
+  onInspect,
   rawText,
   editRequest,
 }: ChatMessageItemProps): React.ReactElement {
@@ -265,6 +268,11 @@ export function ChatMessageItem({
   const actions =
     editing === null ? (
       <div className="flex items-center gap-0.5">
+        {onInspect && !streaming && (
+          <button className={actionBtn} onClick={onInspect} title="Prompt sent" aria-label="Prompt sent">
+            <ScanText className="w-3.5 h-3.5" />
+          </button>
+        )}
         {onContinue && (
           <button className={actionBtn} onClick={onContinue} disabled={busy} title="Continue" aria-label="Continue">
             <ChevronsRight className="w-3.5 h-3.5" />
