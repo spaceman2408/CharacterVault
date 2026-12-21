@@ -72,6 +72,13 @@ npm test
 
 Do not treat a change as done if lint or build fails. Fix the errors you introduced.
 
+### Commits
+
+- Commit each logical change as soon as it is complete and verified, without waiting for a separate commit request unless the user asks otherwise.
+- Keep independent features, fixes, and refactors in separate commits. Include each change's tests in the same commit.
+- Use a descriptive, imperative subject with a conventional prefix such as `feat:`, `fix:`, `refactor:`, or `docs:`.
+- Review the staged diff before committing and leave unrelated work unstaged.
+
 ### Comments
 
 - **Do not comment** unless it is necessary to explain non-obvious behavior, a deliberate constraint, or something that would be easy to “fix” incorrectly.
