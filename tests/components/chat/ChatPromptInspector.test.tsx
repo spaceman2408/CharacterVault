@@ -46,6 +46,28 @@ it('shows a color-coded makeup and hides details in the simple view', () => {
   expect(localStorage.getItem('cv.chat.inspectorDetail')).toBe('simple');
 });
 
+it('renders skipped entries only when expanded and resets when switching prompts', () => {
+  const preview = {
+    ...prompt,
+    worldInfo: {
+      scan: {
+        tokens: 0, budget: 100, activated: [],
+        skipped: [{ entry: { key: 'gap', label: 'The Gap' }, reason: 'no matching key' }],
+      },
+    },
+  } as unknown as AssembledChatPrompt;
+  const lastSent = { ...preview, sentAt: '2026-01-01T00:00:00Z' };
+  render(<ChatPromptInspector preview={preview} lastSent={lastSent} message={null} onClose={() => {}} />);
+  const toggle = screen.getByRole('button', { name: 'Skipped (1)', expanded: false });
+  expect(screen.queryByText('The Gap')).toBeNull();
+  fireEvent.click(toggle);
+  expect(screen.getByText('The Gap')).toBeTruthy();
+  expect(screen.getByText('no matching key')).toBeTruthy();
+  fireEvent.click(screen.getByRole('button', { name: /Last sent/ }));
+  expect(screen.queryByText('The Gap')).toBeNull();
+  expect(screen.getByRole('button', { name: 'Skipped (1)', expanded: false })).toBeTruthy();
+});
+
 it('shows the recursive source saved with a reply alongside older entries', () => {
   const sent = {
     ...summarizePrompt(prompt),

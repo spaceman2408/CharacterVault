@@ -171,8 +171,9 @@ function WorldInfo({
   skipped,
 }: {
   summary: StoredChatPromptSummary;
-  skipped?: { label: string; reason: string }[];
+  skipped?: NonNullable<AssembledChatPrompt['worldInfo']>['scan']['skipped'];
 }): React.ReactElement | null {
+  const [showSkipped, setShowSkipped] = useState(false);
   const wi = summary.worldInfo;
   if (!wi) return null;
   return (
@@ -204,15 +205,25 @@ function WorldInfo({
       </ul>
       {!!skipped?.length && (
         <>
-          <h4 className="mt-3 mb-1 text-xs font-medium text-fg-subtle">Skipped</h4>
-          <ul className="space-y-1 text-sm">
-            {skipped.map((skip, index) => (
-              <li key={index} className="flex gap-2 text-fg-muted">
-                <span className="flex-1 min-w-0 truncate" title={skip.label}>{skip.label}</span>
-                <span className="shrink-0">{skip.reason}</span>
-              </li>
-            ))}
-          </ul>
+          <button
+            type="button"
+            aria-expanded={showSkipped}
+            onClick={() => setShowSkipped((open) => !open)}
+            className="mt-2 flex w-full items-center gap-1 py-1 text-xs font-medium text-fg-muted hover:text-fg"
+          >
+            <ChevronRight className={`size-3.5 transition-transform ${showSkipped ? 'rotate-90' : ''}`} />
+            Skipped ({number.format(skipped.length)})
+          </button>
+          {showSkipped && (
+            <ul className="space-y-1 text-sm">
+              {skipped.map(({ entry, reason }) => (
+                <li key={entry.key} className="flex gap-2 text-fg-muted">
+                  <span className="flex-1 min-w-0 truncate" title={entry.label}>{entry.label}</span>
+                  <span className="max-w-[60%] text-right wrap-anywhere">{reason}</span>
+                </li>
+              ))}
+            </ul>
+          )}
         </>
       )}
     </section>
@@ -247,10 +258,6 @@ function Messages({ parts, note }: { parts: ChatPromptPart[]; note?: React.React
   );
 }
 
-function skippedOf(prompt: AssembledChatPrompt): { label: string; reason: string }[] | undefined {
-  return prompt.worldInfo?.scan.skipped.map((skip) => ({ label: skip.entry.label, reason: skip.reason }));
-}
-
 function PromptView({ prompt, detailed }: { prompt: AssembledChatPrompt; detailed: boolean }): React.ReactElement {
   const summary = summarizePrompt(prompt);
   return (
@@ -259,7 +266,7 @@ function PromptView({ prompt, detailed }: { prompt: AssembledChatPrompt; detaile
       {detailed && (
         <>
           <Sections summary={summary} />
-          <WorldInfo summary={summary} skipped={skippedOf(prompt)} />
+          <WorldInfo summary={summary} skipped={prompt.worldInfo?.scan.skipped} />
           <Messages parts={prompt.parts} />
         </>
       )}
@@ -374,7 +381,7 @@ export function ChatPromptInspector({ preview, lastSent, message, onClose }: Cha
         {current === 'message' && message ? (
           <MessageView message={message} detailed={detailed} />
         ) : prompt ? (
-          <PromptView prompt={prompt} detailed={detailed} />
+          <PromptView key={current} prompt={prompt} detailed={detailed} />
         ) : (
           <p className="text-sm text-fg-muted">Nothing to show yet.</p>
         )}
