@@ -1,8 +1,5 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
-import { Loader2 } from 'lucide-react';
-import { AIChatView } from '../../components/ai/AIChatView';
-import { useEditLastMessage } from '../../components/ai/hooks/useEditLastMessage';
-import type { ChatMessage } from '../../components/ai/types';
+import { AgentChatPanel } from './AgentChatPanel';
 import type {
   AgentSkill,
   AIConfig,
@@ -11,29 +8,14 @@ import type {
   PromptSettings,
   SamplerSettings,
 } from '../../db/characterTypes';
-import { stripFences } from '../core/stripFences';
 import { computeAgentContextUsage, usageStatus } from '../hosts/lorebook/contextUsage';
 import { AgentReviewModal } from '../review/AgentReviewModal';
 import { applyLorebookReview, diffLorebookReview, formatReviewOutcome } from '../review/diff';
 import type { LorebookReviewPayload, ReviewDecisions } from '../review/types';
-import { AgentChatMessage } from './AgentChatMessage';
-import { AgentReviewStatus } from './AgentReviewStatus';
 import { formatAgentBusyLabel } from './busyLabel';
-import { LiveSpeech } from './LiveSpeech';
-import { LiveThinking } from './LiveThinking';
 import { agentSamplerSettings } from './agentSampler';
 import { contextMeterHistory, keptEditsOptions } from './loopHistory';
-import {
-  CONTINUE_MESSAGE,
-  interruptedRunMessageIds,
-  LOREBOOK_LOOKUP_TOOLS,
-  messageNotices,
-  shouldRenderAgentMessage,
-  shownToolEvents,
-  silentTurnBlocks,
-  visibleToolEvents,
-  writeRecapLine,
-} from './notices';
+import { LOREBOOK_LOOKUP_TOOLS } from './notices';
 import { lorebookMentions, skillMentions } from './mentions';
 import { lorebookSuggestions } from './suggestions';
 import type { AgentToolTarget } from './types';
@@ -165,65 +147,6 @@ export function LorebookAgentChat({
     setReviewOpen(false);
   }, [noteReviewOutcome]);
 
-  const handleAskGuarded = useCallback(
-    (question: string) => {
-      if (review) {
-        setReviewOpen(true);
-        return Promise.resolve();
-      }
-      return session.handleAsk(question);
-    },
-    [review, session],
-  );
-
-  const handleContinue = useCallback(() => {
-    void handleAskGuarded(CONTINUE_MESSAGE);
-  }, [handleAskGuarded]);
-
-  const handleRegenerateGuarded = useCallback(() => {
-    if (review) {
-      setReviewOpen(true);
-      return Promise.resolve();
-    }
-    return session.handleRegenerate();
-  }, [review, session]);
-
-  // The review outcome is noted on the last agent reply, so deleting replies would move it to an earlier run.
-  const handleDeleteGuarded = useCallback(
-    (messageId: string) => {
-      if (review) {
-        setReviewOpen(true);
-        return;
-      }
-      session.handleDeleteMessage(messageId);
-    },
-    [review, session],
-  );
-
-  const { lastUserIndex, editingId, startEdit, cancelEdit, commitEdit } = useEditLastMessage(
-    session.chatHistory,
-    session.handleDeleteMessage,
-  );
-
-  const handleEditGuarded = useCallback(
-    (message: ChatMessage, setComposerText: (text: string) => void) => {
-      if (review) {
-        setReviewOpen(true);
-        return;
-      }
-      startEdit(message, setComposerText);
-    },
-    [review, startEdit],
-  );
-
-  const handleComposerAsk = useCallback(
-    (question: string) => {
-      if (!review) commitEdit();
-      return handleAskGuarded(question);
-    },
-    [commitEdit, handleAskGuarded, review],
-  );
-
   const contextLabels = useMemo(() => {
     const labels = ['Entry catalog'];
     if (customContextIncluded) labels.unshift('Custom context');
@@ -273,166 +196,34 @@ export function LorebookAgentChat({
     session.toolEventsByMessageId,
   ]);
 
-  const lostMessageIds = useMemo(
-    () => interruptedRunMessageIds(session.chatHistory, session.toolEventsByMessageId),
-    [session.chatHistory, session.toolEventsByMessageId],
-  );
-
-  const showReasoning = aiConfig.showReasoning ?? true;
-  const turnBlocks = useMemo(
-    () =>
-      silentTurnBlocks(
-        session.chatHistory,
-        session.toolEventsByMessageId,
-        session.errorByMessageId,
-        showReasoning,
-      ),
-    [session.chatHistory, session.errorByMessageId, session.toolEventsByMessageId, showReasoning],
-  );
-
-  const renderMessage = useCallback(
-    (message: ChatMessage, index: number, setComposerText: (text: string) => void) => {
-      const block = turnBlocks.get(message.id);
-      if (block === null) return null;
-      const lastIndex = block?.lastIndex ?? index;
-      const last = session.chatHistory[lastIndex] ?? message;
-      const events = (block?.ids ?? [message.id]).flatMap((id) => session.toolEventsByMessageId[id] ?? []);
-      const notices = messageNotices(session.errorByMessageId[last.id], events);
-      const toolEvents = shownToolEvents(events);
-      const writes = visibleToolEvents(events);
-      const writesLost = lostMessageIds.has(message.id);
-      const speech = message.role === 'assistant' ? stripFences(message.content) : message.content;
-      const recapLine = speech ? null : writeRecapLine(writes, writesLost);
-      if (
-        !shouldRenderAgentMessage(
-          message.role,
-          speech,
-          toolEvents,
-          notices,
-          showReasoning ? message.reasoning ?? '' : '',
-        )
-      ) {
-        return null;
-      }
-      return (
-        <AgentChatMessage
-          message={block ? { ...message, timestamp: last.timestamp, stats: last.stats } : message}
-          messageIndex={lastIndex}
-          chatHistoryLength={session.chatHistory.length}
-          isProcessing={session.isProcessing}
-          showReasoning={showReasoning}
-          showRegenerate
-          notices={notices}
-          toolEvents={toolEvents}
-          writesLost={writesLost}
-          recapLine={recapLine}
-          onRegenerate={handleRegenerateGuarded}
-          onDelete={handleDeleteGuarded}
-          onOpenTarget={onOpenTarget}
-          onContinue={
-            lastIndex === session.chatHistory.length - 1 && !session.isProcessing
-              ? handleContinue
-              : undefined
-          }
-          onEdit={
-            index === lastUserIndex
-              ? () => handleEditGuarded(message, setComposerText)
-              : undefined
-          }
-          onCancelEdit={
-            message.id === editingId ? () => cancelEdit(setComposerText) : undefined
-          }
-        />
-      );
-    },
-    [
-      cancelEdit,
-      editingId,
-      handleContinue,
-      handleDeleteGuarded,
-      handleEditGuarded,
-      handleRegenerateGuarded,
-      lastUserIndex,
-      lostMessageIds,
-      onOpenTarget,
-      session.errorByMessageId,
-      session.isProcessing,
-      session.toolEventsByMessageId,
-      session.chatHistory,
-      showReasoning,
-      turnBlocks,
-    ],
-  );
-
   const reviewChanges = useMemo(
     () => (review ? diffLorebookReview(review) : []),
     [review],
   );
-  const hasPendingReview = review != null;
 
   return (
     <>
-    <AIChatView
+    <AgentChatPanel
+      session={session}
       title={title}
-      emptyTitle={title}
       emptyBody={emptyBody}
-      placeholder="Tell the agent what to add…"
       contextLabels={contextLabels}
       contextEmptyHint={contextEmptyHint}
       composerHint={composerHint}
-      composerDisabled={hasPendingReview}
-      composerDisabledPlaceholder="Pending agent writes. Accept or reject via the yellow Review button…"
-      composerDisabledHint="Review pending. Accept or reject via the yellow Review button above"
-      headerLeading={headerLeading}
-      headerActions={
-        <>
-          <AgentReviewStatus
-            requireReview={requireReview}
-            pendingCount={review && !reviewOpen ? reviewChanges.length : null}
-            onOpen={() => setReviewOpen(true)}
-          />
-          {headerActions}
-        </>
-      }
-      showReasoning={false}
-      showRegenerate
-      showStreamDraft={false}
       contextUsage={contextUsage}
-      chatHistory={session.chatHistory}
-      isProcessing={session.isProcessing}
-      error={session.chatHistory.length === 0 ? session.error : null}
-      isStreaming={session.isStreaming}
-      streamingContent={session.streamingContent}
-      streamingReasoning={session.streamingReasoning}
-      handleAsk={handleComposerAsk}
-      handleRegenerate={handleRegenerateGuarded}
-      handleNewChat={session.handleNewChat}
-      handleDeleteMessage={handleDeleteGuarded}
-      handleAbort={session.handleAbort}
-      clearError={session.clearError}
-      isHydrating={session.isHydrating}
-      hasOlderMessages={session.hasOlderMessages}
-      onLoadOlder={session.handleLoadOlder}
+      headerLeading={headerLeading}
+      headerActions={headerActions}
       onClose={onClose}
+      onOpenTarget={onOpenTarget}
+      showReasoning={aiConfig.showReasoning ?? true}
+      requireReview={requireReview}
+      pendingCount={reviewChanges.length}
+      reviewOpen={reviewOpen}
+      openReview={() => setReviewOpen(true)}
+      lookupTools={LOREBOOK_LOOKUP_TOOLS}
       emptySuggestions={lorebookSuggestions(getBook(), customContextIncluded)}
       mentionOptions={() => [...lorebookMentions(getBook()), ...skillMentions(skills)]}
-      renderMessage={renderMessage}
-      processingIndicator={
-        <div className="py-1 text-fg-muted">
-          <div className="flex items-center gap-2">
-            <Loader2 className="h-3.5 w-3.5 shrink-0 animate-spin" />
-            <span className="text-xs">
-              {session.busyAction
-                ? formatAgentBusyLabel(session.busyAction, getBook().entries)
-                : 'Working…'}
-            </span>
-          </div>
-          {aiConfig.showReasoning !== false ? (
-            <LiveThinking text={session.streamingReasoning} />
-          ) : null}
-          <LiveSpeech text={session.streamingContent} isStreaming={session.isStreaming} />
-        </div>
-      }
+      busyLabel={session.busyAction ? formatAgentBusyLabel(session.busyAction, getBook().entries) : ''}
     />
     {review && reviewOpen && (
       <AgentReviewModal

@@ -1,4 +1,5 @@
-import { useEffect, useMemo, useState } from 'react';
+import { PortalTarget } from '../../components/ui/PortalTarget';
+import { useContext, useEffect, useMemo, useState } from 'react';
 import { createPortal } from 'react-dom';
 import {
   Book,
@@ -38,6 +39,8 @@ interface AgentReviewModalProps {
 
 function changeTitle(change: AgentReviewChange): { label: string; detail: string } {
   switch (change.kind) {
+    case 'persona':
+      return { label: change.label, detail: change.conflict ? 'Edited during the run. Approve to replace your edit.' : 'Persona draft' };
     case 'field':
       return { label: change.label, detail: 'Character field' };
     case 'greeting':
@@ -64,6 +67,8 @@ function changeTitle(change: AgentReviewChange): { label: string; detail: string
 function ChangeIcon({ change }: { change: AgentReviewChange }): React.ReactElement {
   const className = 'h-4 w-4 shrink-0 text-accent';
   switch (change.kind) {
+    case 'persona':
+      return <User className={className} />;
     case 'field':
       return change.fieldId === 'name' ? <User className={className} /> : <FileText className={className} />;
     case 'greeting':
@@ -95,6 +100,8 @@ function entryProposedKeys(change: EntryEditChange): string[] {
 
 function changeTextPair(change: AgentReviewChange): TextPair | null {
   switch (change.kind) {
+    case 'persona':
+      return change.id === 'avatar' ? null : { before: change.before, after: change.after };
     case 'field':
     case 'greeting':
       return { before: change.before, after: change.after };
@@ -254,6 +261,7 @@ function ChangeRow({
   const pair = useMemo(() => changeTextPair(change), [change]);
   const { counts, diff: lineDiff } = useLazyLineDiff(pair, expanded && decision.approved && !isEditing);
   const editable =
+    (change.kind === 'persona' && change.id !== 'avatar') ||
     change.kind === 'field' ||
     change.kind === 'greeting' ||
     change.kind === 'greetings' ||
@@ -261,7 +269,7 @@ function ChangeRow({
     change.kind === 'entry-updated';
   const editedText =
     decision.edited ??
-    (change.kind === 'field' || change.kind === 'greeting'
+    (change.kind === 'persona' || change.kind === 'field' || change.kind === 'greeting'
       ? change.after
       : change.kind === 'greetings'
         ? formatGreetingsForEdit(change.after)
@@ -357,7 +365,7 @@ function ChangeRow({
               <textarea
                 value={editedText}
                 onChange={(e) => onEditText(e.target.value)}
-                rows={change.kind === 'field' || change.kind === 'greeting' ? 6 : 8}
+                rows={change.kind === 'persona' || change.kind === 'field' || change.kind === 'greeting' ? 6 : 8}
                 className="w-full rounded-lg border border-accent/40 bg-bg p-2.5 text-xs leading-relaxed text-fg outline-none focus:ring-2 focus:ring-accent/30"
                 aria-label={`Edited ${label}`}
               />
@@ -370,6 +378,16 @@ function ChangeRow({
           ) : (
             <>
               {change.kind === 'entry-updated' && <SettingList settings={change.settings} labels={REVIEW_LABELS} />}
+              {change.kind === 'persona' && change.id === 'avatar' && (
+                <div className="flex justify-around gap-3">
+                  {[change.before, change.after].map((src, i) => (
+                    <figure key={i} className="text-center text-xs">
+                      <figcaption>{i ? 'Proposed' : 'Current'}</figcaption>
+                      {src ? <img className="mt-2 h-36 object-contain" src={src} alt={i ? 'Proposed portrait' : 'Current portrait'} /> : 'None'}
+                    </figure>
+                  ))}
+                </div>
+              )}
               {lineDiff && <LineDiffView diff={lineDiff} labels={REVIEW_LABELS} />}
               {change.kind === 'greetings' && (
                 <GreetingsListView before={change.before} after={change.after} />
@@ -398,6 +416,7 @@ export function AgentReviewModal({
   onDiscard,
   onMinimize,
 }: AgentReviewModalProps): React.ReactElement {
+  const portalTarget = useContext(PortalTarget);
   const [decisions, setDecisions] = useState<ReviewDecisions>(() => defaultDecisions(changes));
   const [expanded, setExpanded] = useState<ReadonlySet<string>>(
     () => new Set(changes.slice(0, 1).map((change) => change.id)),
@@ -416,7 +435,10 @@ export function AgentReviewModal({
 
   useEffect(() => {
     const handleKey = (event: KeyboardEvent) => {
-      if (event.key === 'Escape') onMinimize();
+      if (event.key === 'Escape') {
+        event.preventDefault();
+        onMinimize();
+      }
     };
     document.addEventListener('keydown', handleKey);
     return () => document.removeEventListener('keydown', handleKey);
@@ -470,7 +492,7 @@ export function AgentReviewModal({
   const collapseAll = () => setExpanded(new Set());
 
   const specChanges = changes.filter(
-    (change) => change.kind === 'field' || change.kind === 'greeting' || change.kind === 'greetings',
+    (change) => change.kind === 'persona' || change.kind === 'field' || change.kind === 'greeting' || change.kind === 'greetings',
   );
   const bookChanges = changes.filter(
     (change) =>
@@ -557,7 +579,7 @@ export function AgentReviewModal({
 
         <div className="min-h-0 flex-1 space-y-4 overflow-y-auto overscroll-contain p-3 sm:p-5">
           {specChanges.length > 0 && (
-            <section aria-label="Character changes" className="space-y-2">
+            <section aria-label={specChanges[0].kind === 'persona' ? 'Persona changes' : 'Character changes'} className="space-y-2">
               {bookChanges.length > 0 && (
                 <h3 className="text-xs font-bold uppercase tracking-wider text-fg-muted">
                   Character
@@ -635,6 +657,6 @@ export function AgentReviewModal({
         </div>
       </div>
     </div>,
-    document.body,
+    portalTarget ?? document.body,
   );
 }

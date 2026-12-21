@@ -14,7 +14,17 @@ export interface LorebookReviewPayload {
   proposedBook: CharacterBook;
 }
 
+export type PersonaChange = {
+  id: 'name' | 'title' | 'description' | 'avatar';
+  kind: 'persona';
+  label: string;
+  before: string;
+  after: string;
+  conflict: boolean;
+};
+
 export type AgentReviewChange =
+  | PersonaChange
   | { id: string; kind: 'field'; fieldId: CharacterAgentFieldId; label: string; before: string; after: string }
   | { id: string; kind: 'greeting'; index: number; before: string; after: string; added: boolean }
   | { id: string; kind: 'greetings'; before: string[]; after: string[] }

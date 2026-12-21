@@ -4,8 +4,9 @@ import { CHARACTER_OVERRIDES_LOREBOOK_TOOLS, type CharacterToolName } from './ch
 import { LOREBOOK_TOOL_SPECS } from './lorebook/schemas';
 import type { LorebookToolName } from './lorebook/tools';
 import { READ_SKILL_TOOL, READ_SKILL_TOOL_SPEC } from './skills';
+import { PERSONA_TOOL_SPECS, type PersonaToolName } from './persona/schemas';
 
-export type AgentKind = 'card' | 'lorebook';
+export type AgentKind = 'card' | 'lorebook' | 'persona';
 
 export interface AgentToolInfo {
   name: string;
@@ -18,13 +19,21 @@ export interface AgentToolGroup {
   tools: AgentToolInfo[];
 }
 
-const GROUPS = ['Card fields', 'Alternate greetings', 'Lorebook', 'Search and checks', 'Helpers'] as const;
+const GROUPS = ['Card fields', 'Alternate greetings', 'Lorebook', 'Personas', 'Search and checks', 'Helpers'] as const;
 type GroupLabel = (typeof GROUPS)[number];
 
 const NOTES: Record<
-  CharacterToolName | LorebookToolName | typeof READ_SKILL_TOOL,
+  PersonaToolName | CharacterToolName | LorebookToolName | typeof READ_SKILL_TOOL,
   { group: GroupLabel; summary: string }
 > = {
+  list_personas: { group: 'Personas', summary: 'Browse saved personas.' },
+  search_personas: { group: 'Personas', summary: 'Search names, titles and descriptions.' },
+  read_persona: { group: 'Personas', summary: 'Read a persona or the working draft.' },
+  create_persona: { group: 'Personas', summary: 'Fill a new draft for review.' },
+  update_persona: { group: 'Personas', summary: 'Propose changes to the open draft.' },
+  search_characters: { group: 'Personas', summary: 'Find a character by name.' },
+  read_character: { group: 'Personas', summary: 'Read character card text.' },
+  read_lorebook: { group: 'Personas', summary: 'Explore a character’s embedded lorebook.' },
   list_fields: { group: 'Card fields', summary: 'List the card fields and their token sizes.' },
   read_field: { group: 'Card fields', summary: 'Read one field in full, e.g. description or first_mes.' },
   update_field: { group: 'Card fields', summary: "Replace a field's whole text." },
@@ -76,6 +85,7 @@ const AGENT_SPECS: readonly [AgentKind, readonly AgentToolSpec[]][] = [
       READ_SKILL_TOOL_SPEC,
     ],
   ],
+  ['persona', [...PERSONA_TOOL_SPECS, READ_SKILL_TOOL_SPEC]],
   ['lorebook', [...LOREBOOK_TOOL_SPECS, READ_SKILL_TOOL_SPEC]],
 ];
 

@@ -56,6 +56,7 @@ export interface AIChatViewProps {
   hasOlderMessages?: boolean;
   onLoadOlder?: () => void | Promise<void>;
   /** One-shot starter prompts in the empty state; clicking one sends it. */
+  onSuggestion?: (text: string) => void;
   emptySuggestions?: readonly string[];
   renderMessage?: (
     message: ChatMessage,
@@ -111,6 +112,7 @@ export function AIChatView({
   isHydrating = false,
   hasOlderMessages = false,
   onLoadOlder,
+  onSuggestion,
   emptySuggestions,
   renderMessage,
   renderAfterMessage,
@@ -371,7 +373,7 @@ export function AIChatView({
                     key={suggestion}
                     type="button"
                     disabled={isProcessing || composerDisabled}
-                    onClick={() => void handleAsk(suggestion)}
+                    onClick={() => void (onSuggestion ?? handleAsk)(suggestion)}
                     className="inline-flex items-center px-2 py-1 rounded-lg text-[11px] font-medium border border-border-strong text-fg-muted hover:border-accent hover:text-accent hover:bg-accent-soft disabled:opacity-40 disabled:pointer-events-none transition-colors"
                   >
                     {suggestion}

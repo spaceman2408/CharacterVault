@@ -1,3 +1,4 @@
+import { PortalTarget } from './PortalTarget';
 import React from 'react';
 import { createPortal } from 'react-dom';
 
@@ -28,6 +29,7 @@ export function ConfirmDialog({
   onSecondary,
   children,
 }: ConfirmDialogProps): React.ReactElement | null {
+  const portalTarget = React.useContext(PortalTarget);
   const onCancelRef = React.useRef(onCancel);
 
   React.useEffect(() => {
@@ -100,7 +102,7 @@ export function ConfirmDialog({
         </div>
       </div>
     </div>,
-    document.body,
+    portalTarget ?? document.body,
   );
 }
 

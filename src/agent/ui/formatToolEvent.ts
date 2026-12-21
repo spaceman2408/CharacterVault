@@ -77,6 +77,9 @@ export function formatToolEvent(event: AgentToolEvent): string {
     return `${label}: ${detail}`;
   }
 
+  if (['list_personas', 'read_persona', 'search_personas', 'search_characters', 'read_character', 'read_lorebook',
+    'create_persona', 'update_persona'].includes(event.toolName)) return event.message;
+
   if (event.toolName === 'replace_in_field') {
     const parsed = parseOkField(event.message);
     if (parsed?.replaced != null) return `Replaced ${parsed.replaced} in ${parsed.label}`;

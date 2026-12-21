@@ -1,3 +1,4 @@
+export { PersonaAgentChat } from './ui/PersonaAgentChat';
 export { LorebookAgentChat, type LorebookAgentChatProps } from './ui/LorebookAgentChat';
 export { useLorebookAgent, type UseLorebookAgentOptions, type UseLorebookAgentReturn } from './ui/useLorebookAgent';
 export { CharacterAgentChat, type CharacterAgentChatProps } from './ui/CharacterAgentChat';

@@ -1,3 +1,4 @@
+import { PERSONA_LOOKUP_TOOLS } from '../hosts/persona/schemas';
 import { DEFAULT_MAX_TURNS } from '../core/runLoop';
 import type { ActionResult, ParsedAction } from '../core/types';
 import { stripFences } from '../core/stripFences';
@@ -70,7 +71,7 @@ function writeEntryId(
 
 /** Successful lookups (reads, searches, checks) as opposed to writes, in either Agent. */
 export function isLookupEvent(event: AgentToolEvent): boolean {
-  return event.ok && (CHARACTER_LOOKUP_TOOLS.has(event.toolName) || LOREBOOK_LOOKUP_TOOLS.has(event.toolName));
+  return event.ok && (PERSONA_LOOKUP_TOOLS.has(event.toolName) || CHARACTER_LOOKUP_TOOLS.has(event.toolName) || LOREBOOK_LOOKUP_TOOLS.has(event.toolName));
 }
 
 /** Writes and failed calls of a turn, with an entry's later writes folded into its first row. */

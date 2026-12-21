@@ -1,5 +1,8 @@
+import { PortalTarget } from '../ui/PortalTarget';
 import { useEffect, useRef, useState } from 'react';
-import { Copy, Download, Eye, ImagePlus, Pencil, Trash2, UserRound, X } from 'lucide-react';
+import { chatHistoryService } from '../../services/ChatHistoryService';
+import { PersonaAgentChat } from '../../agent';
+import { Bot, Copy, Download, Eye, ImagePlus, Pencil, Trash2, UserRound, X } from 'lucide-react';
 import type { PersonaEntry, PersonaLibrary } from '../../db/characterTypes';
 import { applyChatMacros, personaName } from '../../services/chat/macros';
 import { PersonaPicker } from './PersonaPicker';
@@ -85,6 +88,10 @@ function InheritFields({ items, onApply }: {
 export function PersonaEditor({ library, initial, isNew, onSave, onSaveToTavern, loadPortrait, onClose }: PersonaEditorProps) {
   const dialog = useRef<HTMLDialogElement>(null);
   const portrait = useRef<HTMLInputElement>(null);
+  const [agent, setAgent] = useState<'closed' | 'open' | 'hidden'>('closed');
+  const [agentBusy, setAgentBusy] = useState(false);
+  const [portalTarget, setPortalTarget] = useState<HTMLDivElement | null>(null);
+  const expanded = agent === 'open';
   const [draft, setDraft] = useState(initial);
   const [active] = useState(library.activeId === initial.id);
   const [makeActive, setMakeActive] = useState(active);
@@ -106,17 +113,24 @@ export function PersonaEditor({ library, initial, isNew, onSave, onSaveToTavern,
   const dirty = fields.some(([key]) => draft[key] !== baseline.draft[key]) ||
     (draft.title ?? '') !== (baseline.draft.title ?? '') || draft.link !== baseline.draft.link ||
     makeActive !== baseline.makeActive;
-  const canSave = !busy && (isNew ? !!draft.name.trim() : dirty);
+  const canSave = !busy && !agentBusy && (isNew ? !!draft.name.trim() : dirty);
   const save = (persist: PersonaEditorProps['onSave']) => run(async () => {
     await persist(isNew ? { ...draft, link: undefined } : draft, makeActive);
     setBaseline({ draft, makeActive });
   });
 
+  const abandon = () => {
+    if (isNew && agent !== 'closed') {
+      void chatHistoryService.clear({ ownerType: 'persona', ownerId: initial.id, panel: 'agent' });
+    }
+    onClose();
+  };
+
   const close = () => {
     if (busy) return;
     if (discard) setDiscard(false);
-    else if (dirty) setDiscard(true);
-    else onClose();
+    else if (dirty || agentBusy) setDiscard(true);
+    else abandon();
   };
 
   const run = async (action: () => Promise<void>) => {
@@ -135,15 +149,26 @@ export function PersonaEditor({ library, initial, isNew, onSave, onSaveToTavern,
     <dialog
       ref={dialog}
       aria-labelledby="persona-editor-title"
-      onCancel={event => { event.preventDefault(); close(); }}
-      className="m-auto max-h-none w-[min(48rem,100%)] max-w-none overflow-hidden bg-surface text-fg shadow-2xl backdrop:bg-overlay backdrop:backdrop-blur-sm sm:rounded-2xl sm:border sm:border-border"
+      onCancel={event => {
+        event.preventDefault();
+        if (expanded) setAgent('hidden');
+        else close();
+      }}
+      className={`m-auto max-h-none ${expanded ? 'open:flex h-dvh sm:h-[90dvh] w-full lg:w-[min(76rem,100%)]' : 'w-[min(48rem,100%)]'} max-w-none overflow-hidden bg-surface text-fg shadow-2xl backdrop:bg-overlay backdrop:backdrop-blur-sm sm:rounded-2xl sm:border sm:border-border`}
     >
-      <div className="flex h-dvh flex-col sm:h-auto sm:max-h-[90dvh]">
+      <div ref={setPortalTarget} />
+      <div className={expanded ? 'hidden min-w-0 flex-1 flex-col lg:flex' : 'flex h-dvh flex-col sm:h-auto sm:max-h-[90dvh]'}>
         <header className="flex items-center gap-3 border-b border-border px-4 py-3 sm:px-6">
           <h2 id="persona-editor-title" className="flex-1 text-lg font-semibold">{isNew ? 'New persona' : 'Edit persona'}</h2>
           <button type="button" className={button} disabled={busy} aria-label="Export persona as JSON"
             title="Export persona as JSON" onClick={() => downloadPersona(draft)}>
             <Download className="size-4" aria-hidden="true" /> <span className="hidden sm:inline">Export JSON</span>
+          </button>
+          <button type="button" aria-label="Persona agent" aria-expanded={expanded} title={expanded ? 'Hide persona agent' : 'Open persona agent'}
+            className={`${button} ${expanded || agentBusy ? 'bg-accent-soft text-accent' : ''}`} disabled={busy || discard}
+            onClick={() => setAgent(expanded ? 'hidden' : 'open')}>
+            <Bot className="size-5" aria-hidden="true" />
+            {agentBusy && <span className="size-2 rounded-full bg-accent" />}
           </button>
           <button type="button" aria-label="Close persona editor" className={button} disabled={busy} onClick={close}>
             <X aria-hidden="true" className="size-5" />
@@ -228,9 +253,9 @@ export function PersonaEditor({ library, initial, isNew, onSave, onSaveToTavern,
         <footer className="flex flex-wrap items-center justify-end gap-2 border-t border-border px-4 py-3 sm:px-6">
           {discard ? (
             <>
-              <p role="alert" className="mr-auto text-sm">Discard unsaved changes?</p>
+              <p role="alert" className="mr-auto text-sm">{agentBusy ? 'Leave the agent and discard pending changes?' : 'Discard unsaved changes?'}</p>
               <button type="button" className={button} autoFocus onClick={() => setDiscard(false)}>Keep editing</button>
-              <button type="button" className={`${button} bg-danger text-white hover:bg-danger`} onClick={onClose}>Discard</button>
+              <button type="button" className={`${button} bg-danger text-white hover:bg-danger`} onClick={abandon}>Discard</button>
             </>
           ) : (
             <>
@@ -254,6 +279,14 @@ export function PersonaEditor({ library, initial, isNew, onSave, onSaveToTavern,
           )}
         </footer>
       </div>
+      {agent !== 'closed' && portalTarget && (
+        <aside aria-label="Persona agent" className={expanded ? 'min-w-0 flex-1 lg:flex-none lg:w-[min(38%,28rem)]' : 'hidden'}>
+          <PortalTarget value={portalTarget}>
+            <PersonaAgentChat draft={draft} library={library} isNew={isNew} visible={expanded}
+              onApply={setDraft} onBusy={setAgentBusy} onClose={() => setAgent('hidden')} />
+          </PortalTarget>
+        </aside>
+      )}
     </dialog>
   );
 }

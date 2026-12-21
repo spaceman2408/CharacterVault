@@ -1,4 +1,5 @@
-import React, { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { PortalTarget } from '../../ui/PortalTarget';
+import React, { useContext, useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { Info } from 'lucide-react';
 import { formatCosts } from '../utils/messageBilling';
@@ -44,6 +45,7 @@ function AgentRunStats({ run, costs }: { run: NonNullable<ResponseStats['agentRu
 }
 
 export function StatsInfoButton({ stats }: { stats: ResponseStats }): React.ReactElement | null {
+  const portalTarget = useContext(PortalTarget);
   const [hovered, setHovered] = useState(false);
   const [pinnedOpen, setPinnedOpen] = useState(false);
   const [coords, setCoords] = useState<{ top: number; left: number } | null>(null);
@@ -169,7 +171,7 @@ export function StatsInfoButton({ stats }: { stats: ResponseStats }): React.Reac
             </div>
           )}
         </div>,
-        document.body,
+        portalTarget ?? document.body,
       )
     : null;
 

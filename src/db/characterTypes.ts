@@ -266,7 +266,7 @@ export interface LorebookCustomContext {
   charLength: number;
 }
 
-export type ChatOwnerType = 'character' | 'lorebook';
+export type ChatOwnerType = 'character' | 'lorebook' | 'persona';
 export type ChatPanel = 'orion' | 'agent';
 
 export interface StoredChatToolEvent {

@@ -198,12 +198,13 @@ export function diffLorebookReview(payload: LorebookReviewPayload): AgentReviewC
 
 export function defaultDecisions(changes: AgentReviewChange[]): ReviewDecisions {
   const decisions: ReviewDecisions = {};
-  for (const change of changes) decisions[change.id] = { approved: true };
+  for (const change of changes) decisions[change.id] = { approved: change.kind !== 'persona' || !change.conflict };
   return decisions;
 }
 
 function reviewChangeLabel(change: AgentReviewChange, renumbered?: ReadonlyMap<number, number>): string {
   switch (change.kind) {
+    case 'persona':
     case 'field':
       return change.label;
     case 'greeting':

@@ -3,7 +3,7 @@ import { Check, Copy } from 'lucide-react';
 import { AGENT_TOOL_REFERENCE, type AgentKind, type AgentToolInfo } from '../../../agent';
 import { SettingsGroup } from './SettingsGroup';
 
-const ONLY_LABEL: Record<AgentKind, string> = { card: 'Card only', lorebook: 'Lorebook only' };
+const ONLY_LABEL: Record<AgentKind, string> = { persona: 'Persona only', card: 'Card only', lorebook: 'Lorebook only' };
 
 function OnlyBadge({ agent }: { agent: AgentKind }) {
   return (
