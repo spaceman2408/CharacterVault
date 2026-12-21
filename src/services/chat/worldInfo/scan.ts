@@ -26,6 +26,8 @@ export interface WorldInfoScanInput {
 export interface WorldInfoActivation {
   entry: WorldInfoEntry;
   reason: string;
+  source?: string;
+  recursionLevel?: number;
   /** False when it stayed on from an earlier message (sticky), so it starts no new timer. */
   fresh: boolean;
   content: string;
@@ -48,9 +50,7 @@ export interface WorldInfoScanResult {
   tokens: number;
 }
 
-interface Candidate {
-  entry: WorldInfoEntry;
-  reason: string;
+interface Candidate extends Pick<WorldInfoActivation, 'entry' | 'reason' | 'source' | 'recursionLevel'> {
   sticky: boolean;
   score: number;
 }
@@ -97,7 +97,8 @@ export function scanWorldInfo(input: WorldInfoScanInput): WorldInfoScanResult {
   const activated = new Map<string, WorldInfoActivation>();
   const skipped = new Map<string, WorldInfoSkip>();
   const failedChance = new Set<string>();
-  const recursionBuffer: string[] = [];
+  type ScanText = { text: string; source: string };
+  const recursionBuffer: ScanText[] = [];
   const budget = worldInfoBudget(settings, input.contextLength);
   const maxDelayLevel = Math.max(0, ...sorted.map((e) => e.delayUntilRecursion));
   let tokens = 0;
@@ -110,23 +111,30 @@ export function scanWorldInfo(input: WorldInfoScanInput): WorldInfoScanResult {
 
   const skip = (entry: WorldInfoEntry, reason: string) => skipped.set(entry.key, { entry, reason });
 
-  const textFor = (entry: WorldInfoEntry): string[] => {
-    const parts = [chatText(entry.scanDepth ?? (settings.scanDepth + extraDepth))];
+  const sourceLabels: Record<MatchSource, string> = {
+    persona: 'Persona', description: 'Description', personality: 'Personality',
+    scenario: 'Scenario', creatorNotes: 'Creator notes', depthPrompt: 'Depth prompt',
+  };
+
+  const textFor = (entry: WorldInfoEntry): ScanText[] => {
+    const text = chatText(entry.scanDepth ?? (settings.scanDepth + extraDepth));
+    const parts = text ? [{ text, source: 'Chat' }] : [];
     if (recursing) parts.push(...recursionBuffer);
     for (const sourceName of entry.matchSources) {
       const extra = matchTexts[sourceName];
-      if (extra) parts.push(extra);
+      if (extra) parts.push({ text: extra, source: sourceLabels[sourceName] });
     }
-    return parts.filter(Boolean);
+    return parts;
   };
 
-  const hits = (entry: WorldInfoEntry, texts: string[], key: string) => {
+  const match = (entry: WorldInfoEntry, texts: ScanText[], key: string) => {
     const options = {
       caseSensitive: entry.caseSensitive ?? settings.caseSensitive,
       matchWholeWords: entry.matchWholeWords ?? settings.matchWholeWords,
     };
     const filled = macro(key);
-    return texts.some((text) => contentMatchesKey(text, filled, options));
+    const hit = texts.find(({ text }) => contentMatchesKey(text, filled, options));
+    return hit && { key: filled, source: hit.source };
   };
 
   for (;;) {
@@ -168,14 +176,16 @@ export function scanWorldInfo(input: WorldInfoScanInput): WorldInfoScanResult {
       }
 
       const texts = textFor(entry);
-      const primary = entry.keys.find((key) => hits(entry, texts, key));
+      const primaryMatches = entry.keys.map((key) => match(entry, texts, key)).filter((hit) => hit !== undefined);
+      const primary = primaryMatches[0];
       if (!primary) {
         skip(entry, 'no matching key');
         continue;
       }
 
       const secondary = entry.selective ? entry.secondaryKeys : [];
-      const secondaryHits = secondary.filter((key) => hits(entry, texts, key)).length;
+      const secondaryMatches = secondary.map((key) => match(entry, texts, key)).filter((hit) => hit !== undefined);
+      const secondaryHits = secondaryMatches.length;
       if (secondary.length > 0) {
         const logic = entry.selectiveLogic;
         const passed =
@@ -187,16 +197,18 @@ export function scanWorldInfo(input: WorldInfoScanInput): WorldInfoScanResult {
                 ? secondaryHits === 0
                 : secondaryHits === secondary.length;
         if (!passed) {
-          skip(entry, `"${primary}" matched, secondary keys did not`);
+          skip(entry, `"${primary.key}" matched, secondary keys did not`);
           continue;
         }
       }
-      const primaryHits = entry.keys.filter((key) => hits(entry, texts, key)).length;
+      const sources = [primary.source, ...secondaryMatches.map((hit) => `"${hit.key}" in ${hit.source}`)];
       candidates.push({
         entry,
-        reason: recursing ? `"${primary}" (recursion)` : `"${primary}"`,
+        reason: `"${primary.key}"`,
+        source: sources.join(' · '),
+        recursionLevel: recursing ? recursionLevel : undefined,
         sticky: false,
-        score: primaryHits + secondaryHits,
+        score: primaryMatches.length + secondaryHits,
       });
     }
 
@@ -219,7 +231,8 @@ export function scanWorldInfo(input: WorldInfoScanInput): WorldInfoScanResult {
         continue;
       }
       tokens += entryTokens;
-      const activation = { entry, reason: candidate.reason, fresh: !candidate.sticky, content, tokens: entryTokens };
+      const { reason, source, recursionLevel: level } = candidate;
+      const activation = { entry, reason, source, recursionLevel: level, fresh: !candidate.sticky, content, tokens: entryTokens };
       activated.set(entry.key, activation);
       skipped.delete(entry.key);
       added.push(activation);
@@ -231,7 +244,7 @@ export function scanWorldInfo(input: WorldInfoScanInput): WorldInfoScanResult {
     if (canRecurse && dropped === 0 && sources.length > 0) {
       recursing = true;
       recursionLevel += 1;
-      recursionBuffer.push(...sources.map((a) => a.content));
+      recursionBuffer.push(...sources.map((a) => ({ text: a.content, source: `Entry “${a.entry.label}”` })));
       continue;
     }
     if (canRecurse && dropped === 0 && recursionLevel < maxDelayLevel) {

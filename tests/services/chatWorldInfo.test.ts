@@ -118,12 +118,25 @@ describe('world info scan', () => {
       'The king lives in the castle.',
       'The castle has a moat.',
     ]);
-    expect(scan(entries, chat('the king')).activated[1].reason).toBe('"castle" (recursion)');
+    expect(scan(entries, chat('the king')).activated[1]).toMatchObject({
+      reason: '"castle"', source: 'Entry “king”', recursionLevel: 1,
+    });
     expect(fired(scan(entries, chat('the king'), { settings: settings({ recursive: false }) }))).toEqual([
       'The king lives in the castle.',
     ]);
     const prevented = [entry({ keys: ['king'], content: 'castle', preventRecursion: true }), entry({ keys: ['castle'], content: 'c' })];
     expect(fired(scan(prevented, chat('king')))).toEqual(['castle']);
+  });
+
+  it('tracks the entry supplying a secondary key across recursion levels', () => {
+    const result = scan([
+      entry({ keys: ['king'], content: 'castle' }),
+      entry({ comment: 'Fortress', keys: ['castle'], content: 'moat' }),
+      entry({ keys: ['king'], selective: true, secondary_keys: ['moat'], content: 'guards' }),
+    ], chat('king'));
+    expect(result.activated[2]).toMatchObject({
+      reason: '"king"', source: 'Chat · "moat" in Entry “Fortress”', recursionLevel: 2,
+    });
   });
 
   it('stops after maxRecursionSteps', () => {
@@ -140,7 +153,7 @@ describe('world info scan', () => {
     const delayed = entry({ keys: ['gem'], content: 'Gem lore.', delayUntilRecursion: true });
     const result = scan([delayed], chat('a gem'));
     expect(fired(result)).toEqual(['Gem lore.']);
-    expect(result.activated[0].reason).toBe('"gem" (recursion)');
+    expect(result.activated[0]).toMatchObject({ reason: '"gem"', source: 'Chat', recursionLevel: 1 });
     const off = scan([delayed], chat('a gem'), { settings: settings({ recursive: false }) });
     expect(fired(off)).toEqual([]);
     expect(off.skipped[0].reason).toBe('waits for recursion');

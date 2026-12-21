@@ -183,9 +183,21 @@ function WorldInfo({
       {wi.entries.length === 0 && <p className="text-sm text-fg-muted">None active.</p>}
       <ul className="space-y-1 text-sm">
         {wi.entries.map((entry, index) => (
-          <li key={index} className="flex gap-2 border-l-2 border-l-amber-400 pl-2">
-            <span className="flex-1 min-w-0 truncate text-fg" title={entry.label}>{entry.label}</span>
-            <span className="shrink-0 text-fg-muted">{entry.reason}</span>
+          <li key={index} className="flex items-start gap-2 border-l-2 border-l-amber-400 pl-2">
+            <div className="min-w-0 flex-1">
+              <div className="flex items-baseline justify-between gap-2">
+                <span className="truncate text-fg" title={entry.label}>{entry.label}</span>
+                <span className="max-w-[55%] text-right text-fg-muted wrap-anywhere">{entry.reason}</span>
+              </div>
+              {entry.source && (
+                <div className="text-xs text-fg-muted wrap-anywhere">
+                  {entry.recursionLevel && (
+                    <span className="mr-1.5 font-medium text-amber-400">↳ Recursion {entry.recursionLevel}</span>
+                  )}
+                  {entry.source}
+                </div>
+              )}
+            </div>
             <span className="shrink-0 w-12 text-right tabular-nums text-fg-subtle">{number.format(entry.tokens)}</span>
           </li>
         ))}

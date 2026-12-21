@@ -308,7 +308,11 @@ export interface StoredChatPromptSummary {
   sections: { section: string; label?: string; tokens: number; count: number }[];
   history: { included: number; total: number };
   examples: { included: number; total: number };
-  worldInfo: { tokens: number; budget: number; entries: { label: string; reason: string; tokens: number }[] } | null;
+  worldInfo: {
+    tokens: number;
+    budget: number;
+    entries: { label: string; reason: string; tokens: number; source?: string; recursionLevel?: number }[];
+  } | null;
 }
 
 export interface StoredChatResponseStats {

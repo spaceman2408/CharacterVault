@@ -46,6 +46,26 @@ it('shows a color-coded makeup and hides details in the simple view', () => {
   expect(localStorage.getItem('cv.chat.inspectorDetail')).toBe('simple');
 });
 
+it('shows the recursive source saved with a reply alongside older entries', () => {
+  const sent = {
+    ...summarizePrompt(prompt),
+    worldInfo: {
+      tokens: 30, budget: 100,
+      entries: [
+        { label: 'Vantage', reason: '"Vantage"', tokens: 10 },
+        { label: 'Dispatch', reason: '"call"', tokens: 20, source: 'Entry “Vantage”', recursionLevel: 1 },
+      ],
+    },
+  };
+  render(
+    <ChatPromptInspector preview={prompt} lastSent={null} onClose={() => {}}
+      message={{ key: 'n:0', name: 'Jester', sent, rebuilt: prompt }} />
+  );
+  expect(screen.getByText('Vantage')).toBeTruthy();
+  expect(screen.getByText(/Recursion 1/)).toBeTruthy();
+  expect(screen.getByText('Entry “Vantage”')).toBeTruthy();
+});
+
 it('opens on a message and flags a rebuilt prompt that no longer matches', () => {
   const sent = { ...summarizePrompt(prompt), tokens: 200 };
   render(
