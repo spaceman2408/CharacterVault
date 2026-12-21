@@ -1,7 +1,7 @@
-import React, { useCallback, useState } from 'react';
+import React, { useCallback, useEffect, useState } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
 import { useLiveQuery } from 'dexie-react-hooks';
-import { Check, Loader2, MessageSquarePlus, Pencil, Trash2, X } from 'lucide-react';
+import { Check, CheckSquare, Loader2, MessageSquarePlus, Pencil, Square, Trash2, X } from 'lucide-react';
 import { characterDb } from '../../db';
 import type { VaultChat } from '../../db/characterTypes';
 import { chatService } from '../../services/chat';
@@ -22,6 +22,8 @@ export function ChatListPage(): React.ReactElement {
   const [creating, setCreating] = useState(false);
   const [pendingDelete, setPendingDelete] = useState<VaultChat | null>(null);
   const [renaming, setRenaming] = useState<{ id: string; title: string } | null>(null);
+  const [selected, setSelected] = useState<Set<string> | null>(null);
+  const [pendingBulk, setPendingBulk] = useState(false);
 
   const sorted = (chats ?? []).slice().sort((a, b) => b.updatedAt.localeCompare(a.updatedAt));
 
@@ -43,6 +45,36 @@ export function ChatListPage(): React.ReactElement {
     await chatService.renameChat(renaming.id, renaming.title);
     setRenaming(null);
   }, [renaming]);
+
+  useEffect(() => {
+    if (!selected || pendingBulk) return;
+    const onKey = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') setSelected(null);
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [selected, pendingBulk]);
+
+  const toggle = (id: string) => setSelected((prev) => {
+    const next = new Set(prev);
+    if (next.has(id)) next.delete(id);
+    else next.add(id);
+    return next;
+  });
+  const chosen = sorted.filter((chat) => selected?.has(chat.id));
+
+  const confirmBulkDelete = async () => {
+    const ids = chosen.map((chat) => chat.id);
+    setPendingBulk(false);
+    setSelected(null);
+    try {
+      await chatService.deleteChats(ids);
+      showEphemeralToast({ title: `Deleted ${ids.length} ${ids.length === 1 ? 'chat' : 'chats'}` });
+    } catch (error) {
+      console.error('[ChatListPage] Failed to delete chats', error);
+      showEphemeralToast({ type: 'error', title: "Couldn't delete the chats." });
+    }
+  };
 
   const confirmDelete = useCallback(async () => {
     if (!pendingDelete) return;
@@ -73,6 +105,15 @@ export function ChatListPage(): React.ReactElement {
         onConfirm={() => void confirmDelete()}
         onCancel={() => setPendingDelete(null)}
       />
+      <ConfirmDialog
+        open={pendingBulk}
+        title={`Delete ${chosen.length} ${chosen.length === 1 ? 'chat' : 'chats'}?`}
+        message="All of their messages and branches will be deleted. This can't be undone."
+        confirmLabel="Delete"
+        variant="danger"
+        onConfirm={() => void confirmBulkDelete()}
+        onCancel={() => setPendingBulk(false)}
+      />
 
       <ChatPageHeader
         title={character?.name ?? ''}
@@ -81,6 +122,18 @@ export function ChatListPage(): React.ReactElement {
         backLabel="Back to Library"
         onBack={() => navigate('/')}
       >
+        {sorted.length > 1 && (
+          <button
+            onClick={() => setSelected(selected ? null : new Set())}
+            aria-pressed={!!selected}
+            className={`flex items-center gap-2 px-3 py-2 rounded-lg text-sm font-medium transition-colors ${
+              selected ? 'bg-accent-soft text-accent' : 'text-fg-muted hover:text-fg hover:bg-hover'
+            }`}
+          >
+            <CheckSquare className="w-4 h-4" />
+            {selected ? 'Done' : 'Select'}
+          </button>
+        )}
         <button
           onClick={() => void handleNewChat()}
           disabled={!character || creating}
@@ -96,13 +149,45 @@ export function ChatListPage(): React.ReactElement {
           {chats !== undefined && sorted.length === 0 && (
             <p className="text-sm text-fg-muted text-center py-16">No chats yet.</p>
           )}
+          {selected && (
+            <div className="sticky top-0 z-10 mb-3 flex flex-wrap items-center gap-2 rounded-xl border border-border bg-surface/95 px-4 py-2 text-sm backdrop-blur">
+              <span className="mr-auto text-fg-muted" role="status">{chosen.length} selected</span>
+              <button
+                onClick={() => setSelected(chosen.length === sorted.length ? new Set() : new Set(sorted.map((chat) => chat.id)))}
+                className="rounded-lg px-3 py-1.5 font-medium text-fg-muted hover:bg-hover hover:text-fg"
+              >
+                {chosen.length === sorted.length ? 'Clear' : 'Select all'}
+              </button>
+              <button
+                onClick={() => setPendingBulk(true)}
+                disabled={!chosen.length}
+                className="flex items-center gap-2 rounded-lg bg-danger px-3 py-1.5 font-medium text-white hover:opacity-90 disabled:opacity-40"
+              >
+                <Trash2 className="w-4 h-4" /> Delete
+              </button>
+            </div>
+          )}
           <ul className="flex flex-col gap-2">
             {sorted.map((chat) => (
               <li
                 key={chat.id}
                 className="group flex items-center gap-3 px-4 py-3 rounded-xl bg-surface border border-border hover:border-accent/40 transition-colors"
               >
-                {renaming?.id === chat.id ? (
+                {selected ? (
+                  <button
+                    onClick={() => toggle(chat.id)}
+                    aria-pressed={selected.has(chat.id)}
+                    className="flex-1 min-w-0 flex items-center gap-3 text-left"
+                  >
+                    {selected.has(chat.id)
+                      ? <CheckSquare className="w-5 h-5 shrink-0 text-accent" />
+                      : <Square className="w-5 h-5 shrink-0 text-fg-muted" />}
+                    <span className="min-w-0">
+                      <span className="block text-sm font-medium truncate">{chat.title}</span>
+                      <span className="block text-xs text-fg-muted">{formatRelativeTime(chat.updatedAt)}</span>
+                    </span>
+                  </button>
+                ) : renaming?.id === chat.id ? (
                   <form
                     className="flex-1 flex items-center gap-2"
                     onSubmit={(e) => {

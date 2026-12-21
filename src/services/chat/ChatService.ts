@@ -85,11 +85,16 @@ export class ChatService {
   }
 
   async deleteChat(chatId: string): Promise<void> {
+    await this.deleteChats([chatId]);
+  }
+
+  async deleteChats(chatIds: string[]): Promise<void> {
+    if (!chatIds.length) return;
     await characterDb.transaction('rw', [characterDb.chats, characterDb.chatNodes], async () => {
-      await characterDb.chatNodes.where('chatId').equals(chatId).delete();
-      await characterDb.chats.delete(chatId);
+      await characterDb.chatNodes.where('chatId').anyOf(chatIds).delete();
+      await characterDb.chats.bulkDelete(chatIds);
     });
-    clearUnsentText([chatId]);
+    clearUnsentText(chatIds);
   }
 
   async addNode(
