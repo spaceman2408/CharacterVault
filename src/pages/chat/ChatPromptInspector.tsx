@@ -138,11 +138,11 @@ function Sections({ summary }: { summary: StoredChatPromptSummary }): React.Reac
       <Heading>Sections</Heading>
       <table className="w-full text-sm">
         <tbody>
-          {summary.sections.map(({ section, tokens, count }) => (
+          {summary.sections.map(({ section, label, tokens, count }) => (
             <tr key={section} className="border-b border-border last:border-0">
               <td className="py-1.5 text-fg">
                 <span className={`mr-2 inline-block h-2 w-2 rounded-sm align-middle ${groupOf(section).dot}`} />
-                {SECTION_LABELS[section as ChatPromptSection] ?? section}
+                {label ?? SECTION_LABELS[section as ChatPromptSection] ?? section}
                 {section === 'history' && (
                   <span className="text-fg-subtle"> · {summary.history.included} of {summary.history.total} messages</span>
                 )}
@@ -221,7 +221,7 @@ function Messages({ parts, note }: { parts: ChatPromptPart[]; note?: React.React
                 <span className="shrink-0 rounded bg-muted px-1.5 py-0.5 text-[11px] font-medium text-fg-muted">
                   {part.message.role}
                 </span>
-                <span className="flex-1 min-w-0 truncate text-fg-muted">{SECTION_LABELS[part.section]}</span>
+                <span className="flex-1 min-w-0 truncate text-fg-muted">{part.label ?? SECTION_LABELS[part.section] ?? part.section}</span>
                 <span className="shrink-0 tabular-nums text-xs text-fg-subtle">{number.format(part.tokens)}</span>
               </summary>
               <pre className="max-h-80 overflow-y-auto whitespace-pre-wrap break-words border-t border-border px-3 py-2 font-sans text-sm text-fg">

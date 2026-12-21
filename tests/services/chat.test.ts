@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import type { CharacterSpec, ChatPreset, VaultChatNode } from '../../src/db/characterTypes';
 import {
   applyChatMacros,
+  assembleChatPrompt,
   buildChatPrompt,
   buildChatPromptParts,
   buildChatTree,
@@ -138,7 +139,10 @@ describe('chat presets', () => {
       { id: 'history', enabled: true },
       { id: 'main', enabled: false },
     ]);
-    expect(order).toHaveLength(10);
+    expect(order).toHaveLength(13);
+    expect(order.filter((block) => block.custom).map((block) => block.custom?.name)).toEqual([
+      'Enhance Definitions', 'Auxiliary Prompt', 'NSFW',
+    ]);
   });
 
   it('falls back to the default preset and a valid active id', () => {
@@ -203,6 +207,42 @@ describe('buildChatPrompt', () => {
     });
     expect(messages[0].content).toContain('fictional chat');
     expect(messages.at(-1)?.content).toBe('P');
+  });
+
+  it('suppresses disabled action prompts without clearing them', () => {
+    const base = preset({ continueEnabled: false, impersonateEnabled: false });
+    for (const mode of ['continue', 'impersonate'] as const) {
+      const input = { mode, character: { data: { spec } }, path, names, sampler };
+      expect(assembleChatPrompt({ ...input, preset: base }).parts.some((p) => p.section === 'nudge')).toBe(false);
+      expect(assembleChatPrompt({ ...input, preset: preset() }).parts.at(-1)?.section).toBe('nudge');
+    }
+  });
+
+  it('keeps disabled slot text and sends only enabled prompts', () => {
+    const base = preset();
+    for (const block of base.promptOrder) {
+      if (block.custom) block.custom.content = block.custom.name;
+      block.enabled = block.id === 'custom:nsfw' || block.id === 'history';
+    }
+    const messages = buildChatPrompt({ spec, path, names, preset: base, sampler });
+    expect(messages.map((m) => m.content)).toEqual(['Auxiliary Prompt', 'Hi Sam', 'Hello']);
+    expect(preset().promptOrder.find((b) => b.custom)?.custom?.content).toBe('');
+  });
+
+  it('keeps custom prompt names, roles and positions when saving and assembling', () => {
+    const base = preset();
+    base.promptOrder.splice(1, 0, {
+      id: 'custom:style', enabled: true,
+      custom: { name: 'Style', role: 'user', content: 'Describe {{char}}.' },
+    });
+    base.promptOrder.push({
+      id: 'custom:reply', enabled: true,
+      custom: { name: 'Opening', role: 'assistant', content: 'Once upon a time' },
+    });
+    const saved = normalizeChatSettings({ presets: [base] }).presets[0];
+    const { parts } = buildChatPromptParts({ spec, path, names, preset: saved, sampler });
+    expect(parts[1]).toMatchObject({ label: 'Style', message: { role: 'user', content: 'Describe Ava.' } });
+    expect(parts.at(-1)).toMatchObject({ label: 'Opening', message: { role: 'assistant', content: 'Once upon a time' } });
   });
 
   it('honours custom order and disabled blocks', () => {

@@ -13,6 +13,8 @@ import {
   CHAT_WIDTHS,
   DEFAULT_CHAT_WORLD_INFO,
   DEFAULT_CHAT_PROMPT_ORDER,
+  CHAT_PROMPT_SLOTS,
+  defaultChatBlock,
 } from '../../db/characterTypes';
 
 export const CHAT_BLOCK_LABELS: Record<ChatPromptBlockId, string> = {
@@ -46,11 +48,16 @@ export function normalizeWorldInfoSettings(raw: unknown): ChatWorldInfoSettings 
   const w = (raw && typeof raw === 'object' ? raw : {}) as Partial<ChatWorldInfoSettings>;
   const d = DEFAULT_CHAT_WORLD_INFO;
   return {
+    maxDepth: intIn(w.maxDepth, d.maxDepth, 0, 1000),
+    insertionStrategy: w.insertionStrategy === 'character' || w.insertionStrategy === 'global'
+      ? w.insertionStrategy : d.insertionStrategy,
+    alertOnOverflow: bool(w.alertOnOverflow, d.alertOnOverflow),
     scanDepth: intIn(w.scanDepth, d.scanDepth, 0, 1000),
     budgetPercent: intIn(w.budgetPercent, d.budgetPercent, 1, 100),
     budgetCap: intIn(w.budgetCap, d.budgetCap, 0, 1_000_000),
     recursive: bool(w.recursive, d.recursive),
-    maxRecursionSteps: intIn(w.maxRecursionSteps, d.maxRecursionSteps, 0, 100),
+    maxRecursionSteps: intIn(w.minActivations, 0, 0, 1000) > 0
+      ? 0 : intIn(w.maxRecursionSteps, d.maxRecursionSteps, 0, 100),
     includeNames: bool(w.includeNames, d.includeNames),
     minActivations: intIn(w.minActivations, d.minActivations, 0, 1000),
     caseSensitive: bool(w.caseSensitive, d.caseSensitive),
@@ -66,13 +73,40 @@ export function normalizePromptOrder(raw: unknown): ChatPromptBlock[] {
   if (Array.isArray(raw)) {
     for (const item of raw) {
       const id = (item as Partial<ChatPromptBlock> | null)?.id;
-      if (typeof id !== 'string' || !BLOCK_IDS.has(id) || seen.has(id as ChatPromptBlockId)) continue;
-      seen.add(id as ChatPromptBlockId);
-      order.push({ id: id as ChatPromptBlockId, enabled: (item as ChatPromptBlock).enabled !== false });
+      if (typeof id !== 'string' || seen.has(id)) continue;
+      if (id.startsWith('custom:') && id.length > 7) {
+        const custom = item.custom;
+        if (typeof custom?.content !== 'string') continue;
+        seen.add(id);
+        order.push({ id, enabled: item.enabled !== false, custom: {
+          name: typeof custom.name === 'string' ? custom.name : id.slice(7),
+          role: custom.role === 'user' || custom.role === 'assistant' ? custom.role : 'system',
+          content: custom.content,
+        } });
+        continue;
+      }
+      if (!BLOCK_IDS.has(id)) continue;
+      seen.add(id);
+      order.push({ id, enabled: item.enabled !== false });
     }
   }
+  const names = new Set(order.map((block) => block.custom?.name.trim().toLowerCase()));
   for (const id of DEFAULT_CHAT_PROMPT_ORDER) {
-    if (!seen.has(id)) order.push({ id, enabled: true });
+    const slot = CHAT_PROMPT_SLOTS.get(id);
+    if (!slot) {
+      if (!seen.has(id)) order.push(defaultChatBlock(id));
+      continue;
+    }
+    if (names.has(slot.toLowerCase())) continue;
+    const block = defaultChatBlock(id);
+    if (seen.has(id)) {
+      // Older SillyTavern presets can call the built-in auxiliary slot NSFW.
+      if (id !== 'custom:nsfw' || seen.has('custom:cv-auxiliary')) continue;
+      block.id = 'custom:cv-auxiliary';
+    }
+    const after = order.findIndex((item) => item.id === 'worldInfoAfter');
+    if (after >= 0) order.splice(after, 0, block);
+    else order.push(block);
   }
   return order.map((block) => (block.id === 'history' ? { ...block, enabled: true } : block));
 }
@@ -88,9 +122,14 @@ export function normalizeChatPreset(raw: unknown): ChatPreset | null {
     postHistoryPrompt: typeof p.postHistoryPrompt === 'string' ? p.postHistoryPrompt : '',
     preferCardSystemPrompt: p.preferCardSystemPrompt !== false,
     preferCardPostHistory: p.preferCardPostHistory !== false,
+    continueEnabled: p.continueEnabled !== false,
+    impersonateEnabled: p.impersonateEnabled !== false,
     continuePrompt: typeof p.continuePrompt === 'string' ? p.continuePrompt : DEFAULT_CHAT_PRESET.continuePrompt,
     impersonatePrompt:
       typeof p.impersonatePrompt === 'string' ? p.impersonatePrompt : DEFAULT_CHAT_PRESET.impersonatePrompt,
+    ...(typeof p.worldInfoFormat === 'string' && { worldInfoFormat: p.worldInfoFormat }),
+    ...(typeof p.scenarioFormat === 'string' && { scenarioFormat: p.scenarioFormat }),
+    ...(typeof p.personalityFormat === 'string' && { personalityFormat: p.personalityFormat }),
     worldInfo: normalizeWorldInfoSettings(p.worldInfo),
     promptOrder: normalizePromptOrder(p.promptOrder),
   };
@@ -100,7 +139,7 @@ export function cloneDefaultChatPreset(): ChatPreset {
   return {
     ...DEFAULT_CHAT_PRESET,
     worldInfo: { ...DEFAULT_CHAT_PRESET.worldInfo },
-    promptOrder: DEFAULT_CHAT_PRESET.promptOrder.map((block) => ({ ...block })),
+    promptOrder: DEFAULT_CHAT_PROMPT_ORDER.map(defaultChatBlock),
   };
 }
 
@@ -127,6 +166,7 @@ export function normalizeChatSettings(raw: unknown): ChatSettings {
     style: CHAT_STYLES.find((style) => style === s.style) ?? 'cv',
     textSize: typeof s.textSize === 'string' && Object.hasOwn(CHAT_TEXT_SCALE, s.textSize) ? s.textSize : 'default',
     width: CHAT_WIDTHS.find((w) => w === s.width) ?? 'default',
+    logToConsole: s.logToConsole === true,
     enterToSend: s.enterToSend !== false,
     personaWarning: s.personaWarning !== false,
   };

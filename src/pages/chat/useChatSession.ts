@@ -63,6 +63,7 @@ export interface ChatSession {
   path: VaultChatNode[];
   draft: ChatDraft | null;
   isGenerating: boolean;
+  overflow: number;
   error: string | null;
   needsSetup: boolean;
   userName: string;
@@ -128,6 +129,14 @@ export function useChatSession(chatId: string, character: Character | null | und
   const [notFound, setNotFound] = useState(false);
   const [draft, setDraft] = useState<ChatDraft | null>(null);
   const [isGenerating, setIsGenerating] = useState(false);
+  const [overflow, setOverflow] = useState(0);
+  const characterId = character?.id;
+  const attached = useLiveQuery(async () => {
+    if (!characterId) return [];
+    const links = await characterDb.characterLorebookAttachments.get(characterId);
+    const books = await characterDb.lorebooks.bulkGet(links?.lorebookIds ?? []);
+    return books.filter((book) => book !== undefined);
+  }, [characterId]);
   const [error, setError] = useState<string | null>(null);
   const [needsSetup, setNeedsSetup] = useState(false);
   const [lastSent, setLastSent] = useState<SentPrompt | null>(null);
@@ -215,6 +224,7 @@ export function useChatSession(chatId: string, character: Character | null | und
   const preview = useMemo(() => {
     if (!character || !preset || path.length === 0) return null;
     return assembleChatPrompt({
+      attached,
       mode: 'reply',
       character,
       path,
@@ -224,7 +234,7 @@ export function useChatSession(chatId: string, character: Character | null | und
       persona: persona?.description,
       authorsNote: chat?.authorsNote,
     });
-  }, [character, preset, sampler, path, userName, persona?.description, chat?.authorsNote]);
+  }, [attached, character, preset, sampler, path, userName, persona?.description, chat?.authorsNote]);
 
   const rebuildPrompt = useCallback(
     (nodeId: string) => {
@@ -232,6 +242,7 @@ export function useChatSession(chatId: string, character: Character | null | und
       if (!character || !preset || index < 1) return null;
       return assembleChatPrompt({
         mode: 'swipe',
+        attached,
         character,
         path: path.slice(0, index + 1),
         names: { char: character.name, user: userName },
@@ -241,7 +252,7 @@ export function useChatSession(chatId: string, character: Character | null | und
         authorsNote: chat?.authorsNote,
       });
     },
-    [character, preset, sampler, path, userName, persona?.description, chat?.authorsNote],
+    [attached, character, preset, sampler, path, userName, persona?.description, chat?.authorsNote],
   );
 
   /** Applies a change to state and to the refs, so a follow-up call in the same tick sees it. */
@@ -293,6 +304,7 @@ export function useChatSession(chatId: string, character: Character | null | und
 
       busyRef.current = true;
       setError(null);
+      setOverflow(0);
       setNeedsSetup(false);
       setIsGenerating(true);
       stoppedRef.current = false;
@@ -313,6 +325,7 @@ export function useChatSession(chatId: string, character: Character | null | und
 
         const prompt = assembleChatPrompt({
           mode,
+          attached,
           character: currentCharacter,
           path: fullPath,
           names: { char: currentCharacter.name, user: personaName(runPersona) },
@@ -321,6 +334,7 @@ export function useChatSession(chatId: string, character: Character | null | und
           persona: runPersona.description,
           authorsNote: currentChat.authorsNote,
         });
+        setOverflow(runPreset.worldInfo.alertOnOverflow ? prompt.worldInfo?.scan.dropped ?? 0 : 0);
         const messages = prompt.messages;
         const fresh = prompt.worldInfo?.fresh ?? [];
         setLastSent({ ...prompt, sentAt: new Date().toISOString() });
@@ -346,6 +360,36 @@ export function useChatSession(chatId: string, character: Character | null | und
           }, { includeUsage: true });
         } catch (err) {
           if (!stoppedRef.current) throw err;
+        } finally {
+          if (chatSettings.logToConsole) {
+            const scan = prompt.worldInfo?.scan;
+            const summary = summarizePrompt(prompt);
+            const { temperature, topP, maxTokens, contextLength } = runSampler;
+            let provider = 'Custom';
+            try {
+              provider = new URL(config.baseUrl).hostname;
+            } catch {
+              // Relative proxy URLs have no provider hostname.
+            }
+            console.groupCollapsed('[CV Chat] ' + mode);
+            console.log('[CV Chat] Prompt', summary.sections, messages);
+            console.log('[CV Chat] World info', scan && {
+              ...summary.worldInfo,
+              steps: scan.steps,
+              recursionSteps: scan.recursionSteps,
+              dropped: scan.dropped,
+              skipped: scan.skipped.map(({ entry, reason }) => ({ label: entry.label, reason })),
+            });
+            console.log('[CV Chat] Request', { provider, model: config.modelId, temperature, topP, maxTokens, contextLength });
+            console.log('[CV Chat] Response', {
+              elapsedMs: Date.now() - requestStartTime,
+              firstTokenMs: firstTokenTime === null ? null : firstTokenTime - requestStartTime,
+              usage: result?.usage,
+              stopped: stoppedRef.current,
+              received: !!result,
+            });
+            console.groupEnd();
+          }
         }
 
         const raw = stoppedRef.current ? streamed : (result?.content ?? streamed);
@@ -404,7 +448,7 @@ export function useChatSession(chatId: string, character: Character | null | und
         }
       }
     },
-    [commit, currentPath, replaceNode],
+    [attached, commit, currentPath, replaceNode],
   );
 
   const generate = useCallback(async () => {
@@ -595,6 +639,7 @@ export function useChatSession(chatId: string, character: Character | null | und
     path,
     draft,
     isGenerating,
+    overflow,
     error,
     needsSetup,
     userName,

@@ -68,6 +68,7 @@ export function useVaultIO({
   const [isDragOver, setIsDragOver] = useState(false);
   const [statusMessage, setStatusMessage] = useState<string | null>(null);
   const [backupConfirmOpen, setBackupConfirmOpen] = useState(false);
+  const [includeBackupChats, setIncludeBackupChats] = useState(false);
   const [includeBackupKeys, setIncludeBackupKeys] = useState(false);
   const [restoreLoaded, setRestoreLoaded] = useState<LoadedRestore | null>(null);
   const [isRestoring, setIsRestoring] = useState(false);
@@ -267,6 +268,7 @@ export function useVaultIO({
 
   const handleBackupClick = () => {
     if (isExportingVault) return;
+    setIncludeBackupChats(false);
     setBackupConfirmOpen(true);
   };
 
@@ -281,11 +283,18 @@ export function useVaultIO({
     try {
       const saved = await characterSettingsService.getSettings({ includePortraits: true });
       const settings = buildSettingsBackup(saved, includeBackupKeys, getFavoriteTags());
+      const history = includeBackupChats
+        ? await characterDb.transaction('r', characterDb.chats, characterDb.chatNodes, async () => ({
+            chats: await characterDb.chats.toArray(),
+            chatNodes: await characterDb.chatNodes.toArray(),
+          }))
+        : undefined;
       const result = await characterExportService.exportFullVaultAsZip(
         characterDb.iterateAllCharacters(),
         characterDb.iterateAllLorebooks(),
         settings,
         {
+          history,
           linkedCharacterIdsByLorebook: await characterDb.getLinkedCharacterIdsByLorebook(),
           characterCustomContext: await customContextService.listAll('character'),
           lorebookCustomContext: await customContextService.listAll('lorebook'),
@@ -300,6 +309,7 @@ export function useVaultIO({
         if (lorebookCount > 0) {
           parts.push(`${lorebookCount} lorebook${lorebookCount === 1 ? '' : 's'}`);
         }
+        if (history) parts.push(`${history.chats.length} chat${history.chats.length === 1 ? '' : 's'}`);
         parts.push('settings');
         showStatus(
           result.error
@@ -498,6 +508,8 @@ export function useVaultIO({
     setStatusMessage,
     canBackup,
     backupConfirmOpen,
+    includeBackupChats,
+    setIncludeBackupChats,
     includeBackupKeys,
     setIncludeBackupKeys,
     restoreLoaded,

@@ -15,6 +15,8 @@ export interface VaultModalsProps {
   isExportingVault: boolean;
   onBackupConfirm: () => void;
   onBackupCancel: () => void;
+  includeBackupChats: boolean;
+  onIncludeBackupChatsChange: (checked: boolean) => void;
   includeBackupKeys: boolean;
   onIncludeBackupKeysChange: (include: boolean) => void;
   restorePreview: RestorePreview | null;
@@ -37,6 +39,8 @@ export function VaultModals({
   isExportingVault,
   onBackupConfirm,
   onBackupCancel,
+  includeBackupChats,
+  onIncludeBackupChatsChange,
   includeBackupKeys,
   onIncludeBackupKeysChange,
   restorePreview,
@@ -96,7 +100,7 @@ export function VaultModals({
             </p>
             <p className="text-sm text-fg-subtle mb-4">
               Cards with images export as PNG; cards without export as JSON. Lorebooks export
-              as SillyTavern JSON. Snapshots and AI chats are not included. This may take a
+              as SillyTavern JSON. Snapshots and Orion chats are not included. This may take a
               moment for large vaults.
             </p>
             <label className="flex items-start gap-3 text-sm text-fg-muted cursor-pointer mb-4">
@@ -112,6 +116,15 @@ export function VaultModals({
                 <span className="block text-xs mt-0.5">
                   Off by default. Only turn on to move your own setup between browsers.
                 </span>
+              </span>
+            </label>
+            <label className="flex items-start gap-3 text-sm text-fg-muted cursor-pointer mb-4">
+              <input type="checkbox" checked={includeBackupChats} disabled={isExportingVault}
+                onChange={(e) => onIncludeBackupChatsChange(e.target.checked)}
+                className="mt-0.5 h-4 w-4 shrink-0 accent-[var(--color-accent)]" />
+              <span>
+                <span className="font-medium text-fg">Include chats</span>
+                <span className="block text-xs mt-0.5">Includes private roleplay messages, branches, swipes and reasoning.</span>
               </span>
             </label>
             {includeBackupKeys && (
@@ -181,6 +194,9 @@ export function VaultModals({
                     {restorePreview.lorebookPaths.length} lorebook
                     {restorePreview.lorebookPaths.length === 1 ? '' : 's'}
                   </li>
+                  {restorePreview.manifest?.counts.chats !== undefined && (
+                    <li>Chats: {restorePreview.manifest.counts.chats}. Existing chats are kept.</li>
+                  )}
                   {restorePreview.settings && (
                     <li>
                       Settings from {restoredAt ?? 'unknown date'}
@@ -265,6 +281,9 @@ export function VaultModals({
                     {restoreResult.lorebooksImported} lorebook
                     {restoreResult.lorebooksImported === 1 ? '' : 's'}
                   </li>
+                  {restoreResult.chatsImported !== undefined && (
+                    <li>Chats imported: {restoreResult.chatsImported}. Skipped: {restoreResult.chatsSkipped}.</li>
+                  )}
                   {restoreResult.settingsApplied && <li>Settings applied.</li>}
                   {(restoreResult.charactersFailed > 0 || restoreResult.lorebooksFailed > 0) && (
                     <li className="text-danger">

@@ -12,6 +12,7 @@ export interface SliderControlProps {
   icon?: React.ReactNode;
   /** The surrounding row supplies the label; `label` becomes the accessible name. */
   hideLabel?: boolean;
+  hideScale?: boolean;
   value: number;
   min: number;
   max: number;
@@ -35,6 +36,7 @@ export const SliderControl: React.FC<SliderControlProps> = ({
   showWarning = false,
   warningMessage = '',
   hideLabel = false,
+  hideScale = false,
 }) => {
   // A range input only lands on min + k·step, so a max off that grid is unreachable.
   // Extend the track to the next step and clamp back to max.
@@ -70,7 +72,7 @@ export const SliderControl: React.FC<SliderControlProps> = ({
             background: `linear-gradient(to right, var(--accent) 0%, var(--accent) ${percentage}%, var(--muted) ${percentage}%, var(--muted) 100%)`,
           }}
         />
-        <div className="flex justify-between items-center mt-1.5">
+        {!hideScale && <div className="flex justify-between items-center mt-1.5">
           <span className="text-xs text-fg-muted">{formatValue(min)}</span>
           <span
             className={`text-sm font-semibold ${
@@ -82,7 +84,7 @@ export const SliderControl: React.FC<SliderControlProps> = ({
             {formatValue(value)}
           </span>
           <span className="text-xs text-fg-muted">{formatValue(max)}</span>
-        </div>
+        </div>}
         {showWarning && warningMessage && (
           <div className="mt-2 flex items-center gap-1.5 text-xs text-warning">
             <AlertCircle className="w-3.5 h-3.5" />

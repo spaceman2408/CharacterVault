@@ -11,6 +11,8 @@ import type {
   CharacterCardV2,
   LorebookEntry,
   ExportCharacterResult,
+  VaultChat,
+  VaultChatNode,
   VaultLorebook,
 } from '../db/characterTypes';
 import { lorebookService } from './LorebookService';
@@ -30,6 +32,7 @@ export interface FullBackupManifest {
   counts: {
     characters: number;
     lorebooks: number;
+    chats?: number;
   };
   /** Zip paths of favorite characters and lorebooks. Older backups omit it. */
   favorites?: string[];
@@ -48,6 +51,7 @@ export interface BackupCustomContext {
 
 /** Vault-local data that lives outside the card and lorebook files. */
 export interface FullBackupVaultData {
+  history?: { chats: VaultChat[]; chatNodes: VaultChatNode[] };
   linkedCharacterIdsByLorebook?: Record<string, string[]>;
   characterCustomContext?: Record<string, BackupCustomContext>;
   lorebookCustomContext?: Record<string, BackupCustomContext>;
@@ -282,6 +286,12 @@ export class CharacterExportService {
         }
       }
 
+      if (vaultData.history) {
+        zip.file('chats.json', JSON.stringify({
+          ...vaultData.history,
+          characterPaths: Object.fromEntries(characterPaths),
+        }));
+      }
       zip.file('settings.json', JSON.stringify(settings, null, 2));
 
       const manifest: FullBackupManifest = {
@@ -289,7 +299,11 @@ export class CharacterExportService {
         version: FULL_BACKUP_VERSION,
         exportedAt: settings.exportedAt,
         includeKeys: settings.includeKeys,
-        counts: { characters: charactersExported, lorebooks: lorebooksExported },
+        counts: {
+          characters: charactersExported,
+          lorebooks: lorebooksExported,
+          ...(vaultData.history && { chats: vaultData.history.chats.length }),
+        },
         ...(favorites.length > 0 ? { favorites } : {}),
         ...(links.length > 0 ? { links } : {}),
         ...(Object.keys(lorebookTags).length > 0 ? { lorebookTags } : {}),

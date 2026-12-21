@@ -41,6 +41,9 @@ export interface WorldInfoScanResult {
   /** Insertion order: lower `order` first. */
   activated: WorldInfoActivation[];
   skipped: WorldInfoSkip[];
+  steps: number;
+  recursionSteps: number;
+  dropped: number;
   budget: number;
   tokens: number;
 }
@@ -60,7 +63,7 @@ function byOrderDesc(a: WorldInfoEntry, b: WorldInfoEntry): number {
 }
 
 export function worldInfoBudget(settings: ChatWorldInfoSettings, contextLength: number): number {
-  const budget = Math.max(1, Math.floor((settings.budgetPercent / 100) * contextLength));
+  const budget = Math.max(1, Math.round(settings.budgetPercent * contextLength / 100));
   return settings.budgetCap > 0 ? Math.min(budget, settings.budgetCap) : budget;
 }
 
@@ -70,7 +73,12 @@ export function scanWorldInfo(input: WorldInfoScanInput): WorldInfoScanResult {
   const random = input.random ?? Math.random;
   const timed = input.timed ?? new Map<string, TimedStatus>();
   const matchTexts = input.matchTexts ?? {};
-  const sorted = [...input.entries].sort(byOrderDesc);
+  const priority = (entry: WorldInfoEntry) => {
+    if (settings.insertionStrategy === 'evenly') return 0;
+    return Number(entry.key.startsWith('card:') === (settings.insertionStrategy === 'character'));
+  };
+  const compare = (a: WorldInfoEntry, b: WorldInfoEntry) => priority(b) - priority(a) || byOrderDesc(a, b);
+  const sorted = [...input.entries].sort(compare);
 
   const depthCache = new Map<number, string>();
   const chatText = (depth: number) => {
@@ -93,7 +101,8 @@ export function scanWorldInfo(input: WorldInfoScanInput): WorldInfoScanResult {
   const budget = worldInfoBudget(settings, input.contextLength);
   const maxDelayLevel = Math.max(0, ...sorted.map((e) => e.delayUntilRecursion));
   let tokens = 0;
-  let overflowed = false;
+  let dropped = 0;
+  let recursionSteps = 0;
   let recursing = false;
   let recursionLevel = 0;
   let extraDepth = 0;
@@ -102,7 +111,7 @@ export function scanWorldInfo(input: WorldInfoScanInput): WorldInfoScanResult {
   const skip = (entry: WorldInfoEntry, reason: string) => skipped.set(entry.key, { entry, reason });
 
   const textFor = (entry: WorldInfoEntry): string[] => {
-    const parts = [chatText((entry.scanDepth ?? settings.scanDepth) + extraDepth)];
+    const parts = [chatText(entry.scanDepth ?? (settings.scanDepth + extraDepth))];
     if (recursing) parts.push(...recursionBuffer);
     for (const sourceName of entry.matchSources) {
       const extra = matchTexts[sourceName];
@@ -122,6 +131,7 @@ export function scanWorldInfo(input: WorldInfoScanInput): WorldInfoScanResult {
 
   for (;;) {
     steps += 1;
+    if (recursing) recursionSteps += 1;
     const candidates: Candidate[] = [];
 
     for (const entry of sorted) {
@@ -159,7 +169,10 @@ export function scanWorldInfo(input: WorldInfoScanInput): WorldInfoScanResult {
 
       const texts = textFor(entry);
       const primary = entry.keys.find((key) => hits(entry, texts, key));
-      if (!primary) continue;
+      if (!primary) {
+        skip(entry, 'no matching key');
+        continue;
+      }
 
       const secondary = entry.selective ? entry.secondaryKeys : [];
       const secondaryHits = secondary.filter((key) => hits(entry, texts, key)).length;
@@ -189,7 +202,7 @@ export function scanWorldInfo(input: WorldInfoScanInput): WorldInfoScanResult {
 
     const kept = applyInclusionGroups(candidates, activated, settings, random, skip);
     const added: WorldInfoActivation[] = [];
-    for (const candidate of kept.sort((a, b) => byOrderDesc(a.entry, b.entry))) {
+    for (const candidate of kept.sort((a, b) => Number(b.sticky) - Number(a.sticky))) {
       const { entry } = candidate;
       if (!candidate.sticky && entry.useProbability && entry.probability < 100) {
         if (random() * 100 >= entry.probability) {
@@ -200,8 +213,8 @@ export function scanWorldInfo(input: WorldInfoScanInput): WorldInfoScanResult {
       }
       const content = macro(entry.content);
       const entryTokens = estimateTokens(content);
-      if (!entry.ignoreBudget && (overflowed || tokens + entryTokens > budget)) {
-        overflowed = true;
+      if (!entry.ignoreBudget && (dropped > 0 || tokens + entryTokens >= budget)) {
+        dropped += 1;
         skip(entry, 'over the world info budget');
         continue;
       }
@@ -212,27 +225,29 @@ export function scanWorldInfo(input: WorldInfoScanInput): WorldInfoScanResult {
       added.push(activation);
     }
 
-    const canRecurse =
-      settings.recursive && (settings.maxRecursionSteps === 0 || steps < settings.maxRecursionSteps);
+    if (settings.maxRecursionSteps > 0 && steps >= settings.maxRecursionSteps) break;
+    const canRecurse = settings.recursive;
     const sources = added.filter((a) => !a.entry.preventRecursion && a.content);
-    if (canRecurse && !overflowed && sources.length > 0) {
+    if (canRecurse && dropped === 0 && sources.length > 0) {
       recursing = true;
       recursionLevel += 1;
       recursionBuffer.push(...sources.map((a) => a.content));
       continue;
     }
-    if (canRecurse && !overflowed && recursionLevel < maxDelayLevel) {
+    if (canRecurse && dropped === 0 && recursionLevel < maxDelayLevel) {
       recursing = true;
       recursionLevel += 1;
       continue;
     }
-    const deepest = Math.max(settings.scanDepth, ...sorted.map((e) => e.scanDepth ?? 0)) + extraDepth;
+    const deepest = settings.scanDepth + extraDepth;
     if (
       settings.minActivations > 0 &&
       activated.size < settings.minActivations &&
-      !overflowed &&
+      dropped === 0 &&
+      (settings.maxDepth === 0 || deepest < settings.maxDepth) &&
       deepest < messages.length
     ) {
+      depthCache.clear();
       extraDepth += 1;
       recursing = false;
       continue;
@@ -243,6 +258,9 @@ export function scanWorldInfo(input: WorldInfoScanInput): WorldInfoScanResult {
   return {
     activated: [...activated.values()].sort((a, b) => a.entry.order - b.entry.order),
     skipped: [...skipped.values()],
+    steps,
+    recursionSteps,
+    dropped,
     budget,
     tokens,
   };

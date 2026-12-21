@@ -305,7 +305,7 @@ export interface StoredChatPromptSummary {
   inputBudget: number;
   contextLength: number;
   maxTokens: number;
-  sections: { section: string; tokens: number; count: number }[];
+  sections: { section: string; label?: string; tokens: number; count: number }[];
   history: { included: number; total: number };
   examples: { included: number; total: number };
   worldInfo: { tokens: number; budget: number; entries: { label: string; reason: string; tokens: number }[] } | null;
@@ -919,15 +919,20 @@ export type ChatPromptBlockId =
   | 'worldInfoAfter'
   | 'examples'
   | 'history'
-  | 'postHistory';
+  | 'postHistory'
+  | `custom:${string}`;
 
 export interface ChatPromptBlock {
   id: ChatPromptBlockId;
+  custom?: { name: string; role: 'user' | 'assistant' | 'system'; content: string };
   enabled: boolean;
 }
 
 /** SillyTavern's global World Info settings. A book's own scan_depth and recursive_scanning win. */
 export interface ChatWorldInfoSettings {
+  maxDepth: number;
+  insertionStrategy: 'evenly' | 'character' | 'global';
+  alertOnOverflow: boolean;
   scanDepth: number;
   /** Percent of the context window that activated entries may use. */
   budgetPercent: number;
@@ -953,8 +958,13 @@ export interface ChatPreset {
   /** The card's system prompt replaces this preset's; `{{original}}` in it inserts the preset's. */
   preferCardSystemPrompt: boolean;
   preferCardPostHistory: boolean;
+  continueEnabled: boolean;
+  impersonateEnabled: boolean;
   continuePrompt: string;
   impersonatePrompt: string;
+  worldInfoFormat?: string;
+  scenarioFormat?: string;
+  personalityFormat?: string;
   worldInfo: ChatWorldInfoSettings;
   promptOrder: ChatPromptBlock[];
 }
@@ -1009,6 +1019,7 @@ export interface ChatSettings {
   textSize: ChatTextSize;
   width: ChatWidth;
   /** Off: Enter adds a line and Ctrl+Enter sends. */
+  logToConsole: boolean;
   enterToSend: boolean;
   /** Ask before sending as a different persona than the chat's last message, unless the chat is locked. */
   personaWarning: boolean;
@@ -1021,13 +1032,31 @@ export const DEFAULT_CHAT_PROMPT_ORDER: readonly ChatPromptBlockId[] = [
   'description',
   'personality',
   'scenario',
+  'custom:enhanceDefinitions',
+  'custom:nsfw',
+  'custom:cv-nsfw',
   'worldInfoAfter',
   'examples',
   'history',
   'postHistory',
 ];
 
+export const CHAT_PROMPT_SLOTS = new Map<ChatPromptBlockId, string>([
+  ['custom:enhanceDefinitions', 'Enhance Definitions'],
+  ['custom:nsfw', 'Auxiliary Prompt'],
+  ['custom:cv-nsfw', 'NSFW'],
+]);
+
+export function defaultChatBlock(id: ChatPromptBlockId): ChatPromptBlock {
+  const name = CHAT_PROMPT_SLOTS.get(id);
+  if (!name) return { id, enabled: true };
+  return { id, enabled: false, custom: { name, role: 'system', content: '' } };
+}
+
 export const DEFAULT_CHAT_WORLD_INFO: ChatWorldInfoSettings = {
+  maxDepth: 0,
+  insertionStrategy: 'evenly',
+  alertOnOverflow: false,
   scanDepth: 2,
   budgetPercent: 25,
   budgetCap: 0,
@@ -1048,11 +1077,13 @@ export const DEFAULT_CHAT_PRESET: ChatPreset = {
   postHistoryPrompt: '',
   preferCardSystemPrompt: true,
   preferCardPostHistory: true,
+  continueEnabled: true,
+  impersonateEnabled: true,
   continuePrompt: '[Continue your last message without repeating its original content.]',
   impersonatePrompt:
     "[Write your next reply from the point of view of {{user}}, using the chat history so far as a guideline for the writing style of {{user}}. Don't write as {{char}} or system. Don't describe actions of {{char}}.]",
   worldInfo: DEFAULT_CHAT_WORLD_INFO,
-  promptOrder: DEFAULT_CHAT_PROMPT_ORDER.map((id) => ({ id, enabled: true })),
+  promptOrder: DEFAULT_CHAT_PROMPT_ORDER.map(defaultChatBlock),
 };
 
 export const DEFAULT_CHAT_SETTINGS: ChatSettings = {
@@ -1063,6 +1094,7 @@ export const DEFAULT_CHAT_SETTINGS: ChatSettings = {
   style: 'cv',
   textSize: 'default',
   width: 'default',
+  logToConsole: false,
   enterToSend: true,
   personaWarning: true,
 };

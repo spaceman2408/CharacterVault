@@ -19,7 +19,7 @@ import {
 import { normalizeMacroHighlight, normalizeRoleplayHighlight } from '../db/characterTypes';
 import { isDefaultAgentSkills } from './agentSkills';
 import { characterDb } from '../db/CharacterDatabase';
-import type { VaultLorebook } from '../db/characterTypes';
+import type { VaultChat, VaultChatNode, VaultLorebook } from '../db/characterTypes';
 import { notifyFavoritesChanged, setFavoriteTags } from '../pages/ai-creation-studio/tags/tagData';
 
 export interface RestorePreview {
@@ -44,6 +44,8 @@ export interface RestoreResult {
   charactersFailed: number;
   lorebooksImported: number;
   lorebooksFailed: number;
+  chatsImported?: number;
+  chatsSkipped?: number;
   settingsApplied: boolean;
   errors: { path: string; error: string }[];
 }
@@ -125,6 +127,7 @@ function parseManifest(input: unknown): FullBackupManifest {
     includeKeys: raw.includeKeys === true,
     counts: {
       characters: typeof counts.characters === 'number' ? counts.characters : 0,
+      ...(typeof counts.chats === 'number' && { chats: counts.chats }),
       lorebooks: typeof counts.lorebooks === 'number' ? counts.lorebooks : 0,
     },
     ...(Array.isArray(raw.favorites)
@@ -134,6 +137,57 @@ function parseManifest(input: unknown): FullBackupManifest {
     ...(raw.lorebookTags !== undefined ? { lorebookTags: parseLorebookTags(raw.lorebookTags) } : {}),
     ...(raw.customContext !== undefined ? { customContext: parseCustomContext(raw.customContext) } : {}),
   };
+}
+
+function validBranchTree(chat: VaultChat, nodes: VaultChatNode[]) {
+  const parents = new Map(nodes.map((n) => [n.id, n.parentId]));
+  if (parents.size !== nodes.length || (chat.activeLeafId !== null && !parents.has(chat.activeLeafId))) return false;
+  const verified = new Set<string>();
+  for (const node of nodes) {
+    if (!node.id || typeof node.id !== 'string' || typeof node.createdAt !== 'string' ||
+        !['user', 'character'].includes(node.role) || !Array.isArray(node.swipes) ||
+        !node.swipes.every((text) => typeof text === 'string') ||
+        !Number.isInteger(node.activeSwipe) || node.swipes[node.activeSwipe] === undefined) return false;
+    let id: string | null = node.id;
+    const path = new Set<string>();
+    while (id !== null && !verified.has(id)) {
+      if (!parents.has(id) || path.has(id)) return false;
+      path.add(id);
+      id = parents.get(id)!;
+    }
+    for (const key of path) verified.add(key);
+  }
+  return true;
+}
+
+async function restoreChats(
+  data: { chats: VaultChat[]; chatNodes: VaultChatNode[]; characterPaths: Record<string, string> },
+  restored: Map<string, string>,
+) {
+  if (!Array.isArray(data?.chats) || !Array.isArray(data.chatNodes)) throw new Error('Invalid chat data.');
+  const grouped = new Map<string, VaultChatNode[]>();
+  for (const node of data.chatNodes) {
+    const nodes = grouped.get(node.chatId) ?? [];
+    nodes.push(node);
+    grouped.set(node.chatId, nodes);
+  }
+  const { characters, chats, chatNodes } = characterDb;
+  return characterDb.transaction('rw', [characters, chats, chatNodes], async () => {
+    let chatsImported = 0;
+    for (const chat of data.chats) {
+      if (!chat?.id || typeof chat.id !== 'string' || typeof chat.characterId !== 'string' ||
+          typeof chat.title !== 'string' || typeof chat.updatedAt !== 'string') continue;
+      const characterId = restored.get(data.characterPaths?.[chat.characterId]) ?? chat.characterId;
+      const nodes = grouped.get(chat.id) ?? [];
+      if (!validBranchTree(chat, nodes) || !(await characters.get(characterId)) || await chats.get(chat.id)) continue;
+      const conflicts = await chatNodes.bulkGet(nodes.map((node) => node.id));
+      if (conflicts.some(Boolean)) continue;
+      await chats.add({ ...chat, characterId });
+      await chatNodes.bulkAdd(nodes);
+      chatsImported++;
+    }
+    return { chatsImported, chatsSkipped: data.chats.length - chatsImported };
+  });
 }
 
 export class VaultRestoreService {
@@ -176,6 +230,7 @@ export class VaultRestoreService {
       const path = cleanZipPath(rawPath);
       if (!entry || entry.dir || isSkippable(path)) continue;
       const lower = path.toLowerCase();
+      if (manifest?.counts.chats !== undefined && lower === 'chats.json') continue;
       if (lower === 'manifest.json' || lower === 'settings.json') continue;
       if (lower.startsWith('lorebooks/') && lower.endsWith('.json')) {
         lorebookPaths.push(path);
@@ -283,6 +338,17 @@ export class VaultRestoreService {
       }
     }
 
+    let chatResult;
+    if (preview.manifest?.counts.chats !== undefined) {
+      try {
+        const entry = zip.file('chats.json');
+        if (!entry) throw new Error('Missing chat data.');
+        chatResult = await restoreChats(JSON.parse(await entry.async('string')), restoredCharacterIds);
+      } catch (err) {
+        errors.push({ path: 'chats.json', error: err instanceof Error ? err.message : 'Chat restore failed.' });
+      }
+    }
+
     let settingsApplied = false;
     if (preview.settings && !preview.settingsError) {
       await this.applySettingsBackup(preview.settings);
@@ -294,6 +360,7 @@ export class VaultRestoreService {
       charactersFailed,
       lorebooksImported,
       lorebooksFailed,
+      ...chatResult,
       settingsApplied,
       errors,
     };

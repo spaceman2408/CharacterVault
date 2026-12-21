@@ -461,6 +461,11 @@ function ChatView({ characterId, chatId }: { characterId: string; chatId: string
                 </div>
               )}
 
+              {session.overflow > 0 && (
+                <div role="status" className="p-2 text-sm text-fg-muted">
+                  World info budget reached. Entries skipped: {session.overflow}
+                </div>
+              )}
               {session.error && (
                 <div className={`flex items-start gap-3 rounded-xl border border-danger/40 bg-danger-soft text-danger-soft-fg px-4 py-3 text-sm ${inset}`}>
                   <span className="flex-1">{session.error}</span>

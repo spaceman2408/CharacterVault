@@ -56,3 +56,44 @@ describe('chat preset sharing', () => {
     expect(replaced).toMatchObject({ added: 0, replaced: 1 });
   });
 });
+
+it('round-trips SillyTavern prompt roles and order without connection or sampler fields', async () => {
+  const { buildSillyTavernPreset } = await import('../../src/services/chat/chatPresetTransfer');
+  const keys = ['main', 'custom', 'nsfw', 'chatHistory', 'jailbreak'];
+  const raw = {
+    prompts: keys.map((identifier) => ({ identifier, content: identifier, role: 'assistant' })),
+    prompt_order: [{ character_id: 100001, order: keys.map((identifier) => ({ identifier, enabled: identifier !== 'nsfw' })) }],
+    temperature: 9, api_key: 'secret', wi_format: 'Lore {0}', continue_nudge_prompt: 'go',
+  };
+  let report;
+  const [preset] = parseChatPresetExport(raw, 'Probe', (details) => { report = details; });
+  expect(report).toEqual({
+    enabled: ['System prompt', 'custom', 'Chat history', 'Post-history instructions'],
+    disabled: ['Auxiliary Prompt'],
+    extras: ['Continue prompt', 'World info format'],
+    skipped: [],
+  });
+  const output = buildSillyTavernPreset({ ...preset, id: 'probe' });
+  expect(output.prompt_order[0].order.slice(0, 5)).toEqual(raw.prompt_order[0].order);
+  expect(output.prompts[1]).toMatchObject({ content: 'custom', role: 'assistant' });
+  expect(output.wi_format).toBe('Lore {0}');
+  expect(output.continue_nudge_prompt).toBe('go');
+  expect(JSON.stringify(output)).not.toMatch(/temperature|secret/);
+});
+
+it('keeps separate auxiliary and NSFW content and exposes unordered built-ins disabled', () => {
+  const [preset] = parseChatPresetExport({
+    prompts: [
+      { identifier: 'nsfw', name: 'Auxiliary Prompt', content: 'aux' },
+      { identifier: 'extra', name: 'NSFW', content: 'extra' },
+      { identifier: 'enhanceDefinitions', content: 'enhance' },
+    ],
+    prompt_order: [{ order: [{ identifier: 'extra' }, { identifier: 'nsfw', enabled: false }] }],
+  });
+  const slots = preset.promptOrder.filter((block) => block.custom);
+  expect(slots.map((block) => [block.custom?.name, block.custom?.content, block.enabled])).toEqual([
+    ['NSFW', 'extra', true],
+    ['Auxiliary Prompt', 'aux', false],
+    ['Enhance Definitions', 'enhance', false],
+  ]);
+});

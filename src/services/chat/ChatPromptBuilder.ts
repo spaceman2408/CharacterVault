@@ -31,8 +31,8 @@ export interface ChatPromptInput {
 }
 
 /** SillyTavern's chat-completion wrappers for these two card fields. */
-const PERSONALITY_FORMAT = "[{{char}}'s personality: {{personality}}]";
-const SCENARIO_FORMAT = '[Circumstances and context of the dialogue: {{scenario}}]';
+export const PERSONALITY_FORMAT = "[{{char}}'s personality: {{personality}}]";
+export const SCENARIO_FORMAT = '[Circumstances and context of the dialogue: {{scenario}}]';
 
 export function parseExampleBlocks(mesExample: string): string[] {
   return mesExample
@@ -61,6 +61,7 @@ export type ChatPromptSection =
   | 'nudge';
 
 export interface ChatPromptPart {
+  label?: string;
   section: ChatPromptSection;
   message: ChatMessage;
   /** Estimated, including per-message overhead. */
@@ -112,19 +113,27 @@ export function buildChatPromptParts({
   const main = pickPrompt(spec.system_prompt, preset.systemPrompt, preset.preferCardSystemPrompt);
   const post = pickPrompt(spec.post_history_instructions, preset.postHistoryPrompt, preset.preferCardPostHistory);
 
+  const formatLore = (text?: string) => text?.trim()
+    ? macro(preset.worldInfoFormat?.trim() ? preset.worldInfoFormat : '{0}').replaceAll('{0}', () => text.trim()) : '';
   const fixed: Partial<Record<ChatPromptBlockId, ChatPromptPart | null>> = {
     main: system('main', macro(main.text, main.original === undefined ? undefined : macro(main.original))),
-    worldInfoBefore: system('worldInfoBefore', worldInfo?.before.trim() ?? ''),
+    worldInfoBefore: system('worldInfoBefore', formatLore(worldInfo?.before)),
     persona: system('persona', macro(persona)),
     description: system('description', macro(spec.description ?? '')),
-    personality: spec.personality?.trim() ? system('personality', macro(PERSONALITY_FORMAT)) : null,
-    scenario: spec.scenario?.trim() ? system('scenario', macro(SCENARIO_FORMAT)) : null,
-    worldInfoAfter: system('worldInfoAfter', worldInfo?.after.trim() ?? ''),
+    personality: spec.personality?.trim() ? system('personality', macro((preset.personalityFormat ?? PERSONALITY_FORMAT) || '{{personality}}')) : null,
+    scenario: spec.scenario?.trim() ? system('scenario', macro((preset.scenarioFormat ?? SCENARIO_FORMAT) || '{{scenario}}')) : null,
+    worldInfoAfter: system('worldInfoAfter', formatLore(worldInfo?.after)),
     postHistory: system(
       'postHistory',
       macro(post.text, post.original === undefined ? undefined : macro(post.original)),
     ),
   };
+
+  for (const { id, custom } of preset.promptOrder) {
+    if (custom?.content.trim()) {
+      fixed[id] = { ...part(id, { role: custom.role, content: macro(custom.content) }), label: custom.name };
+    }
+  }
 
   const enabled = new Set(preset.promptOrder.filter((b) => b.enabled).map((b) => b.id));
   enabled.add('history');

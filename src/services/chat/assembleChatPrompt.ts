@@ -1,4 +1,4 @@
-import type { Character, ChatAuthorsNote, ChatPreset, SamplerSettings, VaultChatNode } from '../../db/characterTypes';
+import type { VaultLorebook, Character, ChatAuthorsNote, ChatPreset, SamplerSettings, VaultChatNode } from '../../db/characterTypes';
 import { buildChatPromptParts, type ChatPromptResult } from './ChatPromptBuilder';
 import { resolveChatWorldInfo, type ChatWorldInfoResult } from './chatWorldInfo';
 import type { MacroNames } from './macros';
@@ -14,6 +14,7 @@ export interface AssembledChatPrompt extends ChatPromptResult {
 
 export interface AssembleChatPromptInput {
   mode: ChatGenerationMode;
+  attached?: VaultLorebook[];
   character: Pick<Character, 'data'>;
   /** The branch as shown, oldest first. */
   path: readonly VaultChatNode[];
@@ -30,6 +31,7 @@ export interface AssembleChatPromptInput {
 export function assembleChatPrompt({
   mode,
   character,
+  attached,
   path,
   names,
   preset,
@@ -41,6 +43,7 @@ export function assembleChatPrompt({
   const promptPath = mode === 'swipe' ? path.slice(0, -1) : path;
   const worldInfo = resolveChatWorldInfo({
     character,
+    attached,
     path: promptPath,
     history: path,
     chatLength: mode === 'continue' ? path.length - 1 : promptPath.length,
@@ -52,7 +55,9 @@ export function assembleChatPrompt({
     random,
   });
   const nudge =
-    mode === 'continue' ? preset.continuePrompt : mode === 'impersonate' ? preset.impersonatePrompt : undefined;
+    mode === 'continue' && preset.continueEnabled ? preset.continuePrompt
+      : mode === 'impersonate' && preset.impersonateEnabled ? preset.impersonatePrompt
+        : undefined;
   const prompt = buildChatPromptParts({
     spec: character.data.spec,
     path: promptPath,

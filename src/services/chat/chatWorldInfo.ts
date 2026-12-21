@@ -1,4 +1,5 @@
-import type { Character, ChatPreset, VaultChatNode } from '../../db/characterTypes';
+import type { VaultLorebook, Character, ChatPreset, VaultChatNode } from '../../db/characterTypes';
+import { sameLorebookContent } from '../LorebookAttachmentService';
 import { activeText } from './chatTree';
 import { applyChatMacros, messageContext, type MacroContext, type MacroNames } from './macros';
 import {
@@ -13,6 +14,7 @@ import {
 } from './worldInfo';
 
 export interface ChatWorldInfoInput {
+  attached?: VaultLorebook[];
   character: Pick<Character, 'data'>;
   /** The messages sent with this generation, oldest first. */
   path: readonly VaultChatNode[];
@@ -54,8 +56,11 @@ export function activationEvents(path: readonly VaultChatNode[]): ActivationEven
 
 export function resolveChatWorldInfo(input: ChatWorldInfoInput): ChatWorldInfoResult | null {
   const book = input.character.data.characterBook;
-  if (!book?.entries?.length) return null;
-  const entries = collectEntries([{ sourceId: 'card', book }]);
+  const sources = (input.attached ?? [])
+    .filter((item) => !book || !sameLorebookContent(book, item.book))
+    .map(({ id, book }) => ({ sourceId: id, book }));
+  if (book) sources.unshift({ sourceId: 'card', book });
+  const entries = collectEntries(sources);
   if (entries.length === 0) return null;
 
   const spec = input.character.data.spec;

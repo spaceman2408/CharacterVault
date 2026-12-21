@@ -2,10 +2,10 @@ import type { StoredChatPromptSummary } from '../../db/characterTypes';
 import type { AssembledChatPrompt } from './assembleChatPrompt';
 
 export function summarizePrompt(prompt: AssembledChatPrompt): StoredChatPromptSummary {
-  const totals = new Map<string, { tokens: number; count: number }>();
+  const totals = new Map<string, { label?: string; tokens: number; count: number }>();
   for (const part of prompt.parts) {
     const current = totals.get(part.section) ?? { tokens: 0, count: 0 };
-    totals.set(part.section, { tokens: current.tokens + part.tokens, count: current.count + 1 });
+    totals.set(part.section, { label: part.label, tokens: current.tokens + part.tokens, count: current.count + 1 });
   }
   const scan = prompt.worldInfo?.scan;
   return {

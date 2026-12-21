@@ -271,6 +271,8 @@ export function CharacterSelectionView({
           isExportingVault={io.isExportingVault}
           onBackupConfirm={() => void io.handleExportVault()}
           onBackupCancel={io.handleBackupCancel}
+          includeBackupChats={io.includeBackupChats}
+          onIncludeBackupChatsChange={io.setIncludeBackupChats}
           includeBackupKeys={io.includeBackupKeys}
           onIncludeBackupKeysChange={io.setIncludeBackupKeys}
           restorePreview={io.restoreLoaded?.preview ?? null}

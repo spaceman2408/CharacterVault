@@ -426,3 +426,24 @@ describe('assembled chat prompt', () => {
     expect(prompt.worldInfo?.scan.activated[0].reason).toBe('"Hello"');
   });
 });
+
+it('limits minimum activation search without widening explicit depths', () => {
+  const entries = [entry({ keys: ['old'], content: 'found' }), entry({ keys: ['old'], extensions: { scanDepth: 1 } })];
+  const messages = chat('old', 'middle', 'last');
+  const run = (maxDepth: number) => scan(entries, messages, {
+    settings: settings({ scanDepth: 1, minActivations: 2, maxDepth }),
+  });
+  expect(run(2).steps).toBe(2);
+  expect(fired(run(2))).toEqual([]);
+  expect(fired(run(0))).toEqual(['found']);
+});
+
+it('rounds the percentage and prioritizes the selected source under budget pressure', () => {
+  const entries = ['card', 'vault'].flatMap((sourceId) => collectEntries([{
+    sourceId, book: book([entry({ constant: true, content: sourceId.repeat(5) })]),
+  }]));
+  const result = scan([], [], { entries, contextLength: 39, settings: settings({ insertionStrategy: 'global' }) });
+  expect(result.budget).toBe(10);
+  expect(result.dropped).toBe(1);
+  expect(fired(result)).toEqual(['vault'.repeat(5)]);
+});
