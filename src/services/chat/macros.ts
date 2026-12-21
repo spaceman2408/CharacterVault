@@ -1,4 +1,5 @@
 import type { ChatPersona, VaultChatNode } from '../../db/characterTypes';
+import { activeText } from './chatTree';
 
 export interface MacroNames {
   char: string;
@@ -23,6 +24,11 @@ export function personaName(persona?: ChatPersona): string {
 
 export function messageContext(node: VaultChatNode, context: MacroContext): MacroContext {
   return node.userName ? { ...context, user: node.userName } : context;
+}
+
+export function messageSnippet(node: VaultChatNode | undefined, names: MacroNames): string {
+  if (!node) return '';
+  return applyChatMacros(activeText(node), messageContext(node, names)).replace(/[*_]+/g, '').replace(/\s+/g, ' ').trim();
 }
 
 const FIELD_MACROS = ['description', 'personality', 'scenario', 'persona', 'mesExamples'] as const;

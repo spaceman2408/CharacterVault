@@ -2,8 +2,8 @@ import React, { useCallback, useEffect, useState } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
 import { useLiveQuery } from 'dexie-react-hooks';
 import { Check, CheckSquare, Loader2, MessageSquarePlus, Pencil, Square, Trash2, X } from 'lucide-react';
-import { characterDb } from '../../db';
 import type { VaultChat } from '../../db/characterTypes';
+import type { ChatPreview } from '../../services/chat/ChatService';
 import { chatService } from '../../services/chat';
 import { ConfirmDialog } from '../../components/ui/ConfirmDialog';
 import { formatRelativeTime } from '../../components/vault/utils';
@@ -11,13 +11,33 @@ import { showEphemeralToast } from '../../utils/ephemeralToast';
 import { ChatPageHeader } from './ChatPageHeader';
 import { useLiveCharacter } from './useLiveCharacter';
 
+function ChatSummary({ chat }: { chat: ChatPreview }) {
+  return (
+    <span className="min-w-0 flex-1 block">
+      <span className="flex items-baseline justify-between gap-2">
+        <span className="truncate text-sm font-medium">{chat.title}</span>
+        <span className="shrink-0 text-xs text-fg-subtle">{formatRelativeTime(chat.updatedAt)}</span>
+      </span>
+      <span className="mt-1 line-clamp-2 text-sm leading-5 text-fg-muted wrap-anywhere">
+        {chat.preview ? (
+          <>
+            <span className="font-medium text-fg">{chat.preview.speaker}: </span>
+            {chat.preview.text}
+          </>
+        ) : 'No messages yet'}
+      </span>
+    </span>
+  );
+}
+
 export function ChatListPage(): React.ReactElement {
   const { characterId } = useParams<{ characterId: string }>();
   const navigate = useNavigate();
   const character = useLiveCharacter(characterId);
-  const chats = useLiveQuery(
-    () => (characterId ? characterDb.chats.where('characterId').equals(characterId).toArray() : []),
-    [characterId],
+  const characterName = character?.name;
+  const previews = useLiveQuery(
+    () => characterId && characterName !== undefined ? chatService.listChatPreviews(characterId, characterName) : undefined,
+    [characterId, characterName],
   );
   const [creating, setCreating] = useState(false);
   const [pendingDelete, setPendingDelete] = useState<VaultChat | null>(null);
@@ -25,7 +45,7 @@ export function ChatListPage(): React.ReactElement {
   const [selected, setSelected] = useState<Set<string> | null>(null);
   const [pendingBulk, setPendingBulk] = useState(false);
 
-  const sorted = (chats ?? []).slice().sort((a, b) => b.updatedAt.localeCompare(a.updatedAt));
+  const chats = previews ?? [];
 
   const handleNewChat = useCallback(async () => {
     if (!character || creating) return;
@@ -61,7 +81,7 @@ export function ChatListPage(): React.ReactElement {
     else next.add(id);
     return next;
   });
-  const chosen = sorted.filter((chat) => selected?.has(chat.id));
+  const chosen = chats.filter((chat) => selected?.has(chat.id));
 
   const confirmBulkDelete = async () => {
     const ids = chosen.map((chat) => chat.id);
@@ -123,7 +143,7 @@ export function ChatListPage(): React.ReactElement {
         backLabel="Back to Library"
         onBack={() => navigate('/')}
       >
-        {sorted.length > 1 && (
+        {chats.length > 1 && (
           <button
             onClick={() => setSelected(selected ? null : new Set())}
             aria-pressed={!!selected}
@@ -147,17 +167,17 @@ export function ChatListPage(): React.ReactElement {
 
       <main className="flex-1 overflow-y-auto">
         <div className="max-w-4xl mx-auto px-4 sm:px-6 py-6">
-          {chats !== undefined && sorted.length === 0 && (
+          {previews !== undefined && chats.length === 0 && (
             <p className="text-sm text-fg-muted text-center py-16">No chats yet.</p>
           )}
           {selected && (
             <div className="sticky top-0 z-10 mb-3 flex flex-wrap items-center gap-2 rounded-xl border border-border bg-surface/95 px-4 py-2 text-sm backdrop-blur">
               <span className="mr-auto text-fg-muted" role="status">{chosen.length} selected</span>
               <button
-                onClick={() => setSelected(chosen.length === sorted.length ? new Set() : new Set(sorted.map((chat) => chat.id)))}
+                onClick={() => setSelected(chosen.length === chats.length ? new Set() : new Set(chats.map((chat) => chat.id)))}
                 className="rounded-lg px-3 py-1.5 font-medium text-fg-muted hover:bg-hover hover:text-fg"
               >
-                {chosen.length === sorted.length ? 'Clear' : 'Select all'}
+                {chosen.length === chats.length ? 'Clear' : 'Select all'}
               </button>
               <button
                 onClick={() => setPendingBulk(true)}
@@ -169,7 +189,7 @@ export function ChatListPage(): React.ReactElement {
             </div>
           )}
           <ul className="flex flex-col gap-2">
-            {sorted.map((chat) => (
+            {chats.map((chat) => (
               <li
                 key={chat.id}
                 className="group flex items-center gap-3 px-4 py-3 rounded-xl bg-surface border border-border hover:border-accent/40 transition-colors"
@@ -183,10 +203,7 @@ export function ChatListPage(): React.ReactElement {
                     {selected.has(chat.id)
                       ? <CheckSquare className="w-5 h-5 shrink-0 text-accent" />
                       : <Square className="w-5 h-5 shrink-0 text-fg-muted" />}
-                    <span className="min-w-0">
-                      <span className="block text-sm font-medium truncate">{chat.title}</span>
-                      <span className="block text-xs text-fg-muted">{formatRelativeTime(chat.updatedAt)}</span>
-                    </span>
+                    <ChatSummary chat={chat} />
                   </button>
                 ) : renaming?.id === chat.id ? (
                   <form
@@ -224,8 +241,7 @@ export function ChatListPage(): React.ReactElement {
                       onClick={() => navigate(`/chat/${chat.characterId}/${chat.id}`)}
                       className="flex-1 min-w-0 text-left"
                     >
-                      <div className="text-sm font-medium truncate">{chat.title}</div>
-                      <div className="text-xs text-fg-muted">{formatRelativeTime(chat.updatedAt)}</div>
+                      <ChatSummary chat={chat} />
                     </button>
                     <button
                       onClick={() => setRenaming({ id: chat.id, title: chat.title })}

@@ -11,7 +11,11 @@ import type {
 import { clearUnsentText } from '../../utils/chatUnsentText';
 import { greetingsFromSpec, moveLeaf, type ChatLeafState } from './chatTree';
 import { normalizeChatSettings } from './chatPresets';
-import { personaName } from './macros';
+import { DEFAULT_USER_NAME, messageSnippet, personaName } from './macros';
+
+export interface ChatPreview extends VaultChat {
+  preview?: { speaker: string; text: string };
+}
 
 export interface LoadedChat {
   chat: VaultChat;
@@ -28,6 +32,24 @@ export class ChatService {
   async listChats(characterId: string): Promise<VaultChat[]> {
     const chats = await characterDb.chats.where('characterId').equals(characterId).toArray();
     return chats.sort((a, b) => b.updatedAt.localeCompare(a.updatedAt));
+  }
+
+  async listChatPreviews(characterId: string, characterName: string): Promise<ChatPreview[]> {
+    const chats = await this.listChats(characterId);
+    const ids = chats.flatMap(chat => chat.activeLeafId ? [chat.activeLeafId] : []);
+    const leaves = await characterDb.chatNodes.bulkGet(ids);
+    const previews = new Map<string, ChatPreview['preview']>();
+    for (const node of leaves) {
+      if (!node) continue;
+      const user = node.userName || DEFAULT_USER_NAME;
+      const text = messageSnippet(node, { char: characterName, user });
+      if (!text) continue;
+      previews.set(node.id, {
+        speaker: node.role === 'user' ? user : characterName,
+        text: text.length > 320 ? text.slice(0, 320) + '…' : text,
+      });
+    }
+    return chats.map(chat => ({ ...chat, preview: chat.activeLeafId ? previews.get(chat.activeLeafId) : undefined }));
   }
 
   async lastChatId(characterId: string): Promise<string | undefined> {

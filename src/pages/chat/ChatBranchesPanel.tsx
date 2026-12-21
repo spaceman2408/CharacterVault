@@ -3,8 +3,6 @@ import { flushSync } from 'react-dom';
 import { ChevronDown, ChevronRight, CornerUpLeft } from 'lucide-react';
 import type { VaultChat, VaultChatNode } from '../../db/characterTypes';
 import {
-  activeText,
-  applyChatMacros,
   branchOutline,
   messageContext,
   resolveActivePath,
@@ -13,6 +11,7 @@ import {
   type ChatTree,
   type MacroNames,
 } from '../../services/chat';
+import { messageSnippet as snippet } from '../../services/chat/macros';
 import { formatRelativeTime } from '../../components/vault/utils';
 import { ChatSidePanel } from './ChatSidePanel';
 
@@ -29,11 +28,6 @@ interface ChatBranchesPanelProps {
   onJump: (nodeId: string) => void;
   onBack: () => void;
   onClose: () => void;
-}
-
-function snippet(node: VaultChatNode | undefined, names: MacroNames): string {
-  if (!node) return '';
-  return applyChatMacros(activeText(node), messageContext(node, names)).replace(/[*_]+/g, '').replace(/\s+/g, ' ').trim();
 }
 
 function scrollWithinList(list: HTMLElement | null, target: HTMLElement | null, align: 'center' | 'start') {
