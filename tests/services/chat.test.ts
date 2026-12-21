@@ -12,6 +12,7 @@ import {
   moveLeaf,
   rememberedLeaf,
   greetingsFromSpec,
+  greetingForPersona,
   joinContinuation,
   normalizeChatSettings,
   normalizePromptOrder,
@@ -337,6 +338,20 @@ describe("author's note and persona", () => {
   it('fills {{user}} and {{persona}} from the persona', () => {
     const messages = buildChatPrompt({ ...base, persona: '{{user}} is a sailor.' });
     expect(messages.map((m) => m.content)).toContain('Sam is a sailor.');
+  });
+
+  it('addresses the selected persona in the opening greeting and first reply only until history exists', () => {
+    const original = { ...path[0], userName: 'Vantage', swipes: ['Hello', 'Hi {{user}}'], activeSwipe: 1 };
+    const greeting = greetingForPersona([original], names.user)!;
+    expect(greeting.userName).toBe('Sam');
+    expect(greeting.swipes).toEqual(original.swipes);
+    const firstTurn = [greeting, { ...path[1], userName: names.user }];
+    for (const messages of [[greeting], firstTurn]) {
+      const { parts } = buildChatPromptParts({ ...base, path: messages });
+      expect(parts.find(p => p.section === 'history')?.message.content).toBe('Hi Sam');
+    }
+    expect(greetingForPersona(firstTurn, 'Vantage')).toBeNull();
+    expect(greetingForPersona([firstTurn[1]], 'Vantage')).toBeNull();
   });
 
   it('uses the current persona in the prompt and each saved user name in its own message', () => {

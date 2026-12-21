@@ -6,6 +6,7 @@ export {
   childrenOf,
   deepestLeaf,
   greetingsFromSpec,
+  greetingForPersona,
   joinContinuation,
   subtreeIds,
   rememberedLeaf,

@@ -84,6 +84,10 @@ export class ChatService {
     await characterDb.chats.update(chatId, { personaId, updatedAt: new Date().toISOString() });
   }
 
+  async setGreetingUser(nodeId: string, userName: string): Promise<void> {
+    await characterDb.chatNodes.update(nodeId, { userName });
+  }
+
   async deleteChat(chatId: string): Promise<void> {
     await this.deleteChats([chatId]);
   }

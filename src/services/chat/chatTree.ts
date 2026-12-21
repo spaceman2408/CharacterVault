@@ -56,6 +56,12 @@ export function greetingsFromSpec(spec: { first_mes?: string; alternate_greeting
   return [spec.first_mes ?? '', ...(spec.alternate_greetings ?? [])].filter((g) => g.trim() !== '');
 }
 
+export function greetingForPersona(nodes: readonly VaultChatNode[], userName: string): VaultChatNode | null {
+  const root = nodes[0];
+  if (nodes.length !== 1 || root.parentId !== null || root.role !== 'character' || root.stats?.some(Boolean)) return null;
+  return root.userName === userName ? null : { ...root, userName };
+}
+
 export function childrenOf(tree: ChatTree, id: string | null): VaultChatNode[] {
   return tree.children.get(id) ?? [];
 }

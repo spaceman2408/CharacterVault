@@ -29,6 +29,7 @@ import {
   chatService,
   childrenOf,
   greetingsFromSpec,
+  greetingForPersona,
   joinContinuation,
   moveLeaf,
   normalizeChatSettings,
@@ -217,7 +218,9 @@ export function useChatSession(chatId: string, character: Character | null | und
     if (!spec || !root || root.role !== 'character' || root.parentId !== null || rootHasChildren) return;
     void chatService.syncGreetings(root, greetingsFromSpec(spec)).then((updated) => {
       if (!updated || !mountedRef.current) return;
-      setNodes((prev) => prev.map((n) => (n.id === updated.id ? updated : n)));
+      setNodes((prev) => prev.map((n) => n.id === updated.id
+        ? { ...n, swipes: updated.swipes, activeSwipe: updated.activeSwipe }
+        : n));
     });
   }, [spec, root, rootHasChildren]);
 
@@ -275,6 +278,14 @@ export function useChatSession(chatId: string, character: Character | null | und
     },
     [commit],
   );
+
+  useEffect(() => {
+    if (!persona) return;
+    const greeting = greetingForPersona(nodesRef.current, userName);
+    if (!greeting) return;
+    replaceNode(greeting);
+    void chatService.setGreetingUser(greeting.id, userName);
+  }, [persona, userName, root, replaceNode]);
 
   const currentPath = useCallback(
     () => resolveActivePath(buildChatTree(nodesRef.current), chatRef.current?.activeLeafId ?? null),
