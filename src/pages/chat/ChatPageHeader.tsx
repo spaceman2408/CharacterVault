@@ -48,6 +48,7 @@ export function ChatPageHeader({
           <h1 className="text-sm font-semibold">
             <Link
               to={`/?char=${encodeURIComponent(characterId)}`}
+              state={{ fromChat: characterId }}
               title="Edit character"
               aria-label={`Edit character: ${title}`}
               className="group flex w-fit max-w-full items-center gap-1.5 rounded hover:text-accent"

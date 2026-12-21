@@ -6,7 +6,7 @@
 
 import React, { useState, useEffect, useCallback } from 'react';
 import { createPortal } from 'react-dom';
-import { useNavigate } from 'react-router-dom';
+import { useLocation, useNavigate } from 'react-router-dom';
 import { CharacterAgentChat, type AgentToolTarget } from '../../agent';
 import { useCharacterContext, CharacterEditorProvider, useCharacterEditorContext } from '../../context';
 import type { Character, CharacterBook, CharacterSection, CharacterSpec, SectionMeta } from '../../db/characterTypes';
@@ -909,6 +909,7 @@ function getIsMobileViewport(): boolean {
 
 function CharacterWorkspaceContent(): React.ReactElement {
   const { currentCharacter } = useCharacterContext();
+  const location = useLocation();
   const [isSettingsOpen, setIsSettingsOpen] = useState(false);
 
   const [isMobile, setIsMobile] = useState(getIsMobileViewport);
@@ -942,7 +943,10 @@ function CharacterWorkspaceContent(): React.ReactElement {
   }
 
   return (
-    <CharacterEditorProvider>
+    <CharacterEditorProvider
+      key={currentCharacter.id}
+      restoreSection={location.state?.fromChat === currentCharacter.id}
+    >
       <CharacterWorkspaceInner
         key={currentCharacter.id}
         isSettingsOpen={isSettingsOpen}

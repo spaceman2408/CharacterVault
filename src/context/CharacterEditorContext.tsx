@@ -62,6 +62,7 @@ const CENTRAL_SAVE_DEBOUNCE_MS = 500;
  */
 interface CharacterEditorProviderProps {
   children: React.ReactNode;
+  restoreSection?: boolean;
 }
 
 /**
@@ -76,7 +77,7 @@ interface CharacterEditorProviderProps {
  * @param props - Component props
  * @returns React element
  */
-export default function CharacterEditorProvider({ children }: CharacterEditorProviderProps): React.ReactElement {
+export default function CharacterEditorProvider({ children, restoreSection }: CharacterEditorProviderProps): React.ReactElement {
   const {
     currentCharacter,
     updateCharacter: updateCharacterBase,
@@ -85,7 +86,25 @@ export default function CharacterEditorProvider({ children }: CharacterEditorPro
   } = useCharacterContext();
   const currentCharacterId = currentCharacter?.id ?? null;
   
-  const [activeSection, setActiveSection] = useState<CharacterSection>('name');
+  const sectionKey = currentCharacterId ? `cv.editor.section.${currentCharacterId}` : null;
+  const [activeSection, setActiveSection] = useState<CharacterSection>(() => {
+    if (!restoreSection || !sectionKey) return 'name';
+    try {
+      const saved = sessionStorage.getItem(sectionKey);
+      return CHARACTER_SECTIONS.find(section => section.id === saved)?.id ?? 'name';
+    } catch {
+      return 'name';
+    }
+  });
+
+  useEffect(() => {
+    if (!sectionKey) return;
+    try {
+      sessionStorage.setItem(sectionKey, activeSection);
+    } catch {
+      // Storage may be disabled in this browser.
+    }
+  }, [sectionKey, activeSection]);
   const [isDirty, setIsDirty] = useState(false);
   const [saveStatus, setSaveStatus] = useState<SaveStatus>('saved');
   const [fontSize, setFontSizeState] = useState(16);
