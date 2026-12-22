@@ -6,7 +6,7 @@ import type { VaultLibrary } from './useVaultLibrary';
 import { VaultLibraryView, type VaultItemActions } from './VaultLibraryView';
 import { CharacterCard } from './CharacterCard';
 import { ImportCard } from './ImportCard';
-import { CharacterCardSkeleton } from './CharacterCardSkeleton';
+import { VaultCardSkeleton } from './VaultCardSkeleton';
 
 export interface CharacterVaultViewProps {
   items: CharacterListItem[];
@@ -39,8 +39,7 @@ export function CharacterVaultView({
       isLoading={isLoading}
       actions={actions}
       deleteMessage="Snapshots and chats are deleted too."
-      gridClassName="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-3 sm:gap-5 md:gap-6"
-      renderSkeleton={(i) => <CharacterCardSkeleton key={i} />}
+      renderSkeleton={(i) => <VaultCardSkeleton key={i} />}
       emptyIcon={<Users className="w-10 h-10 text-fg-subtle" />}
       emptyMessage="Get started by creating a new character or importing a card."
       emptyAction={

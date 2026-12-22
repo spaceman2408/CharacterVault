@@ -1,4 +1,4 @@
-export function CharacterCardSkeleton(): React.ReactElement {
+export function VaultCardSkeleton(): React.ReactElement {
   return (
     <div className="flex flex-col overflow-hidden rounded-2xl border border-border bg-surface shadow-xs">
       <div className="aspect-3/4 w-full skeleton" />

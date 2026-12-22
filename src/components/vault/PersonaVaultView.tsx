@@ -5,6 +5,8 @@ import type { usePersonaVault } from '../../hooks/usePersonaVault';
 import { ChatAvatar } from '../../pages/chat/ChatAvatar';
 import { IconButton } from './IconButton';
 import { getVaultPageSize } from './utils';
+import { CardActionButton, cardActionsClass, cardBodyClass, cardFrameClass, cardMetaClass, cardNameClass } from './VaultCardParts';
+import { VaultCardSkeleton } from './VaultCardSkeleton';
 import { VaultGrid } from './VaultGrid';
 
 type Vault = ReturnType<typeof usePersonaVault>;
@@ -14,55 +16,121 @@ function label(item: PersonaEntry) {
   return item.name.trim() || 'User';
 }
 
-function PersonaCard({ item, vault, view, clash }: { item: PersonaEntry; vault: Vault; view: View; clash: boolean }) {
-  const active = item.id === vault.library.activeId;
-  const grid = view === 'grid';
+interface PersonaItemProps {
+  item: PersonaEntry;
+  vault: Vault;
+  clash: boolean;
+}
+
+function describe(item: PersonaEntry, clash: boolean) {
   const name = label(item);
   const title = item.title?.trim();
   const detail = title || item.link?.key;
+  return {
+    name,
+    editLabel: `Edit ${name}${detail ? ` (${detail})` : ''}`,
+    linkLabel: title || (clash ? item.link?.key : 'Linked to SillyTavern'),
+  };
+}
+
+function PersonaLink({ item, text }: { item: PersonaEntry; text?: string }) {
+  if (!item.link) return null;
+  return (
+    <span className="flex items-center gap-1.5 text-xs text-accent" title={`Linked to SillyTavern · ${item.link.key}`}>
+      <Link2 className="size-3.5 shrink-0" />
+      <span className="truncate">{text}</span>
+    </span>
+  );
+}
+
+function ActivateButton({ name, active, onClick, className }: { name: string; active: boolean; onClick: () => void; className: string }) {
+  return (
+    <button
+      type="button"
+      disabled={active}
+      aria-label={active ? `${name} is active in all chats` : `Use ${name} in all chats`}
+      onClick={onClick}
+      className={`inline-flex min-h-9 items-center justify-center gap-1 rounded-lg px-2 text-xs font-semibold ${active ? 'text-accent' : 'text-fg hover:bg-accent-soft hover:text-accent'} ${className}`}
+    >
+      {active && <Check className="size-4" />}
+      {active ? 'Active' : 'Use in all chats'}
+    </button>
+  );
+}
+
+function PersonaCard({ item, vault, clash }: PersonaItemProps) {
+  const active = item.id === vault.library.activeId;
+  const { name, editLabel, linkLabel } = describe(item, clash);
   return (
     <article
       aria-label={name}
-      className={`group flex min-w-0 flex-col overflow-hidden rounded-2xl border bg-surface shadow-sm transition-colors hover:border-accent/60 ${grid ? '' : 'sm:flex-row sm:items-center'} ${active ? 'border-accent/70 ring-1 ring-accent/30' : 'border-border'}`}
+      className={`${cardFrameClass} ${active ? 'border-accent/70 ring-1 ring-accent/30' : 'border-border hover:border-accent/40'}`}
     >
       <button
         type="button"
-        aria-label={`Edit ${name}${detail ? ` (${detail})` : ''}`}
+        aria-label={editLabel}
         onClick={() => vault.edit(item.id)}
-        className={`flex min-w-0 flex-1 text-left focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-accent ${grid ? 'flex-col' : 'items-center gap-3 p-3 sm:p-4'}`}
+        className="flex min-w-0 flex-1 flex-col rounded-2xl text-left focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-accent"
       >
-        <span className={`relative block shrink-0 overflow-hidden ${grid ? 'aspect-5/4 w-full' : 'size-16 rounded-xl'}`}>
-          <ChatAvatar name={name} src={vault.thumbnails.get(item.id) ?? item.avatar} tone="user" className={`size-full ${grid ? 'text-4xl! sm:text-5xl!' : 'text-lg!'}`} />
-          {grid && (
-            <span className="absolute right-2 top-2 rounded-lg bg-surface/95 p-2 text-fg-muted shadow-sm transition-colors group-hover:text-accent">
-              <Pencil className="size-4" />
-            </span>
-          )}
+        <span className="block aspect-3/4 w-full shrink-0 overflow-hidden">
+          <ChatAvatar name={name} src={vault.thumbnails.get(item.id) ?? item.avatar} tone="user" className="size-full text-4xl! transition-transform duration-500 ease-out group-hover:scale-105 sm:text-5xl!" />
         </span>
-        <span className={`flex min-w-0 flex-1 flex-col gap-1 ${grid ? 'w-full p-3 sm:p-4' : ''}`}>
-          <span className="truncate font-semibold text-fg group-hover:text-accent">{name}</span>
-          {item.link && (
-            <span className="flex items-center gap-1.5 text-xs text-accent" title={`Linked to SillyTavern · ${item.link.key}`}>
-              <Link2 className="size-3.5 shrink-0" />
-              <span className="truncate">{title || (clash ? item.link.key : 'Linked to SillyTavern')}</span>
+        <span className={`${cardBodyClass} w-full`}>
+          <span className={cardNameClass}>{name}</span>
+          <span className={cardMetaClass}>
+            <PersonaLink item={item} text={linkLabel} />
+            <span className="line-clamp-4 text-xs leading-relaxed text-fg-muted wrap-anywhere">
+              {item.description.trim() || 'Add a description'}
             </span>
+          </span>
+        </span>
+      </button>
+      <div className="pointer-events-none absolute inset-x-0 top-0 aspect-3/4 *:pointer-events-auto">
+        <div className={cardActionsClass}>
+          {vault.connected && (
+            <CardActionButton icon={Send} title="Send to SillyTavern" label={`Send ${name} to SillyTavern`} onClick={() => vault.transfer(item.id)} />
           )}
-          <span className={`wrap-anywhere text-sm leading-relaxed text-fg-muted ${grid ? 'line-clamp-3' : 'line-clamp-2'}`}>
+          <CardActionButton icon={Copy} title="Duplicate" label={`Duplicate ${name}`} onClick={() => vault.duplicate(item.id)} />
+          {vault.library.items.length > 1 && (
+            <CardActionButton icon={Trash2} title="Delete" label={`Delete ${name}`} onClick={() => vault.remove(item.id)} danger />
+          )}
+        </div>
+        <ActivateButton
+          name={name}
+          active={active}
+          onClick={() => vault.activate(item.id)}
+          className={`absolute bottom-1.5 left-1.5 bg-surface/95 shadow-sm backdrop-blur-sm transition-opacity sm:bottom-2 sm:left-2 sm:min-h-8 ${active ? '' : 'sm:opacity-0 sm:group-hover:opacity-100 sm:group-focus-within:opacity-100'}`}
+        />
+      </div>
+    </article>
+  );
+}
+
+function PersonaRow({ item, vault, clash }: PersonaItemProps) {
+  const active = item.id === vault.library.activeId;
+  const { name, editLabel, linkLabel } = describe(item, clash);
+  return (
+    <article
+      aria-label={name}
+      className={`group flex min-w-0 flex-col overflow-hidden rounded-2xl border bg-surface shadow-sm transition-colors hover:border-accent/60 sm:flex-row sm:items-center ${active ? 'border-accent/70 ring-1 ring-accent/30' : 'border-border'}`}
+    >
+      <button
+        type="button"
+        aria-label={editLabel}
+        onClick={() => vault.edit(item.id)}
+        className="flex min-w-0 flex-1 items-center gap-3 p-3 text-left focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-accent sm:p-4"
+      >
+        <ChatAvatar name={name} src={vault.thumbnails.get(item.id) ?? item.avatar} tone="user" className="size-16 rounded-xl text-lg!" />
+        <span className="flex min-w-0 flex-1 flex-col gap-1">
+          <span className="truncate font-semibold text-fg group-hover:text-accent">{name}</span>
+          <PersonaLink item={item} text={linkLabel} />
+          <span className="line-clamp-2 text-sm leading-relaxed text-fg-muted wrap-anywhere">
             {item.description.trim() || 'Add a description'}
           </span>
         </span>
       </button>
-      <div className={`flex flex-wrap items-center gap-1 border-border p-2 ${grid ? 'border-t' : 'border-t sm:border-0 sm:pr-4'}`}>
-        <button
-          type="button"
-          disabled={active}
-          aria-label={active ? `${name} is active in all chats` : `Use ${name} in all chats`}
-          onClick={() => vault.activate(item.id)}
-          className={`inline-flex min-h-9 items-center justify-center gap-1 rounded-lg px-2 text-xs font-semibold sm:text-sm ${grid ? 'grow' : 'mr-auto'} ${active ? 'bg-accent-soft text-accent' : 'text-fg hover:bg-accent-soft hover:text-accent'}`}
-        >
-          {active && <Check className="size-4" />}
-          {active ? 'Active' : 'Use in all chats'}
-        </button>
+      <div className="flex flex-wrap items-center gap-1 border-t border-border p-2 sm:border-0 sm:pr-4">
+        <ActivateButton name={name} active={active} onClick={() => vault.activate(item.id)} className={`mr-auto sm:text-sm ${active ? 'bg-accent-soft' : ''}`} />
         <div className="ml-auto flex items-center">
           {vault.connected && <IconButton icon={Send} title={`Send ${name} to SillyTavern`} onClick={() => vault.transfer(item.id)} />}
           <IconButton icon={Copy} title={`Duplicate ${name}`} onClick={() => vault.duplicate(item.id)} />
@@ -152,6 +220,7 @@ function PersonaResults({ vault, sorted, view, searchQuery }: { vault: Vault; so
   const counts = new Map<string, number>();
   vault.library.items.forEach(item => counts.set(label(item), (counts.get(label(item)) ?? 0) + 1));
   const [page, setPage] = useState(1);
+  const Item = view === 'grid' ? PersonaCard : PersonaRow;
   const pageSize = getVaultPageSize();
   const totalPages = Math.max(1, Math.ceil(sorted.length / pageSize));
   const current = Math.min(page, totalPages);
@@ -167,9 +236,9 @@ function PersonaResults({ vault, sorted, view, searchQuery }: { vault: Vault; so
       safeCurrentPage={current}
       totalPages={totalPages}
       onPageChange={next => setPage(typeof next === 'function' ? next(current) : next)}
-      gridClassName={view === 'grid' ? 'grid grid-cols-2 gap-3 sm:grid-cols-3 sm:gap-5 lg:grid-cols-4' : 'grid gap-3'}
-      renderItem={item => <PersonaCard key={item.id} item={item} view={view} vault={vault} clash={(counts.get(label(item)) ?? 0) > 1} />}
-      renderSkeleton={i => <div key={i} className="h-64 animate-pulse rounded-2xl bg-muted" />}
+      gridClassName={view === 'list' ? 'grid gap-3' : undefined}
+      renderItem={item => <Item key={item.id} item={item} vault={vault} clash={(counts.get(label(item)) ?? 0) > 1} />}
+      renderSkeleton={i => <VaultCardSkeleton key={i} />}
       emptyIcon={<ContactRound className="size-10 text-fg-subtle" />}
       emptyMessage="Create a persona or import one from SillyTavern."
     />

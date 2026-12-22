@@ -6,7 +6,8 @@ import { lorebookService } from '../../services/LorebookService';
 import { showEphemeralToast } from '../../utils/ephemeralToast';
 import type { VaultLibrary } from './useVaultLibrary';
 import { VaultLibraryView, type VaultItemActions } from './VaultLibraryView';
-import { LorebookCard, LorebookCardSkeleton } from './LorebookCard';
+import { LorebookCard } from './LorebookCard';
+import { VaultCardSkeleton } from './VaultCardSkeleton';
 
 export interface LorebookVaultViewProps {
   items: LorebookListItem[];
@@ -66,8 +67,7 @@ export function LorebookVaultView({
       )}
       actions={actions}
       deleteMessage="Snapshots and chats are deleted too, and linked characters lose it."
-      gridClassName="grid grid-cols-1 gap-3 sm:grid-cols-2 sm:gap-5 lg:grid-cols-3 md:gap-6"
-      renderSkeleton={(i) => <LorebookCardSkeleton key={i} />}
+      renderSkeleton={(i) => <VaultCardSkeleton key={i} />}
       emptyIcon={<Book className="w-10 h-10 text-fg-subtle" />}
       emptyMessage="Create a standalone world info book or import a SillyTavern lorebook JSON. Books are not tied to a character unless you attach them later."
       emptyAction={

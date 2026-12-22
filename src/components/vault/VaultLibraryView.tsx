@@ -40,7 +40,6 @@ export interface VaultLibraryViewProps<T extends VaultLibraryItem> {
   renderCard: (item: T, context: VaultCardContext) => React.ReactNode;
   renderAvatar: (item: T) => React.ReactNode;
   renderSkeleton: (index: number) => React.ReactNode;
-  gridClassName: string;
   emptyIcon: React.ReactNode;
   emptyMessage: string;
   emptyAction?: React.ReactNode;
@@ -64,7 +63,6 @@ export function VaultLibraryView<T extends VaultLibraryItem>({
   renderCard,
   renderAvatar,
   renderSkeleton,
-  gridClassName,
   emptyIcon,
   emptyMessage,
   emptyAction,
@@ -211,7 +209,6 @@ export function VaultLibraryView<T extends VaultLibraryItem>({
         safeCurrentPage={library.safeCurrentPage}
         totalPages={library.totalPages}
         onPageChange={library.setCurrentPage}
-        gridClassName={gridClassName}
         leadingCard={!selection.isSelecting && !library.isFiltered && library.safeCurrentPage === 1 && leadingCard}
         emptyCard={emptyCard}
         renderSkeleton={renderSkeleton}

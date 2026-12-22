@@ -25,6 +25,12 @@ import { CharacterCardDetailsSheet } from './CharacterCardDetailsSheet';
 import {
   cardActionBtnClass,
   cardActionBtnDangerClass,
+  cardActionsClass,
+  cardBodyClass,
+  cardFrameClass,
+  cardMetaClass,
+  cardNameClass,
+  cardPillClass,
   FavoriteButton,
   SelectionCheck,
   TagChips,
@@ -143,7 +149,7 @@ export function CharacterCard({
 
   return (
     <div
-      className={`group relative flex flex-col bg-surface rounded-2xl border shadow-xs hover:shadow-xl transition-all duration-300 overflow-hidden cursor-pointer select-none ${
+      className={`${cardFrameClass} cursor-pointer select-none ${
         isSelected ? 'border-accent ring-2 ring-accent' : 'border-border hover:border-accent/40'
       }`}
       onClick={(e) => {
@@ -185,7 +191,7 @@ export function CharacterCard({
             />
 
             <div
-              className="absolute top-1.5 right-1.5 sm:top-2 sm:right-2 flex flex-row gap-1 transition-all duration-200 opacity-100 translate-y-0 sm:opacity-0 sm:-translate-y-2 sm:group-hover:opacity-100 sm:group-hover:translate-y-0 sm:group-focus-within:opacity-100 sm:group-focus-within:translate-y-0"
+              className={cardActionsClass}
               onClick={(e) => e.stopPropagation()}
             >
               <button
@@ -256,12 +262,12 @@ export function CharacterCard({
       </div>
 
       {/* Mobile: image + name only. Desktop: full metadata (tags, activity, tokens). */}
-      <div className="flex flex-col gap-0 p-2.5 sm:gap-2.5 sm:p-4 flex-1">
-        <h3 className="font-semibold text-fg text-sm sm:text-[15px] leading-snug line-clamp-1 sm:line-clamp-2">
+      <div className={cardBodyClass}>
+        <h3 className={cardNameClass}>
           {character.name}
         </h3>
 
-        <div className={`hidden sm:flex flex-col gap-2.5 flex-1 ${isSelecting ? 'pointer-events-none' : ''}`}>
+        <div className={`${cardMetaClass} ${isSelecting ? 'pointer-events-none' : ''}`}>
           {tags.length > 0 ? (
             <div
               onClick={openDetails}
@@ -308,7 +314,7 @@ export function CharacterCard({
           <button
             type="button"
             onClick={openDetails}
-            className="inline-flex self-start items-center gap-1.5 px-2.5 py-1.5 rounded-full text-[11px] font-semibold tabular-nums bg-muted text-fg border border-border hover:border-accent/40 hover:bg-accent-soft active:scale-[0.98] transition-all touch-manipulation"
+            className={`${cardPillClass} hover:border-accent/40 hover:bg-accent-soft active:scale-[0.98] transition-all touch-manipulation`}
             aria-label={`Show token details for ${character.name}`}
             title="Click for token breakdown"
           >
