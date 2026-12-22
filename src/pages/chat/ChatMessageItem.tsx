@@ -15,6 +15,7 @@ import type { ChatStyle, StoredChatResponseStats, VaultChatNode } from '../../db
 import { DeleteMessageButton } from '../../components/ai/components/DeleteMessageButton';
 import { FoldedText } from '../../components/ai/components/FoldedText';
 import { StatsInfoButton } from '../../components/ai/components/StatsInfoButton';
+import { loadUnsavedEdit, saveUnsavedEdit } from '../../utils/chatUnsentText';
 import { ChatAvatar } from './ChatAvatar';
 import { formatChatText } from './formatChatText';
 
@@ -249,7 +250,9 @@ export function ChatMessageItem({
 }: ChatMessageItemProps): React.ReactElement {
   const isUser = node.role === 'user';
   const look = LOOKS[style];
-  const [editing, setEditing] = useState<string | null>(null);
+  const [editing, setEditing] = useState<string | null>(() => loadUnsavedEdit(node.chatId, node.id, rawText));
+  /** Opened with an edit left unfinished earlier. */
+  const [restored, setRestored] = useState(editing !== null);
   const [confirmDiscard, setConfirmDiscard] = useState(false);
   const [seenEditRequest, setSeenEditRequest] = useState(editRequest);
   if (editRequest !== seenEditRequest) {
@@ -265,8 +268,16 @@ export function ChatMessageItem({
     el.style.height = `${el.scrollHeight}px`;
   }, [editing]);
 
+  useEffect(() => {
+    if (!restored) return;
+    editorRef.current?.scrollIntoView({ block: 'center' });
+    editorRef.current?.focus({ preventScroll: true });
+  }, [restored]);
+
   const closeEditor = () => {
+    saveUnsavedEdit(node.chatId, node.id, rawText, null);
     setEditing(null);
+    setRestored(false);
     setConfirmDiscard(false);
   };
 
@@ -397,10 +408,11 @@ export function ChatMessageItem({
           >
             <textarea
               ref={editorRef}
-              autoFocus
+              autoFocus={!restored}
               value={editing}
               onChange={(e) => {
                 setEditing(e.target.value);
+                saveUnsavedEdit(node.chatId, node.id, rawText, e.target.value);
                 setConfirmDiscard(false);
               }}
               onKeyDown={(e) => {

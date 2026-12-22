@@ -3,7 +3,11 @@ import { cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { afterEach, expect, it, vi } from 'vitest';
 import { ChatMessageItem, type ChatMessageItemProps } from '../../../src/pages/chat/ChatMessageItem';
 
-afterEach(cleanup);
+Element.prototype.scrollIntoView = vi.fn();
+afterEach(() => {
+  cleanup();
+  localStorage.clear();
+});
 
 function setup(props: Partial<ChatMessageItemProps> = {}) {
   const all: ChatMessageItemProps = {
@@ -60,4 +64,19 @@ it('says how many messages a delete removes before it happens', () => {
   expect(onDelete).not.toHaveBeenCalled();
   fireEvent.click(screen.getByRole('button', { name: 'Delete 12 messages' }));
   expect(onDelete).toHaveBeenCalledOnce();
+});
+
+it('reopens an edit left unfinished, until it is saved or discarded', () => {
+  setup();
+  fireEvent.click(screen.getByRole('button', { name: 'Edit' }));
+  type('Hello there');
+  cleanup();
+  const { onEdit } = setup();
+  expect(editor()?.value).toBe('Hello there');
+  expect(document.activeElement).toBe(editor());
+  fireEvent.keyDown(editor()!, { key: 'Enter', ctrlKey: true });
+  expect(onEdit).toHaveBeenCalledWith('Hello there');
+  cleanup();
+  setup();
+  expect(editor()).toBeNull();
 });
