@@ -57,6 +57,8 @@ interface Stepper {
   /** Makes the counter a button, e.g. to show every branch. */
   onOpen?: () => void;
   openLabel?: string;
+  /** Gives `onOpen` its own text button instead of the counter. */
+  openText?: string;
 }
 
 function StepControls({
@@ -82,7 +84,7 @@ function StepControls({
       >
         <ChevronLeft className="w-4 h-4" />
       </button>
-      {stepper.onOpen ? (
+      {stepper.onOpen && !stepper.openText ? (
         <button
           type="button"
           onClick={stepper.onOpen}
@@ -105,6 +107,15 @@ function StepControls({
       >
         <ChevronRight className="w-4 h-4" />
       </button>
+      {stepper.onOpen && stepper.openText && (
+        <button
+          type="button"
+          onClick={stepper.onOpen}
+          className="ml-1 rounded-md px-2 py-1 font-medium transition-colors hover:text-accent hover:bg-accent-soft"
+        >
+          {stepper.openText}
+        </button>
+      )}
     </div>
   );
 }

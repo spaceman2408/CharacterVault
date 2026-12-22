@@ -27,6 +27,7 @@ import { characterSettingsService } from '../../services/CharacterSettingsServic
 import { CHAT_TEXT_SCALE, type ChatStyle, type ChatWidth } from '../../db/characterTypes';
 import { ChatAIMenu } from './ChatAIMenu';
 import { CHAT_TEXT, ChatMessageItem } from './ChatMessageItem';
+import { ChatGreetingsPanel } from './ChatGreetingsPanel';
 import { ChatPageHeader } from './ChatPageHeader';
 import { ChatPersonaMenu } from './ChatPersonaMenu';
 import { ChatAuthorsNotePanel } from './ChatAuthorsNotePanel';
@@ -56,7 +57,7 @@ function ChatView({ characterId, chatId }: { characterId: string; chatId: string
   useEffect(() => saveUnsentText(chatId, input), [chatId, input]);
   const [settingsOpen, setSettingsOpen] = useState(false);
   const [settingsTab, setSettingsTab] = useState<'ai' | 'chat'>('chat');
-  const [panel, setPanel] = useState<'inspector' | 'note' | 'branches' | null>(null);
+  const [panel, setPanel] = useState<'inspector' | 'note' | 'branches' | 'greetings' | null>(null);
   const [branchFocus, setBranchFocus] = useState<{ parentId: string | null } | undefined>(undefined);
   const closePanel = useCallback(() => setPanel(null), []);
   const [inspecting, setInspecting] = useState<string | null>(null);
@@ -104,6 +105,8 @@ function ChatView({ characterId, chatId }: { characterId: string; chatId: string
   );
   const lastRole = leaf?.role;
   const leafHasChildren = leaf ? childrenOf(tree, leaf.id).length > 0 : false;
+  /** The opening message while its greeting can still be changed. */
+  const openGreeting = leaf?.role === 'character' && leaf.parentId === null && !leafHasChildren ? leaf : undefined;
   const impersonating = draft?.mode === 'impersonate';
   const { showReasoning } = session;
   const style = session.style;
@@ -393,6 +396,7 @@ function ChatView({ characterId, chatId }: { characterId: string; chatId: string
                             onPrev: () => void session.setSwipe(node.id, node.activeSwipe - 1),
                             onNext: () => runAtBottom(() => session.swipeNext(node.id)),
                             canGenerateNext: !isGreeting,
+                            ...(isGreeting ? { onOpen: () => setPanel('greetings'), openText: 'All greetings' } : {}),
                           }
                         : undefined
                     }
@@ -641,6 +645,18 @@ function ChatView({ characterId, chatId }: { characterId: string; chatId: string
             onBack={() => {
               stickToBottomRef.current = true;
               void session.resumeBranch();
+            }}
+            onClose={closePanel}
+          />
+        )}
+        {panel === 'greetings' && openGreeting && (
+          <ChatGreetingsPanel
+            greeting={openGreeting}
+            names={names}
+            onPick={(index) => {
+              stickToBottomRef.current = false;
+              void session.setSwipe(openGreeting.id, index).then(() => scrollRef.current?.scrollTo({ top: 0 }));
+              if (!window.matchMedia('(min-width: 1024px)').matches) closePanel();
             }}
             onClose={closePanel}
           />
