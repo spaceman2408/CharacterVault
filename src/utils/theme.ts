@@ -13,10 +13,12 @@ export const THEMES: AppTheme[] = [
   { id: 'light', label: 'Light', mode: 'light' },
   { id: 'paper', label: 'Paper', mode: 'light' },
   { id: 'pastel', label: 'Pastel', mode: 'light' },
+  { id: 'sky', label: 'Sky', mode: 'light' },
   { id: 'dark', label: 'Dark', mode: 'dark' },
   { id: 'black', label: 'Black', mode: 'dark' },
   { id: 'violet', label: 'Violet', mode: 'dark' },
   { id: 'forest', label: 'Forest', mode: 'dark' },
+  { id: 'ember', label: 'Ember', mode: 'dark' },
   { id: 'contrast', label: 'High contrast', mode: 'dark' },
 ];
 

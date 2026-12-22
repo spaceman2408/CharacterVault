@@ -1,0 +1,28 @@
+[data-theme="ember"] {
+  --bg: #1b1310;
+  --surface: #261b16;
+  --muted: #33251e;
+  --hover: #3f2e25;
+  --fg: #f3e6da;
+  --fg-muted: #ccb4a2;
+  --fg-subtle: #b0968a;
+  --border: #48352b;
+  --border-strong: #6d5243;
+  --accent: #ff9b5e;
+  --accent-fg: #331300;
+  --success: #a3cf7c;
+  --success-fg: #152303;
+  --warning: #f0c457;
+  --warning-fg: #281c00;
+  --danger: #ff8a8a;
+  --danger-fg: #380707;
+  --overlay: rgba(12, 7, 5, 0.65);
+  --syntax-keyword: #ff9b5e;
+  --syntax-string: #b7cf86;
+  --syntax-number: #f0c457;
+  --syntax-variable: #f2a0b5;
+  --syntax-type: #7fd0c0;
+  --syntax-property: #9cc8e6;
+  --rp-dialogue: #f5b95f;
+  --rp-action: #bba393;
+}

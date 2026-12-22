@@ -290,14 +290,14 @@ export const SETTINGS_INDEX: SettingEntry[] = [
     'appearance',
     'appearance-light',
     'Light themes',
-    [{ id: 'appearance-light-themes', label: 'Light theme', keywords: 'appearance color colour look paper pastel mode' }],
+    [{ id: 'appearance-light-themes', label: 'Light theme', keywords: 'appearance color colour look paper pastel sky blue mode' }],
     false
   ),
   ...group(
     'appearance',
     'appearance-dark',
     'Dark themes',
-    [{ id: 'appearance-dark-themes', label: 'Dark theme', keywords: 'appearance color colour look black amoled oled violet purple forest green high contrast night mode' }],
+    [{ id: 'appearance-dark-themes', label: 'Dark theme', keywords: 'appearance color colour look black amoled oled violet purple forest green ember orange brown high contrast night mode' }],
     false
   ),
 
