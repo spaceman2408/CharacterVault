@@ -96,3 +96,17 @@ it('rejects a malformed persona', async () => {
   await expect(receive({ key: '../x.png' })).rejects.toThrow('Invalid SillyTavern persona');
   await expect(receiveTavernPersona(null, profile)).rejects.toThrow();
 });
+
+it('treats localhost and 127.0.0.1 as one SillyTavern', async () => {
+  const other = 'http://localhost:8000/fixture';
+  await receive();
+  const changes = { digest: 'two', name: 'Zach' };
+  expect(await receiveTavernPersona({ persona: persona(changes) }, other)).toEqual({ status: 'updated' });
+  const [entry] = await stored();
+  expect(entry).toMatchObject({ name: 'Zach', link: { profile: other } });
+
+  const request = vi.fn(async () => persona({ digest: 'three', name: 'Zed' }));
+  const saved = await sendPersona({ profile, request } as unknown as Connection, { ...entry, name: 'Zed', description: 'Owns a conglomerate.' }, true);
+  expect(request).toHaveBeenCalledWith('personas.save', expect.objectContaining({ key, digest: 'two' }));
+  expect(saved.link).toMatchObject({ profile: other, digest: 'three' });
+});

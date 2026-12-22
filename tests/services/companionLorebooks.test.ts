@@ -130,6 +130,13 @@ describe('sent from SillyTavern', () => {
     expect((db.embedded.get('linked') as CharacterBook).entries[0].content).toBe('two');
   });
 
+  it('updates the same lorebook when SillyTavern is opened at its other local address', async () => {
+    await push('one');
+    const other = profile.replace('127.0.0.1', 'localhost');
+    expect(await receiveTavernLorebook({ name: 'Realm', data: world('two') }, other)).toEqual({ status: 'updated' });
+    expect(await contents()).toEqual([['Realm', 'two']]);
+  });
+
   it('asks before replacing Vault edits and leaves them when SillyTavern has nothing new', async () => {
     await push('one');
     await edit('mine');

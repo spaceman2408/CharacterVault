@@ -71,7 +71,7 @@ Lifecycle messages: `pause` (ST page closed → Vault shows reconnecting), `paus
 
 - Treat every payload from SillyTavern as untrusted: validate shape, filenames (`/[\\/:]/` rejected), image type and size before writing to IndexedDB. Keep validation in `personas.ts` / `characters.ts` / `lorebooks.ts`, not in components.
 - Fast transfers skip SillyTavern's confirmation only when both apps enable it for that profile (`fastTransfers(connection)`). Never bypass the ST prompt otherwise.
-- A persona link (`link: {profile, key, digest}`) is the identity in SillyTavern. Updates send the old `digest`; ST rejects stale ones. Only update a link on the same `profile` as the connection.
+- A persona link (`link: {profile, key, digest}`) is the identity in SillyTavern. Updates send the old `digest`; ST rejects stale ones. Only update a link on the same `profile` as the connection, compared with `sameTavernProfile` so `localhost` and `127.0.0.1` count as one.
 - Do not forget the pairing on timeouts or "paired again elsewhere"; only an explicit disconnect or a refused version forgets it.
 - Lorebooks match by filename. `tavern` on a Vault lorebook records the file it was last exchanged with and a digest of both versions, which tells a push whether the Vault copy has edits of its own. Ask before replacing edits or an unlinked lorebook on either side, and snapshot a Vault lorebook before replacing it.
 - After importing a character, dispatch `CHARACTERS_CHANGED` so open libraries refresh.

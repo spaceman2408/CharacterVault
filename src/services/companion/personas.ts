@@ -2,6 +2,7 @@ import type { PersonaEntry, PersonaLibrary } from '../../db/characterTypes';
 import { showEphemeralToast } from '../../utils/ephemeralToast';
 import { checkPersona, commitPersonas, readPersonaEntry, readPersonaVault } from '../chat/personaVault';
 import type { Connection } from './connection';
+import { sameTavernProfile } from '../../utils/tavernProfile';
 
 function isObject(value: unknown): value is Record<string, unknown> {
   return !!value && typeof value === 'object' && !Array.isArray(value);
@@ -86,8 +87,10 @@ export async function fetchPersonas(connection: Connection, chosen: PersonaEntry
 
 export function linkedEntry(library: PersonaLibrary, incoming: PersonaEntry) {
   const link = incoming.link;
-  return link && library.items.find(item => item.link?.profile === link.profile
-    && item.link.key.toLowerCase() === link.key.toLowerCase());
+  if (!link) return undefined;
+  const matches = library.items.filter(item => item.link?.key.toLowerCase() === link.key.toLowerCase()
+    && sameTavernProfile(item.link.profile, link.profile));
+  return matches.find(item => item.link?.profile === link.profile) ?? matches[0];
 }
 
 export function importPersonas(library: PersonaLibrary, items: PersonaEntry[], replace: boolean): PersonaLibrary {
@@ -166,7 +169,7 @@ export async function receiveTavernPersona(payload: unknown, profile: string): P
 
 export async function sendPersona(connection: Connection, persona: PersonaEntry, update: boolean) {
   const link = update ? persona.link : undefined;
-  if (update && link?.profile !== connection.profile) throw new Error('Connect to the linked profile first.');
+  if (update && !sameTavernProfile(link?.profile, connection.profile)) throw new Error('Connect to the linked profile first.');
   const avatar = persona.avatar ? await (await fetch(persona.avatar)).blob() : undefined;
   const portraitDigest = avatar && await digestOf(avatar);
   const result = await connection.request('personas.save', {
@@ -178,6 +181,8 @@ export async function sendPersona(connection: Connection, persona: PersonaEntry,
     (saved.title ?? '') !== (persona.title ?? '')) {
     throw new Error('Unexpected response. Verify the persona in SillyTavern before retrying.');
   }
+  // The same file may also be linked through the other local address, and a library can't hold one link twice.
+  if (link && saved.link) saved.link.profile = link.profile;
   // SillyTavern may resize a portrait on upload. Keep the Vault original without resending it on text edits.
   if (saved.link && portraitDigest) {
     saved.link.sentPortraitDigest = portraitDigest;

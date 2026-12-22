@@ -6,6 +6,7 @@
 
 import Dexie, { type Table } from 'dexie';
 import { addLegacyPersonaSkill } from './defaultAgentSkills';
+import { sameTavernProfile } from '../utils/tavernProfile';
 import { clearUnsentText } from '../utils/chatUnsentText';
 import type {
   Character,
@@ -1566,7 +1567,7 @@ export class CharacterDatabase extends Dexie {
   async setLorebookTavernLink(id: string, link: TavernLorebookLink): Promise<void> {
     await this.transaction('rw', this.lorebooks, this.lorebookListIndex, async () => {
       const previous = await this.lorebookListIndex
-        .filter(item => item.id !== id && item.tavern?.profile === link.profile && item.tavern.name === link.name)
+        .filter(item => item.id !== id && item.tavern?.name === link.name && sameTavernProfile(item.tavern.profile, link.profile))
         .primaryKeys();
       for (const [key, tavern] of [...previous.map(key => [key, undefined] as const), [id, link] as const]) {
         await this.lorebooks.update(key, { tavern });

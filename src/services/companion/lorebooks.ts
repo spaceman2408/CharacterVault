@@ -3,6 +3,7 @@ import type { CharacterBook, LorebookListItem, VaultLorebook } from '../../db/ch
 import { editorOpenHere, openInEditor } from '../../utils/editingLocks';
 import { showEphemeralToast } from '../../utils/ephemeralToast';
 import { dropOpenCharacterPayload, dropOpenLorebookPayload } from '../../utils/workspaceExclusive';
+import { sameTavernProfile } from '../../utils/tavernProfile';
 import { lorebookAttachmentService, sameLorebookContent } from '../LorebookAttachmentService';
 import { importLorebook, normalizeCardBook } from '../LorebookConverter';
 import { lorebookFileStem, lorebookService } from '../LorebookService';
@@ -143,8 +144,9 @@ export async function receiveTavernLorebook(payload: unknown, profile: string): 
   if (!world) throw new Error('Expected a SillyTavern lorebook.');
   const clash = (payload as { clash?: unknown }).clash;
   const items = await lorebookService.listItems();
-  const linked = items.find(({ tavern }) => tavern?.profile === profile && tavern.name === world.name);
-  const named = matchingLorebooks(items, world.name).filter(({ tavern }) => tavern?.profile !== profile);
+  const links = items.filter(({ tavern }) => tavern?.name === world.name && sameTavernProfile(tavern.profile, profile));
+  const linked = links.find(({ tavern }) => tavern?.profile === profile) ?? links[0];
+  const named = matchingLorebooks(items, world.name).filter(({ tavern }) => !sameTavernProfile(tavern?.profile, profile));
   const target = linked ?? (named.length === 1 ? named[0] : undefined);
   const existing = target && clash !== 'copy' ? await characterDb.getLorebook(target.id) : undefined;
 

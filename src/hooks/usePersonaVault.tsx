@@ -8,6 +8,7 @@ import { commitPersonas, copyPersona, deletePersona, readPersonaEntry, readPerso
 import { useCompanion } from '../services/companion/connection';
 import { previewPersonas, sendPersona, type PersonaPreview } from '../services/companion/personas';
 import { showEphemeralToast } from '../utils/ephemeralToast';
+import { sameTavernProfile } from '../utils/tavernProfile';
 import { usePersonaThumbnails } from './usePersonaThumbnails';
 
 type Action =
@@ -54,7 +55,7 @@ export function usePersonaVault(visible: boolean) {
           close();
           showEphemeralToast({ title: makeActive ? 'Persona saved and active in all chats' : 'Persona saved' });
         }}
-        onSaveToTavern={connection && !connection.reconnecting && action.initial.link?.profile === connection.profile ? async (entry, makeActive) => {
+        onSaveToTavern={connection && !connection.reconnecting && sameTavernProfile(action.initial.link?.profile, connection.profile) ? async (entry, makeActive) => {
           const saved = await sendPersona(connection, entry, true);
           try {
             await commitPersonas(current => savePersona(current, { ...entry, link: saved.link }, makeActive, action.initial));

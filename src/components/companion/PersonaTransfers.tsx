@@ -3,6 +3,7 @@ import { ArrowDownToLine, ArrowUpFromLine, Check, FileJson, Link2, Loader2, Sear
 import type { PersonaEntry, PersonaLibrary } from '../../db/characterTypes';
 import { commitPersonas, readPersonaFile, savePersona } from '../../services/chat/personaVault';
 import { fastTransfers, useCompanion } from '../../services/companion/connection';
+import { sameTavernProfile } from '../../utils/tavernProfile';
 import { fetchPersonas, importPersonas, linkedEntry, previewPersonas, sendPersona, type PersonaPreview } from '../../services/companion/personas';
 import { showEphemeralToast } from '../../utils/ephemeralToast';
 import { ChatAvatar } from '../../pages/chat/ChatAvatar';
@@ -30,7 +31,7 @@ export function PersonaTransfers({ library, persona, incoming, onClose, onFile }
   const [listRequest, setListRequest] = useState(incoming);
   const [error, setError] = useState('');
   const [confirm, setConfirm] = useState(false);
-  const linked = !!persona?.link && persona.link.profile === connection?.profile;
+  const linked = sameTavernProfile(persona?.link?.profile, connection?.profile);
   const chosen = preview?.items.filter(item => selected.has(item.id)) ?? [];
   const replacements = chosen.filter(item => linkedEntry(library, item)).length;
   const query = search.trim().toLowerCase();
