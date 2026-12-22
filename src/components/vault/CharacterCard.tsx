@@ -7,14 +7,12 @@ import {
   Download,
   FileJson,
   Image as ImageIcon,
-  ImageOff,
   Info,
   Loader2,
   MessageCircleMore,
   Pencil,
   Send,
   Trash2,
-  User,
 } from 'lucide-react';
 import { formatTokenEstimate } from '../../services/AIService';
 import type { CharacterListItem } from '../../db';
@@ -22,6 +20,7 @@ import type { CardExportFormat } from './types';
 import { useCompanion } from '../../services/companion/connection';
 import { formatRelativeTime } from './utils';
 import { CharacterCardDetailsSheet } from './CharacterCardDetailsSheet';
+import { PortraitCover } from './PortraitCover';
 import {
   cardActionBtnClass,
   cardActionBtnDangerClass,
@@ -184,13 +183,7 @@ export function CharacterCard({
             decoding="async"
           />
         ) : (
-          <div className="flex flex-col items-center justify-center w-full h-full gap-2 text-fg-subtle">
-            <User className="w-14 h-14 sm:w-16 sm:h-16 opacity-60" />
-            <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-medium uppercase tracking-wide bg-surface/80 border border-border text-fg-muted">
-              <ImageOff className="w-3 h-3" />
-              No image
-            </span>
-          </div>
+          <PortraitCover id={character.id} kind="character" />
         )}
 
         <div className="absolute inset-0 bg-linear-to-t from-vault-950/60 via-transparent to-vault-950/15 sm:from-vault-950/70 sm:to-transparent opacity-100 sm:opacity-0 sm:group-hover:opacity-100 transition-opacity duration-300" />

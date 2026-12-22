@@ -6,6 +6,7 @@ import { ChatAvatar } from '../../pages/chat/ChatAvatar';
 import { IconButton } from './IconButton';
 import { getVaultPageSize } from './utils';
 import { CardActionButton, cardActionsClass, cardBodyClass, cardFrameClass, cardMetaClass, cardNameClass } from './VaultCardParts';
+import { PortraitCover } from './PortraitCover';
 import { TavernImportButton } from './TavernImportButton';
 import { VaultCardSkeleton } from './VaultCardSkeleton';
 import { VaultGrid } from './VaultGrid';
@@ -70,6 +71,7 @@ function ActivateButton({ name, active, onClick, className }: { name: string; ac
 function PersonaCard({ item, vault, clash }: PersonaItemProps) {
   const active = item.id === vault.library.activeId;
   const { name, editLabel, linkLabel } = describe(item, clash);
+  const portrait = vault.thumbnails.get(item.id) ?? item.avatar;
   return (
     <article
       aria-label={name}
@@ -81,8 +83,12 @@ function PersonaCard({ item, vault, clash }: PersonaItemProps) {
         onClick={() => vault.edit(item.id)}
         className="flex min-w-0 flex-1 flex-col rounded-2xl text-left focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-accent"
       >
-        <span className="block aspect-3/4 w-full shrink-0 overflow-hidden">
-          <ChatAvatar name={name} src={vault.thumbnails.get(item.id) ?? item.avatar} tone="user" className="size-full text-4xl! transition-transform duration-500 ease-out group-hover:scale-105 sm:text-5xl!" />
+        <span className="relative block aspect-3/4 w-full shrink-0 overflow-hidden">
+          {portrait ? (
+            <img src={portrait} alt="" className="size-full object-cover object-top transition-transform duration-500 ease-out group-hover:scale-105" />
+          ) : (
+            <PortraitCover id={item.id} kind="persona" />
+          )}
         </span>
         <span className={`${cardBodyClass} w-full`}>
           <span className={cardNameClass}>{name}</span>
