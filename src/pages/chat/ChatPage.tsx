@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import React, { use, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
 import {
   ArrowDown,
@@ -33,6 +33,7 @@ import { ChatBranchesPanel } from './ChatBranchesPanel';
 import { ChatPromptInspector, ChatTokenMeter, type InspectedMessage } from './ChatPromptInspector';
 import { showEphemeralToast } from '../../utils/ephemeralToast';
 import { loadUnsentText, saveUnsentText } from '../../utils/chatUnsentText';
+import { openChat, releaseOpening } from './chatOpening';
 import { useChatSession } from './useChatSession';
 import { useLiveCharacter } from './useLiveCharacter';
 
@@ -50,8 +51,11 @@ const LIST_CLASS: Record<ChatStyle, string> = {
 
 function ChatView({ characterId, chatId }: { characterId: string; chatId: string }): React.ReactElement {
   const navigate = useNavigate();
-  const character = useLiveCharacter(characterId);
-  const session = useChatSession(chatId, character);
+  const [loading] = useState(() => openChat(characterId, chatId));
+  const opening = use(loading);
+  useEffect(() => releaseOpening(loading), [loading]);
+  const character = useLiveCharacter(characterId, opening.character);
+  const session = useChatSession(opening, character);
   const [input, setInput] = useState(() => loadUnsentText(chatId));
   useEffect(() => saveUnsentText(chatId, input), [chatId, input]);
   const [settingsOpen, setSettingsOpen] = useState(false);
@@ -139,7 +143,7 @@ function ChatView({ characterId, chatId }: { characterId: string; chatId: string
     return () => observer.disconnect();
   }, []);
 
-  useEffect(() => {
+  useLayoutEffect(() => {
     const el = inputRef.current;
     if (!el) return;
     el.style.height = 'auto';

@@ -53,26 +53,28 @@ export function ChatListPage(): React.ReactElement {
     () => characterId && characterName !== undefined ? chatService.listChatPreviews(characterId, characterName) : undefined,
     [characterId, characterName],
   );
-  const [creating, setCreating] = useState(false);
+  /** The list as it was when New chat was clicked, so the new row doesn't show before its chat opens. */
+  const [heldChats, setHeldChats] = useState<ChatPreview[] | null>(null);
+  const creating = heldChats !== null;
   const [pendingDelete, setPendingDelete] = useState<VaultChat | null>(null);
   const [renaming, setRenaming] = useState<{ id: string; title: string } | null>(null);
   const [selected, setSelected] = useState<Set<string> | null>(null);
   const [pendingBulk, setPendingBulk] = useState(false);
 
-  const chats = previews ?? [];
+  const chats = heldChats ?? previews ?? [];
 
   const handleNewChat = useCallback(async () => {
     if (!character || creating) return;
-    setCreating(true);
+    setHeldChats(previews ?? []);
     try {
       const chat = await chatService.createChat(character);
       navigate(`/chat/${character.id}/${chat.id}`);
     } catch (error) {
       console.error('[ChatListPage] Failed to create chat', error);
       showEphemeralToast({ type: 'error', title: "Couldn't create the chat." });
-      setCreating(false);
+      setHeldChats(null);
     }
-  }, [character, creating, navigate]);
+  }, [character, creating, previews, navigate]);
 
   const commitRename = useCallback(async () => {
     if (!renaming) return;

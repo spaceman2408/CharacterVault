@@ -21,6 +21,7 @@ import { computeResponseStats } from '../../components/ai/utils';
 import { AIService } from '../../services/AIService';
 import { characterSettingsService } from '../../services/CharacterSettingsService';
 import { chatPersona } from '../../services/chat/personaLibrary';
+import { loadAttachedBooks, loadPortraits, portraitIdsFor, type ChatOpening } from './chatOpening';
 import {
   activeChatPreset,
   activeText,
@@ -134,26 +135,20 @@ function errorMessage(error: unknown): string {
   return error instanceof Error && error.message ? error.message : 'The request failed.';
 }
 
-async function loadAttachedBooks(characterId: string) {
-  const links = await characterDb.characterLorebookAttachments.get(characterId);
-  const books = await characterDb.lorebooks.bulkGet(links?.lorebookIds ?? []);
-  return books.filter((book) => book !== undefined);
-}
-
-export function useChatSession(chatId: string, character: Character | null | undefined): ChatSession {
-  const [chat, setChat] = useState<VaultChat | null>(null);
-  const [nodes, setNodes] = useState<VaultChatNode[]>([]);
-  const [notFound, setNotFound] = useState(false);
+export function useChatSession(opening: ChatOpening, character: Character | null | undefined): ChatSession {
+  const [chat, setChat] = useState<VaultChat | null>(opening.loaded?.chat ?? null);
+  const [nodes, setNodes] = useState<VaultChatNode[]>(opening.loaded?.nodes ?? []);
+  const notFound = !opening.loaded;
   const [draft, setDraft] = useState<ChatDraft | null>(null);
   const [isGenerating, setIsGenerating] = useState(false);
   const [deleted, setDeleted] = useState<DeletedMessages | null>(null);
   const [overflow, setOverflow] = useState(0);
   const characterId = character?.id;
-  const attached = useLiveQuery(async () => characterId ? loadAttachedBooks(characterId) : [], [characterId]);
+  const attached = useLiveQuery(async () => characterId ? loadAttachedBooks(characterId) : [], [characterId], opening.attached);
   const [error, setError] = useState<string | null>(null);
   const [needsSetup, setNeedsSetup] = useState(false);
   const [lastSent, setLastSent] = useState<SentPrompt | null>(null);
-  const settingsRow = useLiveQuery(() => characterDb.settings.get('app-settings'), []);
+  const settingsRow = useLiveQuery(() => characterDb.settings.get('app-settings'), [], opening.settingsRow);
   const chatSettings = useMemo(
     () => (settingsRow === undefined ? null : normalizeChatSettings(settingsRow?.chat)),
     [settingsRow],
@@ -172,16 +167,8 @@ export function useChatSession(chatId: string, character: Character | null | und
   const library = chatSettings?.personaLibrary;
   const persona = library ? chatPersona(library, chat?.personaId) : undefined;
   const userName = personaName(persona);
-  const portraitIds = useMemo(() => {
-    const ids = new Set<string>();
-    if (persona) ids.add(persona.id);
-    for (const node of nodes) if (node.personaId) ids.add(node.personaId);
-    return [...ids];
-  }, [persona, nodes]);
-  const portraits = useLiveQuery(async () => {
-    const images = await characterDb.personaPortraits.bulkGet(portraitIds);
-    return new Map(portraitIds.map((id, i) => [id, images[i]]));
-  }, [portraitIds]);
+  const portraitIds = useMemo(() => portraitIdsFor(persona, nodes), [persona, nodes]);
+  const portraits = useLiveQuery(() => loadPortraits(portraitIds), [portraitIds], opening.portraits);
   const personaAvatars = useMemo(() => new Map(library?.items.map(item => [item.id, portraits?.get(item.id) ?? item.avatar])), [library, portraits]);
 
   const serviceRef = useRef<AIService | null>(null);
@@ -198,25 +185,14 @@ export function useChatSession(chatId: string, character: Character | null | und
 
   useEffect(() => {
     mountedRef.current = true;
-    let cancelled = false;
-    void chatService.loadChat(chatId).then((loaded) => {
-      if (cancelled) return;
-      if (!loaded) {
-        setNotFound(true);
-        return;
-      }
-      setChat(loaded.chat);
-      setNodes(loaded.nodes);
-    });
     return () => {
-      cancelled = true;
       mountedRef.current = false;
       // Leaving mid-reply stops it like Stop does, so the streamed part is still saved.
       if (serviceRef.current) stoppedRef.current = true;
       serviceRef.current?.dispose();
       serviceRef.current = null;
     };
-  }, [chatId]);
+  }, []);
 
   const tree = useMemo(() => buildChatTree(nodes), [nodes]);
   const path = useMemo(() => resolveActivePath(tree, chat?.activeLeafId ?? null), [tree, chat?.activeLeafId]);

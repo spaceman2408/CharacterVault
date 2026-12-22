@@ -3,7 +3,7 @@
  * @module App
  */
 
-import { useEffect } from 'react';
+import { Suspense, useEffect } from 'react';
 import { Routes, Route } from 'react-router-dom';
 import { CharacterProvider, useCharacterContext, LorebookProvider, useLorebookContext } from './context';
 import { CharacterWorkspace, LorebookWorkspace } from './components/workspace';
@@ -70,15 +70,18 @@ function App(): React.ReactElement {
   return (
     <CharacterProvider>
       <LorebookProvider>
-        <Routes>
-          <Route path="/" element={<AppContent />} />
-          <Route path="/personas" element={<AppContent personas />} />
-          <Route path="/import" element={<ImportPage />} />
-          <Route path="/companion" element={<CompanionPage />} />
-          <Route path="/ai-create" element={<AICreationStudio />} />
-          <Route path="/chat/:characterId" element={<ChatListPage />} />
-          <Route path="/chat/:characterId/:chatId" element={<ChatPage />} />
-        </Routes>
+        {/* Out here, not in ChatPage, so the page you leave stays up until a chat has loaded. */}
+        <Suspense fallback={null}>
+          <Routes>
+            <Route path="/" element={<AppContent />} />
+            <Route path="/personas" element={<AppContent personas />} />
+            <Route path="/import" element={<ImportPage />} />
+            <Route path="/companion" element={<CompanionPage />} />
+            <Route path="/ai-create" element={<AICreationStudio />} />
+            <Route path="/chat/:characterId" element={<ChatListPage />} />
+            <Route path="/chat/:characterId/:chatId" element={<ChatPage />} />
+          </Routes>
+        </Suspense>
         <StagingTesterNotes />
       </LorebookProvider>
     </CharacterProvider>

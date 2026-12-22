@@ -16,7 +16,7 @@ export function ChatPersonaEditButton({ personaId, name, className }: ChatPerson
       <button
         type="button"
         onClick={() => personaId && vault.edit(personaId)}
-        disabled={!personaId || vault.loading}
+        disabled={!personaId}
         className={className}
         title={`Edit persona: ${name}`}
         aria-label={`Edit persona: ${name}`}
