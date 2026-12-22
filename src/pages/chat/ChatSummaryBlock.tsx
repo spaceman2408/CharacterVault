@@ -134,12 +134,9 @@ export function ChatSummaryBlock({
             </>
           )}
         </div>
-        {draft && (
-          <div className="mb-3 border-b border-border pb-3">
-            <WritingSummary style={style} draft={draft} showReasoning={showReasoning} />
-          </div>
-        )}
-        {editing ? (
+        {draft ? (
+          <WritingSummary style={style} draft={draft} showReasoning={showReasoning} />
+        ) : editing ? (
           <ChatSummaryEditor
             original={text}
             unsaved={unsaved}
@@ -152,10 +149,10 @@ export function ChatSummaryBlock({
             onClose={closeEditor}
           />
         ) : (
-          <div className={writing ? 'opacity-50' : undefined}>
+          <>
             {reasoning && <Thinking>{reasoning}</Thinking>}
             <SummaryText style={style}>{applyChatMacros(text, messageContext(node, names))}</SummaryText>
-          </div>
+          </>
         )}
         <OriginalsToggle ref={toggleRef} open={open} count={nodes.length} onClick={toggle} />
       </section>

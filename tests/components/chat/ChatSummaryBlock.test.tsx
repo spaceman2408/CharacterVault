@@ -67,13 +67,15 @@ it('opens when a message inside it is revealed', () => {
   expect(screen.getByText('the originals')).toBeTruthy();
 });
 
-it('keeps the old text on screen while a new one is written', () => {
+it('shows only the new text while it is written, and the old one again if it stops', () => {
   const { onRegenerate, update } = setup();
   fireEvent.click(button('Regenerate summary'));
   expect(onRegenerate).toHaveBeenCalledOnce();
   update({ busy: true, draft: { text: 'Half a new', reasoning: '' } });
-  expect(screen.getByText('Ava met Sam.')).toBeTruthy();
+  expect(screen.queryByText('Ava met Sam.')).toBeNull();
   expect(screen.getByText('Half a new')).toBeTruthy();
+  update({});
+  expect(screen.getByText('Ava met Sam.')).toBeTruthy();
 });
 
 it('asks before restoring', () => {
