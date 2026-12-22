@@ -1,10 +1,9 @@
 import React, { useState } from 'react';
 import { ArrowLeft, Book, Pencil } from 'lucide-react';
-import { Link } from 'react-router-dom';
-import { rememberEditorSection } from '../../utils/editorSection';
 import { ChatAvatar } from './ChatAvatar';
 import { ChatPersonaEditButton } from './ChatPersonaEditButton';
 import { ChatSwitcher } from './ChatSwitcher';
+import { EditCharacterLink } from './EditCharacterLink';
 
 interface ChatPageHeaderProps {
   characterId: string;
@@ -45,7 +44,6 @@ export function ChatPageHeader({
   children,
 }: ChatPageHeaderProps): React.ReactElement {
   const [renaming, setRenaming] = useState<string | null>(null);
-  const editorPath = `/?char=${encodeURIComponent(characterId)}`;
   const finishRename = () => {
     const next = renaming?.trim();
     setRenaming(null);
@@ -67,27 +65,25 @@ export function ChatPageHeader({
         <div className="min-w-0 flex-1">
           <div className="flex items-center gap-0.5">
             <h1 className="min-w-0 text-sm font-semibold">
-              <Link
-                to={editorPath}
-                state={{ fromChat: characterId }}
+              <EditCharacterLink
+                characterId={characterId}
                 title="Edit character"
                 aria-label={`Edit character: ${title}`}
                 className="group mr-1 flex items-center gap-1.5 rounded hover:text-accent"
               >
                 <span className="truncate">{title}</span>
                 <Pencil className="hidden size-3 shrink-0 sm:block text-fg-muted group-hover:text-accent" />
-              </Link>
+              </EditCharacterLink>
             </h1>
-            <Link
-              to={editorPath}
-              state={{ fromChat: characterId }}
-              onClick={() => rememberEditorSection(characterId, 'lorebook')}
+            <EditCharacterLink
+              characterId={characterId}
+              section="lorebook"
               title="Edit lorebook"
               aria-label={`Edit lorebook: ${title}`}
               className={editButtonClass}
             >
               <Book className="size-3.5" />
-            </Link>
+            </EditCharacterLink>
             <ChatPersonaEditButton personaId={personaId} name={personaName} className={editButtonClass} />
           </div>
           {renaming !== null ? (

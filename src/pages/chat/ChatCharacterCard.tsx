@@ -1,8 +1,8 @@
 import React from 'react';
 import { Loader2, MessageCircleMore, MessageSquarePlus, Pencil } from 'lucide-react';
-import { Link } from 'react-router-dom';
 import type { Character, VaultChat } from '../../db/characterTypes';
 import { PortraitCover } from '../../components/vault/PortraitCover';
+import { EditCharacterLink } from './EditCharacterLink';
 
 interface ChatCharacterCardProps {
   characterId: string;
@@ -46,14 +46,13 @@ export function ChatCharacterCard({
 
       <div className="min-w-0 sm:self-end lg:self-auto">
         <h1 className="line-clamp-3 text-2xl font-bold leading-tight text-fg wrap-anywhere">{character?.name}</h1>
-        <Link
-          to={`/?char=${encodeURIComponent(characterId)}`}
-          state={{ fromChat: characterId }}
+        <EditCharacterLink
+          characterId={characterId}
           className="mt-1.5 inline-flex items-center gap-1.5 rounded text-sm text-fg-muted hover:text-accent"
         >
           <Pencil className="size-3.5" />
           Edit character
-        </Link>
+        </EditCharacterLink>
       </div>
 
       <div className="col-span-2 flex gap-2 sm:col-span-1 sm:col-start-2 sm:self-start lg:col-start-1 lg:flex-col lg:self-auto">
