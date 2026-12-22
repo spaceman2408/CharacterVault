@@ -87,6 +87,32 @@ export function useCompanion() {
   return useSyncExternalStore(subscribe, () => connection);
 }
 
+const outdatedKey = 'cv.companion.outdated';
+let outdated = readOutdated();
+
+function readOutdated() {
+  try {
+    return localStorage.getItem(outdatedKey) === 'true';
+  } catch {
+    return false;
+  }
+}
+
+/** Refusing an old extension forgets the pairing, so remember why until a supported one connects. */
+export function setCompanionOutdated(value: boolean) {
+  if (outdated === value) return;
+  outdated = value;
+  try {
+    if (value) localStorage.setItem(outdatedKey, 'true');
+    else localStorage.removeItem(outdatedKey);
+  } catch { /* Storage may be disabled. */ }
+  listeners.forEach(listener => listener());
+}
+
+export function useCompanionOutdated() {
+  return useSyncExternalStore(subscribe, () => outdated);
+}
+
 const storageKey = 'cv.companion.pair';
 const cardKey = 'cv.companion.card';
 
@@ -222,8 +248,10 @@ export function connectCompanion({ origin, session }: CompanionInvitation, signa
         if (!supportedVersion(data.version)) {
           const reason = `Update CharacterVault Companion in SillyTavern to ${MIN_COMPANION_VERSION} or newer.`;
           channel.postMessage({ type: 'disconnect', reason });
+          setCompanionOutdated(true);
           return close(reason);
         }
+        setCompanionOutdated(false);
         if (profile && (data.profile !== profile || data.resume !== session)) return disconnect();
         if (!profile && !pair && typeof data.resume === 'string' && data.resume !== session) {
           session = data.resume;

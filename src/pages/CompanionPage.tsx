@@ -14,7 +14,7 @@ import { ChatAvatar } from './chat/ChatAvatar';
 import { importTavernCard, sendCharacter } from '../services/companion/characters';
 import { usePersonaVault } from '../hooks/usePersonaVault';
 import { useTavernLorebooks } from '../hooks/useTavernLorebooks';
-import { connectCompanion, fastTransfers, parseInvitation, useCompanion, type CompanionInvitation, type Connection } from '../services/companion/connection';
+import { connectCompanion, fastTransfers, MIN_COMPANION_VERSION, parseInvitation, useCompanion, useCompanionOutdated, type CompanionInvitation, type Connection } from '../services/companion/connection';
 
 function PersonasSection() {
   const vault = usePersonaVault(false);
@@ -165,6 +165,7 @@ function ConnectionSection({ connection, invitation, onApproved }: {
   invitation: CompanionInvitation | null;
   onApproved: () => void;
 }) {
+  const outdated = useCompanionOutdated();
   const [waiting, setWaiting] = useState(false);
   const [error, setError] = useState('');
   const pending = useRef<AbortController | null>(null);
@@ -215,6 +216,7 @@ function ConnectionSection({ connection, invitation, onApproved }: {
   return (
     <SettingsGroup title="Connect from SillyTavern">
       <div className="space-y-3 p-4">
+        {outdated && <p role="status" className="font-medium">Update CharacterVault Companion in SillyTavern to {MIN_COMPANION_VERSION} or newer, then connect again.</p>}
         <p className="text-sm leading-relaxed text-fg-muted">
           Install <a className="text-accent underline-offset-2 hover:underline" href={COMPANION_URL} target="_blank" rel="noopener noreferrer">CharacterVault Companion</a> in
           SillyTavern. Then open Extensions → CharacterVault Companion, enter this address and select Connect to CharacterVault.
@@ -231,7 +233,8 @@ export function CompanionPage() {
   const invitation = connection ? null : parseInvitation(params);
   const [section, setSection] = useState<SectionId>('connection');
   const active = connection ? section : 'connection';
-  const [introOpen, setIntroOpen] = useState(() => !connection && !invitation && !isCompanionIntroHidden());
+  const outdated = useCompanionOutdated();
+  const [introOpen, setIntroOpen] = useState(() => !connection && !invitation && !outdated && !isCompanionIntroHidden());
   const showIntro = introOpen && !invitation;
 
   return (

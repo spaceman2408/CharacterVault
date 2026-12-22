@@ -4,7 +4,8 @@ import { useLocation, useNavigate } from 'react-router-dom';
 import { usePersonaVault } from '../../hooks/usePersonaVault';
 import { useCompanion } from '../../services/companion/connection';
 import { useCharacterContext, useLorebookContext } from '../../context';
-import { PromoBanner } from '../PromoBanner';
+import { useCompanionNotice } from '../../hooks/useCompanionNotice';
+import { CompanionCard } from './CompanionCard';
 import { showEphemeralToast } from '../../utils/ephemeralToast';
 import { DEFAULT_EXPORT_CHECKLIST } from '../../db/characterTypes';
 import { VAULT_LOREBOOK_SORT_STORAGE_KEY, VAULT_SORT_STORAGE_KEY, VAULT_TAB_KEY, type VaultTab } from './types';
@@ -94,9 +95,7 @@ export function CharacterSelectionView({
     if (isPersonasTab) void navigate('/');
   };
 
-  const [isPromoDismissed, setIsPromoDismissed] = useState(() => {
-    return localStorage.getItem('characterVaultPromoDismissed') === 'true';
-  });
+  const { notice, dismiss: dismissNotice } = useCompanionNotice();
 
   const [isDark, setIsDark] = useState(() => {
     if (typeof document === 'undefined') return true;
@@ -118,11 +117,6 @@ export function CharacterSelectionView({
     importLorebookFile,
     checkBeforeExport: settings?.ui.exportChecklist ?? DEFAULT_EXPORT_CHECKLIST,
   });
-
-  const handlePromoDismiss = () => {
-    localStorage.setItem('characterVaultPromoDismissed', 'true');
-    setIsPromoDismissed(true);
-  };
 
   const toggleTheme = () => {
     const newDark = !isDark;
@@ -316,20 +310,7 @@ export function CharacterSelectionView({
             onExport={(id, format) => io.handleCardExport(id, format)}
             exportingCardId={io.exportingCardId}
             onImportClick={io.openFilePicker}
-            beforeGrid={
-              !isPromoDismissed && !isLoading ? (
-                <>
-                  <div className="hidden lg:block fixed left-4 xl:left-6 top-36 z-40 w-56 xl:w-64">
-                    <div className="sticky top-36">
-                      <PromoBanner onDismiss={handlePromoDismiss} />
-                    </div>
-                  </div>
-                  <div className="lg:hidden mb-6">
-                    <PromoBanner onDismiss={handlePromoDismiss} />
-                  </div>
-                </>
-              ) : null
-            }
+            leadingCard={notice && <CompanionCard update={notice === 'update'} onDismiss={dismissNotice} />}
           />
         ) : (
           <LorebookVaultView

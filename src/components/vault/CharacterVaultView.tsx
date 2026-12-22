@@ -16,7 +16,7 @@ export interface CharacterVaultViewProps {
   exportingCardId: string | null;
   onImportClick: () => void;
   beforeToolbar?: React.ReactNode;
-  beforeGrid?: React.ReactNode;
+  leadingCard?: React.ReactNode;
 }
 
 export function CharacterVaultView({
@@ -28,7 +28,7 @@ export function CharacterVaultView({
   exportingCardId,
   onImportClick,
   beforeToolbar,
-  beforeGrid,
+  leadingCard,
 }: CharacterVaultViewProps): React.ReactElement {
   return (
     <VaultLibraryView
@@ -52,7 +52,7 @@ export function CharacterVaultView({
         </button>
       }
       beforeToolbar={beforeToolbar}
-      beforeGrid={beforeGrid}
+      leadingCard={leadingCard}
       renderAvatar={(item) =>
         item.thumbnailData ? (
           <img src={item.thumbnailData} alt="" className="w-full h-full object-cover" />

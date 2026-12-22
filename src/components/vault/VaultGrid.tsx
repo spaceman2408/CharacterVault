@@ -13,6 +13,8 @@ export interface VaultGridProps<T extends { id: string }> {
   totalPages: number;
   onPageChange: (page: number | ((prev: number) => number)) => void;
   gridClassName: string;
+  /** Extra card shown before the items. Not counted or shown in an empty grid. */
+  leadingCard?: React.ReactNode;
   renderItem: (item: T) => React.ReactNode;
   renderSkeleton: (index: number) => React.ReactNode;
   emptyIcon: React.ReactNode;
@@ -32,6 +34,7 @@ export function VaultGrid<T extends { id: string }>({
   totalPages,
   onPageChange,
   gridClassName,
+  leadingCard,
   renderItem,
   renderSkeleton,
   emptyIcon,
@@ -134,6 +137,7 @@ export function VaultGrid<T extends { id: string }>({
         </div>
       )}
       <div className={gridClassName}>
+        {leadingCard}
         {visibleItems.map((item) => renderItem(item))}
       </div>
 
