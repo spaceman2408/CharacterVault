@@ -111,7 +111,7 @@
   --ai-toolbar-focus-shadow: var(--vault-search-focus-shadow);
 
   /* AI ghost preview */
-  --ai-ghost-text: rgba(91, 33, 182, 0.55);
+  --ai-ghost-text: rgba(91, 33, 182, 0.75);
   --ai-ghost-text-peak: rgba(91, 33, 182, 0.95);
   --ai-ghost-bg: rgba(124, 58, 237, 0.05);
   --ai-ghost-glow: rgba(124, 58, 237, 0.22);

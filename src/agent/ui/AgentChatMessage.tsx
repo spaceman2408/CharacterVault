@@ -69,7 +69,7 @@ export const AgentChatMessage = memo(function AgentChatMessage({
             <EditMessageButton onEdit={onEdit} onCancelEdit={onCancelEdit} disabled={isProcessing} />
             <DeleteMessageButton onDelete={handleDelete} disabled={isProcessing} variant="onAccent" />
           </div>
-          <span className="mt-1.5 flex items-center text-[11px] text-accent-fg/70">
+          <span className="mt-1.5 flex items-center text-[11px] text-accent-fg/85">
             {formatTime(message.timestamp)}
             {onCancelEdit ? (
               <span className="ml-1.5" title="Send to replace this message and the replies after it">

@@ -99,7 +99,7 @@
   --ai-toolbar-active-bg: var(--accent-soft);
   --ai-toolbar-focus-shadow: var(--vault-search-focus-shadow);
 
-  --ai-ghost-text: rgba(0, 122, 204, 0.55);
+  --ai-ghost-text: rgba(55, 148, 255, 0.8);
   --ai-ghost-text-peak: rgba(55, 148, 255, 0.95);
   --ai-ghost-bg: rgba(0, 122, 204, 0.08);
   --ai-ghost-glow: rgba(0, 122, 204, 0.28);

@@ -118,7 +118,7 @@ export const ChatMessage: React.FC<ChatMessageProps> = memo(
           )}
           <span
             className={`text-[11px] mt-1.5 block ${
-              isUser ? 'text-accent-fg/70' : 'text-fg-muted'
+              isUser ? 'text-accent-fg/85' : 'text-fg-muted'
             }`}
           >
             {formatTime(message.timestamp)}

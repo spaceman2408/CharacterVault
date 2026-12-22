@@ -47,13 +47,14 @@
   --ai-toolbar-accent-pink: #be185d;
   --ai-toolbar-accent-rose: #be123c;
   --ai-toolbar-accent-neutral: #5b5b66;
+  --ai-toolbar-text-muted: var(--fg-muted);
   --ai-toolbar-error-border: color-mix(in srgb, var(--danger) 40%, transparent);
 
-  --ai-ghost-text: color-mix(in srgb, var(--accent) 65%, transparent);
+  --ai-ghost-text: color-mix(in srgb, var(--accent) 94%, var(--surface));
   --ai-ghost-text-peak: var(--accent);
   --ai-ghost-bg: color-mix(in srgb, var(--accent) 7%, transparent);
-  --ai-ghost-glow: color-mix(in srgb, var(--accent) 25%, transparent);
-  --ai-ghost-glow-peak: color-mix(in srgb, var(--accent) 55%, transparent);
+  --ai-ghost-glow: color-mix(in srgb, var(--accent) 15%, transparent);
+  --ai-ghost-glow-peak: color-mix(in srgb, var(--accent) 35%, transparent);
 
   --vault-search-input-bg: var(--bg);
   --vault-search-focus-shadow: color-mix(in srgb, var(--accent) 35%, transparent);

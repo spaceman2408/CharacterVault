@@ -539,18 +539,16 @@ textarea:focus:not(:focus-visible) {
   font-family: inherit;
   font-size: inherit;
   line-height: inherit;
-  opacity: 0.78;
   text-shadow: 0 0 8px var(--ai-ghost-glow);
 }
 
 .cm-ai-ghost-preview:not(.cm-ai-ghost-preview--streaming) {
   animation: ai-ghost-pulse 1.6s ease-in-out infinite;
-  will-change: color, text-shadow, opacity;
+  will-change: color, text-shadow;
 }
 
 .cm-ai-ghost-preview--streaming {
   color: var(--ai-ghost-text);
-  opacity: 0.7;
   text-shadow: 0 0 6px var(--ai-ghost-glow);
   animation: none;
   will-change: auto;
@@ -560,12 +558,10 @@ textarea:focus:not(:focus-visible) {
   0%,
   100% {
     color: var(--ai-ghost-text);
-    opacity: 0.55;
     text-shadow: 0 0 4px var(--ai-ghost-glow);
   }
   50% {
     color: var(--ai-ghost-text-peak);
-    opacity: 0.95;
     text-shadow:
       0 0 8px var(--ai-ghost-glow-peak),
       0 0 16px var(--ai-ghost-glow);

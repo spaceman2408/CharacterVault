@@ -465,7 +465,7 @@ export function ContextPanel({
                           {section.label}
                         </span>
                         {isActive && (
-                          <span className="text-[10px] uppercase tracking-wide text-fg-subtle shrink-0">
+                          <span className="text-[10px] uppercase tracking-wide text-fg-muted shrink-0">
                             editing
                           </span>
                         )}

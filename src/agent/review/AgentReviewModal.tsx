@@ -293,7 +293,7 @@ function ChangeRow({
   return (
     <article
       className={`overflow-hidden rounded-xl border transition-colors ${
-        decision.approved ? 'border-border bg-surface' : 'border-border bg-bg opacity-75'
+        decision.approved ? 'border-border bg-surface' : 'border-border bg-bg opacity-90'
       }`}
     >
       <div className="flex items-center gap-1.5 p-2 sm:gap-2 sm:p-2.5">
