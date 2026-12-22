@@ -9,6 +9,12 @@ const chat = {
   createdAt: '2026-01-01', updatedAt: '2026-01-01',
 };
 
+function mockCounts(counts: Record<string, number>) {
+  vi.spyOn(characterDb.chatNodes, 'where').mockReturnValue({
+    equals: (id: string) => ({ count: async () => counts[id] ?? 0 }),
+  } as never);
+}
+
 it('previews only active messages, using the selected swipe and saved speaker names', async () => {
   vi.spyOn(chatService, 'listChats').mockResolvedValue([
     { ...chat, activeLeafId: 'reply' },
@@ -22,6 +28,7 @@ it('previews only active messages, using the selected swipe and saved speaker na
     { ...node, id: 'mine', chatId: 'other', role: 'user', swipes: ['Hello'], activeSwipe: 0 },
     undefined,
   ]);
+  mockCounts({});
   const rows = await chatService.listChatPreviews('card', 'Ava');
   expect(read).toHaveBeenCalledWith(['reply', 'mine', 'gone']);
   expect(rows.map(row => row.preview)).toEqual([
@@ -30,6 +37,27 @@ it('previews only active messages, using the selected swipe and saved speaker na
     { speaker: 'Sam', text: 'Hello' },
     undefined,
   ]);
+});
+
+it('counts messages and names the persona locked to a chat, else the one last written with', async () => {
+  vi.spyOn(chatService, 'listChats').mockResolvedValue([
+    { ...chat, id: 'locked', activeLeafId: 'a', personaId: 'kai' },
+    { ...chat, id: 'unlocked', activeLeafId: 'b' },
+    { ...chat, id: 'deleted', activeLeafId: 'c', personaId: 'gone' },
+    { ...chat, id: 'empty' },
+  ]);
+  const node = { chatId: 'x', parentId: null, role: 'character', userName: 'Sam', createdAt: chat.createdAt, swipes: ['Hi'], activeSwipe: 0 } as const;
+  vi.spyOn(characterDb.chatNodes, 'bulkGet').mockResolvedValue(
+    ['a', 'b', 'c'].map(id => ({ ...node, swipes: ['Hi'], id })),
+  );
+  vi.spyOn(characterDb.settings, 'get').mockResolvedValue({
+    chat: { personaLibrary: { version: 1, activeId: 'me', items: [
+      { id: 'me', name: 'Me', description: '' }, { id: 'kai', name: 'Kai', description: '' },
+    ] } },
+  } as never);
+  mockCounts({ locked: 12, unlocked: 1 });
+  const rows = await chatService.listChatPreviews('card', 'Ava');
+  expect(rows.map(row => [row.messageCount, row.persona])).toEqual([[12, 'Kai'], [1, 'Sam'], [0, 'Sam'], [0, undefined]]);
 });
 
 it('remembers viewing a chat without changing its edit time', async () => {

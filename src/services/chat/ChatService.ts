@@ -14,12 +14,25 @@ import { normalizeChatSettings } from './chatPresets';
 import { DEFAULT_USER_NAME, messageSnippet, personaName } from './macros';
 
 export interface ChatPreview extends VaultChat {
+  /** Messages on every branch. */
+  messageCount: number;
+  /** The chat's own persona, else the one its latest message was written with. */
+  persona?: string;
   preview?: { speaker: string; text: string };
 }
 
 export interface LoadedChat {
   chat: VaultChat;
   nodes: VaultChatNode[];
+}
+
+/** The chat opened last, or the first one when none has been opened. */
+export function lastOpenedChat<T extends VaultChat>(chats: readonly T[]): T | undefined {
+  let latest = chats[0];
+  for (const chat of chats) {
+    if ((chat.lastOpenedAt ?? '') > (latest.lastOpenedAt ?? '')) latest = chat;
+  }
+  return latest;
 }
 
 async function currentIdentity() {
@@ -37,10 +50,19 @@ export class ChatService {
   async listChatPreviews(characterId: string, characterName: string): Promise<ChatPreview[]> {
     const chats = await this.listChats(characterId);
     const ids = chats.flatMap(chat => chat.activeLeafId ? [chat.activeLeafId] : []);
-    const leaves = await characterDb.chatNodes.bulkGet(ids);
+    const [leaves, counts, settings] = await Promise.all([
+      characterDb.chatNodes.bulkGet(ids),
+      Promise.all(chats.map(chat => characterDb.chatNodes.where('chatId').equals(chat.id).count())),
+      chats.some(chat => chat.personaId) ? characterDb.settings.get('app-settings') : undefined,
+    ]);
+    const personas = new Map(
+      settings ? normalizeChatSettings(settings.chat).personaLibrary.items.map(item => [item.id, personaName(item)]) : [],
+    );
     const previews = new Map<string, ChatPreview['preview']>();
+    const writtenAs = new Map<string, string | undefined>();
     for (const node of leaves) {
       if (!node) continue;
+      writtenAs.set(node.id, node.userName);
       const user = node.userName || DEFAULT_USER_NAME;
       const text = messageSnippet(node, { char: characterName, user });
       if (!text) continue;
@@ -49,16 +71,16 @@ export class ChatService {
         text: text.length > 320 ? text.slice(0, 320) + '…' : text,
       });
     }
-    return chats.map(chat => ({ ...chat, preview: chat.activeLeafId ? previews.get(chat.activeLeafId) : undefined }));
+    return chats.map((chat, index) => ({
+      ...chat,
+      messageCount: counts[index],
+      persona: (chat.personaId && personas.get(chat.personaId)) || (chat.activeLeafId ? writtenAs.get(chat.activeLeafId) : undefined),
+      preview: chat.activeLeafId ? previews.get(chat.activeLeafId) : undefined,
+    }));
   }
 
   async lastChatId(characterId: string): Promise<string | undefined> {
-    const chats = await this.listChats(characterId);
-    let latest = chats[0];
-    for (const chat of chats) {
-      if ((chat.lastOpenedAt ?? '') > (latest.lastOpenedAt ?? '')) latest = chat;
-    }
-    return latest?.id;
+    return lastOpenedChat(await this.listChats(characterId))?.id;
   }
 
   async createChat(character: Character): Promise<VaultChat> {

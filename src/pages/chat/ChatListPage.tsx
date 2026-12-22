@@ -1,30 +1,44 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
 import { useLiveQuery } from 'dexie-react-hooks';
-import { Check, CheckSquare, Loader2, MessageSquarePlus, Pencil, Square, Trash2, X } from 'lucide-react';
+import { ArrowLeft, Check, CheckSquare, MessageCircleMore, Square, Trash2, UserRound, X } from 'lucide-react';
 import type { VaultChat } from '../../db/characterTypes';
-import type { ChatPreview } from '../../services/chat/ChatService';
+import { lastOpenedChat, type ChatPreview } from '../../services/chat/ChatService';
 import { chatService } from '../../services/chat';
 import { ConfirmDialog } from '../../components/ui/ConfirmDialog';
 import { formatRelativeTime } from '../../components/vault/utils';
 import { showEphemeralToast } from '../../utils/ephemeralToast';
-import { ChatPageHeader } from './ChatPageHeader';
+import { ChatCharacterCard } from './ChatCharacterCard';
+import { ChatRowMenu } from './ChatRowMenu';
 import { useLiveCharacter } from './useLiveCharacter';
 
 function ChatSummary({ chat }: { chat: ChatPreview }) {
   return (
     <span className="min-w-0 flex-1 block">
-      <span className="flex items-baseline justify-between gap-2">
-        <span className="truncate text-sm font-medium">{chat.title}</span>
-        <span className="shrink-0 text-xs text-fg-subtle">{formatRelativeTime(chat.updatedAt)}</span>
+      <span className="flex items-baseline justify-between gap-3">
+        <span className="truncate font-semibold">{chat.title}</span>
+        <span className="shrink-0 text-xs text-fg-muted">{formatRelativeTime(chat.updatedAt)}</span>
       </span>
-      <span className="mt-1 line-clamp-2 text-sm leading-5 text-fg-muted wrap-anywhere">
+      <span className="mt-1 line-clamp-2 text-sm leading-relaxed text-fg-muted wrap-anywhere">
         {chat.preview ? (
           <>
             <span className="font-medium text-fg">{chat.preview.speaker}: </span>
             {chat.preview.text}
           </>
         ) : 'No messages yet'}
+      </span>
+      <span className="mt-2.5 flex items-center gap-4 text-xs text-fg-muted">
+        <span className="flex shrink-0 items-center gap-1.5">
+          <MessageCircleMore aria-hidden="true" className="size-3.5" />
+          {chat.messageCount} {chat.messageCount === 1 ? 'message' : 'messages'}
+        </span>
+        {chat.persona && (
+          <span className="flex min-w-0 items-center gap-1.5">
+            <UserRound aria-hidden="true" className="size-3.5 shrink-0" />
+            <span className="sr-only">Persona: </span>
+            <span className="truncate">{chat.persona}</span>
+          </span>
+        )}
       </span>
     </span>
   );
@@ -135,135 +149,135 @@ export function ChatListPage(): React.ReactElement {
         onCancel={() => setPendingBulk(false)}
       />
 
-      <ChatPageHeader
-        characterId={characterId}
-        title={character?.name ?? ''}
-        subtitle="Chats"
-        thumbnail={character?.thumbnailData}
-        backLabel="Back to Library"
-        onBack={() => navigate('/')}
-      >
-        {chats.length > 1 && (
+      <header className="shrink-0 border-b border-border bg-surface/80 backdrop-blur-xl">
+        <div className="mx-auto flex h-14 max-w-6xl items-center px-4 sm:px-6">
           <button
-            onClick={() => setSelected(selected ? null : new Set())}
-            aria-pressed={!!selected}
-            className={`flex items-center gap-2 px-3 py-2 rounded-lg text-sm font-medium transition-colors ${
-              selected ? 'bg-accent-soft text-accent' : 'text-fg-muted hover:text-fg hover:bg-hover'
-            }`}
+            onClick={() => navigate('/')}
+            className="-ml-2 flex items-center gap-2 rounded-lg px-2 py-1.5 text-sm font-medium text-fg-muted transition-colors hover:bg-accent-soft hover:text-accent"
           >
-            <CheckSquare className="w-4 h-4" />
-            {selected ? 'Done' : 'Select'}
+            <ArrowLeft className="w-4 h-4" />
+            Library
           </button>
-        )}
-        <button
-          onClick={() => void handleNewChat()}
-          disabled={!character || creating}
-          className="flex items-center gap-2 px-3 py-2 rounded-lg text-sm font-medium bg-accent text-accent-fg hover:opacity-90 disabled:opacity-50 transition-all active:scale-95"
-        >
-          {creating ? <Loader2 className="w-4 h-4 animate-spin" /> : <MessageSquarePlus className="w-4 h-4" />}
-          New chat
-        </button>
-      </ChatPageHeader>
+        </div>
+      </header>
 
       <main className="flex-1 overflow-y-auto">
-        <div className="max-w-4xl mx-auto px-4 sm:px-6 py-6">
-          {previews !== undefined && chats.length === 0 && (
-            <p className="text-sm text-fg-muted text-center py-16">No chats yet.</p>
-          )}
-          {selected && (
-            <div className="sticky top-0 z-10 mb-3 flex flex-wrap items-center gap-2 rounded-xl border border-border bg-surface/95 px-4 py-2 text-sm backdrop-blur">
-              <span className="mr-auto text-fg-muted" role="status">{chosen.length} selected</span>
-              <button
-                onClick={() => setSelected(chosen.length === chats.length ? new Set() : new Set(chats.map((chat) => chat.id)))}
-                className="rounded-lg px-3 py-1.5 font-medium text-fg-muted hover:bg-hover hover:text-fg"
-              >
-                {chosen.length === chats.length ? 'Clear' : 'Select all'}
-              </button>
-              <button
-                onClick={() => setPendingBulk(true)}
-                disabled={!chosen.length}
-                className="flex items-center gap-2 rounded-lg bg-danger px-3 py-1.5 font-medium text-white hover:opacity-90 disabled:opacity-40"
-              >
-                <Trash2 className="w-4 h-4" /> Delete
-              </button>
+        <div className="mx-auto grid max-w-6xl gap-8 px-4 py-6 sm:px-6 lg:grid-cols-[17rem_minmax(0,1fr)] lg:gap-10 lg:py-8">
+          <ChatCharacterCard
+            characterId={characterId}
+            character={character}
+            latest={lastOpenedChat(chats)}
+            creating={creating}
+            onContinue={(chat) => navigate(`/chat/${characterId}/${chat.id}`)}
+            onNewChat={() => void handleNewChat()}
+          />
+
+          <section aria-labelledby="chats-heading" className="min-w-0">
+            <div className="mb-3 flex min-h-9 items-center gap-2">
+              <h2 id="chats-heading" className="text-lg font-semibold text-fg">Chats</h2>
+              {chats.length > 0 && <span className="text-sm text-fg-muted">{chats.length}</span>}
+              {chats.length > 1 && (
+                <button
+                  onClick={() => setSelected(selected ? null : new Set())}
+                  aria-pressed={!!selected}
+                  className={`ml-auto flex items-center gap-2 px-3 py-2 rounded-lg text-sm font-medium transition-colors ${
+                    selected ? 'bg-accent-soft text-accent' : 'text-fg-muted hover:text-fg hover:bg-hover'
+                  }`}
+                >
+                  <CheckSquare className="w-4 h-4" />
+                  {selected ? 'Done' : 'Select'}
+                </button>
+              )}
             </div>
-          )}
-          <ul className="flex flex-col gap-2">
-            {chats.map((chat) => (
-              <li
-                key={chat.id}
-                className="group flex items-center gap-3 px-4 py-3 rounded-xl bg-surface border border-border hover:border-accent/40 transition-colors"
-              >
-                {selected ? (
-                  <button
-                    onClick={() => toggle(chat.id)}
-                    aria-pressed={selected.has(chat.id)}
-                    className="flex-1 min-w-0 flex items-center gap-3 text-left"
-                  >
-                    {selected.has(chat.id)
-                      ? <CheckSquare className="w-5 h-5 shrink-0 text-accent" />
-                      : <Square className="w-5 h-5 shrink-0 text-fg-muted" />}
-                    <ChatSummary chat={chat} />
-                  </button>
-                ) : renaming?.id === chat.id ? (
-                  <form
-                    className="flex-1 flex items-center gap-2"
-                    onSubmit={(e) => {
-                      e.preventDefault();
-                      void commitRename();
-                    }}
-                  >
-                    <input
-                      autoFocus
-                      value={renaming.title}
-                      onChange={(e) => setRenaming({ id: chat.id, title: e.target.value })}
-                      onKeyDown={(e) => {
-                        if (e.key === 'Escape') setRenaming(null);
-                      }}
-                      className="flex-1 min-w-0 px-2 py-1 rounded-md bg-bg border border-border text-sm focus:outline-none focus:border-accent"
-                      aria-label="Chat name"
-                    />
-                    <button type="submit" className="p-1.5 rounded-md text-fg-muted hover:text-accent" aria-label="Save name">
-                      <Check className="w-4 h-4" />
-                    </button>
+            {previews !== undefined && chats.length === 0 && (
+              <p className="rounded-2xl border border-dashed border-border py-16 text-center text-sm text-fg-muted">No chats yet.</p>
+            )}
+            {selected && (
+              <div className="sticky top-0 z-10 mb-3 flex flex-wrap items-center gap-2 rounded-xl border border-border bg-surface/95 px-4 py-2 text-sm backdrop-blur">
+                <span className="mr-auto text-fg-muted" role="status">{chosen.length} selected</span>
+                <button
+                  onClick={() => setSelected(chosen.length === chats.length ? new Set() : new Set(chats.map((chat) => chat.id)))}
+                  className="rounded-lg px-3 py-1.5 font-medium text-fg-muted hover:bg-hover hover:text-fg"
+                >
+                  {chosen.length === chats.length ? 'Clear' : 'Select all'}
+                </button>
+                <button
+                  onClick={() => setPendingBulk(true)}
+                  disabled={!chosen.length}
+                  className="flex items-center gap-2 rounded-lg bg-danger px-3 py-1.5 font-medium text-white hover:opacity-90 disabled:opacity-40"
+                >
+                  <Trash2 className="w-4 h-4" /> Delete
+                </button>
+              </div>
+            )}
+            <ul className="flex flex-col gap-2">
+              {chats.map((chat) => (
+                <li
+                  key={chat.id}
+                  className="flex items-start gap-1 rounded-2xl border border-border bg-surface pr-2 transition-colors hover:border-accent/40"
+                >
+                  {selected ? (
                     <button
-                      type="button"
-                      onClick={() => setRenaming(null)}
-                      className="p-1.5 rounded-md text-fg-muted hover:text-fg"
-                      aria-label="Cancel rename"
+                      onClick={() => toggle(chat.id)}
+                      aria-pressed={selected.has(chat.id)}
+                      className="flex-1 min-w-0 flex items-center gap-3 rounded-2xl py-4 pl-4 pr-2 text-left"
                     >
-                      <X className="w-4 h-4" />
-                    </button>
-                  </form>
-                ) : (
-                  <>
-                    <button
-                      onClick={() => navigate(`/chat/${chat.characterId}/${chat.id}`)}
-                      className="flex-1 min-w-0 text-left"
-                    >
+                      {selected.has(chat.id)
+                        ? <CheckSquare className="w-5 h-5 shrink-0 text-accent" />
+                        : <Square className="w-5 h-5 shrink-0 text-fg-muted" />}
                       <ChatSummary chat={chat} />
                     </button>
-                    <button
-                      onClick={() => setRenaming({ id: chat.id, title: chat.title })}
-                      className="p-2 rounded-lg text-fg-muted hover:text-accent hover:bg-accent-soft transition-colors"
-                      title="Rename"
-                      aria-label={`Rename ${chat.title}`}
+                  ) : renaming?.id === chat.id ? (
+                    <form
+                      className="flex-1 flex items-center gap-2 py-4 pl-4 pr-2"
+                      onSubmit={(e) => {
+                        e.preventDefault();
+                        void commitRename();
+                      }}
                     >
-                      <Pencil className="w-4 h-4" />
-                    </button>
-                    <button
-                      onClick={() => setPendingDelete(chat)}
-                      className="p-2 rounded-lg text-fg-muted hover:text-danger hover:bg-danger-soft transition-colors"
-                      title="Delete"
-                      aria-label={`Delete ${chat.title}`}
-                    >
-                      <Trash2 className="w-4 h-4" />
-                    </button>
-                  </>
-                )}
-              </li>
-            ))}
-          </ul>
+                      <input
+                        autoFocus
+                        value={renaming.title}
+                        onChange={(e) => setRenaming({ id: chat.id, title: e.target.value })}
+                        onKeyDown={(e) => {
+                          if (e.key === 'Escape') setRenaming(null);
+                        }}
+                        className="flex-1 min-w-0 px-2 py-1 rounded-md bg-bg border border-border text-sm focus:outline-none focus:border-accent"
+                        aria-label="Chat name"
+                      />
+                      <button type="submit" className="p-1.5 rounded-md text-fg-muted hover:text-accent" aria-label="Save name">
+                        <Check className="w-4 h-4" />
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => setRenaming(null)}
+                        className="p-1.5 rounded-md text-fg-muted hover:text-fg"
+                        aria-label="Cancel rename"
+                      >
+                        <X className="w-4 h-4" />
+                      </button>
+                    </form>
+                  ) : (
+                    <>
+                      <button
+                        onClick={() => navigate(`/chat/${chat.characterId}/${chat.id}`)}
+                        className="flex-1 min-w-0 rounded-2xl py-4 pl-4 pr-2 text-left"
+                      >
+                        <ChatSummary chat={chat} />
+                      </button>
+                      <div className="pt-2.5">
+                        <ChatRowMenu
+                          title={chat.title}
+                          onRename={() => setRenaming({ id: chat.id, title: chat.title })}
+                          onDelete={() => setPendingDelete(chat)}
+                        />
+                      </div>
+                    </>
+                  )}
+                </li>
+              ))}
+            </ul>
+          </section>
         </div>
       </main>
     </div>
