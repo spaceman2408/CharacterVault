@@ -158,11 +158,11 @@ export function PersonaEditor({ library, initial, isNew, onSave, onSaveToTavern,
         if (expanded) setAgent('hidden');
         else close();
       }}
-      className={`m-auto max-h-none ${expanded ? 'open:flex h-dvh sm:h-[90dvh] w-full lg:w-[min(76rem,100%)]' : 'w-[min(48rem,100%)]'} max-w-none overflow-hidden bg-surface text-fg shadow-2xl backdrop:bg-overlay backdrop:backdrop-blur-sm sm:rounded-2xl sm:border sm:border-border`}
+      className={`m-auto max-h-none ${expanded ? 'open:flex h-dvh sm:h-[90dvh] lg:h-[min(43rem,96dvh)] w-full lg:w-[min(76rem,100%)]' : 'w-[min(48rem,100%)]'} max-w-none overflow-hidden bg-surface text-fg shadow-2xl backdrop:bg-overlay backdrop:backdrop-blur-sm sm:rounded-2xl sm:border sm:border-border`}
     >
       <div ref={setPortalTarget} />
       <div className={expanded ? 'hidden min-w-0 flex-1 flex-col lg:flex' : 'flex h-dvh flex-col sm:h-auto sm:max-h-[90dvh]'}>
-        <header className="flex items-center gap-3 border-b border-border px-4 py-3 sm:px-6">
+        <header className={`flex items-center gap-3 border-b border-border px-4 sm:px-6 ${expanded ? 'bg-muted/50 py-2' : 'py-3'}`}>
           <h2 id="persona-editor-title" className="flex-1 text-lg font-semibold">{isNew ? 'New persona' : 'Edit persona'}</h2>
           <button type="button" className={button} disabled={busy} aria-label="Export persona as JSON"
             title="Export persona as JSON" onClick={() => downloadPersona(draft)}>
@@ -233,7 +233,7 @@ export function PersonaEditor({ library, initial, isNew, onSave, onSaveToTavern,
                     {applyChatMacros(draft.description, { user: name, char: 'Character' }) || 'No description'}
                   </div>
                 ) : (
-                  <textarea className={`${field} min-h-52 resize-y leading-relaxed`} id="persona-description" rows={9}
+                  <textarea className={`${field} min-h-52 resize-y leading-relaxed`} id="persona-description" rows={expanded ? 8 : 9}
                     placeholder="Describe your persona’s background, appearance and personality…"
                     value={draft.description} onChange={e => setDraft({ ...draft, description: e.target.value })} />
                 )}
@@ -259,7 +259,7 @@ export function PersonaEditor({ library, initial, isNew, onSave, onSaveToTavern,
           </fieldset>
         </div>
         {error && <p role="alert" className="px-5 pb-3 text-sm text-danger">{error}</p>}
-        <footer className="flex flex-wrap items-center justify-end gap-2 border-t border-border px-4 py-3 sm:px-6">
+        <footer className={`flex flex-wrap items-center justify-end gap-2 border-t border-border px-4 py-3 sm:px-6 ${expanded ? 'min-h-[5.5rem]' : ''}`}>
           {discard ? (
             <>
               <p role="alert" className="mr-auto text-sm">{agentBusy ? 'Leave the agent and discard pending changes?' : 'Discard unsaved changes?'}</p>
@@ -289,7 +289,7 @@ export function PersonaEditor({ library, initial, isNew, onSave, onSaveToTavern,
         </footer>
       </div>
       {agent !== 'closed' && portalTarget && (
-        <aside aria-label="Persona agent" className={expanded ? 'min-w-0 flex-1 lg:flex-none lg:w-[min(38%,28rem)]' : 'hidden'}>
+        <aside aria-label="Persona agent" className={expanded ? 'min-w-0 flex-1 lg:flex-none lg:w-[42%]' : 'hidden'}>
           <PortalTarget value={portalTarget}>
             <PersonaAgentChat draft={draft} library={library} isNew={isNew} visible={expanded}
               onSettings={() => setSettingsOpen(true)} onApply={setDraft} onBusy={setAgentBusy} onClose={() => setAgent('hidden')} />

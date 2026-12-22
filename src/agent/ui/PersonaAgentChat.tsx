@@ -98,7 +98,7 @@ export function PersonaAgentChat({ draft, isNew, library, visible, onSettings, o
       <AgentChatPanel
         session={session}
         title="Persona agent"
-        headerLeading={<Bot className="size-4 shrink-0 text-accent" />}
+        headerLeading={<Bot className="size-4 shrink-0 text-accent lg:h-9" />}
         headerActions={<>
           <button type="button" title="Persona agent settings" aria-label="Persona agent settings"
             disabled={busy} className="rounded-lg p-1.5 hover:bg-hover disabled:opacity-50" onClick={onSettings}>
