@@ -147,6 +147,22 @@ export function CharacterCard({
     await onExport(character.id, format);
   };
 
+  // Phones have no room for a fifth button in the top row, so Chat sits in the bottom corner there.
+  const chatButton = (className: string) => (
+    <button
+      type="button"
+      onClick={(e) => {
+        e.stopPropagation();
+        navigate(`/chat/${character.id}`);
+      }}
+      className={`${cardActionBtnClass} ${className}`}
+      title="Chat"
+      aria-label={`Chat with ${character.name}`}
+    >
+      <MessageCircleMore className="w-4 h-4 sm:w-3.5 sm:h-3.5" />
+    </button>
+  );
+
   return (
     <div
       className={`${cardFrameClass} cursor-pointer select-none ${
@@ -190,22 +206,13 @@ export function CharacterCard({
               className="absolute bottom-1.5 right-1.5 sm:bottom-auto sm:right-auto sm:top-2 sm:left-2"
             />
 
+            {chatButton('absolute bottom-1.5 left-1.5 sm:hidden')}
+
             <div
               className={cardActionsClass}
               onClick={(e) => e.stopPropagation()}
             >
-              <button
-                type="button"
-                onClick={(e) => {
-                  e.stopPropagation();
-                  navigate(`/chat/${character.id}`);
-                }}
-                className={cardActionBtnClass}
-                title="Chat"
-                aria-label={`Chat with ${character.name}`}
-              >
-                <MessageCircleMore className="w-4 h-4 sm:w-3.5 sm:h-3.5" />
-              </button>
+              {chatButton('max-sm:hidden')}
               <button
                 type="button"
                 onClick={openDetails}

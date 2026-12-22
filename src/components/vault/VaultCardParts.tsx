@@ -4,7 +4,7 @@ export const cardFrameClass =
   'group relative flex min-w-0 flex-col bg-surface rounded-2xl border shadow-xs hover:shadow-xl transition-all duration-300 overflow-hidden';
 
 export const cardActionsClass =
-  'absolute top-1.5 right-1.5 sm:top-2 sm:right-2 flex flex-row gap-1 transition-all duration-200 opacity-100 translate-y-0 ' +
+  'absolute top-1.5 right-1.5 sm:top-2 sm:right-2 flex flex-row gap-0.5 sm:gap-1 transition-all duration-200 opacity-100 translate-y-0 ' +
   'sm:opacity-0 sm:-translate-y-2 sm:group-hover:opacity-100 sm:group-hover:translate-y-0 sm:group-focus-within:opacity-100 sm:group-focus-within:translate-y-0';
 
 export const cardBodyClass = 'flex flex-col gap-0 p-2.5 sm:gap-2.5 sm:p-4 flex-1';
