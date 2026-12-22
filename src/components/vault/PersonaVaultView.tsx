@@ -135,7 +135,7 @@ function PersonaRow({ item, vault, clash }: PersonaItemProps) {
         onClick={() => vault.edit(item.id)}
         className="flex min-w-0 flex-1 items-center gap-3 p-3 text-left focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-accent sm:p-4"
       >
-        <ChatAvatar name={name} src={vault.thumbnails.get(item.id) ?? item.avatar} tone="user" className="size-16 rounded-xl text-lg!" />
+        <ChatAvatar id={item.id} name={name} src={vault.thumbnails.get(item.id) ?? item.avatar} tone="user" className="size-16 rounded-xl" />
         <span className="flex min-w-0 flex-1 flex-col gap-1">
           <span className="truncate font-semibold text-fg group-hover:text-accent">{name}</span>
           <PersonaLink item={item} text={linkLabel} />
@@ -195,7 +195,7 @@ export function PersonaVaultView({ vault, searchQuery }: { vault: Vault; searchQ
             label={`Edit ${label(active)}, active in all chats`}
             title="Active in all chats"
             prefix="Active"
-            avatar={<ChatAvatar name={label(active)} src={vault.thumbnails.get(active.id) ?? active.avatar} tone="user" className="size-full text-[9px]!" />}
+            avatar={<ChatAvatar id={active.id} name={label(active)} src={vault.thumbnails.get(active.id) ?? active.avatar} tone="user" className="size-full" />}
             icon={Pencil}
             onClick={() => vault.edit(active.id)}
           />

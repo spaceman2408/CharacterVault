@@ -118,7 +118,7 @@ function CardTransfers({ connection }: { connection: Connection }) {
               <label key={item.id} className={`relative flex min-w-0 cursor-pointer items-center gap-3 rounded-lg border p-2 focus-within:ring-2 focus-within:ring-inset focus-within:ring-accent ${selected === item.id ? 'border-accent bg-accent-soft' : 'border-border hover:bg-hover'}`}>
                 <input type="radio" className="sr-only" name="card" value={item.id} checked={selected === item.id}
                   disabled={busy} onChange={() => setSelected(item.id)} />
-                <ChatAvatar name={item.name} src={item.thumbnailData} tone="character" className="size-10 rounded-lg" />
+                <ChatAvatar id={item.id} name={item.name} src={item.thumbnailData} tone="character" className="size-10 rounded-lg" />
                 <span className="min-w-0 flex-1">
                   <span className="block truncate text-sm font-medium">{item.name}</span>
                   <span className="block truncate text-xs text-fg-muted">{new Date(item.updatedAt).toLocaleString()}</span>

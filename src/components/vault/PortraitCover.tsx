@@ -153,10 +153,18 @@ const CHARACTERS = [Knight, Wanderer, Sage, Royal];
 const PERSONAS = [ShortHair, LongHair, BunHair, CurlyHair];
 
 /** Stands in for a character or persona without a picture. */
-export function PortraitCover({ id, kind }: { id: string; kind: 'character' | 'persona' }): React.ReactElement {
-  const { Scene, palette, skyId } = pickCover(id, kind === 'character' ? CHARACTERS : PERSONAS);
+export function PortraitCover({
+  id,
+  kind,
+  small = false,
+}: {
+  id: string;
+  kind: 'character' | 'persona';
+  small?: boolean;
+}): React.ReactElement {
+  const { Scene, palette } = pickCover(id, kind === 'character' ? CHARACTERS : PERSONAS);
   return (
-    <CoverArt palette={palette} skyId={skyId} moon={MOON}>
+    <CoverArt palette={palette} moon={MOON} crop={small ? '54 70 192 192' : undefined}>
       <Scene p={palette} />
     </CoverArt>
   );

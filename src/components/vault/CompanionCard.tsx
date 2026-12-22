@@ -10,7 +10,7 @@ const PALETTE: CoverPalette = {
 function Portrait() {
   const p = PALETTE;
   return (
-    <CoverArt palette={p} skyId="companion-sky" moon={{ y: 168, r: 88 }}>
+    <CoverArt palette={p} moon={{ y: 168, r: 88 }}>
       <path d="M150 112V80" stroke={p.near} strokeWidth="7" strokeLinecap="round" />
       <circle cx="150" cy="70" r="12" fill={p.light} />
       <path d="M30 400c0-84 46-122 120-122s120 38 120 122z" fill={p.near} />

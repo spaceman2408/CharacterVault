@@ -1,19 +1,22 @@
+import { useId } from 'react';
 import type { CoverPalette } from './coverPalettes';
 
 export function CoverArt({
   palette: p,
-  skyId,
   moon,
+  crop,
   children,
 }: {
   palette: CoverPalette;
-  skyId: string;
   moon: { y: number; r: number };
+  /** Square viewBox for icon-sized spots. */
+  crop?: string;
   children: React.ReactNode;
 }): React.ReactElement {
+  const skyId = useId();
   return (
-    <svg viewBox="0 0 300 400" preserveAspectRatio="xMidYMid slice" aria-hidden="true"
-      className="absolute inset-0 size-full transition-transform duration-500 ease-out group-hover:scale-105">
+    <svg viewBox={crop ?? '0 0 300 400'} preserveAspectRatio="xMidYMid slice" aria-hidden="true"
+      className={`absolute inset-0 size-full ${crop ? '' : 'transition-transform duration-500 ease-out group-hover:scale-105'}`}>
       <defs>
         <linearGradient id={skyId} x1="0" y1="0" x2="0" y2="1">
           <stop offset="0" stopColor={p.top} />

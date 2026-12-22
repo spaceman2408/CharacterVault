@@ -13,7 +13,7 @@ interface PersonaPickerProps {
 function Identity({ item }: { item: PersonaEntry }) {
   return (
     <>
-      <ChatAvatar name={item.name || 'User'} src={item.avatar} tone="user" className="size-10 rounded-lg" />
+      <ChatAvatar id={item.id} name={item.name || 'User'} src={item.avatar} tone="user" className="size-10 rounded-lg" />
       <span className="min-w-0 flex-1">
         <span className="block truncate font-medium">{item.name.trim() || 'User'}</span>
         <span className="block truncate text-xs text-fg-muted">{item.title?.trim() || item.link?.key || item.description.trim().slice(0, 100) || 'No description'}</span>

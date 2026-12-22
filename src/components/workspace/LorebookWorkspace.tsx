@@ -6,7 +6,6 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   ArrowLeft,
-  Book,
   Download,
   History,
   Search,
@@ -67,6 +66,7 @@ import {
 import { lorebookAttachmentService } from '../../services/LorebookAttachmentService';
 import { lorebookSnapshotService } from '../../services/LorebookSnapshotService';
 import { showEphemeralToast } from '../../utils/ephemeralToast';
+import { LorebookCover } from '../vault/LorebookCover';
 
 const LINKED_CHARACTER_SYNC_MS = 400;
 
@@ -634,8 +634,8 @@ export function LorebookWorkspace(): React.ReactElement {
           </button>
 
           <div className="flex items-center gap-2 md:gap-3 min-w-0">
-            <div className="hidden h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-hover sm:flex md:h-10 md:w-10">
-              <Book className="h-4 w-4 text-accent md:h-5 md:w-5" />
+            <div className="relative hidden h-8 w-8 shrink-0 overflow-hidden rounded-lg sm:block md:h-10 md:w-10">
+              <LorebookCover id={currentLorebook.id} small />
             </div>
             <div className="min-w-0">
               <input

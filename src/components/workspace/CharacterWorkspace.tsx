@@ -73,6 +73,7 @@ import {
   Image as ImageIcon,
 } from 'lucide-react';
 import { ConfirmDeleteDialog } from '../editor/ConfirmDeleteDialog';
+import { PortraitCover } from '../vault/PortraitCover';
 
 interface ToastNotification {
   id: string;
@@ -598,8 +599,8 @@ function CharacterHeader({
               className="w-8 h-8 md:w-10 md:h-10 rounded-lg object-cover border border-border shrink-0"
             />
           ) : (
-            <div className="w-8 h-8 md:w-10 md:h-10 rounded-lg bg-hover flex items-center justify-center shrink-0">
-              <User className="w-4 h-4 md:w-5 md:h-5 text-fg-muted" />
+            <div className="relative w-8 h-8 md:w-10 md:h-10 rounded-lg overflow-hidden shrink-0">
+              <PortraitCover id={currentCharacter.id} kind="character" small />
             </div>
           )}
           <div className="min-w-0">

@@ -1,11 +1,12 @@
 import React from 'react';
-import { User, Users } from 'lucide-react';
+import { Users } from 'lucide-react';
 import type { CharacterListItem } from '../../db';
 import type { CardExportFormat } from './types';
 import type { VaultLibrary } from './useVaultLibrary';
 import { VaultLibraryView, type VaultItemActions } from './VaultLibraryView';
 import { CharacterCard } from './CharacterCard';
 import { ImportCard } from './ImportCard';
+import { PortraitCover } from './PortraitCover';
 import { VaultCardSkeleton } from './VaultCardSkeleton';
 
 export interface CharacterVaultViewProps {
@@ -58,9 +59,7 @@ export function CharacterVaultView({
         item.thumbnailData ? (
           <img src={item.thumbnailData} alt="" className="w-full h-full object-cover" />
         ) : (
-          <div className="flex items-center justify-center w-full h-full text-fg-subtle">
-            <User className="w-4 h-4" />
-          </div>
+          <PortraitCover id={item.id} kind="character" small />
         )
       }
       renderCard={(item, context) => (

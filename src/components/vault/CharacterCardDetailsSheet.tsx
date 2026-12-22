@@ -5,11 +5,11 @@ import {
   Hash,
   ImageOff,
   Pencil,
-  User,
   X,
 } from 'lucide-react';
 import { formatTokenEstimate } from '../../services/AIService';
 import type { CharacterListItem } from '../../db';
+import { PortraitCover } from './PortraitCover';
 import { formatRelativeTime } from './utils';
 
 function formatAbsoluteTime(timestamp?: string): string {
@@ -99,7 +99,7 @@ export function CharacterCardDetailsSheet({
 
         <div className="p-4 sm:p-5 space-y-5">
           <div className="flex items-start gap-3">
-            <div className="w-16 h-20 rounded-xl overflow-hidden bg-muted border border-border shrink-0">
+            <div className="relative w-16 h-20 rounded-xl overflow-hidden bg-muted border border-border shrink-0">
               {hasImage ? (
                 <img
                   src={character.thumbnailData}
@@ -107,9 +107,7 @@ export function CharacterCardDetailsSheet({
                   className="w-full h-full object-cover"
                 />
               ) : (
-                <div className="flex items-center justify-center w-full h-full text-fg-subtle">
-                  <User className="w-7 h-7" />
-                </div>
+                <PortraitCover id={character.id} kind="character" small />
               )}
             </div>
             <div className="min-w-0 flex-1 pt-0.5">

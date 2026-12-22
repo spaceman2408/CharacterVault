@@ -4,9 +4,10 @@ import { PortalTarget } from '../ui/PortalTarget';
 import { useEffect, useRef, useState } from 'react';
 import { chatHistoryService } from '../../services/ChatHistoryService';
 import { PersonaAgentChat } from '../../agent';
-import { Bot, Copy, Download, Eye, ImagePlus, Pencil, Trash2, UserRound, X } from 'lucide-react';
+import { Bot, Copy, Download, Eye, ImagePlus, Pencil, Trash2, X } from 'lucide-react';
 import type { PersonaEntry, PersonaLibrary } from '../../db/characterTypes';
 import { applyChatMacros, personaName } from '../../services/chat/macros';
+import { PortraitCover } from '../vault/PortraitCover';
 import { PersonaPicker } from './PersonaPicker';
 import './PersonaEditor.css';
 
@@ -182,9 +183,9 @@ export function PersonaEditor({ library, initial, isNew, onSave, onSaveToTavern,
         <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain sm:flex-auto">
           <fieldset disabled={busy || discard} className="grid min-w-0 gap-5 p-4 sm:grid-cols-[12rem_1fr] sm:gap-6 sm:p-6">
             <div className="flex items-center gap-3 sm:block sm:space-y-3">
-              <div className="flex aspect-[3/4] w-24 shrink-0 items-center justify-center overflow-hidden rounded-xl border border-border bg-accent-soft text-accent sm:w-full">
+              <div className="relative flex aspect-[3/4] w-24 shrink-0 items-center justify-center overflow-hidden rounded-xl border border-border bg-accent-soft text-accent sm:w-full">
                 {draft.avatar ? <img src={draft.avatar} className="size-full object-contain" alt={`Portrait of ${name}`} />
-                  : <UserRound aria-hidden="true" className="size-12 opacity-60" strokeWidth={1.5} />}
+                  : <PortraitCover id={initial.id} kind="persona" />}
               </div>
               <div className="min-w-0 space-y-2">
                 <input type="file" hidden aria-label="Choose portrait file" ref={portrait} accept="image/png,image/jpeg,image/gif,image/webp"

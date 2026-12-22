@@ -96,7 +96,7 @@ export function ChatPersonaMenu({ name, avatar, disabled, current, chatPersonaId
         aria-expanded={open}
         aria-haspopup="dialog"
       >
-        <ChatAvatar name={name} src={avatar} tone="user" className={`w-7 h-7 rounded-lg ring-2 ${overridden ? 'ring-success' : 'ring-danger/70'}`} />
+        <ChatAvatar id={current} name={name} src={avatar} tone="user" className={`w-7 h-7 rounded-lg ring-2 ${overridden ? 'ring-success' : 'ring-danger/70'}`} />
         <span aria-hidden="true" className={`absolute bottom-0.5 right-0.5 rounded-full bg-surface p-0.5 ${overridden ? 'text-success' : 'text-danger'}`}>
           {overridden ? <Lock className="size-2.5" /> : <LockOpen className="size-2.5" />}
         </span>
@@ -148,7 +148,7 @@ export function ChatPersonaMenu({ name, avatar, disabled, current, chatPersonaId
                     onClick={() => choose(item.id)}
                     className="flex w-full items-center gap-2 rounded-lg p-2 text-left text-sm hover:bg-hover focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-accent"
                   >
-                    <ChatAvatar name={label(item)} src={thumbnails.get(item.id) ?? item.avatar} tone="user" className="size-8 rounded-lg" />
+                    <ChatAvatar id={item.id} name={label(item)} src={thumbnails.get(item.id) ?? item.avatar} tone="user" className="size-8 rounded-lg" />
                     <span className="min-w-0 flex-1">
                       <span className="block truncate font-medium text-fg">{label(item)}</span>
                       {sub && <span className="block truncate text-xs text-fg-muted">{sub}</span>}

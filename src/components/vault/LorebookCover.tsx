@@ -76,10 +76,10 @@ function Spires({ p }: { p: CoverPalette }) {
 const SCENES = [Castle, Forest, Voyage, Spires];
 
 /** Lorebooks have no image of their own. */
-export function LorebookCover({ id }: { id: string }): React.ReactElement {
-  const { Scene, palette: p, skyId } = pickCover(id, SCENES);
+export function LorebookCover({ id, small = false }: { id: string; small?: boolean }): React.ReactElement {
+  const { Scene, palette: p } = pickCover(id, SCENES);
   return (
-    <CoverArt palette={p} skyId={skyId} moon={{ y: 111, r: 52 }}>
+    <CoverArt palette={p} moon={{ y: 111, r: 52 }} crop={small ? '44 56 212 212' : undefined}>
       <g transform="translate(0 -24)">
         <ellipse cx="150" cy="330" rx="136" ry="16" fill={p.near} opacity=".7" />
         <path d="M44 250 12 304v14q72-22 138 6 66-28 138-6v-14l-32-54z" fill={p.cover} />

@@ -43,7 +43,7 @@ export function ChatPageHeader({
         >
           <ArrowLeft className="w-4 h-4" />
         </button>
-        <ChatAvatar name={title} src={thumbnail} tone="character" className="w-10 h-10 rounded-xl" />
+        <ChatAvatar id={characterId} name={title} src={thumbnail} tone="character" className="w-10 h-10 rounded-xl" />
         <div className="min-w-0 flex-1">
           <h1 className="text-sm font-semibold">
             <Link

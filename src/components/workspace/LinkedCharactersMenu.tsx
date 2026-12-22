@@ -5,9 +5,10 @@
 
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
-import { ChevronRight, Loader2, User, Users } from 'lucide-react';
+import { ChevronRight, Loader2, Users } from 'lucide-react';
 import type { CharacterListItem } from '../../db/characterTypes';
 import { lorebookAttachmentService } from '../../services/LorebookAttachmentService';
+import { PortraitCover } from '../vault/PortraitCover';
 
 interface LinkedCharactersMenuProps {
   lorebookId: string;
@@ -229,9 +230,7 @@ export function LinkedCharactersMenu({
                             className="h-full w-full object-cover"
                           />
                         ) : (
-                          <div className="flex h-full w-full items-center justify-center text-fg-subtle">
-                            <User className="h-3.5 w-3.5" />
-                          </div>
+                          <PortraitCover id={character.id} kind="character" small />
                         )}
                       </div>
                       <span className="min-w-0 flex-1 truncate text-sm font-medium text-fg">

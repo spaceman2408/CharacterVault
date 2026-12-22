@@ -7,6 +7,7 @@ import { showEphemeralToast } from '../../utils/ephemeralToast';
 import type { VaultLibrary } from './useVaultLibrary';
 import { VaultLibraryView, type VaultItemActions } from './VaultLibraryView';
 import { LorebookCard } from './LorebookCard';
+import { LorebookCover } from './LorebookCover';
 import { TavernImportButton } from './TavernImportButton';
 import { VaultCardSkeleton } from './VaultCardSkeleton';
 
@@ -70,11 +71,7 @@ export function LorebookVaultView({
           New Lorebook
         </button>
       }
-      renderAvatar={() => (
-        <div className="flex items-center justify-center w-full h-full text-accent">
-          <Book className="w-4 h-4" />
-        </div>
-      )}
+      renderAvatar={(item) => <LorebookCover id={item.id} small />}
       renderCard={(item, context) => (
         <LorebookCard
           key={item.id}

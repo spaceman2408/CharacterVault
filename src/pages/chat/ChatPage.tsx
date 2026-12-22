@@ -372,6 +372,7 @@ function ChatView({ characterId, chatId }: { characterId: string; chatId: string
                     node={node}
                     name={isCharacter ? context.char : context.user}
                     thumbnail={isCharacter ? character?.thumbnailData : node.personaId && session.personaAvatars.get(node.personaId)}
+                    senderId={isCharacter ? characterId : node.personaId}
                     style={style}
                     text={applyChatMacros(display, context)}
                     reasoning={showReasoning ? reasoning : undefined}
@@ -441,6 +442,7 @@ function ChatView({ characterId, chatId }: { characterId: string; chatId: string
                   }}
                   name={names.char}
                   thumbnail={character?.thumbnailData}
+                  senderId={characterId}
                   style={style}
                   text={draft.text}
                   reasoning={showReasoning ? draft.reasoning : undefined}

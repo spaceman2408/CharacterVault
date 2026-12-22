@@ -25,8 +25,7 @@ function hash(text: string): number {
 }
 
 /** Picks a scene and palette from an id, so an item keeps its cover for life. */
-export function pickCover<T>(id: string, scenes: readonly T[]): { Scene: T; palette: CoverPalette; skyId: string } {
+export function pickCover<T>(id: string, scenes: readonly T[]): { Scene: T; palette: CoverPalette } {
   const pick = hash(id) % (scenes.length * PALETTES.length);
-  const index = Math.floor(pick / scenes.length);
-  return { Scene: scenes[pick % scenes.length], palette: PALETTES[index], skyId: `cover-sky-${index}` };
+  return { Scene: scenes[pick % scenes.length], palette: PALETTES[Math.floor(pick / scenes.length)] };
 }

@@ -132,7 +132,7 @@ export function PersonaTransfers({ library, persona, incoming, onClose, onFile }
           {persona ? (
             <>
               <div className="flex items-start gap-4">
-                <ChatAvatar name={persona.name || 'User'} src={persona.avatar} tone="user" className="size-20 rounded-xl" />
+                <ChatAvatar id={persona.id} name={persona.name || 'User'} src={persona.avatar} tone="user" className="size-20 rounded-xl" />
                 <div className="min-w-0">
                   <h3 className="break-words text-lg font-semibold">{persona.name || 'User'}</h3>
                   <p className="line-clamp-4 whitespace-pre-wrap break-words text-fg-muted">{persona.description || 'No description'}</p>
@@ -192,7 +192,7 @@ export function PersonaTransfers({ library, persona, incoming, onClose, onFile }
                         else next.delete(item.id);
                         setSelected(next);
                       }} />
-                      <ChatAvatar name={item.name || 'User'} src={item.avatar} tone="user" className="size-10 rounded-lg" />
+                      <ChatAvatar id={match?.id ?? item.id} name={item.name || 'User'} src={item.avatar} tone="user" className="size-10 rounded-lg" />
                       <span className="min-w-0 flex-1">
                         <span className="block truncate font-medium">{item.name || 'User'}</span>
                         <span className="block truncate text-xs text-fg-muted" title={item.link?.key}>{item.link?.key}</span>

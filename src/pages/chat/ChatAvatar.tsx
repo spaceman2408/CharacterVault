@@ -1,4 +1,5 @@
 import React from 'react';
+import { PortraitCover } from '../../components/vault/PortraitCover';
 
 function initials(name: string): string {
   const words = name.trim().split(/\s+/).filter(Boolean);
@@ -10,11 +11,14 @@ function initials(name: string): string {
 }
 
 export function ChatAvatar({
+  id,
   name,
   src,
   tone,
   className,
 }: {
+  /** Picks the drawn portrait used without a picture. Initials show when it is unknown. */
+  id?: string;
   name: string;
   src?: string;
   tone: 'character' | 'user';
@@ -24,12 +28,15 @@ export function ChatAvatar({
   const fallback = tone === 'user' ? 'bg-accent-soft text-accent' : 'bg-warning-soft text-warning-soft-fg';
   return (
     <div
-      className={`${className} shrink-0 overflow-hidden flex items-center justify-center font-semibold text-xs select-none ${
+      className={`${className} relative shrink-0 overflow-hidden flex items-center justify-center font-semibold text-xs select-none ${
         src ? 'bg-muted' : fallback
       }`}
       aria-hidden="true"
     >
-      {src ? <img src={src} alt="" className="w-full h-full object-cover object-top" /> : initials(name)}
+      {src
+        ? <img src={src} alt="" className="w-full h-full object-cover object-top" />
+        : id ? <PortraitCover id={id} kind={tone === 'user' ? 'persona' : 'character'} small />
+        : initials(name)}
     </div>
   );
 }

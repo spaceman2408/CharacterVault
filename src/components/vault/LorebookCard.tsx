@@ -1,8 +1,9 @@
 import React from 'react';
-import { Copy, Download, List, Pencil, Send, Trash2, User } from 'lucide-react';
+import { Copy, Download, List, Pencil, Send, Trash2 } from 'lucide-react';
 import type { CharacterListItem, LorebookListItem } from '../../db/characterTypes';
 import { formatTokenEstimate } from '../../services/AIService';
 import { LorebookCover } from './LorebookCover';
+import { PortraitCover } from './PortraitCover';
 import { formatRelativeTime } from './utils';
 import {
   CardActionButton,
@@ -51,9 +52,7 @@ function LinkedCharacters({
             {character.thumbnailData ? (
               <img src={character.thumbnailData} alt="" className="h-full w-full object-cover" />
             ) : (
-              <span className="flex h-full w-full items-center justify-center text-fg-subtle">
-                <User className="h-3 w-3" />
-              </span>
+              <PortraitCover id={character.id} kind="character" small />
             )}
           </button>
         ))}
