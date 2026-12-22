@@ -13,12 +13,8 @@ import {
   X,
 } from 'lucide-react';
 import {
-  activeText,
-  applyChatMacros,
   chatService,
   childrenOf,
-  joinContinuation,
-  messageContext,
   subtreeSizes,
   type MacroNames,
 } from '../../services/chat';
@@ -30,6 +26,7 @@ import { ChatAIMenu } from './ChatAIMenu';
 import { CHAT_TEXT, ChatMessageItem } from './ChatMessageItem';
 import { ChatGreetingsPanel } from './ChatGreetingsPanel';
 import { ChatPageHeader } from './ChatPageHeader';
+import { ChatPathMessage, type ChatMessageActions } from './ChatPathMessage';
 import { ChatPersonaMenu } from './ChatPersonaMenu';
 import { ChatAuthorsNotePanel } from './ChatAuthorsNotePanel';
 import { ChatBranchesPanel } from './ChatBranchesPanel';
@@ -68,10 +65,6 @@ function ChatView({ characterId, chatId }: { characterId: string; chatId: string
     setInspecting(null);
     setPanel((open) => (open === next ? null : next));
   };
-  const openBranches = (parentId: string | null) => {
-    setBranchFocus({ parentId });
-    setPanel('branches');
-  };
   const headerButtonClass = (active: boolean) =>
     `relative p-2 rounded-lg transition-colors ${
       active ? 'text-accent bg-accent-soft' : 'text-fg-muted hover:text-accent hover:bg-accent-soft'
@@ -88,7 +81,9 @@ function ChatView({ characterId, chatId }: { characterId: string; chatId: string
   const inputRef = useRef<HTMLTextAreaElement>(null);
 
   const { tree, path, draft } = session;
-  const names: MacroNames = { char: character?.name ?? '', user: session.userName };
+  const charName = character?.name ?? '';
+  const { userName } = session;
+  const names = useMemo<MacroNames>(() => ({ char: charName, user: userName }), [charName, userName]);
   const messageCounts = useMemo(() => subtreeSizes(tree), [tree]);
   const leaf = path.at(-1);
   const { rebuildPrompt } = session;
@@ -220,10 +215,30 @@ function ChatView({ characterId, chatId }: { characterId: string; chatId: string
     }
   };
 
-  const runAtBottom = (action: () => Promise<void>) => {
+  const runAtBottom = useCallback((action: () => Promise<void>) => {
     stickToBottomRef.current = true;
     void action();
-  };
+  }, []);
+
+  const {
+    setSwipe, swipeNext, switchBranch, editMessage, editAndRegenerate, deleteMessage, deleteSwipe, branchFrom, regenerate, continueLast,
+  } = session;
+  const actions = useMemo<ChatMessageActions>(
+    () => ({
+      setSwipe, swipeNext, switchBranch, editMessage, editAndRegenerate, deleteMessage, deleteSwipe, branchFrom, regenerate, continueLast,
+      runAtBottom,
+      openBranches: (parentId) => {
+        setBranchFocus({ parentId });
+        setPanel('branches');
+      },
+      openGreetings: () => setPanel('greetings'),
+      inspect: (nodeId) => {
+        setInspecting(nodeId);
+        setPanel('inspector');
+      },
+    }),
+    [setSwipe, swipeNext, switchBranch, editMessage, editAndRegenerate, deleteMessage, deleteSwipe, branchFrom, regenerate, continueLast, runAtBottom],
+  );
 
   const shortcutRef = useRef<(event: KeyboardEvent) => void>(() => undefined);
   useEffect(() => {
@@ -365,91 +380,26 @@ function ChatView({ characterId, chatId }: { characterId: string; chatId: string
           <main ref={scrollRef} onScroll={handleScroll} className="flex-1 overflow-y-auto [scrollbar-gutter:stable_both-edges]">
             <div ref={contentRef} className={`${width} mx-auto ${LIST_CLASS[style]}`} style={roleplayVars}>
               {path.map((node, index) => {
-                const isLast = index === path.length - 1;
-                const hasChildren = childrenOf(tree, node.id).length > 0;
                 const isCharacter = node.role === 'character';
-                const context = messageContext(node, names);
-                const isGreeting = isCharacter && node.parentId === null;
-                const isTip = isLast && !hasChildren;
-                const nodeDraft = draft && draft.nodeId === node.id ? draft : null;
-
-                let display = activeText(node);
-                let reasoning = node.reasoning?.[node.activeSwipe] ?? '';
-                if (nodeDraft?.mode === 'swipe') {
-                  display = nodeDraft.text;
-                  reasoning = nodeDraft.reasoning;
-                }
-                if (nodeDraft?.mode === 'continue') {
-                  display = joinContinuation(display, nodeDraft.text);
-                  if (nodeDraft.reasoning) reasoning = reasoning ? `${reasoning}\n\n${nodeDraft.reasoning}` : nodeDraft.reasoning;
-                }
-
-                const swipeCount = node.swipes.length + (nodeDraft?.mode === 'swipe' ? 1 : 0);
-                const showSwipes = isCharacter && isTip && (isGreeting ? node.swipes.length > 1 : true);
                 const siblings = childrenOf(tree, node.parentId);
-                const siblingIndex = siblings.findIndex((s) => s.id === node.id);
-
                 return (
-                  <ChatMessageItem
+                  <ChatPathMessage
                     key={node.id}
                     node={node}
-                    name={isCharacter ? context.char : context.user}
+                    names={names}
+                    draft={draft?.nodeId === node.id ? draft : null}
+                    isLast={index === path.length - 1}
+                    hasChildren={childrenOf(tree, node.id).length > 0}
+                    siblingIndex={siblings.findIndex((s) => s.id === node.id)}
+                    siblingCount={siblings.length}
+                    deleteCount={messageCounts.get(node.id)}
                     thumbnail={isCharacter ? character?.thumbnailData : node.personaId && session.personaAvatars.get(node.personaId)}
                     senderId={isCharacter ? characterId : node.personaId}
                     style={style}
-                    text={applyChatMacros(display, context)}
-                    reasoning={showReasoning ? reasoning : undefined}
-                    stats={nodeDraft ? null : node.stats?.[node.activeSwipe]}
-                    rawText={activeText(node)}
-                    editRequest={editRequest?.id === node.id ? editRequest.n : undefined}
-                    streaming={nodeDraft !== null}
+                    showReasoning={showReasoning}
                     busy={busy}
-                    swipes={
-                      showSwipes
-                        ? {
-                            index: nodeDraft?.mode === 'swipe' ? swipeCount - 1 : node.activeSwipe,
-                            count: swipeCount,
-                            onPrev: () => void session.setSwipe(node.id, node.activeSwipe - 1),
-                            onNext: () => runAtBottom(() => session.swipeNext(node.id)),
-                            canGenerateNext: !isGreeting,
-                            ...(isGreeting ? { onOpen: () => setPanel('greetings'), openText: 'All greetings' } : {}),
-                          }
-                        : undefined
-                    }
-                    branches={
-                      siblings.length > 1
-                        ? {
-                            index: siblingIndex,
-                            count: siblings.length,
-                            onPrev: () => void session.switchBranch(node.id, -1),
-                            onNext: () => void session.switchBranch(node.id, 1),
-                            onOpen: () => openBranches(node.parentId),
-                            openLabel: 'Show all branches',
-                          }
-                        : undefined
-                    }
-                    onEdit={(text) => void session.editMessage(node.id, text)}
-                    onEditAndRegenerate={
-                      node.role === 'user' ? (text) => runAtBottom(() => session.editAndRegenerate(node.id, text)) : undefined
-                    }
-                    onDelete={() => void session.deleteMessage(node.id)}
-                    deleteCount={messageCounts.get(node.id)}
-                    onDeleteSwipe={
-                      isTip && isCharacter && !isGreeting && node.swipes.length > 1
-                        ? () => void session.deleteSwipe(node.id)
-                        : undefined
-                    }
-                    onBranch={isLast ? undefined : () => void session.branchFrom(node.id)}
-                    onRegenerate={isTip && isCharacter && !isGreeting ? () => runAtBottom(session.regenerate) : undefined}
-                    onContinue={isTip && isCharacter ? () => runAtBottom(session.continueLast) : undefined}
-                    onInspect={
-                      isCharacter && !isGreeting
-                        ? () => {
-                            setInspecting(node.id);
-                            setPanel('inspector');
-                          }
-                        : undefined
-                    }
+                    editRequest={editRequest?.id === node.id ? editRequest.n : undefined}
+                    actions={actions}
                   />
                 );
               })}
