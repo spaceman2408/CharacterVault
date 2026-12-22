@@ -1,5 +1,5 @@
 import { useEffect, useState, type ReactNode } from 'react';
-import { Check, Copy } from 'lucide-react';
+import { Check, ChevronRight, Copy } from 'lucide-react';
 import { SettingsGroup } from '../settings/components/SettingsGroup';
 import { MIN_COMPANION_VERSION } from '../../services/companion/connection';
 import openShot from '../../assets/companion/open.webp';
@@ -71,14 +71,21 @@ export function CompanionGuide() {
           </Step>
           <Step number={3} title="Connect to CharacterVault">
             <p>Still in <b>Extensions</b>, open <b>CharacterVault Companion</b>.</p>
-            {hosted
-              ? <p>Choose <b>Connect to CharacterVault</b>. Leave <b>CharacterVault URL</b> empty, it already uses this Vault.</p>
-              : <>
-                <p>You're self-hosting CharacterVault, so paste its address into <b>CharacterVault URL</b>:</p>
-                <CopyField value={location.origin + location.pathname} label="Copy Vault address" />
-                <p className="text-fg-muted">Only self-hosted Vaults need this. For vault.charactervault.app, leave it empty.</p>
-                <p>Then choose <b>Connect to CharacterVault</b>.</p>
-              </>}
+            <details className="group rounded-lg border border-border">
+              <summary className="flex min-h-11 cursor-pointer list-none items-center gap-2 rounded-lg px-3 font-medium hover:bg-hover [&::-webkit-details-marker]:hidden">
+                <ChevronRight className="size-4 shrink-0 text-fg-muted transition-transform group-open:rotate-90" />
+                If you're self-hosting CharacterVault, click here
+              </summary>
+              <div className="space-y-3 border-t border-border p-3">
+                {hosted
+                  ? <p>Paste your own Vault's address into <b>CharacterVault URL</b>, for example http://localhost:3000/.</p>
+                  : <>
+                    <p>Paste this address into <b>CharacterVault URL</b>:</p>
+                    <CopyField value={location.origin + location.pathname} label="Copy Vault address" />
+                  </>}
+              </div>
+            </details>
+            <p>Choose <b>Connect to CharacterVault</b>.</p>
             <Shot src={connectShot} width={646} height={480} alt="The CharacterVault Companion panel with Connect to CharacterVault highlighted" />
           </Step>
           <Step number={4} title="Approve it in the Vault">

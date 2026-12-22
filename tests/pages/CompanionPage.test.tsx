@@ -39,10 +39,10 @@ it('goes straight to the approval when opened from SillyTavern', () => {
   expect(screen.getByText('Connect to SillyTavern?')).toBeTruthy();
 });
 
-it('gives the address to paste when the Vault is not the default one', () => {
+it('keeps the address of a self-hosted Vault in a closed drop-down', () => {
   open();
   fireEvent.click(screen.getByRole('button', { name: 'Show me how' }));
-  expect(screen.getByText(location.origin + location.pathname)).toBeTruthy();
+  const address = screen.getByText(location.origin + location.pathname);
+  expect(address.closest('details')?.open).toBe(false);
   expect(screen.getByRole('button', { name: 'Copy extension link' })).toBeTruthy();
-  expect(screen.getByText(/Only self-hosted Vaults need this/)).toBeTruthy();
 });
