@@ -71,8 +71,8 @@
 
   /* Roleplay prose colors ("dialogue", narration, *actions*) — user-overridable.
      Narration is intentionally unset so it inherits the editor text color. */
-  --rp-dialogue: #b45309;
-  --rp-action: #707070;
+  --rp-dialogue: #d4803a;
+  --rp-action: #949494;
 
   --ai-toolbar-bg: var(--surface);
   --ai-toolbar-border: var(--border);
