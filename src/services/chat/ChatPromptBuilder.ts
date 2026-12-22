@@ -4,12 +4,12 @@ import type {
   ChatPreset,
   ChatPromptBlockId,
   SamplerSettings,
-  VaultChatNode,
 } from '../../db/characterTypes';
 import { DEFAULT_CHAT_AUTHORS_NOTE } from '../../db/characterTypes';
 import type { ChatMessage } from '../AIService';
 import { AIService, estimateTokens } from '../AIService';
 import type { CharacterNote } from './characterNote';
+import { isSummary, type ChatPathItem } from './chatSummary';
 import { activeText } from './chatTree';
 import { applyChatMacros, messageContext, type MacroContext, type MacroNames } from './macros';
 import type { DepthInjection, WorldInfoInsertions } from './worldInfo';
@@ -19,7 +19,7 @@ const DEPTH_ROLES = ['system', 'user', 'assistant'] as const;
 
 export interface ChatPromptInput {
   spec: CharacterSpec;
-  path: readonly VaultChatNode[];
+  path: readonly ChatPathItem[];
   names: MacroNames;
   preset: ChatPreset;
   sampler: SamplerSettings;
@@ -31,6 +31,8 @@ export interface ChatPromptInput {
   authorsNote?: ChatAuthorsNote;
   characterNote?: CharacterNote;
 }
+
+export const SUMMARY_HEADING = 'Summary of earlier events:';
 
 /** SillyTavern's chat-completion wrappers for these two card fields. */
 export const PERSONALITY_FORMAT = "[{{char}}'s personality: {{personality}}]";
@@ -57,6 +59,7 @@ function cost(message: ChatMessage): number {
 
 export type ChatPromptSection =
   | ChatPromptBlockId
+  | 'summary'
   | 'worldInfoExamples'
   | 'worldInfoDepth'
   | 'authorsNote'
@@ -77,7 +80,9 @@ export interface ChatPromptResult {
   tokens: number;
   /** What the prompt may use: context length minus the reply tokens and a safety margin. */
   inputBudget: number;
+  /** Messages only; summaries are counted apart. */
   history: { included: number; total: number };
+  summaries: { included: number; total: number };
   examples: { included: number; total: number };
 }
 
@@ -180,17 +185,33 @@ export function buildChatPromptParts({
     budget -= (exampleTop?.tokens ?? 0) + (exampleBottom?.tokens ?? 0);
   }
 
-  const history: ChatPromptPart[] = [];
-  for (let i = path.length - 1; i >= 0; i -= 1) {
-    const node = path[i];
-    const item = part('history', {
-      role: node.role === 'user' ? 'user' : 'assistant',
-      content: applyChatMacros(activeText(node), messageContext(node, ctx)),
-    });
-    if (item.tokens > budget && history.length > 0) break;
-    budget -= item.tokens;
-    history.unshift(item);
+  const pathParts = path.map((item) =>
+    isSummary(item)
+      ? part('summary', {
+          role: 'system',
+          content: `${SUMMARY_HEADING}\n${applyChatMacros(item.text, messageContext(item.node, ctx)).trim()}`,
+        })
+      : part('history', {
+          role: item.role === 'user' ? 'user' : 'assistant',
+          content: applyChatMacros(activeText(item), messageContext(item, ctx)),
+        }),
+  );
+  const kept = new Set<ChatPromptPart>(pathParts.slice(-1));
+  for (const item of kept) budget -= item.tokens;
+  // Summaries are the oldest items, so they get their room before messages fill the rest, newest first.
+  for (const section of ['summary', 'history'] as const) {
+    for (const item of pathParts.slice(0, -1).reverse()) {
+      if (item.section !== section) continue;
+      if (item.tokens > budget) break;
+      budget -= item.tokens;
+      kept.add(item);
+    }
   }
+  const history = pathParts.filter((item) => kept.has(item));
+  const count = (section: ChatPromptSection) => ({
+    included: history.filter((item) => item.section === section).length,
+    total: pathParts.filter((item) => item.section === section).length,
+  });
 
   const exampleBlocks = enabled.has('examples') ? parseExampleBlocks(spec.mes_example ?? '') : [];
   const examples: ChatPromptPart[] = [];
@@ -226,7 +247,8 @@ export function buildChatPromptParts({
     messages: parts.map((p) => p.message),
     tokens: parts.reduce((sum, p) => sum + p.tokens, 0),
     inputBudget,
-    history: { included: history.length, total: path.length },
+    history: count('history'),
+    summaries: count('summary'),
     examples: { included: examples.length, total: exampleBlocks.length },
   };
 }

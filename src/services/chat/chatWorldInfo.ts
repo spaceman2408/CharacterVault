@@ -1,6 +1,7 @@
 import type { VaultLorebook, Character, ChatPreset, VaultChatNode } from '../../db/characterTypes';
 import { sameLorebookContent } from '../LorebookAttachmentService';
 import { characterNote } from './characterNote';
+import { isSummary, type ChatPathItem } from './chatSummary';
 import { activeText } from './chatTree';
 import { applyChatMacros, messageContext, type MacroContext, type MacroNames } from './macros';
 import {
@@ -18,7 +19,7 @@ export interface ChatWorldInfoInput {
   attached?: VaultLorebook[];
   character: Pick<Character, 'data'>;
   /** The messages sent with this generation, oldest first. */
-  path: readonly VaultChatNode[];
+  path: readonly ChatPathItem[];
   /** Earlier nodes on the branch whose recorded activations still run timers (the path, plus a swiped node). */
   history?: readonly VaultChatNode[];
   /** Index of the message being written; defaults to the path length. A continue rewrites the last one. */
@@ -69,14 +70,16 @@ export function resolveChatWorldInfo(input: ChatWorldInfoInput): ChatWorldInfoRe
 
   const byKey = new Map(entries.map((entry) => [entry.key, entry]));
   const timed = replayTimedEffects(
-    activationEvents(input.history ?? input.path),
+    activationEvents(input.history ?? input.path.flatMap((item) => (isSummary(item) ? item.nodes : item))),
     byKey,
     input.chatLength ?? input.path.length,
   );
 
   const scan = scanWorldInfo({
     entries,
-    messages: input.path.map((node) => {
+    messages: input.path.map((item) => {
+      if (isSummary(item)) return { name: '', text: applyChatMacros(item.text, messageContext(item.node, ctx)) };
+      const node = item;
       const context = messageContext(node, ctx);
       return {
         name: node.role === 'user' ? context.user : context.char,

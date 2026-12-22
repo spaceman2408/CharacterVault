@@ -19,6 +19,7 @@ const prompt = {
   contextLength: 2000,
   maxTokens: 900,
   history: { included: 2, total: 3 },
+  summaries: { included: 0, total: 0 },
   examples: { included: 0, total: 0 },
   worldInfo: null,
 } as unknown as AssembledChatPrompt;
@@ -44,6 +45,16 @@ it('shows a color-coded makeup and hides details in the simple view', () => {
   fireEvent.click(screen.getByRole('button', { name: 'Simple' }));
   expect(screen.queryByText('Sections')).toBeNull();
   expect(localStorage.getItem('cv.chat.inspectorDetail')).toBe('simple');
+});
+
+it('lists summaries as their own row', () => {
+  const preview = {
+    ...prompt,
+    parts: [{ section: 'summary', message: { role: 'system', content: 'Earlier' }, tokens: 80 }, ...prompt.parts],
+    summaries: { included: 1, total: 2 },
+  } as AssembledChatPrompt;
+  render(<ChatPromptInspector preview={preview} lastSent={null} message={null} onClose={() => {}} />);
+  expect(screen.getByText('· 1 of 2').closest('tr')?.textContent).toBe('Summaries · 1 of 280');
 });
 
 it('renders skipped entries only when expanded and resets when switching prompts', () => {

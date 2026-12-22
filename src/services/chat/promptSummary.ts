@@ -16,6 +16,7 @@ export function summarizePrompt(prompt: AssembledChatPrompt): StoredChatPromptSu
     maxTokens: prompt.maxTokens,
     sections: [...totals].map(([section, value]) => ({ section, ...value })),
     history: prompt.history,
+    ...(prompt.summaries.total > 0 ? { summaries: prompt.summaries } : {}),
     examples: prompt.examples,
     worldInfo: scan
       ? {

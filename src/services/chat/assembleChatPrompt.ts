@@ -1,6 +1,7 @@
 import type { VaultLorebook, Character, ChatAuthorsNote, ChatPreset, SamplerSettings, VaultChatNode } from '../../db/characterTypes';
 import { buildChatPromptParts, type ChatPromptResult } from './ChatPromptBuilder';
 import { characterNote } from './characterNote';
+import { foldSummaries, isSummary } from './chatSummary';
 import { resolveChatWorldInfo, type ChatWorldInfoResult } from './chatWorldInfo';
 import type { MacroNames } from './macros';
 
@@ -44,7 +45,7 @@ export function assembleChatPrompt({
   const promptPath = mode === 'swipe' ? path.slice(0, -1) : path;
   // A continue rewrites the last message, so the model has to see it even when hidden.
   const continued = mode === 'continue' ? promptPath.at(-1) : undefined;
-  const sentPath = promptPath.filter((node) => !node.hidden || node === continued);
+  const sentPath = foldSummaries(promptPath).filter((item) => isSummary(item) || !item.hidden || item === continued);
   const worldInfo = resolveChatWorldInfo({
     character,
     attached,

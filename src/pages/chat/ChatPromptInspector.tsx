@@ -18,6 +18,7 @@ const SECTION_LABELS: Record<ChatPromptSection, string> = {
   worldInfoDepth: 'World info (at depth)',
   authorsNote: "Author's note",
   characterNote: "Character's note",
+  summary: 'Summaries',
   nudge: 'Continue / impersonate prompt',
 };
 
@@ -46,6 +47,7 @@ const GROUPS: Group[] = [
     edge: 'border-l-amber-400',
     sections: ['worldInfoBefore', 'worldInfoAfter', 'worldInfoExamples', 'worldInfoDepth'],
   },
+  { label: 'Summaries', dot: 'bg-teal-400', edge: 'border-l-teal-400', sections: ['summary'] },
   { label: 'Chat history', dot: 'bg-emerald-500', edge: 'border-l-emerald-500', sections: ['history'] },
   { label: "Author's note", dot: 'bg-sky-500', edge: 'border-l-sky-500', sections: ['authorsNote'] },
 ];
@@ -150,7 +152,10 @@ function Sections({ summary }: { summary: StoredChatPromptSummary }): React.Reac
                 {section === 'examples' && (
                   <span className="text-fg-subtle"> · {summary.examples.included} of {summary.examples.total}</span>
                 )}
-                {section !== 'history' && section !== 'examples' && count > 1 && (
+                {section === 'summary' && summary.summaries && (
+                  <span className="text-fg-subtle"> · {summary.summaries.included} of {summary.summaries.total}</span>
+                )}
+                {section !== 'history' && section !== 'examples' && section !== 'summary' && count > 1 && (
                   <span className="text-fg-subtle"> · {count}</span>
                 )}
               </td>
@@ -400,12 +405,17 @@ interface ChatTokenMeterProps {
 export function ChatTokenMeter({ prompt, active, onClick }: ChatTokenMeterProps): React.ReactElement | null {
   if (!prompt) return null;
   const share = Math.min(100, (prompt.tokens / Math.max(1, prompt.inputBudget)) * 100);
-  const trimmed = prompt.history.included < prompt.history.total;
+  const olderMessages = prompt.history.total - prompt.history.included;
+  const olderSummaries = prompt.summaries.total - prompt.summaries.included;
+  const leftOut = [
+    olderMessages > 0 && `${olderMessages} older messages`,
+    olderSummaries > 0 && `${olderSummaries} older ${olderSummaries === 1 ? 'summary' : 'summaries'}`,
+  ].filter(Boolean).join(' and ');
   return (
     <button
       onClick={onClick}
       aria-pressed={active}
-      title={trimmed ? `${prompt.history.total - prompt.history.included} older messages left out` : 'Prompt inspector'}
+      title={leftOut ? `${leftOut} left out` : 'Prompt inspector'}
       className={`flex items-center gap-2 rounded-lg px-2 py-1 text-xs tabular-nums transition-colors ${
         active ? 'bg-accent-soft text-accent' : 'text-fg-subtle hover:text-fg-muted hover:bg-hover'
       }`}
@@ -414,7 +424,7 @@ export function ChatTokenMeter({ prompt, active, onClick }: ChatTokenMeterProps)
         <span className={`block h-full ${usageTone(prompt.tokens, prompt.inputBudget)}`} style={{ width: `${share}%` }} />
       </span>
       ~{number.format(prompt.tokens)} / {number.format(prompt.inputBudget)}
-      {trimmed && <span className="text-warning">· trimmed</span>}
+      {leftOut && <span className="text-warning">· trimmed</span>}
     </button>
   );
 }

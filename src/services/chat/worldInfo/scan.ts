@@ -87,7 +87,7 @@ export function scanWorldInfo(input: WorldInfoScanInput): WorldInfoScanResult {
     if (text === undefined) {
       text = messages
         .slice(messages.length - clamped)
-        .map((m) => (settings.includeNames ? `${m.name}: ${m.text}` : m.text))
+        .map((m) => (settings.includeNames && m.name ? `${m.name}: ${m.text}` : m.text))
         .join(MESSAGE_SEPARATOR);
       depthCache.set(clamped, text);
     }
