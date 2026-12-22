@@ -199,7 +199,7 @@ function WorldInfo({
               {entry.source && (
                 <div className="text-xs text-fg-muted wrap-anywhere">
                   {entry.recursionLevel && (
-                    <span className="mr-1.5 font-medium text-amber-400">↳ Recursion {entry.recursionLevel}</span>
+                    <span className="mr-1.5 font-medium text-warning-soft-fg">↳ Recursion {entry.recursionLevel}</span>
                   )}
                   {entry.source}
                 </div>

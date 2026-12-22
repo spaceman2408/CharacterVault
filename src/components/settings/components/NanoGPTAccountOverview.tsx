@@ -528,7 +528,7 @@ export const NanoGPTAccountOverview: React.FC<NanoGPTAccountOverviewProps> = ({
                   </>
                 ) : showContent && balanceError ? (
                   <div className="flex items-start gap-1.5 text-xs text-fg-muted">
-                    <AlertCircle className="w-3.5 h-3.5 text-amber-500 shrink-0 mt-0.5" />
+                    <AlertCircle className="w-3.5 h-3.5 text-warning shrink-0 mt-0.5" />
                     <span>{balanceError}</span>
                   </div>
                 ) : showContent ? (
@@ -586,7 +586,7 @@ export const NanoGPTAccountOverview: React.FC<NanoGPTAccountOverviewProps> = ({
                   </>
                 ) : showContent && usageError ? (
                   <div className="flex items-start gap-1.5 text-xs text-fg-muted">
-                    <AlertCircle className="w-3.5 h-3.5 text-amber-500 shrink-0 mt-0.5" />
+                    <AlertCircle className="w-3.5 h-3.5 text-warning shrink-0 mt-0.5" />
                     <span>{usageError}</span>
                   </div>
                 ) : showContent ? (
