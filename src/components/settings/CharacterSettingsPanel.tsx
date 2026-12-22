@@ -523,7 +523,7 @@ export function CharacterSettingsPanel({
               aria-label={searching ? 'Search results' : activeModule?.label}
               className={`${
                 mobileView === 'section' ? 'block' : 'hidden'
-              } min-h-0 min-w-0 flex-1 overflow-y-auto overscroll-contain bg-bg p-4 [scrollbar-gutter:stable] sm:p-6 md:block`}
+              } relative min-h-0 min-w-0 flex-1 overflow-y-auto overscroll-contain bg-bg p-4 [scrollbar-gutter:stable] sm:p-6 md:block`}
             >
               <div className="mx-auto max-w-3xl space-y-4 sm:space-y-6">
                 {isLoading && (
