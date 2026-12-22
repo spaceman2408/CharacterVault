@@ -449,15 +449,15 @@ export const RecursionWebView = React.memo(function RecursionWebView({
         <style>
           {`
             .rec-edge, .rec-port { pointer-events: none; }
-            .rec-world.is-hl .rec-edge, .rec-world.is-hl .rec-port { opacity: 0.15; }
+            .rec-world.is-hl .rec-edge, .rec-world.is-hl .rec-port { opacity: 0.35; }
             .rec-world.is-hl .rec-edge.is-hot {
-              opacity: 0.7;
+              opacity: 1;
               stroke: var(--accent);
               stroke-width: 2;
               marker-end: url(#rec-arrow-hot);
             }
-            .rec-world.is-hl .rec-port.is-hot { opacity: 0.9; fill: var(--accent); }
-            .rec-world.is-hl .rec-node { opacity: 0.25; }
+            .rec-world.is-hl .rec-port.is-hot { opacity: 1; fill: var(--accent); }
+            .rec-world.is-hl .rec-node { opacity: 0.55; }
             .rec-world.is-hl .rec-node.is-hot { opacity: 1; }
             .rec-node.is-pointer rect { stroke: color-mix(in srgb, var(--accent) 60%, transparent); }
           `}
@@ -472,7 +472,7 @@ export const RecursionWebView = React.memo(function RecursionWebView({
             markerHeight="7"
             orient="auto-start-reverse"
           >
-            <path d="M 0 1 L 9 5 L 0 9 z" className="fill-border-strong" />
+            <path d="M 0 1 L 9 5 L 0 9 z" className="fill-fg-subtle" />
           </marker>
           <marker
             id="rec-arrow-hot"
@@ -505,7 +505,7 @@ export const RecursionWebView = React.memo(function RecursionWebView({
                 d={edgePath(from, to, backEdgeMeta.get(edgeKey))}
                 fill="none"
                 markerEnd="url(#rec-arrow)"
-                className="rec-edge stroke-border-strong opacity-70"
+                className="rec-edge stroke-fg-subtle"
                 strokeWidth={1.25}
               >
                 <title>
@@ -572,17 +572,17 @@ export const RecursionWebView = React.memo(function RecursionWebView({
                     isSelected
                       ? 'fill-accent-soft stroke-accent'
                       : isInspected
-                        ? 'fill-accent-soft/40 stroke-accent/60'
+                        ? 'fill-accent-soft/40 stroke-accent'
                         : p.componentIndex === -1
-                          ? 'fill-muted/60 stroke-border'
-                          : 'fill-surface stroke-border'
+                          ? 'fill-muted/60 stroke-fg-subtle'
+                          : 'fill-surface stroke-fg-subtle'
                   } ${!entry.enabled ? 'opacity-60' : ''}`}
                 />
                 <text
                   x={10}
                   y={flagsPresent(entry) ? 16 : NODE_H / 2 + 4}
                   className={`fill-fg text-[11px] font-medium select-none ${
-                    p.componentIndex === -1 ? 'opacity-70' : ''
+                    p.componentIndex === -1 ? 'opacity-80' : ''
                   }`}
                 >
                   {truncateLabel(entryDisplayName(entry), 18)}
@@ -607,7 +607,7 @@ export const RecursionWebView = React.memo(function RecursionWebView({
                 cx={cx}
                 cy={from.y}
                 r={3}
-                className="rec-port fill-border-strong opacity-90"
+                className="rec-port fill-fg-subtle"
               />
             );
           })}
@@ -618,7 +618,7 @@ export const RecursionWebView = React.memo(function RecursionWebView({
       {/* Legend */}
       <div className="flex flex-wrap items-center gap-x-4 gap-y-1 border-t border-border bg-surface/70 px-3 py-1.5 text-[10px] text-fg-subtle">
         <span className="inline-flex items-center gap-1.5">
-          <span className="inline-block h-0.5 w-5 bg-border-strong" aria-hidden />
+          <span className="inline-block h-0.5 w-5 bg-fg-subtle" aria-hidden />
           <span aria-hidden>→</span>
           content mentions keys → can activate
         </span>

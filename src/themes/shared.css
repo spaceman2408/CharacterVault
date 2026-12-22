@@ -2,7 +2,7 @@
 [data-theme]:where(:not([data-theme="light"], [data-theme="dark"])) {
   --inverse: var(--accent);
   --fg-inverse: var(--accent-fg);
-  --accent-soft: color-mix(in srgb, var(--accent) 16%, transparent);
+  --accent-soft: color-mix(in srgb, var(--accent) 13%, transparent);
   --ring: var(--accent);
   --logo-filter: none;
 
@@ -17,9 +17,9 @@
   --info-soft-fg: color-mix(in srgb, var(--info) 45%, var(--fg));
 
   --diff-del-line: color-mix(in srgb, var(--danger) 12%, transparent);
-  --diff-del-word: color-mix(in srgb, var(--danger) 35%, transparent);
+  --diff-del-word: color-mix(in srgb, var(--danger) 30%, transparent);
   --diff-add-line: color-mix(in srgb, var(--success) 12%, transparent);
-  --diff-add-word: color-mix(in srgb, var(--success) 35%, transparent);
+  --diff-add-word: color-mix(in srgb, var(--success) 30%, transparent);
 
   --editor-caret: var(--accent);
   --editor-selection: color-mix(in srgb, var(--accent) 28%, transparent);

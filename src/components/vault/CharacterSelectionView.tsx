@@ -252,7 +252,7 @@ export function CharacterSelectionView(): React.ReactElement {
               >
                 <Icon className="hidden size-4 sm:block" />
                 {label}
-                <span className="hidden text-xs opacity-70 min-[380px]:inline">{count}</span>
+                <span className="hidden text-xs min-[380px]:inline">{count}</span>
               </button>
             ))}
           </div>

@@ -8,7 +8,7 @@
   --fg-subtle: #735f47;
   --border: #ddcfb4;
   --border-strong: #c3b08d;
-  --accent: #8f4317;
+  --accent: #853d13;
   --accent-fg: #ffffff;
   --success: #3f6b26;
   --success-fg: #ffffff;
@@ -16,8 +16,11 @@
   --warning-fg: #ffffff;
   --danger: #a82a1e;
   --danger-fg: #ffffff;
+  /* Mixed greens turn gray over a warm background. */
+  --diff-add-line: #e2edc6;
+  --diff-add-word: #bfd98f;
   --overlay: rgba(58, 46, 32, 0.45);
-  --syntax-keyword: #8f4317;
+  --syntax-keyword: #853d13;
   --syntax-string: #4b6b1e;
   --syntax-number: #8a5300;
   --syntax-variable: #96305a;

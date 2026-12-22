@@ -1,13 +1,13 @@
 [data-theme="pastel"] {
-  --bg: #fdf3f7;
+  --bg: #fceef4;
   --surface: #fffafc;
   --muted: #f8e6ee;
   --hover: #f7dfea;
   --fg: #4a2f42;
-  --fg-muted: #76566c;
+  --fg-muted: #694a60;
   --fg-subtle: #7c5d73;
-  --border: #f0d5e2;
-  --border-strong: #debacb;
+  --border: #e6bfd1;
+  --border-strong: #c98fab;
   --accent: #9c3465;
   --accent-fg: #ffffff;
   --success: #24734f;
@@ -16,6 +16,9 @@
   --warning-fg: #ffffff;
   --danger: #bd2c42;
   --danger-fg: #ffffff;
+  /* Mixed greens turn gray over a warm background. */
+  --diff-add-line: #dcf3e5;
+  --diff-add-word: #abe0c3;
   --overlay: rgba(74, 47, 66, 0.4);
   --syntax-keyword: #9c3465;
   --syntax-string: #24734f;

@@ -198,7 +198,7 @@ function TagsFieldEditor({ tags, onChange, label, description }: TagsFieldEditor
             <button
               type="button"
               onClick={() => removeTag(tag)}
-              className="rounded-sm text-accent/70 transition-colors hover:text-danger focus:outline-none focus:ring-2 focus:ring-accent/30"
+              className="rounded-sm text-accent transition-colors hover:text-danger focus:outline-none focus:ring-2 focus:ring-accent/30"
               aria-label={`Remove ${tag}`}
             >
               x

@@ -145,7 +145,7 @@ function GreetingListItem({
             {hasContent ? `${tokenCount.toLocaleString()} tokens` : 'Empty'}
           </span>
           {hasContent && (
-            <span className="mt-1.5 line-clamp-2 text-xs leading-relaxed text-fg-subtle">
+            <span className="mt-1.5 line-clamp-2 text-xs leading-relaxed text-fg-muted">
               {preview}
             </span>
           )}
