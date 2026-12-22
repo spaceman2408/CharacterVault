@@ -1,15 +1,7 @@
-const PALETTES = [
-  { top: '#1b1747', low: '#6d4bd1', glow: '#f6dfb0', far: '#5a3fb0', mid: '#3d2c86', near: '#271c5c', light: '#ffd98a', cover: '#e0a03a' },
-  { top: '#06283a', low: '#1f8a8a', glow: '#d9f7e8', far: '#1d7577', mid: '#115457', near: '#0a3a40', light: '#ffe08a', cover: '#d9694c' },
-  { top: '#2e1026', low: '#d0563f', glow: '#ffe2a8', far: '#a63d42', mid: '#752a3c', near: '#471a2e', light: '#ffd27a', cover: '#2f73b5' },
-  { top: '#0d2a20', low: '#5c9b5a', glow: '#f4efb8', far: '#3f7d4e', mid: '#285c3e', near: '#163d2b', light: '#ffe28a', cover: '#a8503a' },
-  { top: '#0a1836', low: '#2f6fc4', glow: '#e4efff', far: '#2b5da3', mid: '#1d4178', near: '#122a52', light: '#ffd98a', cover: '#8257e0' },
-  { top: '#35123f', low: '#d46a9a', glow: '#ffe6dc', far: '#a84c85', mid: '#74346a', near: '#481f4a', light: '#ffe08a', cover: '#2a8f86' },
-];
+import { CoverArt } from './CoverArt';
+import { pickCover, type CoverPalette } from './coverPalettes';
 
-type Palette = (typeof PALETTES)[number];
-
-function Castle({ p }: { p: Palette }) {
+function Castle({ p }: { p: CoverPalette }) {
   return (
     <>
       <path d="M48 262 98 168l28 42 46-76 40 66 18-24 28 86z" fill={p.far} />
@@ -26,7 +18,7 @@ function Castle({ p }: { p: Palette }) {
 const pine = (x: number, y: number, s: number) =>
   `M${x} ${y - 92 * s}l${20 * s} ${36 * s}h${-9 * s}l${17 * s} ${28 * s}h${-24 * s}v${28 * s}h${-8 * s}v${-28 * s}h${-24 * s}l${17 * s} ${-28 * s}h${-9 * s}z`;
 
-function Forest({ p }: { p: Palette }) {
+function Forest({ p }: { p: CoverPalette }) {
   return (
     <>
       <path d="M46 262q30-70 74-62 28-44 66-6 48 2 70 68z" fill={p.far} />
@@ -44,7 +36,7 @@ function Forest({ p }: { p: Palette }) {
   );
 }
 
-function Voyage({ p }: { p: Palette }) {
+function Voyage({ p }: { p: CoverPalette }) {
   return (
     <>
       <path d="M46 246q26-46 54-26 14-20 34 26zM196 246q18-34 34-18 12-6 26 18z" fill={p.far} />
@@ -61,7 +53,7 @@ function Voyage({ p }: { p: Palette }) {
   );
 }
 
-function Spires({ p }: { p: Palette }) {
+function Spires({ p }: { p: CoverPalette }) {
   return (
     <>
       <ellipse cx="150" cy="135" rx="84" ry="17" fill="none" stroke={p.light} strokeWidth="5" transform="rotate(-16 150 135)" />
@@ -83,40 +75,12 @@ function Spires({ p }: { p: Palette }) {
 
 const SCENES = [Castle, Forest, Voyage, Spires];
 
-function hash(text: string): number {
-  let value = 2166136261;
-  for (let i = 0; i < text.length; i++) value = Math.imul(value ^ text.charCodeAt(i), 16777619);
-  return (value ^ (value >>> 15)) >>> 0;
-}
-
-/** Lorebooks have no image of their own, so each gets a scene and colors picked from its id. */
+/** Lorebooks have no image of their own. */
 export function LorebookCover({ id }: { id: string }): React.ReactElement {
-  const pick = hash(id) % (SCENES.length * PALETTES.length);
-  const Scene = SCENES[pick % SCENES.length];
-  const index = Math.floor(pick / SCENES.length);
-  const p = PALETTES[index];
-  const sky = `lorebook-sky-${index}`;
-
+  const { Scene, palette: p, skyId } = pickCover(id, SCENES);
   return (
-    <svg viewBox="0 0 300 400" preserveAspectRatio="xMidYMid slice" aria-hidden="true"
-      className="absolute inset-0 size-full transition-transform duration-500 ease-out group-hover:scale-105">
-      <defs>
-        <linearGradient id={sky} x1="0" y1="0" x2="0" y2="1">
-          <stop offset="0" stopColor={p.top} />
-          <stop offset=".72" stopColor={p.low} />
-          <stop offset="1" stopColor={p.near} />
-        </linearGradient>
-      </defs>
-      <rect width="300" height="400" fill={`url(#${sky})`} />
+    <CoverArt palette={p} skyId={skyId} moon={{ y: 111, r: 52 }}>
       <g transform="translate(0 -24)">
-        <g fill={p.glow}>
-          <circle cx="150" cy="135" r="128" opacity=".09" />
-          <circle cx="150" cy="135" r="88" opacity=".14" />
-          <circle cx="150" cy="135" r="52" opacity=".9" />
-          <path d="M40 62l3 8 8 3-8 3-3 8-3-8-8-3 8-3zM256 82l2.5 7 7 2.5-7 2.5-2.5 7-2.5-7-7-2.5 7-2.5z" />
-          <circle cx="86" cy="34" r="2" /><circle cx="214" cy="38" r="2.5" /><circle cx="272" cy="150" r="2" />
-          <circle cx="26" cy="138" r="2.5" /><circle cx="66" cy="112" r="1.5" /><circle cx="238" cy="128" r="1.5" />
-        </g>
         <ellipse cx="150" cy="330" rx="136" ry="16" fill={p.near} opacity=".7" />
         <path d="M44 250 12 304v14q72-22 138 6 66-28 138-6v-14l-32-54z" fill={p.cover} />
         <path d="M22 296q66-20 128 4 62-24 128-4v13q-66-20-128 5-62-25-128-5z" fill="#d9c49c" />
@@ -125,6 +89,6 @@ export function LorebookCover({ id }: { id: string }): React.ReactElement {
         <path d="M46 282q48-10 88 4M54 271q42-8 80 4M254 282q-48-10-88 4M246 271q-42-8-80 4" fill="none" stroke="#d9c49c" strokeWidth="2.5" strokeLinecap="round" />
         <Scene p={p} />
       </g>
-    </svg>
+    </CoverArt>
   );
 }
