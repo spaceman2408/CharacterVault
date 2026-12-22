@@ -43,7 +43,7 @@ it('asks for an update after refusing an old extension, until a supported one pa
   act(() => result.current.dismiss());
   await pair('2.0.0');
   expect(result.current.notice).toBe('update');
-  await pair('2.1.0');
+  await pair('2.2.0');
   expect(result.current.notice).toBeNull();
   act(() => getCompanion()!.disconnect());
   expect(result.current.notice).toBeNull();

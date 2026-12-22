@@ -3,7 +3,7 @@ import { ArrowDownToLine, ArrowUpFromLine, Check, FileJson, Link2, Loader2, Sear
 import type { PersonaEntry, PersonaLibrary } from '../../db/characterTypes';
 import { commitPersonas, readPersonaFile, savePersona } from '../../services/chat/personaVault';
 import { fastTransfers, useCompanion } from '../../services/companion/connection';
-import { importPersonas, linkedEntry, previewPersonas, sendPersona, type PersonaPreview } from '../../services/companion/personas';
+import { fetchPersonas, importPersonas, linkedEntry, previewPersonas, sendPersona, type PersonaPreview } from '../../services/companion/personas';
 import { showEphemeralToast } from '../../utils/ephemeralToast';
 import { ChatAvatar } from '../../pages/chat/ChatAvatar';
 
@@ -99,6 +99,8 @@ export function PersonaTransfers({ library, persona, incoming, onClose, onFile }
       setConfirm(true);
       return;
     }
+    if (!connection) return;
+    const full = await fetchPersonas(connection, chosen);
     await commitPersonas(current => {
       for (const entry of chosen) {
         const before = linkedEntry(library, entry);
@@ -107,7 +109,7 @@ export function PersonaTransfers({ library, persona, incoming, onClose, onFile }
           throw new Error('A linked persona changed. Reopen the import to review it.');
         }
       }
-      return importPersonas(current, chosen, confirm);
+      return importPersonas(current, full, confirm);
     });
     finish(`Imported ${chosen.length} ${chosen.length === 1 ? 'persona' : 'personas'}`);
   }

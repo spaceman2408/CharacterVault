@@ -15,6 +15,7 @@ import { importTavernCard, sendCharacter } from '../services/companion/character
 import { usePersonaVault } from '../hooks/usePersonaVault';
 import { useTavernLorebooks } from '../hooks/useTavernLorebooks';
 import { connectCompanion, fastTransfers, MIN_COMPANION_VERSION, parseInvitation, useCompanion, useCompanionOutdated, type CompanionInvitation, type Connection } from '../services/companion/connection';
+import { pairingCode } from '../services/companion/room';
 
 function PersonasSection() {
   const vault = usePersonaVault(false);
@@ -168,9 +169,15 @@ function ConnectionSection({ connection, invitation, onApproved }: {
   const outdated = useCompanionOutdated();
   const [waiting, setWaiting] = useState(false);
   const [error, setError] = useState('');
+  const [code, setCode] = useState('');
+  const key = invitation?.key;
   const pending = useRef<AbortController | null>(null);
 
   useEffect(() => () => pending.current?.abort(), []);
+
+  useEffect(() => {
+    if (key) void pairingCode(key).then(setCode);
+  }, [key]);
 
   async function connect() {
     if (!invitation) return;
@@ -207,6 +214,7 @@ function ConnectionSection({ connection, invitation, onApproved }: {
         <div className="space-y-3 p-4">
           <p className="break-all font-medium">{invitation.origin}</p>
           <p className="text-sm leading-relaxed text-fg-muted">Only connect if you opened this page from your own SillyTavern.</p>
+          {key && <p className="text-sm">SillyTavern should show this code: <b className="tabular-nums">{code}</b></p>}
           <button className={primary} disabled={waiting} onClick={() => void connect()}>{waiting ? 'Connecting…' : 'Connect'}</button>
           {error && <p role="alert" className="text-sm text-danger">{error}</p>}
         </div>

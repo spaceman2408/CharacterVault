@@ -16,6 +16,8 @@ Change both halves together when the message protocol changes. The extension's o
 | Path | Role |
 |------|------|
 | `connection.ts` | Pairing, resume, the message protocol, version check, `useCompanion()` store, incoming cards. No React UI. |
+| `room.ts` | The encrypted relay channel used when the two apps are different sites, and the pairing code. The extension's `room.js` is a direct conversion; change this file first and convert again. |
+| `relay/worker.js` (repo root) | Cloudflare Worker with one Durable Object per pairing. Forwards encrypted frames and stores nothing. Must answer at `<vault>/companion-room/`. |
 | `personas.ts` | `personas.list` / `personas.save` payload validation, preview and import into the persona library, `sendPersona`, and `receiveTavernPersona` / `mergePersona` for a persona sent from SillyTavern. |
 | `characters.ts` | `sendCharacter` / `exportToTavern` (Vault → ST), `importTavernCard` / `receiveTavernCard` (ST → Vault), `CHARACTERS_CHANGED` event. |
 | `lorebooks.ts` | `lorebooks.*` payload validation, name matching, `importTavernLorebooks` (ST → Vault), `sendLorebook` (Vault → ST), `receiveTavernLorebook` for one sent from SillyTavern, `LOREBOOKS_CHANGED` event. |
@@ -33,7 +35,12 @@ Change both halves together when the message protocol changes. The extension's o
 3. SillyTavern answers `ready` with `profile` (`<st origin>/<user handle>`), `version`, `resume` and its fast-transfer setting. The Vault refuses versions below `MIN_COMPANION_VERSION` and sends `disconnect` with a reason.
 4. Both sides store the pairing in `localStorage` key `cv.companion.pair` (Vault: `{origin, session, profile}`; ST: `{resume, profile, url}`). On the next page load either side resumes on its own; no approval or timeout while a pairing is saved.
 
-Same-site only for the persistent path: the relay's `BroadcastChannel` reaches the Vault only when scheme and hostname match (ports may differ). `localhost` and `127.0.0.1` are different sites. Cross-site falls back to a popup `MessageChannel` that does not survive a reload.
+The iframe's `BroadcastChannel` reaches the Vault only when scheme and hostname match (ports may differ). `localhost` and `127.0.0.1` are different sites: browsers partition the iframe, and SillyTavern's `Cross-Origin-Opener-Policy` cuts `window.opener`. For different sites:
+
+1. SillyTavern adds a random 256-bit `key` to the invitation. It sits after `#`, so it never reaches a server. Both apps show a code derived from it, because the origin in a link is not proof of who made it.
+2. Both sides open a WebSocket to `<vault>/companion-room/<id>`, where the id is derived from the key. Every frame is AES-GCM encrypted with another key derived from it.
+3. The relay reports how many tabs each side has open. `room.ts` turns that into `peer` and `pause` messages, and reports `progress` so that a slow transfer does not time out. The rest of the protocol is the same.
+4. The pairing keeps its `key` in both apps, and `resume` stays the original session.
 
 ## Protocol
 
@@ -41,7 +48,8 @@ Requests from the Vault: `{id, method, payload, fastTransfers}`; replies `{id, r
 
 | Method | Direction | Result |
 |--------|-----------|--------|
-| `personas.list` | ST → Vault | Persona entries with avatar `Blob`s |
+| `personas.list` | ST → Vault | Persona entries with thumbnail `Blob`s |
+| `personas.get` | ST → Vault | `{key}` → one full persona entry, after an approved `personas.list` |
 | `personas.save` | Vault → ST | Saved entry; `key`+`digest` present means update the linked persona |
 | `character.get` | ST → Vault | Card package of the character open in ST |
 | `character.add` | Vault → ST | Imports a PNG/JSON card as a new ST character |
@@ -71,4 +79,4 @@ Lifecycle messages: `pause` (ST page closed → Vault shows reconnecting), `paus
 ## Testing
 
 - Unit: `tests/services/companionConnection.test.ts`, `tests/services/personaLibrary.test.ts`, `tests/components/vault/PersonaVaultView.test.tsx`. Run `npm test` plus lint and build.
-- Live: use an isolated SillyTavern install with the extension copied in, on the same hostname as the Vault dev server. Never test against a user's real SillyTavern data or clear its storage. Transfers write real personas and characters on both sides, so only send test data.
+- Live: use an isolated SillyTavern install with the extension copied in, on the same hostname as the Vault dev server for the direct path and on another one for the relay. Playwright's default flags switch storage partitioning off, so start the browser without them. Never test against a user's real SillyTavern data or clear its storage. Transfers write real personas and characters on both sides, so only send test data.

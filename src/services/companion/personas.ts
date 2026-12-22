@@ -55,6 +55,7 @@ export interface PersonaPreview {
 
 export async function previewPersonas(connection: Connection): Promise<PersonaPreview> {
   const raw = await connection.request('personas.list');
+  // Portraits in this list are thumbnails.
   if (!isObject(raw) || !Array.isArray(raw.items)) throw new Error('Invalid SillyTavern library.');
   const warnings = Array.isArray(raw.warnings) ? raw.warnings.filter(w => typeof w === 'string') : [];
   const items: PersonaEntry[] = [];
@@ -71,6 +72,16 @@ export async function previewPersonas(connection: Connection): Promise<PersonaPr
     }
   }
   return { items, warnings };
+}
+
+export async function fetchPersonas(connection: Connection, chosen: PersonaEntry[]): Promise<PersonaEntry[]> {
+  const items: PersonaEntry[] = [];
+  for (const { link } of chosen) {
+    const entry = await readEntry(connection.profile, await connection.request('personas.get', { key: link!.key }));
+    if (entry.link!.key !== link!.key) throw new Error('Unexpected response. Import again.');
+    items.push(entry);
+  }
+  return items;
 }
 
 export function linkedEntry(library: PersonaLibrary, incoming: PersonaEntry) {

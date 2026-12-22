@@ -1,25 +1,30 @@
 import { useSyncExternalStore } from 'react';
+import { openRoom, type Channel } from './room';
 
 export interface CompanionInvitation {
   origin: string;
   session: string;
+  /** Secret for the encrypted relay, present when SillyTavern is on another site. */
+  key?: string;
 }
 
 export function parseInvitation(params: URLSearchParams): CompanionInvitation | null {
   const origin = params.get('origin');
   const session = params.get('session');
+  const key = params.get('key');
+  if (key !== null && !/^[\da-f]{64}$/.test(key)) return null;
   if (!origin || !session || !/^[\da-f]{8}-(?:[\da-f]{4}-){3}[\da-f]{12}$/i.test(session)) return null;
   try {
     const url = new URL(origin);
     const local = ['localhost', '127.0.0.1', '[::1]'].includes(url.hostname);
     if (url.origin !== origin || !(url.protocol === 'https:' || (local && url.protocol === 'http:'))) return null;
-    return { origin, session };
+    return { origin, session, ...(key ? { key } : {}) };
   } catch {
     return null;
   }
 }
 
-export const MIN_COMPANION_VERSION = '2.1.0';
+export const MIN_COMPANION_VERSION = '2.2.0';
 
 export function supportedVersion(version: unknown) {
   if (typeof version !== 'string' || !/^\d+\.\d+\.\d+/.test(version)) return false;
@@ -38,7 +43,7 @@ export function receivePushes(type: PushType, receiver: PushReceiver) {
   receivers.set(type, receiver);
 }
 
-export type TransferMethod = 'personas.list' | 'personas.save' | 'character.get' | 'character.add'
+export type TransferMethod = 'personas.list' | 'personas.get' | 'personas.save' | 'character.get' | 'character.add'
   | 'lorebooks.list' | 'lorebooks.get' | 'lorebooks.save';
 export interface Connection {
   origin: string;
@@ -133,14 +138,11 @@ export function restoreCompanion() {
   }
 }
 
-export function connectCompanion({ origin, session }: CompanionInvitation, signal: AbortSignal, profile?: string): Promise<void> {
+export function connectCompanion({ origin, session, key }: CompanionInvitation, signal: AbortSignal, profile?: string): Promise<void> {
   return new Promise((resolve, reject) => {
     if (connection || signal.aborted || window.parent !== window) throw new Error('Open a fresh connection in SillyTavern.');
-    const site = new URL(origin);
-    const localRelay = site.hostname === location.hostname && site.protocol === location.protocol;
-    const opener = profile || localRelay ? null : window.opener;
-    const pair = opener ? new MessageChannel() : null;
-    let channel = pair?.port1 ?? new BroadcastChannel('cv:' + session);
+    const room = key ? openRoom(document.baseURI, key, 'vault') : null;
+    let channel: Channel = room ?? new BroadcastChannel('cv:' + session);
     let linked = false;
     let closed = false;
     function refreshPreference() {
@@ -154,9 +156,11 @@ export function connectCompanion({ origin, session }: CompanionInvitation, signa
       else localStorage.removeItem(key);
       refreshPreference();
     }
-    let pending: { id: string; finish: (result: unknown, error?: string) => void } | undefined;
+    let pending: { id: string; keepWaiting: () => void; finish: (result: unknown, error?: string) => void } | undefined;
     const saved = profile ? localStorage.getItem(storageKey) : null;
-    const timer = profile ? undefined : window.setTimeout(() => close('No response. Use the same hostname and scheme in both apps and reconnect from SillyTavern.'), 15000);
+    const timer = profile ? undefined : window.setTimeout(() => close(room && !room.reached
+      ? 'Could not reach the Companion relay. A self-hosted Vault needs the same hostname as SillyTavern.'
+      : 'No response. Connect again from SillyTavern.'), 15000);
 
     function replaced(event: StorageEvent) {
       if (event.key === storageKey && event.newValue !== saved) close('Paired again elsewhere.', false);
@@ -196,9 +200,14 @@ export function connectCompanion({ origin, session }: CompanionInvitation, signa
         if (connection?.reconnecting) throw new Error('Wait for SillyTavern to finish reconnecting.');
         if (closed || !linked || pending) throw new Error('Reconnect or finish the pending transfer first.');
         const id = crypto.randomUUID();
-        const timeout = window.setTimeout(() => close('Transfer timed out. Check SillyTavern before retrying.', false), 120000);
+        const wait = () => window.setTimeout(() => close('Transfer timed out. Check SillyTavern before retrying.', false), 120000);
+        let timeout = wait();
         pending = {
           id,
+          keepWaiting() {
+            clearTimeout(timeout);
+            timeout = wait();
+          },
           finish(result, error) {
             clearTimeout(timeout);
             pending = undefined;
@@ -234,6 +243,8 @@ export function connectCompanion({ origin, session }: CompanionInvitation, signa
     channel.onmessage = function receive({ data }: MessageEvent) {
       if (!data || closed) return;
       if (data.type === 'disconnect') return close('SillyTavern disconnected.');
+      if (data.type === 'progress') return pending?.keepWaiting();
+      if (data.type === 'peer') return channel.postMessage(hello());
       if (data.type === 'pause' && data.vault) {
         if (linked) channel.postMessage(hello());
         return;
@@ -243,7 +254,7 @@ export function connectCompanion({ origin, session }: CompanionInvitation, signa
         pending?.finish(null, 'SillyTavern closed. Check the transfer before retrying.');
         return;
       }
-      if (!pair && data.type === 'relay-ready' && data.origin === origin) return channel.postMessage(hello());
+      if (data.type === 'relay-ready' && data.origin === origin) return channel.postMessage(hello());
       if (!linked || data.type === 'ready') {
         if (data.origin !== origin) return;
         if (data.type !== 'ready' || typeof data.profile !== 'string' || !data.profile.startsWith(origin + '/')) return;
@@ -255,13 +266,15 @@ export function connectCompanion({ origin, session }: CompanionInvitation, signa
         }
         setCompanionOutdated(false);
         if (profile && (data.profile !== profile || data.resume !== session)) return disconnect();
-        if (!profile && !pair && typeof data.resume === 'string' && data.resume !== session) {
+        if (!profile && typeof data.resume === 'string' && (room || data.resume !== session)) {
           session = data.resume;
-          channel.close();
-          channel = new BroadcastChannel('cv:' + session);
-          channel.onmessage = receive;
+          if (!room) {
+            channel.close();
+            channel = new BroadcastChannel('cv:' + session);
+            channel.onmessage = receive;
+          }
           try {
-            localStorage.setItem(storageKey, JSON.stringify({ origin, session, profile: data.profile }));
+            localStorage.setItem(storageKey, JSON.stringify({ origin, session, profile: data.profile, key }));
             profile = data.profile;
           } catch { /* Allow transfers without resuming on reload. */ }
         }
@@ -294,7 +307,6 @@ export function connectCompanion({ origin, session }: CompanionInvitation, signa
       });
       resolve();
     }
-    if (pair) opener.postMessage(hello(), origin, [pair.port2]);
-    else channel.postMessage(hello());
+    channel.postMessage(hello());
   });
 }

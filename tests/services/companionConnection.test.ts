@@ -27,7 +27,7 @@ it('resumes only the approved profile, pauses transfers while SillyTavern is clo
   const origin = 'http://127.0.0.1:8000';
   const session = crypto.randomUUID();
   const profile = origin + '/a';
-  const ready = { type: 'ready', resume: session, profile, origin, version: '2.1.0' };
+  const ready = { type: 'ready', resume: session, profile, origin, version: '2.2.0' };
   const { result } = renderHook(() => useCompanion());
   const restore = async (account: string) => {
     localStorage.setItem('cv.companion.pair', JSON.stringify({ origin, session, profile }));
@@ -81,7 +81,7 @@ it('waits for a remembered SillyTavern without timing out and keeps the pair whe
   expect(result.current).toMatchObject({ profile, reconnecting: true });
   await act(async () => { vi.advanceTimersByTime(600000); });
   expect(result.current?.reconnecting).toBe(true);
-  act(() => channels[0].onmessage?.({ data: { type: 'ready', resume: session, profile, origin, version: '2.1.0' } }));
+  act(() => channels[0].onmessage?.({ data: { type: 'ready', resume: session, profile, origin, version: '2.2.0' } }));
   expect(result.current?.reconnecting).toBeFalsy();
   act(() => { window.dispatchEvent(new Event('pagehide')); });
   expect(channels[0].postMessage).toHaveBeenLastCalledWith({ type: 'pause', vault: true });
@@ -110,7 +110,7 @@ it('requires both opt-ins on every request, scopes trust to the profile, and rea
   const open = async (profile: string, enabled: boolean) => {
     await act(async () => {
       const ready = connectCompanion({ origin, session: crypto.randomUUID() }, new AbortController().signal);
-      mock.channel!.onmessage?.({ data: { type: 'ready', profile: origin + '/' + profile, origin, fastTransfers: enabled, version: '2.1.0' } });
+      mock.channel!.onmessage?.({ data: { type: 'ready', profile: origin + '/' + profile, origin, fastTransfers: enabled, version: '2.2.0' } });
       await ready;
     });
   };
@@ -138,9 +138,9 @@ it('requires both opt-ins on every request, scopes trust to the profile, and rea
   act(() => result.current!.disconnect());
 });
 
-it('accepts Companion 2.1.0 or newer and refuses older extensions', async () => {
-  expect(['2.1.0', '2.1.1', '2.2.0', '10.0.0'].map(supportedVersion)).toEqual([true, true, true, true]);
-  expect(['2.0.0', '1.10.9', undefined, 'x'].map(supportedVersion)).toEqual([false, false, false, false]);
+it('accepts Companion 2.2.0 or newer and refuses older extensions', async () => {
+  expect(['2.2.0', '2.2.1', '2.3.0', '10.0.0'].map(supportedVersion)).toEqual([true, true, true, true]);
+  expect(['2.1.0', '1.10.9', undefined, 'x'].map(supportedVersion)).toEqual([false, false, false, false]);
   const sent: unknown[] = [];
   const mock: { channel?: { onmessage?: (event: { data: unknown }) => void } } = {};
   vi.stubGlobal('BroadcastChannel', class {
@@ -153,7 +153,7 @@ it('accepts Companion 2.1.0 or newer and refuses older extensions', async () => 
   const pending = connectCompanion({ origin, session: crypto.randomUUID() }, new AbortController().signal);
   mock.channel!.onmessage?.({ data: { type: 'ready', profile: origin + '/a', origin, version: '1.3.0' } });
   await expect(pending).rejects.toThrow(/Update CharacterVault Companion/);
-  expect(sent).toContainEqual(expect.objectContaining({ type: 'disconnect', reason: expect.stringMatching(/2\.1\.0/) }));
+  expect(sent).toContainEqual(expect.objectContaining({ type: 'disconnect', reason: expect.stringMatching(/2\.2\.0/) }));
 });
 
 it('imports each card sent from SillyTavern once and reports the result', async () => {
@@ -171,7 +171,7 @@ it('imports each card sent from SillyTavern once and reports the result', async 
   const { result } = renderHook(() => useCompanion());
   await act(async () => {
     const pending = connectCompanion({ origin, session: crypto.randomUUID() }, new AbortController().signal);
-    mock.channel!.onmessage?.({ data: { type: 'ready', profile: origin + '/a', origin, version: '2.1.0' } });
+    mock.channel!.onmessage?.({ data: { type: 'ready', profile: origin + '/a', origin, version: '2.2.0' } });
     await pending;
   });
   const card = { type: 'card', id: 'one', payload: { source: 'st' } };
