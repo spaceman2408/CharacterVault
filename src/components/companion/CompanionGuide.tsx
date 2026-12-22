@@ -90,6 +90,8 @@ export function CompanionGuide() {
         <Problem title="The codes don't match">Don't connect. Close the Vault tab and start again from SillyTavern.</Problem>
         <Problem title="The connection timed out">Approve within two minutes. Choose Connect to CharacterVault again for a new try.</Problem>
         <Problem title="The Vault asks for a newer Companion">In SillyTavern, open Extensions → Manage extensions, update CharacterVault Companion to {MIN_COMPANION_VERSION} or newer and reload.</Problem>
+        <Problem title="It was connected, now it isn't">Open SillyTavern at the address you paired with. localhost:8000 and 127.0.0.1:8000 each need their own pairing.</Problem>
+        {!hosted && <Problem title="Could not reach the Companion relay">Open both apps with the same name: both on localhost, or both on 127.0.0.1. The port numbers can differ.</Problem>}
         <Problem title="SillyTavern asks for HTTPS or localhost">Its address must start with https://, or be localhost or 127.0.0.1. An address like http://192.168.1.5:8000 can't connect.</Problem>
       </SettingsGroup>
     </>
