@@ -23,7 +23,7 @@ export interface VaultHeaderProps {
   onSearchChange: (value: string) => void;
   isDark: boolean;
   onToggleTheme: () => void;
-  onReplayTutorial: () => void;
+  onReplayTour: () => void;
   onOpenSettings: () => void;
   onImportClick: () => void;
   onBackupClick: () => void;
@@ -100,7 +100,7 @@ export function VaultHeader({
   onSearchChange,
   isDark,
   onToggleTheme,
-  onReplayTutorial,
+  onReplayTour,
   onOpenSettings,
   onImportClick,
   onBackupClick,
@@ -299,8 +299,8 @@ export function VaultHeader({
                 <span className="hidden md:contents">
                   <IconButton
                     icon={HelpCircle}
-                    onClick={onReplayTutorial}
-                    title="Replay Tutorial"
+                    onClick={onReplayTour}
+                    title="Replay tour"
                   />
 
                   <a
@@ -397,11 +397,11 @@ export function VaultHeader({
                       <button
                         type="button"
                         role="menuitem"
-                        onClick={() => { closeMore(); onReplayTutorial(); }}
+                        onClick={() => { closeMore(); onReplayTour(); }}
                         className="flex w-full items-center gap-3 px-4 py-2.5 text-sm text-fg hover:bg-accent-soft hover:text-accent"
                       >
                         <HelpCircle className="w-4 h-4 text-fg-subtle" />
-                        Replay tutorial
+                        Replay tour
                       </button>
                       <a
                         href={`${import.meta.env.BASE_URL}docs/`}

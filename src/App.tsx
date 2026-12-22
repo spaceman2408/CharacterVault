@@ -1,13 +1,12 @@
 /**
- * @fileoverview Root component with routing and tutorial gate.
+ * @fileoverview Root component with routing.
  * @module App
  */
 
-import { useState, useCallback, useEffect } from 'react';
+import { useEffect } from 'react';
 import { Routes, Route } from 'react-router-dom';
 import { CharacterProvider, useCharacterContext, LorebookProvider, useLorebookContext } from './context';
 import { CharacterWorkspace, LorebookWorkspace } from './components/workspace';
-import { WelcomeTutorial } from './components/WelcomeTutorial';
 import { CharacterSelectionView } from './components/vault';
 import { StagingTesterNotes } from './components/StagingTesterNotes';
 import { ImportPage } from './pages/ImportPage';
@@ -21,23 +20,10 @@ import { lorebookAttachmentService } from './services/LorebookAttachmentService'
 function AppContent({ personas = false }: { personas?: boolean }): React.ReactNode {
   const { isCharacterOpen, openCharacter, closeCharacter } = useCharacterContext();
   const { isLorebookOpen, openLorebook, closeLorebook } = useLorebookContext();
-  const [isReady, setIsReady] = useState(false);
-  const [showTutorial, setShowTutorial] = useState(false);
-  const [isInitialTutorial, setIsInitialTutorial] = useState(false);
 
   useEffect(() => {
     void lorebookAttachmentService.resumeInterruptedSyncs();
   }, []);
-
-  useEffect(() => {
-    const completed = WelcomeTutorial.isCompleted?.() ?? false;
-    const shouldShow = !completed && !personas;
-    requestAnimationFrame(() => {
-      setShowTutorial(shouldShow);
-      setIsInitialTutorial(shouldShow);
-      setIsReady(true);
-    });
-  }, [personas]);
 
   useEffect(() => {
     if (personas) {
@@ -66,37 +52,9 @@ function AppContent({ personas = false }: { personas?: boolean }): React.ReactNo
     }
   }, [personas, isCharacterOpen, isLorebookOpen, openCharacter, openLorebook, closeCharacter, closeLorebook]);
 
-  const handleTutorialComplete = useCallback(() => {
-    setShowTutorial(false);
-  }, []);
-
-  const handleReplayTutorial = useCallback(() => {
-    WelcomeTutorial.reset?.();
-    setIsInitialTutorial(false);
-    setShowTutorial(true);
-  }, []);
-
-  if (!isReady) {
-    return null;
-  }
-
-  return (
-    <>
-      {showTutorial && (
-        <WelcomeTutorial
-          onComplete={handleTutorialComplete}
-          skipEntranceAnimation={isInitialTutorial}
-        />
-      )}
-      {isLorebookOpen ? (
-        <LorebookWorkspace />
-      ) : isCharacterOpen ? (
-        <CharacterWorkspace />
-      ) : (
-        <CharacterSelectionView onReplayTutorial={handleReplayTutorial} />
-      )}
-    </>
-  );
+  if (isLorebookOpen) return <LorebookWorkspace />;
+  if (isCharacterOpen) return <CharacterWorkspace />;
+  return <CharacterSelectionView />;
 }
 
 function App(): React.ReactElement {

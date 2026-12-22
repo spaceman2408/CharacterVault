@@ -1,4 +1,5 @@
-import React, { useState } from 'react';
+import React, { useRef, useState } from 'react';
+import { flushSync } from 'react-dom';
 import { Book, Coffee, ContactRound, Link2, Upload, User, X } from 'lucide-react';
 import { useLocation, useNavigate } from 'react-router-dom';
 import { usePersonaVault } from '../../hooks/usePersonaVault';
@@ -19,14 +20,14 @@ import { LorebookVaultView } from './LorebookVaultView';
 import { PersonaVaultView } from './PersonaVaultView';
 import { ThumbnailNote } from './ThumbnailNote';
 import { CharacterSettingsPanel } from '../settings/CharacterSettingsPanel';
+import type { SettingsTabId } from '../settings/types';
+import { WelcomeTour } from '../tour/WelcomeTour';
+import type { TourAction } from '../tour/TourScenes';
+import { isTourCompleted, markTourCompleted } from '../tour/tourStorage';
 import { ExportChecklistDialog } from '../ui/ExportChecklistDialog';
 
 
-export function CharacterSelectionView({
-  onReplayTutorial,
-}: {
-  onReplayTutorial: () => void;
-}): React.ReactElement {
+export function CharacterSelectionView(): React.ReactElement {
   const {
     characterListItems,
     isLoading,
@@ -77,6 +78,11 @@ export function CharacterSelectionView({
   const [isCreating, setIsCreating] = useState(false);
   const [newItemName, setNewItemName] = useState('');
   const [isSettingsOpen, setIsSettingsOpen] = useState(false);
+  const [settingsTab, setSettingsTab] = useState<SettingsTabId>();
+  const [tourCompleted, setTourCompleted] = useState(isTourCompleted);
+  const [isReplayingTour, setIsReplayingTour] = useState(false);
+  const isTourOpen = isReplayingTour || (!tourCompleted && !isPersonasTab);
+  const tourOpenerRef = useRef<Element | null>(null);
 
   const selectTab = (tab: VaultTab | 'personas') => {
     if (tab === vaultTab) return;
@@ -148,6 +154,31 @@ export function CharacterSelectionView({
     }
   };
 
+  const openSettings = (tab?: SettingsTabId) => {
+    setSettingsTab(tab);
+    setIsSettingsOpen(true);
+  };
+
+  const replayTour = () => {
+    tourOpenerRef.current = document.activeElement;
+    setIsReplayingTour(true);
+  };
+
+  const closeTour = (action?: TourAction) => {
+    markTourCompleted();
+    // The file picker needs the click that got us here, and must accept card files, so settle the tab first.
+    flushSync(() => {
+      setTourCompleted(true);
+      setIsReplayingTour(false);
+      if (action === 'import' || action === 'create') selectTab('characters');
+    });
+    if (action === 'import') io.openFilePicker();
+    else if (action === 'create') setIsCreating(true);
+    else if (action === 'companion') void navigate('/companion');
+    else if (action === 'ai') openSettings('ai');
+    else if (tourOpenerRef.current instanceof HTMLElement) tourOpenerRef.current.focus();
+  };
+
   const isLorebooksTab = vaultTab === 'lorebooks';
   const activeLibrary = isLorebooksTab ? lorebookLibrary : characterLibrary;
 
@@ -193,8 +224,8 @@ export function CharacterSelectionView({
         onSearchChange={isPersonasTab ? setPersonaSearch : activeLibrary.setSearchQuery}
         isDark={isDark}
         onToggleTheme={toggleTheme}
-        onReplayTutorial={onReplayTutorial}
-        onOpenSettings={() => setIsSettingsOpen(true)}
+        onReplayTour={replayTour}
+        onOpenSettings={() => openSettings()}
         onImportClick={isPersonasTab ? () => personas.openImport() : io.openFilePicker}
         onBackupClick={io.handleBackupClick}
         onCreateClick={isPersonasTab ? personas.create : () => setIsCreating(true)}
@@ -397,9 +428,12 @@ export function CharacterSelectionView({
       </footer>
 
       <CharacterSettingsPanel
+        key={settingsTab ?? 'default'}
+        initialTab={settingsTab}
         isOpen={isSettingsOpen}
         onClose={() => setIsSettingsOpen(false)}
       />
+      {isTourOpen && <WelcomeTour onClose={closeTour} />}
     </div>
   );
 }

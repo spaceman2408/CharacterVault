@@ -7,7 +7,7 @@ const PALETTE: CoverPalette = {
   top: '#071d3a', low: '#0a7fd1', glow: '#e4f3ff', far: '#3b93d9', mid: '#1f69ab', near: '#0b2c50', light: '#ffd98a', cover: '#7cc8ff',
 };
 
-function Portrait() {
+export function CompanionPortrait() {
   const p = PALETTE;
   return (
     <CoverArt palette={p} moon={{ y: 168, r: 88 }}>
@@ -36,7 +36,7 @@ export function CompanionCard({ update, onDismiss }: { update: boolean; onDismis
   return (
     <div className="group relative flex flex-col overflow-hidden rounded-2xl border border-[#007acc] bg-surface shadow-xs transition-all duration-300 hover:shadow-xl">
       <Link to="/companion" className="flex flex-1 flex-col rounded-2xl focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-accent">
-        <span className="relative block aspect-3/4 w-full overflow-hidden"><Portrait /></span>
+        <span className="relative block aspect-3/4 w-full overflow-hidden"><CompanionPortrait /></span>
         <span className="flex flex-1 flex-col gap-0.5 p-2.5 sm:gap-2.5 sm:p-4">
           <span className="text-sm font-semibold leading-snug text-fg sm:text-[15px]">{update ? 'Update Companion' : 'Companion'}</span>
           <span className="text-[11px] leading-snug text-fg-muted sm:text-xs sm:leading-relaxed">
