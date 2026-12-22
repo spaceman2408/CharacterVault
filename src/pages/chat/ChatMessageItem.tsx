@@ -236,10 +236,11 @@ export function ChatMessageItem({
   const isUser = node.role === 'user';
   const look = LOOKS[style];
   const [editing, setEditing] = useState<string | null>(null);
+  const [confirmDiscard, setConfirmDiscard] = useState(false);
   const [seenEditRequest, setSeenEditRequest] = useState(editRequest);
   if (editRequest !== seenEditRequest) {
     setSeenEditRequest(editRequest);
-    if (editRequest !== undefined && !busy && !streaming) setEditing(rawText);
+    if (editRequest !== undefined && !busy && !streaming) setEditing((current) => current ?? rawText);
   }
   const editorRef = useRef<HTMLTextAreaElement>(null);
 
@@ -250,18 +251,33 @@ export function ChatMessageItem({
     el.style.height = `${el.scrollHeight}px`;
   }, [editing]);
 
-  const saveEdit = () => {
-    if (editing === null) return;
-    const next = editing.trim();
+  const closeEditor = () => {
     setEditing(null);
+    setConfirmDiscard(false);
+  };
+
+  const cancelEdit = () => {
+    if (editing !== rawText) setConfirmDiscard(true);
+    else closeEditor();
+  };
+
+  const keepEditing = () => {
+    setConfirmDiscard(false);
+    editorRef.current?.focus();
+  };
+
+  const saveEdit = () => {
+    if (editing === null || busy) return;
+    const next = editing.trim();
+    closeEditor();
     if (next && next !== rawText) onEdit(next);
   };
 
   const saveAndRegenerate = () => {
-    if (editing === null || !onEditAndRegenerate) return;
+    if (editing === null || busy || !onEditAndRegenerate) return;
     const next = editing.trim();
     if (!next) return;
-    setEditing(null);
+    closeEditor();
     onEditAndRegenerate(next);
   };
 
@@ -351,41 +367,60 @@ export function ChatMessageItem({
         )}
 
         {editing !== null ? (
-          <div className="w-full rounded-2xl border border-accent bg-surface p-2 ring-2 ring-accent/25">
+          <div
+            className="w-full rounded-2xl border border-accent bg-surface p-2 ring-2 ring-accent/25"
+            onKeyDown={(e) => {
+              if (e.key !== 'Escape') return;
+              e.preventDefault();
+              if (confirmDiscard) keepEditing();
+              else cancelEdit();
+            }}
+          >
             <textarea
               ref={editorRef}
               autoFocus
               value={editing}
-              onChange={(e) => setEditing(e.target.value)}
+              onChange={(e) => {
+                setEditing(e.target.value);
+                setConfirmDiscard(false);
+              }}
               onKeyDown={(e) => {
-                if (e.key === 'Escape') {
-                  e.preventDefault();
-                  setEditing(null);
-                }
                 if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)) saveEdit();
               }}
               className={`w-full resize-none bg-transparent px-2 py-1 ${CHAT_TEXT} leading-relaxed outline-none!`}
               aria-label="Edit message"
             />
-            <div className="flex justify-end gap-1">
-              <button onClick={() => setEditing(null)} className={iconBtn} title="Cancel" aria-label="Cancel edit">
-                <X className="w-4 h-4" />
-              </button>
-              {onEditAndRegenerate && (
-                <button
-                  onClick={saveAndRegenerate}
-                  disabled={busy}
-                  className={iconBtn}
-                  title="Save and regenerate the reply"
-                  aria-label="Save and regenerate the reply"
-                >
-                  <RotateCcw className="w-4 h-4" />
+            {confirmDiscard ? (
+              <div className="flex flex-wrap items-center justify-end gap-2 px-1 text-sm">
+                <span role="alert" className="mr-auto text-fg-muted">Discard your changes?</span>
+                <button onClick={closeEditor} className="rounded-lg px-3 py-1.5 font-medium text-danger transition-colors hover:bg-danger-soft">
+                  Discard
                 </button>
-              )}
-              <button onClick={saveEdit} className={iconBtn} title="Save" aria-label="Save edit">
-                <Check className="w-4 h-4" />
-              </button>
-            </div>
+                <button onClick={keepEditing} className="rounded-lg bg-accent px-3 py-1.5 font-medium text-accent-fg hover:opacity-90">
+                  Keep editing
+                </button>
+              </div>
+            ) : (
+              <div className="flex justify-end gap-1">
+                <button onClick={cancelEdit} className={iconBtn} title="Cancel" aria-label="Cancel edit">
+                  <X className="w-4 h-4" />
+                </button>
+                {onEditAndRegenerate && (
+                  <button
+                    onClick={saveAndRegenerate}
+                    disabled={busy}
+                    className={iconBtn}
+                    title="Save and regenerate the reply"
+                    aria-label="Save and regenerate the reply"
+                  >
+                    <RotateCcw className="w-4 h-4" />
+                  </button>
+                )}
+                <button onClick={saveEdit} disabled={busy} className={iconBtn} title="Save" aria-label="Save edit">
+                  <Check className="w-4 h-4" />
+                </button>
+              </div>
+            )}
           </div>
         ) : (
           <div

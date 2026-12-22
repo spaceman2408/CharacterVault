@@ -1,0 +1,55 @@
+// @vitest-environment jsdom
+import { cleanup, fireEvent, render, screen } from '@testing-library/react';
+import { afterEach, expect, it, vi } from 'vitest';
+import { ChatMessageItem, type ChatMessageItemProps } from '../../../src/pages/chat/ChatMessageItem';
+
+afterEach(cleanup);
+
+function setup(props: Partial<ChatMessageItemProps> = {}) {
+  const all: ChatMessageItemProps = {
+    node: { id: 'm', chatId: 'c', parentId: null, role: 'user', swipes: ['Hello'], activeSwipe: 0, createdAt: '' },
+    name: 'Sam', style: 'flat', text: 'Hello', rawText: 'Hello', streaming: false, busy: false,
+    onEdit: vi.fn(), onDelete: vi.fn(), ...props,
+  };
+  const view = render(<ChatMessageItem {...all} />);
+  return { ...all, update: (next: Partial<ChatMessageItemProps>) => view.rerender(<ChatMessageItem {...all} {...next} />) };
+}
+
+const editor = () => screen.queryByRole('textbox', { name: 'Edit message' }) as HTMLTextAreaElement | null;
+const type = (value: string) => fireEvent.change(editor()!, { target: { value } });
+const press = (key: string) => fireEvent.keyDown(editor()!, { key });
+
+it('closes an untouched edit on Esc', () => {
+  setup();
+  fireEvent.click(screen.getByRole('button', { name: 'Edit' }));
+  press('Escape');
+  expect(editor()).toBeNull();
+});
+
+it('asks before Esc or Cancel drops a changed edit', () => {
+  const { onEdit } = setup();
+  fireEvent.click(screen.getByRole('button', { name: 'Edit' }));
+  type('Hello there');
+  press('Escape');
+  expect(screen.getByRole('alert').textContent).toBe('Discard your changes?');
+  press('Escape');
+  expect(screen.queryByRole('alert')).toBeNull();
+  expect(editor()?.value).toBe('Hello there');
+  fireEvent.click(screen.getByRole('button', { name: 'Cancel edit' }));
+  fireEvent.click(screen.getByRole('button', { name: 'Discard' }));
+  expect(editor()).toBeNull();
+  expect(onEdit).not.toHaveBeenCalled();
+});
+
+it('keeps an open edit when a reply is being written or editing is requested again', () => {
+  const { onEdit, update } = setup();
+  fireEvent.click(screen.getByRole('button', { name: 'Edit' }));
+  type('Hello there');
+  update({ busy: true });
+  fireEvent.keyDown(editor()!, { key: 'Enter', ctrlKey: true });
+  expect(onEdit).not.toHaveBeenCalled();
+  update({ editRequest: 1 });
+  expect(editor()?.value).toBe('Hello there');
+  fireEvent.keyDown(editor()!, { key: 'Enter', ctrlKey: true });
+  expect(onEdit).toHaveBeenCalledWith('Hello there');
+});
