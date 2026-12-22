@@ -3,9 +3,11 @@ import { DEFAULT_SETTINGS, type VaultChatNode } from '../../src/db/characterType
 import {
   assembleChatPrompt,
   buildChatTree,
+  buildSummaryRequest,
   cloneDefaultChatPreset,
   foldSummaries,
   isSummary,
+  readSummaryReply,
   resolveActivePath,
   resolveRange,
   summarizePrompt,
@@ -154,5 +156,47 @@ describe('resolveRange', () => {
   it('is gone when its start is summarized or on another branch', () => {
     expect(resolve('n4', 'n7')).toBeNull();
     expect(resolve('x', null)).toBeNull();
+  });
+});
+
+describe('buildSummaryRequest', () => {
+  const nodes = summarize(chain(8), 0, 1, '{{char}} met {{user}}.').map((node, index) => ({
+    ...node,
+    ...(index === 3 ? { userName: 'Kit' } : {}),
+    ...(index === 4 ? { hidden: true } : {}),
+    reasoning: ['secret thoughts'],
+  }));
+  const build = (start: number, end: number, contextLength = 8192) =>
+    buildSummaryRequest({
+      items: foldSummaries(nodes), nodes: nodes.slice(start, end + 1), prompt: 'Record {{char}} and {{user}}.',
+      names: { char: 'Ava', user: 'Sam' }, sampler: { contextLength, maxTokens: 100 },
+    });
+
+  it('sends the prompt, earlier summaries and named messages, without hidden ones or thinking', () => {
+    expect(build(2, 5)).toEqual([
+      { role: 'system', content: 'Record Ava and Sam.' },
+      {
+        role: 'user',
+        content: 'Earlier summaries:\n\nAva met Sam.\n\nMessages to summarize:\n\nAva: message 2\n\nKit: message 3\n\nSam: message 5',
+      },
+    ]);
+  });
+
+  it('leaves out the summary being replaced', () => {
+    expect(build(0, 1)[1].content).toBe('Messages to summarize:\n\nAva: message 0\n\nSam: message 1');
+  });
+
+  it('refuses a range that is all hidden or does not fit', () => {
+    expect(() => build(4, 4)).toThrow('hidden');
+    expect(() => build(2, 7, 120)).toThrow('Too long for the context');
+  });
+});
+
+describe('readSummaryReply', () => {
+  it('returns the text and refuses a blank or cut-off one', () => {
+    expect(readSummaryReply({ content: ' Done. ', reasoning: 'hm', finishReason: 'stop' })).toBe('Done.');
+    expect(() => readSummaryReply({ content: ' ' })).toThrow('empty');
+    expect(() => readSummaryReply({ content: '', reasoning: 'hm' })).toThrow('only returned thinking');
+    expect(() => readSummaryReply({ content: 'Half', finishReason: 'length' })).toThrow('cut off');
   });
 });

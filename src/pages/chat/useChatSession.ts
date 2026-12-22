@@ -16,7 +16,7 @@ import type {
   VaultChat,
   VaultChatNode,
 } from '../../db/characterTypes';
-import { DEFAULT_SETTINGS, normalizeRoleplayHighlight } from '../../db/characterTypes';
+import { DEFAULT_SETTINGS, DEFAULT_SUMMARY_PROMPT, normalizeRoleplayHighlight } from '../../db/characterTypes';
 import { computeResponseStats } from '../../components/ai/utils';
 import { AIService } from '../../services/AIService';
 import { characterSettingsService } from '../../services/CharacterSettingsService';
@@ -27,6 +27,7 @@ import {
   activeText,
   assembleChatPrompt,
   buildChatTree,
+  buildSummaryRequest,
   chatService,
   childrenOf,
   foldSummaries,
@@ -37,6 +38,7 @@ import {
   moveLeaf,
   normalizeChatSettings,
   personaName,
+  readSummaryReply,
   rememberedLeaf,
   resolveActivePath,
   subtreeIds,
@@ -60,6 +62,12 @@ export interface ChatDraft {
   nodeId: string | null;
   text: string;
   reasoning: string;
+}
+
+export interface SummaryDraft {
+  startId: string;
+  endId: string;
+  text: string;
 }
 
 interface DeletedMessages {
@@ -127,6 +135,11 @@ export interface ChatSession {
   setHidden: (nodeId: string, hidden: boolean) => Promise<void>;
   /** Saves a summary on the last message of its range; undefined restores the originals. */
   setSummary: (nodeId: string, summary: VaultChatNode['summary']) => Promise<void>;
+  /** Has the AI summarize a range, replacing its summary once the new one is finished. True when saved. */
+  writeSummary: (startId: string, endId: string) => Promise<boolean>;
+  summaryDraft: SummaryDraft | null;
+  summaryError: string | null;
+  dismissSummaryError: () => void;
   branchFrom: (nodeId: string) => Promise<void>;
   switchBranch: (nodeId: string, delta: number) => Promise<void>;
   /** Back to where the chat was before the last jump between branches. */
@@ -149,6 +162,8 @@ export function useChatSession(opening: ChatOpening, character: Character | null
   const notFound = !opening.loaded;
   const [draft, setDraft] = useState<ChatDraft | null>(null);
   const [isGenerating, setIsGenerating] = useState(false);
+  const [summaryDraft, setSummaryDraft] = useState<SummaryDraft | null>(null);
+  const [summaryError, setSummaryError] = useState<string | null>(null);
   const [deleted, setDeleted] = useState<DeletedMessages | null>(null);
   const [overflow, setOverflow] = useState(0);
   const characterId = character?.id;
@@ -467,6 +482,66 @@ export function useChatSession(opening: ChatOpening, character: Character | null
     [characterId, commit, currentPath, isFolded, replaceNode],
   );
 
+  const writeSummary = useCallback(
+    async (startId: string, endId: string): Promise<boolean> => {
+      const currentChat = chatRef.current;
+      const path = currentPath();
+      const start = path.findIndex((node) => node.id === startId);
+      const end = path.findIndex((node) => node.id === endId);
+      if (!currentChat || !characterId || start < 0 || end < start || busyRef.current) return false;
+
+      busyRef.current = true;
+      stoppedRef.current = false;
+      setSummaryError(null);
+      setIsGenerating(true);
+      setSummaryDraft({ startId, endId, text: '' });
+      try {
+        const [config, runSampler, chatSettings, currentCharacter] = await Promise.all([
+          characterSettingsService.getAISettings(),
+          characterSettingsService.getSamplerSettings(),
+          characterSettingsService.getChatSettings(false),
+          characterDb.getCharacter(characterId),
+        ]);
+        if (!currentCharacter) throw new Error('This character no longer exists.');
+        if (!config.baseUrl || !config.modelId) throw new Error('Add an AI provider and model in Settings first.');
+        const messages = buildSummaryRequest({
+          items: foldSummaries(path),
+          nodes: path.slice(start, end + 1),
+          prompt: DEFAULT_SUMMARY_PROMPT,
+          names: { char: currentCharacter.name, user: personaName(chatPersona(chatSettings.personaLibrary, currentChat.personaId)) },
+          sampler: runSampler,
+        });
+        if (stoppedRef.current) return false;
+
+        const service = new AIService(config, runSampler);
+        serviceRef.current = service;
+        let streamed = '';
+        const reply = await service.chat(messages, undefined, (chunk) => {
+          if (!chunk.content || !mountedRef.current) return;
+          streamed += chunk.content;
+          setSummaryDraft({ startId, endId, text: streamed });
+        });
+        if (stoppedRef.current || !mountedRef.current) return false;
+        const text = readSummaryReply(reply);
+        replaceNode(await chatService.setSummary(endId, { startId, text }));
+        return true;
+      } catch (err) {
+        if (mountedRef.current && !stoppedRef.current) setSummaryError(errorMessage(err));
+        return false;
+      } finally {
+        busyRef.current = false;
+        serviceRef.current = null;
+        if (mountedRef.current) {
+          setSummaryDraft(null);
+          setIsGenerating(false);
+        }
+      }
+    },
+    [characterId, currentPath, replaceNode],
+  );
+
+  const dismissSummaryError = useCallback(() => setSummaryError(null), []);
+
   const generate = useCallback(async () => {
     await run('reply');
   }, [run]);
@@ -724,6 +799,10 @@ export function useChatSession(opening: ChatOpening, character: Character | null
     deleteSwipe,
     setHidden,
     setSummary,
+    writeSummary,
+    summaryDraft,
+    summaryError,
+    dismissSummaryError,
     branchFrom,
     switchBranch,
     resumeBranch,

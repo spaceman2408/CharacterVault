@@ -19,7 +19,7 @@ function setup(props: Partial<Props> = {}) {
   const all: Props = {
     summary: { node: node('b'), nodes: [node('a'), node('b')], text: '{{char}} met {{user}}.' },
     names: { char: 'Ava', user: 'Now' }, style: 'cv', busy: false,
-    onEdit: vi.fn(), onRestore: vi.fn(), renderOriginals: () => <p>the originals</p>, ...props,
+    onEdit: vi.fn(), onRestore: vi.fn(), onRegenerate: vi.fn(), renderOriginals: () => <p>the originals</p>, ...props,
   };
   const view = render(<ChatSummaryBlock {...all} />);
   return { ...all, update: (next: Partial<Props>) => view.rerender(<ChatSummaryBlock {...all} {...next} />) };
@@ -38,6 +38,15 @@ it('opens when a message inside it is revealed', () => {
   const { update } = setup();
   update({ reveal: 1 });
   expect(screen.getByText('the originals')).toBeTruthy();
+});
+
+it('keeps the old text on screen while a new one is written', () => {
+  const { onRegenerate, update } = setup();
+  fireEvent.click(button('Regenerate summary'));
+  expect(onRegenerate).toHaveBeenCalledOnce();
+  update({ busy: true, draft: 'Half a new' });
+  expect(screen.getByText('Ava met Sam.')).toBeTruthy();
+  expect(screen.getByText('Half a new')).toBeTruthy();
 });
 
 it('asks before restoring', () => {

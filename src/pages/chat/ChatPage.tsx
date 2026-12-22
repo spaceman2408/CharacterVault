@@ -32,7 +32,7 @@ import { ChatGreetingsPanel } from './ChatGreetingsPanel';
 import { ChatPageHeader } from './ChatPageHeader';
 import { ChatPathMessage, type ChatMessageActions } from './ChatPathMessage';
 import { ChatSummaryBar } from './ChatSummaryBar';
-import { ChatSummaryBlock } from './ChatSummaryBlock';
+import { ChatSummaryBlock, ChatSummaryDraft } from './ChatSummaryBlock';
 import { ChatSummaryEditor } from './ChatSummaryEditor';
 import { ChatPersonaMenu } from './ChatPersonaMenu';
 import { ChatAuthorsNotePanel } from './ChatAuthorsNotePanel';
@@ -91,7 +91,7 @@ function ChatView({ characterId, chatId }: { characterId: string; chatId: string
   const [editRequest, setEditRequest] = useState<{ id: string; n: number } | null>(null);
   const inputRef = useRef<HTMLTextAreaElement>(null);
 
-  const { tree, path, items, draft } = session;
+  const { tree, path, items, draft, summaryDraft } = session;
   const charName = character?.name ?? '';
   const { userName } = session;
   const names = useMemo<MacroNames>(() => ({ char: charName, user: userName }), [charName, userName]);
@@ -291,6 +291,15 @@ function ChatView({ characterId, chatId }: { characterId: string; chatId: string
     });
   };
 
+  const summarizeRange = async () => {
+    if (!picked?.complete) return;
+    const endId = picked.nodes[picked.nodes.length - 1].id;
+    stickToBottomRef.current = false;
+    if (!(await session.writeSummary(picked.startId, endId))) return;
+    setRange(null);
+    showSummary(endId);
+  };
+
   const saveNewSummary = async (text: string) => {
     if (!newSummary) return;
     stickToBottomRef.current = false;
@@ -484,6 +493,8 @@ function ChatView({ characterId, chatId }: { characterId: string; chatId: string
                     busy={busy}
                     reveal={reveal && item.nodes.some((node) => node.id === reveal.id) ? reveal.n : undefined}
                     onEdit={(text) => void session.setSummary(item.node.id, { startId: item.nodes[0].id, text })}
+                    draft={summaryDraft?.endId === item.node.id ? summaryDraft.text : undefined}
+                    onRegenerate={() => void session.writeSummary(item.nodes[0].id, item.node.id)}
                     onRestore={() => {
                       stickToBottomRef.current = false;
                       void session.setSummary(item.node.id, undefined);
@@ -493,6 +504,7 @@ function ChatView({ characterId, chatId }: { characterId: string; chatId: string
                 ) : (
                   <React.Fragment key={item.id}>
                     {renderMessage(item, false)}
+                    {summaryDraft?.endId === item.id && <ChatSummaryDraft style={style} text={summaryDraft.text} />}
                     {newSummary && item.id === newSummary.endId && (
                       <div className={inset}>
                         <ChatSummaryEditor
@@ -612,16 +624,30 @@ function ChatView({ characterId, chatId }: { characterId: string; chatId: string
                 </div>
               </div>
             )}
+            {session.summaryError && !busy && (
+              <div className={`${width} mx-auto px-4 sm:px-6 pt-2`}>
+                <div role="alert" className="flex items-center gap-3 rounded-xl border border-danger/40 bg-danger-soft py-1 pl-4 pr-1 text-sm text-danger-soft-fg">
+                  <span className="flex-1 py-1.5">{session.summaryError}</span>
+                  <button onClick={session.dismissSummaryError} className="rounded-lg p-2 hover:opacity-70" aria-label="Dismiss">
+                    <X className="w-4 h-4" />
+                  </button>
+                </div>
+              </div>
+            )}
             {picked && !newSummary && !busy && (
               <div className={`${width} mx-auto px-4 sm:px-6 pt-2`}>
                 <ChatSummaryBar
                   range={picked}
+                  onSummarize={() => void summarizeRange()}
                   startText={messageSnippet(picked.nodes[0], names).slice(0, 200)}
                   onWrite={() => {
                     const endId = picked.nodes[picked.nodes.length - 1].id;
                     setWriting({ startId: picked.startId, endId, text: '' });
                   }}
-                  onCancel={() => setRange(null)}
+                  onCancel={() => {
+                    setRange(null);
+                    session.dismissSummaryError();
+                  }}
                 />
               </div>
             )}

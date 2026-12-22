@@ -11,11 +11,12 @@ interface ChatSummaryBarProps {
   range: PickedRange;
   /** The first message, as one line. */
   startText: string;
+  onSummarize: () => void;
   onWrite: () => void;
   onCancel: () => void;
 }
 
-export function ChatSummaryBar({ range, startText, onWrite, onCancel }: ChatSummaryBarProps): React.ReactElement {
+export function ChatSummaryBar({ range, startText, onSummarize, onWrite, onCancel }: ChatSummaryBarProps): React.ReactElement {
   const tokens = range.nodes.reduce((sum, node) => sum + (node.hidden ? 0 : estimateTokens(activeText(node))), 0);
   return (
     <div
@@ -32,9 +33,14 @@ export function ChatSummaryBar({ range, startText, onWrite, onCancel }: ChatSumm
         </span>
       )}
       {range.complete && (
-        <button onClick={onWrite} className={buttonClass}>
-          Write my own
-        </button>
+        <>
+          <button onClick={onSummarize} className={buttonClass}>
+            AI summary
+          </button>
+          <button onClick={onWrite} className={buttonClass}>
+            Write my own
+          </button>
+        </>
       )}
       <button onClick={onCancel} className={quietClass}>
         Cancel

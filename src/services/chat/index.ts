@@ -37,6 +37,7 @@ export {
   type PickedRange,
   type SummaryRange,
 } from './chatSummary';
+export { buildSummaryRequest, readSummaryReply } from './summaryRequest';
 export { summarizePrompt } from './promptSummary';
 export {
   assembleChatPrompt,

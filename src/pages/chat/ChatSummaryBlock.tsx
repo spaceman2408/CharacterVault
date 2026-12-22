@@ -1,5 +1,5 @@
-import React, { useState } from 'react';
-import { ChevronRight, Pencil, Undo2 } from 'lucide-react';
+import React, { useEffect, useRef, useState } from 'react';
+import { ChevronRight, Pencil, RotateCcw, Undo2 } from 'lucide-react';
 import { ConfirmDialog } from '../../components/ui/ConfirmDialog';
 import type { ChatStyle } from '../../db/characterTypes';
 import { applyChatMacros, countMessages, messageContext, type ChatSummary, type MacroNames } from '../../services/chat';
@@ -23,9 +23,12 @@ interface ChatSummaryBlockProps {
   names: MacroNames;
   style: ChatStyle;
   busy: boolean;
+  /** Its replacement, while the AI is writing one. */
+  draft?: string;
   /** Changes to a new number to open the originals. */
   reveal?: number;
   onEdit: (text: string) => void;
+  onRegenerate: () => void;
   onRestore: () => void;
   /** Draws the originals; called only while they are open. */
   renderOriginals: () => React.ReactNode;
@@ -36,8 +39,10 @@ export function ChatSummaryBlock({
   names,
   style,
   busy,
+  draft,
   reveal,
   onEdit,
+  onRegenerate,
   onRestore,
   renderOriginals,
 }: ChatSummaryBlockProps): React.ReactElement {
@@ -93,6 +98,9 @@ export function ChatSummaryBlock({
               <button className={actionBtn} disabled={busy} onClick={() => setEditing(true)} title="Edit summary" aria-label="Edit summary">
                 <Pencil className="h-3.5 w-3.5" />
               </button>
+              <button className={actionBtn} disabled={busy} onClick={onRegenerate} title="Regenerate summary" aria-label="Regenerate summary">
+                <RotateCcw className="h-3.5 w-3.5" />
+              </button>
               <button
                 className={actionBtn}
                 disabled={busy}
@@ -118,7 +126,14 @@ export function ChatSummaryBlock({
             onClose={closeEditor}
           />
         ) : (
-          <SummaryText style={style}>{applyChatMacros(text, messageContext(node, names))}</SummaryText>
+          <div className={draft === undefined ? undefined : 'opacity-50'}>
+            <SummaryText style={style}>{applyChatMacros(text, messageContext(node, names))}</SummaryText>
+          </div>
+        )}
+        {draft !== undefined && (
+          <div className="mt-3 border-t border-border pt-3">
+            <WritingSummary style={style} text={draft} />
+          </div>
         )}
       </section>
       {open && (
@@ -128,12 +143,38 @@ export function ChatSummaryBlock({
   );
 }
 
-export function SummaryText({ style, children }: { style: ChatStyle; children: string }): React.ReactElement {
+function SummaryText({ style, children }: { style: ChatStyle; children: string }): React.ReactElement {
   return (
     <div
       className={`leading-relaxed whitespace-pre-wrap break-words ${MUTED_EM} ${style === 'document' ? `font-serif ${DOCUMENT_TEXT}` : CHAT_TEXT}`}
     >
       <span className="text-(--rp-narration)">{formatChatText(children)}</span>
     </div>
+  );
+}
+
+function WritingSummary({ style, text }: { style: ChatStyle; text: string }): React.ReactElement {
+  return (
+    <>
+      <p className="mb-1 animate-pulse text-xs font-semibold text-fg-muted">Writing summary…</p>
+      {text && <SummaryText style={style}>{text}</SummaryText>}
+    </>
+  );
+}
+
+/** A range's first summary, while the AI is writing it. */
+export function ChatSummaryDraft({ style, text }: { style: ChatStyle; text: string }): React.ReactElement {
+  const ref = useRef<HTMLElement>(null);
+  useEffect(() => {
+    ref.current?.scrollIntoView({ block: 'center' });
+  }, []);
+  return (
+    <section
+      ref={ref}
+      aria-label="Summary"
+      className={`rounded-xl border border-accent/40 bg-surface px-4 py-3 ${style === 'flat' ? 'mx-4 sm:mx-6 my-4' : ''}`}
+    >
+      <WritingSummary style={style} text={text} />
+    </section>
   );
 }
