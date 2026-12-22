@@ -4,7 +4,7 @@
  * @module components/editor/GreetingsEditor
  */
 
-import React, { useState, useCallback, useEffect, useMemo } from 'react';
+import React, { useState, useCallback, useEffect, useLayoutEffect, useMemo, useRef } from 'react';
 import { Plus, Trash2, MessageSquare, ChevronLeft, Copy, ChevronUp, ChevronDown } from 'lucide-react';
 import type {
   SamplerSettings,
@@ -23,7 +23,9 @@ interface GreetingsEditorProps {
   onChange: (greetings: string[]) => void;
   /** Greeting selected when the editor mounts. */
   initialIndex?: number;
-  onSelectedIndexChange?: (index: number) => void;
+  /** On small screens, start on the greeting instead of the list. */
+  initialOpen?: boolean;
+  onGreetingViewed?: (index: number, open: boolean) => void;
   /** Select this greeting (0-based) when nonce changes. */
   focusGreeting?: { index: number; nonce: number } | null;
   selectedText: string;
@@ -112,6 +114,7 @@ function GreetingListItem({
   return (
     <div
       onClick={onSelect}
+      data-selected={isSelected || undefined}
       className={`
         relative cursor-pointer rounded-xl border p-3 transition-colors touch-manipulation
         ${isSelected
@@ -265,7 +268,8 @@ export function GreetingsEditor({
   greetings,
   onChange,
   initialIndex = 0,
-  onSelectedIndexChange,
+  initialOpen = false,
+  onGreetingViewed,
   focusGreeting,
   setSelectedText,
   contextSectionIds,
@@ -282,7 +286,7 @@ export function GreetingsEditor({
 }: GreetingsEditorProps): React.ReactElement {
   const [greetingsList, setGreetingsList] = useState<string[]>(greetings);
   const [selectedGreetingIndex, setSelectedGreetingIndex] = useState<number>(initialIndex);
-  const [isMobileViewOpen, setIsMobileViewOpen] = useState(false);
+  const [isMobileViewOpen, setIsMobileViewOpen] = useState(initialOpen && initialIndex < greetings.length);
   const [pendingDeleteIndex, setPendingDeleteIndex] = useState<number | null>(null);
   const [pendingDuplicateIndex, setPendingDuplicateIndex] = useState<number | null>(null);
   const [detailKey, setDetailKey] = useState(0);
@@ -411,8 +415,15 @@ export function GreetingsEditor({
   const selectedGreeting = greetingsList[safeSelectedIndex];
 
   useEffect(() => {
-    onSelectedIndexChange?.(safeSelectedIndex);
-  }, [onSelectedIndexChange, safeSelectedIndex]);
+    onGreetingViewed?.(safeSelectedIndex, isMobileViewOpen);
+  }, [onGreetingViewed, safeSelectedIndex, isMobileViewOpen]);
+
+  const listRef = useRef<HTMLDivElement>(null);
+  const [scrollToInitial] = useState(initialIndex > 0);
+  useLayoutEffect(() => {
+    if (scrollToInitial) listRef.current?.querySelector('[data-selected]')?.scrollIntoView({ block: 'nearest' });
+  }, [scrollToInitial]);
+
   const tokenCounts = useMemo(() => greetingsList.map((greeting) => estimateTokens(greeting)), [greetingsList]);
   const totalTokens = useMemo(() => tokenCounts.reduce((sum, count) => sum + count, 0), [tokenCounts]);
   const selectedGreetingTokenCount = tokenCounts[safeSelectedIndex] ?? null;
@@ -442,7 +453,7 @@ export function GreetingsEditor({
           </div>
         </div>
 
-        <div className="min-h-0 flex-1 space-y-2 overflow-y-auto p-3">
+        <div ref={listRef} className="min-h-0 flex-1 space-y-2 overflow-y-auto p-3">
           {greetingsList.length === 0 ? (
             <div className="flex h-full min-h-40 flex-col items-center justify-center px-4 py-10 text-center text-fg-subtle">
               <MessageSquare className="mb-3 h-10 w-10 opacity-40" />

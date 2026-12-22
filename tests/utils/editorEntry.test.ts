@@ -1,5 +1,10 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { recallEditorEntry, rememberEditorEntry } from '../../src/utils/editorEntry';
+import {
+  recallEditorEntry,
+  recallEditorGreeting,
+  rememberEditorEntry,
+  rememberEditorGreeting,
+} from '../../src/utils/editorEntry';
 
 describe('editorEntry', () => {
   const store = new Map<string, string>();
@@ -15,6 +20,13 @@ describe('editorEntry', () => {
     rememberEditorEntry('a', { id: 0, open: true });
     expect(recallEditorEntry('a')).toEqual({ id: 0, open: true });
     expect(recallEditorEntry('b')).toBeUndefined();
+  });
+
+  it('keeps greetings apart from lorebook entries', () => {
+    rememberEditorEntry('a', { id: 7, open: false });
+    rememberEditorGreeting('a', { id: 2, open: true });
+    expect(recallEditorGreeting('a')).toEqual({ id: 2, open: true });
+    expect(recallEditorEntry('a')).toEqual({ id: 7, open: false });
   });
 
   it('ignores a value it cannot read', () => {

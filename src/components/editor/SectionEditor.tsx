@@ -23,7 +23,12 @@ import { creatorNotesExtensions, formatCreatorNotesCssInView } from '../../edito
 import type { ToolbarActionConfig } from '../../editor/extensions';
 import { estimateTokens } from '../../services/AIService';
 import { mergeLorebookEntries } from '../../services/LorebookAttachmentService';
-import { recallEditorEntry, rememberEditorEntry } from '../../utils/editorEntry';
+import {
+  recallEditorEntry,
+  recallEditorGreeting,
+  rememberEditorEntry,
+  rememberEditorGreeting,
+} from '../../utils/editorEntry';
 import { isImeComposing } from '../../utils/imeComposing';
 import { formatBytes, measureCreatorNotes } from '../../utils/creatorNotesSize';
 import { json } from '@codemirror/lang-json';
@@ -556,14 +561,18 @@ export function SectionEditor({ section, focusEntry, focusGreeting, restoreEntry
   // Handle alternate_greetings section specially
   if (section === 'alternate_greetings') {
     const characterId = currentCharacter?.id;
+    const restored = restoreEntry && characterId ? recallEditorGreeting(characterId) : undefined;
     return (
       <div className="absolute inset-0 h-full w-full animate-fade-in-slow">
         <GreetingsEditor
           greetings={currentCharacter?.data?.spec?.alternate_greetings || []}
           onChange={(greetings) => void updateSpecField(section, greetings)}
-          initialIndex={characterId ? getLastGreetingIndex(characterId) : 0}
-          onSelectedIndexChange={(index) => {
-            if (characterId) rememberGreetingIndex(characterId, index);
+          initialIndex={restored?.id ?? (characterId ? getLastGreetingIndex(characterId) : 0)}
+          initialOpen={restored?.open}
+          onGreetingViewed={(index, open) => {
+            if (!characterId) return;
+            rememberGreetingIndex(characterId, index);
+            rememberEditorGreeting(characterId, { id: index, open });
           }}
           focusGreeting={focusGreeting}
           selectedText={''}
