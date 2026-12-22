@@ -40,6 +40,14 @@ describe('theme colors', () => {
   const added = THEMES.filter(({ id }) => id !== 'light' && id !== 'dark');
   const index = readFileSync('src/themes/index.css', 'utf8');
 
+  it.each(['light', 'dark'])('%s keeps its hint text readable', (id) => {
+    const css = readFileSync(`src/themes/${id}.css`, 'utf8');
+    const color = (name: string) => css.match(new RegExp(`--${name}: (#[0-9a-f]{6});`))![1];
+    for (const bg of ['bg', 'surface', 'muted', 'hover']) {
+      expect(contrast(color('fg-subtle'), color(bg)), bg).toBeGreaterThanOrEqual(4.5);
+    }
+  });
+
   it.each(added)('$label is readable', ({ id }) => {
     expect(index).toContain(`@import "./${id}.css";`);
     const css = readFileSync(`src/themes/${id}.css`, 'utf8');
