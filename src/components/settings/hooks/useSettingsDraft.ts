@@ -242,7 +242,8 @@ export function validateDraft(draft: SettingsDraft): string | null {
     (draft.personaAgent.customTokens > 0 ? null : 'Enter a positive persona token target.') ??
     validateAgentSkills(draft.agentSkills) ??
     validateStudioPrompts(draft.studio.prompts) ??
-    validateChatSettings(draft.chat)
+    validateChatSettings(draft.chat) ??
+    (draft.chat.summaryModel ? bindingError('Summaries', draft.chat.summaryModel) : null)
   );
 }
 

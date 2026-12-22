@@ -1067,6 +1067,10 @@ export interface ChatSettings {
   enterToSend: boolean;
   /** Ask before sending as a different persona than the chat's last message, unless the chat is locked. */
   personaWarning: boolean;
+  /** Missing = DEFAULT_SUMMARY_PROMPT. */
+  summaryPrompt?: string;
+  /** Missing = the chat's own AI. */
+  summaryModel?: PromptModelBinding;
 }
 
 export const DEFAULT_CHAT_PROMPT_ORDER: readonly ChatPromptBlockId[] = [

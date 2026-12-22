@@ -29,6 +29,7 @@ import { ActivePersona } from '../components/ActivePersona';
 import { CharacterNoteEditor } from '../components/CharacterNoteEditor';
 import { PromptOrder } from '../components/PromptOrder';
 import { SettingsGroup } from '../components/SettingsGroup';
+import { SummarySettings } from '../components/SummarySettings';
 import { SliderControl } from '../components/SliderControl';
 import { SettingsRow } from '../components/SettingsRow';
 import { SettingsToggle } from '../components/SettingsToggle';
@@ -719,6 +720,8 @@ export const ChatTab: React.FC<SettingsTabProps> = ({ draft, setDraft, helpers, 
           onToggle={toggleBlock}
         />
       </SettingsGroup>
+
+      <SummarySettings draft={draft} setDraft={setDraft} helpers={helpers} />
     </div>
   );
 };

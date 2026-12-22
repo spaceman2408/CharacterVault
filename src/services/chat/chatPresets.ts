@@ -1,3 +1,4 @@
+import { normalizeModelBinding } from '../resolveOperationConfig';
 import { activePersona, normalizePersonaLibrary } from './personaLibrary';
 import type {
   ChatWorldInfoSettings,
@@ -12,6 +13,7 @@ import {
   CHAT_TEXT_SCALE,
   CHAT_WIDTHS,
   DEFAULT_CHAT_WORLD_INFO,
+  DEFAULT_SUMMARY_PROMPT,
   DEFAULT_CHAT_PROMPT_ORDER,
   CHAT_PROMPT_SLOTS,
   defaultChatBlock,
@@ -158,6 +160,8 @@ export function normalizeChatSettings(raw: unknown): ChatSettings {
     typeof s.activePresetId === 'string' && ids.has(s.activePresetId) ? s.activePresetId : presets[0].id;
   const personaLibrary = normalizePersonaLibrary(s.personaLibrary, s.persona);
   const { name, description } = activePersona(personaLibrary);
+  const summaryPrompt = typeof s.summaryPrompt === 'string' ? s.summaryPrompt.trim() : '';
+  const summaryModel = normalizeModelBinding(s.summaryModel);
   return {
     presets,
     activePresetId,
@@ -169,6 +173,8 @@ export function normalizeChatSettings(raw: unknown): ChatSettings {
     logToConsole: s.logToConsole === true,
     enterToSend: s.enterToSend !== false,
     personaWarning: s.personaWarning !== false,
+    ...(summaryPrompt && summaryPrompt !== DEFAULT_SUMMARY_PROMPT ? { summaryPrompt } : {}),
+    ...(summaryModel ? { summaryModel } : {}),
   };
 }
 

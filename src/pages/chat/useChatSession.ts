@@ -19,6 +19,7 @@ import type {
 import { DEFAULT_SETTINGS, DEFAULT_SUMMARY_PROMPT, normalizeRoleplayHighlight } from '../../db/characterTypes';
 import { computeResponseStats } from '../../components/ai/utils';
 import { AIService } from '../../services/AIService';
+import { applyModelBinding } from '../../services/resolveOperationConfig';
 import { characterSettingsService } from '../../services/CharacterSettingsService';
 import { chatPersona } from '../../services/chat/personaLibrary';
 import { loadAttachedBooks, loadPortraits, portraitIdsFor, type ChatOpening } from './chatOpening';
@@ -496,18 +497,19 @@ export function useChatSession(opening: ChatOpening, character: Character | null
       setIsGenerating(true);
       setSummaryDraft({ startId, endId, text: '' });
       try {
-        const [config, runSampler, chatSettings, currentCharacter] = await Promise.all([
+        const [chatConfig, runSampler, chatSettings, currentCharacter] = await Promise.all([
           characterSettingsService.getAISettings(),
           characterSettingsService.getSamplerSettings(),
           characterSettingsService.getChatSettings(false),
           characterDb.getCharacter(characterId),
         ]);
         if (!currentCharacter) throw new Error('This character no longer exists.');
+        const config = applyModelBinding(chatConfig, chatSettings.summaryModel);
         if (!config.baseUrl || !config.modelId) throw new Error('Add an AI provider and model in Settings first.');
         const messages = buildSummaryRequest({
           items: foldSummaries(path),
           nodes: path.slice(start, end + 1),
-          prompt: DEFAULT_SUMMARY_PROMPT,
+          prompt: chatSettings.summaryPrompt ?? DEFAULT_SUMMARY_PROMPT,
           names: { char: currentCharacter.name, user: personaName(chatPersona(chatSettings.personaLibrary, currentChat.personaId)) },
           sampler: runSampler,
         });

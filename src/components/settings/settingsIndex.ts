@@ -253,6 +253,10 @@ export const SETTINGS_INDEX: SettingEntry[] = [
   ...group('chat', 'chat-prompt-order', 'Prompt order', [
     { id: 'chat-prompt-order-list', target: 'chat-prompt-order', label: 'Prompt order', keywords: 'blocks reorder chat' },
   ]),
+  ...group('chat', 'chat-summaries', 'Summaries', [
+    { id: 'chat-summary-prompt-row', label: 'Summary prompt', keywords: 'summarize memory recap' },
+    { id: 'chat-summary-model-row', label: 'Model for summaries', keywords: 'summarize ai endpoint' },
+  ]),
   ...group('agent', 'agent-model', 'Model', [
     { id: 'agent-model-row', label: 'Model for Agent', keywords: 'endpoint' },
   ]),

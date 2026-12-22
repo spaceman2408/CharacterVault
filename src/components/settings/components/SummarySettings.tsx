@@ -1,0 +1,60 @@
+import React, { useRef } from 'react';
+import { DEFAULT_SUMMARY_PROMPT, type ChatSettings } from '../../../db/characterTypes';
+import type { SettingsTabProps } from '../types';
+import { PromptModelBindingSelect } from './PromptModelBindingSelect';
+import { EditedBadge, ResetPromptButton } from './ResetPromptButton';
+import { SettingsGroup } from './SettingsGroup';
+
+export const SummarySettings: React.FC<Pick<SettingsTabProps, 'draft' | 'setDraft' | 'helpers'>> = ({ draft, setDraft, helpers }) => {
+  const promptRef = useRef<HTMLTextAreaElement>(null);
+  const { summaryPrompt, summaryModel } = draft.chat;
+  const update = (patch: Partial<ChatSettings>) =>
+    setDraft((prev) => ({ ...prev, chat: { ...prev.chat, ...patch } }));
+  const setPrompt = (value: string) => update({ summaryPrompt: value === DEFAULT_SUMMARY_PROMPT ? undefined : value });
+
+  return (
+    <SettingsGroup id="chat-summaries" title="Summaries" scope="All presets">
+      <div id="chat-summary-prompt-row" className="scroll-mt-4 px-4 py-3">
+        <div className="mb-2 flex min-h-6 items-center gap-2">
+          <label htmlFor="chat-summary-prompt" className="text-sm text-fg">Summary prompt</label>
+          {summaryPrompt !== undefined && (
+            <>
+              <EditedBadge />
+              <span className="ml-auto">
+                <ResetPromptButton
+                  label="summary prompt"
+                  defaultValue={DEFAULT_SUMMARY_PROMPT}
+                  textareaRef={promptRef}
+                  onReset={() => setPrompt(DEFAULT_SUMMARY_PROMPT)}
+                />
+              </span>
+            </>
+          )}
+        </div>
+        <textarea
+          ref={promptRef}
+          id="chat-summary-prompt"
+          rows={8}
+          value={summaryPrompt ?? DEFAULT_SUMMARY_PROMPT}
+          onChange={(e) => setPrompt(e.target.value)}
+          className="w-full resize-y rounded-lg border border-border-strong bg-surface px-3 py-2.5 text-base text-fg outline-none! focus:ring-2 focus:ring-accent/50 sm:text-sm"
+        />
+      </div>
+      {helpers && (
+        <div id="chat-summary-model-row" className="scroll-mt-4 px-4 py-3">
+          <PromptModelBindingSelect
+            heading="Model for summaries"
+            bare
+            binding={summaryModel}
+            globalAi={draft.ai}
+            modelsByBaseUrl={helpers.modelsByBaseUrl}
+            onChange={(binding) => update({ summaryModel: binding })}
+            onFetch={helpers.fetchModelsForUrl}
+            isFetching={summaryModel?.baseUrl ? helpers.isFetchingModelsForUrl(summaryModel.baseUrl) : false}
+            fetchError={summaryModel?.baseUrl ? helpers.modelFetchErrorForUrl(summaryModel.baseUrl) : null}
+          />
+        </div>
+      )}
+    </SettingsGroup>
+  );
+};
