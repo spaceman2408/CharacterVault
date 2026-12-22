@@ -50,6 +50,7 @@ import { loadSnapshotDiff, openHistoryAfterFlush } from '../services/historyLife
 import { lorebookAttachmentService } from '../services/LorebookAttachmentService';
 import { generateThumbnail } from '../utils/thumbnail';
 import { registerPendingSaveDiscard } from '../utils/characterPendingSaveDiscard';
+import { recallEditorSection, rememberEditorSection } from '../utils/editorSection';
 import { registerPageHideFlush } from '../utils/pageHideFlush';
 import { clearCardSyncPending, markCardSyncPending } from '../utils/pendingLinkedSync';
 import { characterDb, mergeCharacterUpdate, mergeSpecField } from '../db/CharacterDatabase';
@@ -86,25 +87,13 @@ export default function CharacterEditorProvider({ children, restoreSection }: Ch
   } = useCharacterContext();
   const currentCharacterId = currentCharacter?.id ?? null;
   
-  const sectionKey = currentCharacterId ? `cv.editor.section.${currentCharacterId}` : null;
-  const [activeSection, setActiveSection] = useState<CharacterSection>(() => {
-    if (!restoreSection || !sectionKey) return 'name';
-    try {
-      const saved = sessionStorage.getItem(sectionKey);
-      return CHARACTER_SECTIONS.find(section => section.id === saved)?.id ?? 'name';
-    } catch {
-      return 'name';
-    }
-  });
+  const [activeSection, setActiveSection] = useState<CharacterSection>(
+    () => (restoreSection && currentCharacterId && recallEditorSection(currentCharacterId)) || 'name',
+  );
 
   useEffect(() => {
-    if (!sectionKey) return;
-    try {
-      sessionStorage.setItem(sectionKey, activeSection);
-    } catch {
-      // Storage may be disabled in this browser.
-    }
-  }, [sectionKey, activeSection]);
+    if (currentCharacterId) rememberEditorSection(currentCharacterId, activeSection);
+  }, [currentCharacterId, activeSection]);
   const [isDirty, setIsDirty] = useState(false);
   const [saveStatus, setSaveStatus] = useState<SaveStatus>('saved');
   const [fontSize, setFontSizeState] = useState(16);

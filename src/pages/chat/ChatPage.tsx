@@ -244,7 +244,7 @@ function ChatView({ characterId, chatId }: { characterId: string; chatId: string
   useEffect(() => {
     shortcutRef.current = (event) => {
       if (event.defaultPrevented || event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return;
-      if (settingsOpen) return;
+      if (settingsOpen || document.querySelector('dialog[open]')) return;
       if (event.key === 'Escape') {
         if (!session.isGenerating) return;
         event.preventDefault();
@@ -327,6 +327,8 @@ function ChatView({ characterId, chatId }: { characterId: string; chatId: string
             onNewChat={() => void handleNewChat()}
             onRenameChat={(title) => void session.renameChat(title)}
             thumbnail={character?.thumbnailData}
+            personaId={session.personaId}
+            personaName={names.user}
             width={width}
             backLabel="Back to chats"
             onBack={() => navigate(`/chat/${characterId}`)}
