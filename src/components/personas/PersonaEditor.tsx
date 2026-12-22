@@ -8,6 +8,7 @@ import { Bot, Copy, Download, Eye, ImagePlus, Pencil, Trash2, UserRound, X } fro
 import type { PersonaEntry, PersonaLibrary } from '../../db/characterTypes';
 import { applyChatMacros, personaName } from '../../services/chat/macros';
 import { PersonaPicker } from './PersonaPicker';
+import './PersonaEditor.css';
 
 interface PersonaEditorProps {
   library: PersonaLibrary;
@@ -158,10 +159,10 @@ export function PersonaEditor({ library, initial, isNew, onSave, onSaveToTavern,
         if (expanded) setAgent('hidden');
         else close();
       }}
-      className={`m-auto max-h-none ${expanded ? 'open:flex h-dvh sm:h-[90dvh] lg:h-[min(43rem,96dvh)] w-full lg:w-[min(76rem,100%)]' : 'w-[min(48rem,100%)]'} max-w-none overflow-hidden bg-surface text-fg shadow-2xl backdrop:bg-overlay backdrop:backdrop-blur-sm sm:rounded-2xl sm:border sm:border-border`}
+      className={`persona-editor m-auto max-h-none ${expanded ? 'open:flex h-dvh sm:h-[90dvh] lg:h-[min(43rem,96dvh)] w-full lg:w-[min(76rem,100%)]' : 'lg:open:flex w-[min(48rem,100%)]'} max-w-none overflow-hidden bg-surface text-fg shadow-2xl backdrop:bg-overlay backdrop:backdrop-blur-sm sm:rounded-2xl sm:border sm:border-border`}
     >
       <div ref={setPortalTarget} />
-      <div className={expanded ? 'hidden min-w-0 flex-1 flex-col lg:flex' : 'flex h-dvh flex-col sm:h-auto sm:max-h-[90dvh]'}>
+      <div className={expanded ? 'hidden min-w-0 flex-1 flex-col lg:flex' : 'flex h-dvh flex-col sm:h-auto sm:max-h-[90dvh] lg:min-w-0 lg:flex-1'}>
         <header className={`flex items-center gap-3 border-b border-border px-4 sm:px-6 ${expanded ? 'bg-muted/50 py-2' : 'py-3'}`}>
           <h2 id="persona-editor-title" className="flex-1 text-lg font-semibold">{isNew ? 'New persona' : 'Edit persona'}</h2>
           <button type="button" className={button} disabled={busy} aria-label="Export persona as JSON"
@@ -288,14 +289,17 @@ export function PersonaEditor({ library, initial, isNew, onSave, onSaveToTavern,
           )}
         </footer>
       </div>
-      {agent !== 'closed' && portalTarget && (
-        <aside aria-label="Persona agent" className={expanded ? 'min-w-0 flex-1 lg:flex-none lg:w-[42%]' : 'hidden'}>
-          <PortalTarget value={portalTarget}>
-            <PersonaAgentChat draft={draft} library={library} isNew={isNew} visible={expanded}
-              onSettings={() => setSettingsOpen(true)} onApply={setDraft} onBusy={setAgentBusy} onClose={() => setAgent('hidden')} />
-          </PortalTarget>
-        </aside>
-      )}
+      <aside aria-label="Persona agent" inert={!expanded}
+        className={`persona-agent-drawer min-w-0 ${expanded ? 'max-lg:flex-1' : 'max-lg:hidden'}`}>
+        {agent !== 'closed' && portalTarget && (
+          <div className="h-full">
+            <PortalTarget value={portalTarget}>
+              <PersonaAgentChat draft={draft} library={library} isNew={isNew} visible={expanded}
+                onSettings={() => setSettingsOpen(true)} onApply={setDraft} onBusy={setAgentBusy} onClose={() => setAgent('hidden')} />
+            </PortalTarget>
+          </div>
+        )}
+      </aside>
       {settingsOpen && (
         <PortalTarget value={portalTarget}>
           <CharacterSettingsPanel isOpen initialTab="agent" initialGroup="agent-persona" onClose={() => setSettingsOpen(false)} />
