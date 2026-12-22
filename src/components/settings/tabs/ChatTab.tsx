@@ -1,4 +1,4 @@
-import React, { useRef, useState } from 'react';
+import React, { useCallback, useRef, useState } from 'react';
 import { v4 as uuidv4 } from 'uuid';
 import { Copy, Download, Plus, Trash2, Upload } from 'lucide-react';
 import type {
@@ -26,6 +26,7 @@ import {
 } from '../../../services/chat/chatPresetTransfer';
 import { ConfirmDialog } from '../../ui/ConfirmDialog';
 import { ActivePersona } from '../components/ActivePersona';
+import { CharacterNoteEditor } from '../components/CharacterNoteEditor';
 import { PromptOrder } from '../components/PromptOrder';
 import { SettingsGroup } from '../components/SettingsGroup';
 import { SliderControl } from '../components/SliderControl';
@@ -189,6 +190,7 @@ export const ChatTab: React.FC<SettingsTabProps> = ({ draft, setDraft, helpers, 
   );
   const [report, setReport] = useState<{ presetId: string; details: SillyTavernImportReport }>();
   const fileRef = useRef<HTMLInputElement>(null);
+  const showError = useCallback((message: string) => addToast?.('error', message), [addToast]);
 
   const exportPresets = (presets: ChatPreset[]) => {
     try {
@@ -682,6 +684,13 @@ export const ChatTab: React.FC<SettingsTabProps> = ({ draft, setDraft, helpers, 
           label="Use the card's post-history instructions when it has them"
           description="{{original}} in the card's instructions inserts these."
         />
+        {helpers?.chatCharacterId && (
+          <CharacterNoteEditor
+            key={helpers.chatCharacterId}
+            characterId={helpers.chatCharacterId}
+            onError={showError}
+          />
+        )}
         <TextBlock
           id="chat-continue"
           label="Continue prompt"

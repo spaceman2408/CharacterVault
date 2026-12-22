@@ -95,7 +95,7 @@ export function resolveChatWorldInfo(input: ChatWorldInfoInput): ChatWorldInfoRe
       personality: macro(spec.personality ?? ''),
       scenario: macro(spec.scenario ?? ''),
       creatorNotes: macro(spec.creator_notes ?? ''),
-      depthPrompt: macro(characterNote(input.character)?.text ?? ''),
+      depthPrompt: macro(characterNote(input.character).text),
     },
   });
 

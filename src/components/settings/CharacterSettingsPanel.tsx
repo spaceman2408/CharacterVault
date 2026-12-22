@@ -27,6 +27,7 @@ export function CharacterSettingsPanel({
   reloadSettings: propReloadSettings,
   initialTab,
   initialGroup,
+  chatCharacterId,
 }: CharacterSettingsPanelProps): React.ReactElement | null {
   const reloadSettings = useReloadSettings(propReloadSettings);
   const startView = initialTab ? 'section' : 'list';
@@ -356,6 +357,7 @@ export function CharacterSettingsPanel({
     handleClearAISettings,
     startSignIn: nanoGPT.startSignIn,
     openSection: selectTab,
+    chatCharacterId,
     openPersonaVault: async () => {
       await requestClose();
       window.location.hash = '/personas';

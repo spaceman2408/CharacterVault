@@ -73,6 +73,8 @@ export interface CharacterSettingsPanelProps {
   reloadSettings?: () => Promise<void>;
   initialTab?: SettingsTabId;
   initialGroup?: string;
+  /** The open chat's character, whose card note the Chat section can edit. */
+  chatCharacterId?: string;
 }
 
 /** Shared helpers (model fetch, OAuth, clear). AI tab uses most; Prompts uses catalog. */
@@ -113,6 +115,7 @@ export interface SettingsPanelHelpers {
   startSignIn: () => void;
   /** Opens another settings section. */
   openSection: (id: SettingsTabId) => void;
+  chatCharacterId?: string;
   openPersonaVault: () => Promise<void>;
 }
 
