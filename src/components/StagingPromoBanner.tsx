@@ -1,15 +1,25 @@
 import { useCallback, useState, type ReactElement } from 'react';
 import { ExternalLink, FlaskConical, X } from 'lucide-react';
-import { shouldShowStagingPromo, STAGING_PROMO_KEY } from './stagingPromo';
 
 const STAGING_URL = 'https://staging.charactervault.app';
+const STORAGE_KEY = 'characterVaultStagingPromoDismissed';
+const STAGING_HOST = 'staging.charactervault.app';
+
+function shouldShow(): boolean {
+  try {
+    if (window.location.hostname === STAGING_HOST) return false;
+    return localStorage.getItem(STORAGE_KEY) !== 'true';
+  } catch {
+    return false;
+  }
+}
 
 export function StagingPromoBanner(): ReactElement | null {
-  const [visible, setVisible] = useState(shouldShowStagingPromo);
+  const [visible, setVisible] = useState(shouldShow);
 
   const handleDismiss = useCallback(() => {
     try {
-      localStorage.setItem(STAGING_PROMO_KEY, 'true');
+      localStorage.setItem(STORAGE_KEY, 'true');
     } catch {
       // ignore
     }

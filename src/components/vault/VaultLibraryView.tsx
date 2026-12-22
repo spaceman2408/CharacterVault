@@ -48,6 +48,7 @@ export interface VaultLibraryViewProps<T extends VaultLibraryItem> {
   beforeToolbar?: React.ReactNode;
   /** Shown first on an unfiltered first page. */
   leadingCard?: React.ReactNode;
+  emptyCard?: React.ReactNode;
 }
 
 function capitalize(word: string): string {
@@ -70,6 +71,7 @@ export function VaultLibraryView<T extends VaultLibraryItem>({
   deleteMessage,
   beforeToolbar,
   leadingCard,
+  emptyCard,
 }: VaultLibraryViewProps<T>): React.ReactElement {
   const selection = useVaultSelection(library.sortedItems, items);
   const [deleteTarget, setDeleteTarget] = useState<ConfirmTarget | null>(null);
@@ -211,6 +213,7 @@ export function VaultLibraryView<T extends VaultLibraryItem>({
         onPageChange={library.setCurrentPage}
         gridClassName={gridClassName}
         leadingCard={!selection.isSelecting && !library.isFiltered && library.safeCurrentPage === 1 && leadingCard}
+        emptyCard={emptyCard}
         renderSkeleton={renderSkeleton}
         emptyIcon={emptyIcon}
         emptyMessage={emptyMessage}

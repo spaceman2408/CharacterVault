@@ -8,7 +8,6 @@ const origin = 'http://127.0.0.1:8000';
 const mock: { channel?: { onmessage?: (event: { data: unknown }) => void } } = {};
 
 beforeEach(() => {
-  localStorage.setItem('characterVaultStagingPromoDismissed', 'true');
   vi.stubGlobal('BroadcastChannel', class {
     onmessage?: (event: { data: unknown }) => void;
     constructor() { mock.channel = this; }
@@ -36,11 +35,6 @@ it('introduces the Companion once, even to people who dismissed the old Export n
   expect(result.current.notice).toBe('introduce');
   act(() => result.current.dismiss());
   expect(result.current.notice).toBeNull();
-  expect(renderHook(useCompanionNotice).result.current.notice).toBeNull();
-});
-
-it('waits while the staging banner is showing', () => {
-  localStorage.removeItem('characterVaultStagingPromoDismissed');
   expect(renderHook(useCompanionNotice).result.current.notice).toBeNull();
 });
 

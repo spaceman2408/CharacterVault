@@ -23,7 +23,7 @@ Change both halves together when the message protocol changes. The extension's o
 | `pages/CompanionPage.tsx` | `#/companion`: approval of an invitation, introduction, connection status, personas, cards, lorebooks, approvals. |
 | `hooks/usePersonaVault.tsx` | Persona dialogs, including send/import through the connection. |
 | `hooks/useTavernLorebooks.tsx` | Lorebook import dialog, export and its name-clash prompt. |
-| `hooks/useCompanionNotice.ts` | When the library shows `CompanionCard`: introduce (once, never while paired or beside the staging banner) or update (after a refused version). |
+| `hooks/useCompanionNotice.ts` | When the library shows `CompanionCard`: introduce (once, never while paired) or update (after a refused version). |
 | `main.tsx` | `receiveCards(receiveTavernCard)` then `restoreCompanion()` at startup. |
 
 ## How a connection works

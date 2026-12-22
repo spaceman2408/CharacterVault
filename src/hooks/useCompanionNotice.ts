@@ -1,12 +1,11 @@
 import { useState } from 'react';
-import { shouldShowStagingPromo } from '../components/stagingPromo';
 import { setCompanionOutdated, useCompanion, useCompanionOutdated } from '../services/companion/connection';
 
 const DISMISS_KEY = 'cv.companion.cardDismissed';
 
 function canIntroduce() {
   try {
-    return localStorage.getItem(DISMISS_KEY) !== 'true' && !shouldShowStagingPromo();
+    return localStorage.getItem(DISMISS_KEY) !== 'true';
   } catch {
     return false;
   }

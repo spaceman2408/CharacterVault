@@ -5,6 +5,7 @@ import type { CardExportFormat } from './types';
 import type { VaultLibrary } from './useVaultLibrary';
 import { VaultLibraryView, type VaultItemActions } from './VaultLibraryView';
 import { CharacterCard } from './CharacterCard';
+import { ImportCard } from './ImportCard';
 import { CharacterCardSkeleton } from './CharacterCardSkeleton';
 
 export interface CharacterVaultViewProps {
@@ -53,6 +54,7 @@ export function CharacterVaultView({
       }
       beforeToolbar={beforeToolbar}
       leadingCard={leadingCard}
+      emptyCard={<ImportCard onImport={onImportClick} />}
       renderAvatar={(item) =>
         item.thumbnailData ? (
           <img src={item.thumbnailData} alt="" className="w-full h-full object-cover" />
