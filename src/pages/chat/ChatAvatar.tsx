@@ -15,6 +15,7 @@ export function ChatAvatar({
   name,
   src,
   tone,
+  tall = false,
   className,
 }: {
   /** Picks the drawn portrait used without a picture. Initials show when it is unknown. */
@@ -22,6 +23,8 @@ export function ChatAvatar({
   name: string;
   src?: string;
   tone: 'character' | 'user';
+  /** Shaped like a card, so a drawn portrait shows whole. */
+  tall?: boolean;
   /** Size and shape. */
   className: string;
 }): React.ReactElement {
@@ -35,7 +38,7 @@ export function ChatAvatar({
     >
       {src
         ? <img src={src} alt="" className="w-full h-full object-cover object-top" />
-        : id ? <PortraitCover id={id} kind={tone === 'user' ? 'persona' : 'character'} small />
+        : id ? <PortraitCover id={id} kind={tone === 'user' ? 'persona' : 'character'} small={!tall} />
         : initials(name)}
     </div>
   );

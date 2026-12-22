@@ -16,7 +16,7 @@ const actionBtn =
   'p-1.5 rounded-md text-fg-subtle hover:text-accent hover:bg-accent-soft disabled:opacity-30 disabled:pointer-events-none transition-colors';
 
 const ORIGINALS: Record<ChatStyle, string> = {
-  cv: 'mt-3 pl-3 gap-3',
+  cv: 'mt-3 pl-3',
   flat: '',
   bubbles: 'mt-3 pl-3 gap-2',
   document: 'mt-6 pl-3 gap-4',

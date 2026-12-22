@@ -43,14 +43,15 @@ import { loadUnsavedSummary, loadUnsentText, saveUnsavedSummary, saveUnsentText 
 import { openChat, releaseOpening } from './chatOpening';
 import { useChatSession } from './useChatSession';
 import { useLiveCharacter } from './useLiveCharacter';
+import { useSharpPortrait } from './useSharpPortrait';
 
 const WIDTH_STEPS = ['max-w-xl', 'max-w-2xl', 'max-w-3xl', 'max-w-4xl', 'max-w-5xl', 'max-w-6xl', 'max-w-7xl'];
 /** Each style's own column, as an index into WIDTH_STEPS. */
-const STYLE_WIDTH: Record<ChatStyle, number> = { cv: 2, flat: 4, bubbles: 3, document: 1 };
+const STYLE_WIDTH: Record<ChatStyle, number> = { cv: 4, flat: 4, bubbles: 3, document: 1 };
 const WIDTH_SHIFT: Record<ChatWidth, number> = { narrow: -1, default: 0, wide: 2 };
 
 const LIST_CLASS: Record<ChatStyle, string> = {
-  cv: 'px-4 sm:px-6 py-6 flex flex-col gap-3',
+  cv: 'cv-scene px-1.5 sm:px-6 py-6 flex flex-col [&>:not(.cv-line)]:my-3',
   flat: 'py-2 flex flex-col',
   bubbles: 'px-4 sm:px-6 py-6 flex flex-col gap-2',
   document: 'px-4 sm:px-6 py-8 flex flex-col gap-4',
@@ -137,6 +138,8 @@ function ChatView({ characterId, chatId }: { characterId: string; chatId: string
   const impersonating = draft?.mode === 'impersonate';
   const { showReasoning } = session;
   const style = session.style;
+  const sharpPortrait = useSharpPortrait(style === 'cv' ? character?.imageData : undefined);
+  const portrait = sharpPortrait ?? character?.thumbnailData;
   const { roleplay } = session;
   const roleplayVars = (
     roleplay.enabled
@@ -379,7 +382,7 @@ function ChatView({ characterId, chatId }: { characterId: string; chatId: string
         siblingIndex={siblings.findIndex((s) => s.id === node.id)}
         siblingCount={siblings.length}
         deleteCount={messageCounts.get(node.id)}
-        thumbnail={isCharacter ? character?.thumbnailData : node.personaId && session.personaAvatars.get(node.personaId)}
+        thumbnail={isCharacter ? portrait : node.personaId && session.personaAvatars.get(node.personaId)}
         senderId={isCharacter ? characterId : node.personaId}
         style={style}
         showReasoning={showReasoning}
@@ -541,7 +544,7 @@ function ChatView({ characterId, chatId }: { characterId: string; chatId: string
                     createdAt: '',
                   }}
                   name={names.char}
-                  thumbnail={character?.thumbnailData}
+                  thumbnail={portrait}
                   senderId={characterId}
                   style={style}
                   text={draft.text}

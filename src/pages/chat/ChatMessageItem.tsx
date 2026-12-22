@@ -22,6 +22,7 @@ import { StatsInfoButton } from '../../components/ai/components/StatsInfoButton'
 import { loadUnsavedEdit, saveUnsavedEdit } from '../../utils/chatUnsentText';
 import { ChatAvatar } from './ChatAvatar';
 import { formatChatText } from './formatChatText';
+import './chatScene.css';
 
 const iconBtn =
   'p-1.5 rounded-md text-fg-subtle hover:text-accent hover:bg-accent-soft disabled:opacity-30 disabled:pointer-events-none transition-colors';
@@ -136,6 +137,10 @@ interface StyleLook {
   showName: boolean;
   /** Actions sit beside the name instead of under the message. */
   actionsInHeader: boolean;
+  /** The user's messages run right to left. */
+  mirrorsUser?: boolean;
+  /** The avatar shows the whole card instead of a square of it. */
+  tallPortrait?: boolean;
   /** No name row: actions float over the message's top edge on hover. */
   floatingActions?: boolean;
 }
@@ -151,14 +156,14 @@ const OWN_COLORS = '[--rp-dialogue:currentColor] [--rp-action:currentColor] [--r
 
 const LOOKS: Record<ChatStyle, StyleLook> = {
   cv: {
-    root: (isUser) => `group flex gap-3 ${isUser ? 'flex-row-reverse' : ''}`,
-    avatar: () => 'w-11 h-11 rounded-xl',
-    column: (isUser) => `min-w-0 flex-1 flex flex-col ${isUser ? 'items-end' : ''}`,
-    text: (isUser) =>
-      isUser ? `max-w-[85%] rounded-2xl bg-accent-soft px-4 py-2.5 ${MUTED_EM}` : `py-0.5 ${MUTED_EM}`,
-    thinking: 'mb-2.5 rounded-lg border border-border bg-surface px-3 py-2',
+    root: (isUser) => `group cv-line ${isUser ? 'cv-row' : 'cv-panel'}`,
+    avatar: (isUser) => (isUser ? 'cv-face' : 'cv-portrait'),
+    column: () => 'cv-body min-w-0 flex flex-col',
+    text: () => MUTED_EM,
+    thinking: 'mb-2',
     showName: true,
     actionsInHeader: false,
+    tallPortrait: true,
   },
   flat: {
     root: (isUser) =>
@@ -182,6 +187,7 @@ const LOOKS: Record<ChatStyle, StyleLook> = {
     thinking: 'mb-2',
     showName: true,
     actionsInHeader: false,
+    mirrorsUser: true,
   },
   document: {
     root: (isUser) => `group relative flex gap-3 ${isUser ? 'rounded-xl bg-surface px-4 py-3' : ''}`,
@@ -266,6 +272,7 @@ export function ChatMessageItem({
 }: ChatMessageItemProps): React.ReactElement {
   const isUser = node.role === 'user';
   const look = LOOKS[style];
+  const mirrored = isUser && !!look.mirrorsUser;
   const [editing, setEditing] = useState<string | null>(() => loadUnsavedEdit(node.chatId, node.id, rawText));
   /** Opened with an edit left unfinished earlier. */
   const [restored, setRestored] = useState(editing !== null);
@@ -423,12 +430,12 @@ export function ChatMessageItem({
           {actions}
         </div>
       )}
-      {avatarClass && <ChatAvatar id={senderId} name={name} src={thumbnail} tone={isUser ? 'user' : 'character'} className={avatarClass} />}
+      {avatarClass && <ChatAvatar id={senderId} name={name} src={thumbnail} tone={isUser ? 'user' : 'character'} tall={look.tallPortrait} className={avatarClass} />}
       <div className={look.column(isUser)}>
         {showHeader && (
-          <div className={`flex items-center gap-2 mb-1 min-h-7 ${isUser && !look.actionsInHeader ? 'flex-row-reverse' : ''}`}>
+          <div className={`flex items-center gap-2 mb-1 min-h-7 ${mirrored ? 'flex-row-reverse' : ''} ${style === 'cv' ? 'cv-header flex-wrap gap-y-0' : ''}`}>
             {look.showName && (
-              <span className="inline-flex items-center text-xs font-semibold text-fg-muted">
+              <span className={`inline-flex items-center font-semibold ${style === 'cv' ? 'cv-name text-base text-fg' : 'text-xs text-fg-muted'}`}>
                 {name}
                 {statsButton}
               </span>
@@ -442,7 +449,7 @@ export function ChatMessageItem({
               />
             )}
             {actionsInHeader && (
-              <div className={`flex items-center ${isUser && !look.actionsInHeader ? 'mr-auto flex-row-reverse' : 'ml-auto'}`}>
+              <div className={`flex items-center ${mirrored ? 'mr-auto flex-row-reverse' : 'ml-auto'}`}>
                 {!look.showName && statsButton}
                 {actions}
               </div>
@@ -528,7 +535,7 @@ export function ChatMessageItem({
         )}
 
         {floating ? null : !actionsInHeader ? (
-          <div className={`mt-1 flex items-center gap-1 ${isUser ? 'flex-row-reverse' : ''}`}>
+          <div className={`mt-1 flex items-center gap-1 ${mirrored ? 'flex-row-reverse' : ''}`}>
             {swipeControls}
             {!look.showName && statsButton}
             <span className="w-px h-3.5 bg-border mx-1 hidden md:group-hover:block" />
