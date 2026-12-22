@@ -43,3 +43,14 @@ it('returns a chat with its own persona to the default', () => {
   fireEvent.click(menu.getByRole('button', { name: 'Unlock · use default (Andy)' }));
   expect(onChoose).toHaveBeenCalledWith(undefined);
 });
+
+it('locks and unlocks the current persona from the badge without opening the list', () => {
+  const onChoose = vi.fn(async () => {});
+  const view = render(<MemoryRouter><ChatPersonaMenu name="Zane" current="c" onChoose={onChoose} /></MemoryRouter>);
+  fireEvent.click(screen.getByRole('button', { name: 'Lock Zane to this chat' }));
+  expect(onChoose).toHaveBeenLastCalledWith('c');
+  view.rerender(<MemoryRouter><ChatPersonaMenu name="Zane" current="c" chatPersonaId="c" onChoose={onChoose} /></MemoryRouter>);
+  fireEvent.click(screen.getByRole('button', { name: 'Unlock and use the default persona' }));
+  expect(onChoose).toHaveBeenLastCalledWith(undefined);
+  expect(screen.queryByRole('dialog')).toBeNull();
+});

@@ -64,12 +64,14 @@ export function ChatPersonaMenu({ name, avatar, disabled, current, chatPersonaId
     if (rect) setPosition({ bottom: window.innerHeight - rect.top + 6, left: rect.left });
   };
 
-  const choose = (personaId: string | undefined) => {
-    close();
-    if (personaId === chatPersonaId) return;
+  const apply = (personaId: string | undefined) => {
     onChoose(personaId).catch(error => showEphemeralToast({
       type: 'error', title: 'Could not switch persona', message: error instanceof Error ? error.message : 'Try again.',
     }));
+  };
+  const choose = (personaId: string | undefined) => {
+    close();
+    if (personaId !== chatPersonaId) apply(personaId);
   };
   const fallback = library && activePersona(library);
   const overridden = !!chatPersonaId && chatPersonaId === current;
@@ -84,22 +86,32 @@ export function ChatPersonaMenu({ name, avatar, disabled, current, chatPersonaId
     .sort((a, b) => label(a).localeCompare(label(b)));
 
   return (
-    <>
+    <div className="relative shrink-0">
       <button
         ref={buttonRef}
         type="button"
         onClick={toggle}
         disabled={disabled}
-        className="relative p-1.5 rounded-xl hover:bg-accent-soft disabled:opacity-60 transition-colors"
+        className="block p-1.5 rounded-xl hover:bg-accent-soft disabled:opacity-60 transition-colors"
         title={overridden ? `${name} is locked to this chat` : `${name} (default persona, not locked)`}
         aria-label={`Persona: ${name}, ${overridden ? 'locked' : 'not locked'}`}
         aria-expanded={open}
         aria-haspopup="dialog"
       >
         <ChatAvatar id={current} name={name} src={avatar} tone="user" className={`w-7 h-7 rounded-lg ring-2 ${overridden ? 'ring-success' : 'ring-danger/70'}`} />
-        <span aria-hidden="true" className={`absolute bottom-0.5 right-0.5 rounded-full bg-surface p-0.5 ${overridden ? 'text-success' : 'text-danger'}`}>
-          {overridden ? <Lock className="size-2.5" /> : <LockOpen className="size-2.5" />}
-        </span>
+      </button>
+      <button
+        type="button"
+        onClick={() => {
+          if (open) close(false);
+          apply(overridden ? undefined : current);
+        }}
+        disabled={disabled || !current}
+        className={`absolute -bottom-0.5 -right-0.5 flex size-5 items-center justify-center rounded-full border border-border bg-surface transition-colors hover:bg-hover disabled:opacity-60 ${overridden ? 'text-success' : 'text-danger'}`}
+        title={overridden ? 'Unlock and use the default persona' : `Lock ${name} to this chat`}
+        aria-label={overridden ? 'Unlock and use the default persona' : `Lock ${name} to this chat`}
+      >
+        {overridden ? <Lock aria-hidden="true" className="size-3" /> : <LockOpen aria-hidden="true" className="size-3" />}
       </button>
       {open &&
         createPortal(
@@ -168,6 +180,6 @@ export function ChatPersonaMenu({ name, avatar, disabled, current, chatPersonaId
           </div>,
           document.body,
         )}
-    </>
+    </div>
   );
 }
