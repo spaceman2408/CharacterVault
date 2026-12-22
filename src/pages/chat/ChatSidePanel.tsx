@@ -24,7 +24,7 @@ export function ChatSidePanel({ title, onClose, children }: ChatSidePanelProps):
       className="fixed inset-0 z-40 flex flex-col bg-surface lg:static lg:z-auto lg:w-[28rem] lg:shrink-0 lg:border-l lg:border-border"
       aria-label={title}
     >
-      <div className="flex items-center gap-2 border-b border-border px-4 py-3">
+      <div className="flex items-center gap-2 border-b border-border px-4 h-16 shrink-0">
         <h2 className="flex-1 text-sm font-semibold text-fg">{title}</h2>
         <button
           onClick={onClose}

@@ -8,6 +8,8 @@ interface ChatPageHeaderProps {
   title: string;
   subtitle?: string;
   thumbnail?: string;
+  /** Max-width class, to line up with the content below. */
+  width: string;
   backLabel: string;
   onBack: () => void;
   /** Makes the subtitle a button that renames it in place. */
@@ -20,6 +22,7 @@ export function ChatPageHeader({
   title,
   subtitle,
   thumbnail,
+  width,
   backLabel,
   onBack,
   onRenameSubtitle,
@@ -34,10 +37,10 @@ export function ChatPageHeader({
 
   return (
     <header className="shrink-0 w-full backdrop-blur-xl bg-surface/80 border-b border-border">
-      <div className="max-w-4xl mx-auto px-4 sm:px-6 h-16 flex items-center gap-3">
+      <div className={`${width} mx-auto px-4 sm:px-6 h-16 flex items-center gap-3`}>
         <button
           onClick={onBack}
-          className="p-2 rounded-lg transition-all duration-200 active:scale-95 text-fg-muted hover:text-accent hover:bg-accent-soft"
+          className="-ml-2 p-2 rounded-lg transition-all duration-200 active:scale-95 text-fg-muted hover:text-accent hover:bg-accent-soft"
           title={backLabel}
           aria-label={backLabel}
         >

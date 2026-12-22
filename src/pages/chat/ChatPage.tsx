@@ -285,64 +285,65 @@ function ChatView({ characterId, chatId }: { characterId: string; chatId: string
         initialTab={settingsTab}
       />
 
-      <ChatPageHeader
-        characterId={characterId}
-        title={character?.name ?? ''}
-        subtitle={session.chat?.title}
-        onRenameSubtitle={(title) => void session.renameChat(title)}
-        thumbnail={character?.thumbnailData}
-        backLabel="Back to chats"
-        onBack={() => navigate(`/chat/${characterId}`)}
-      >
-        <ChatAIMenu
-          ai={session.ai}
-          sampler={session.sampler}
-          buttonClassName={headerButtonClass(false)}
-          onOpenSettings={() => openSettings('ai')}
-        />
-        <button
-          onClick={() => togglePanel('note')}
-          aria-pressed={panel === 'note'}
-          className={headerButtonClass(panel === 'note')}
-          title="Author's note"
-          aria-label="Author's note"
-        >
-          <NotebookPen className="w-4 h-4" />
-          {session.chat?.authorsNote?.text.trim() && (
-            <span className="absolute top-1.5 right-1.5 w-1.5 h-1.5 rounded-full bg-accent" />
-          )}
-        </button>
-        <button
-          onClick={() => togglePanel('branches')}
-          aria-pressed={panel === 'branches'}
-          className={headerButtonClass(panel === 'branches')}
-          title="Branches"
-          aria-label="Branches"
-        >
-          <GitBranch className="w-4 h-4" />
-        </button>
-        <button
-          onClick={() => togglePanel('inspector')}
-          aria-pressed={panel === 'inspector'}
-          className={`hidden sm:block ${headerButtonClass(panel === 'inspector')}`}
-          title="Prompt inspector"
-          aria-label="Prompt inspector"
-        >
-          <ScanText className="w-4 h-4" />
-        </button>
-        <button
-          onClick={() => openSettings('chat')}
-          className="p-2 rounded-lg text-fg-muted hover:text-accent hover:bg-accent-soft transition-colors"
-          title="Chat settings"
-          aria-label="Chat settings"
-        >
-          <Settings className="w-4 h-4" />
-        </button>
-      </ChatPageHeader>
-
       <div className="flex-1 min-h-0 flex">
         <div className="flex-1 min-w-0 flex flex-col">
-          <main ref={scrollRef} onScroll={handleScroll} className="flex-1 overflow-y-auto">
+          <ChatPageHeader
+            characterId={characterId}
+            title={character?.name ?? ''}
+            subtitle={session.chat?.title}
+            onRenameSubtitle={(title) => void session.renameChat(title)}
+            thumbnail={character?.thumbnailData}
+            width={width}
+            backLabel="Back to chats"
+            onBack={() => navigate(`/chat/${characterId}`)}
+          >
+            <ChatAIMenu
+              ai={session.ai}
+              sampler={session.sampler}
+              buttonClassName={headerButtonClass(false)}
+              onOpenSettings={() => openSettings('ai')}
+            />
+            <button
+              onClick={() => togglePanel('note')}
+              aria-pressed={panel === 'note'}
+              className={headerButtonClass(panel === 'note')}
+              title="Author's note"
+              aria-label="Author's note"
+            >
+              <NotebookPen className="w-4 h-4" />
+              {session.chat?.authorsNote?.text.trim() && (
+                <span className="absolute top-1.5 right-1.5 w-1.5 h-1.5 rounded-full bg-accent" />
+              )}
+            </button>
+            <button
+              onClick={() => togglePanel('branches')}
+              aria-pressed={panel === 'branches'}
+              className={headerButtonClass(panel === 'branches')}
+              title="Branches"
+              aria-label="Branches"
+            >
+              <GitBranch className="w-4 h-4" />
+            </button>
+            <button
+              onClick={() => togglePanel('inspector')}
+              aria-pressed={panel === 'inspector'}
+              className={`hidden sm:block ${headerButtonClass(panel === 'inspector')}`}
+              title="Prompt inspector"
+              aria-label="Prompt inspector"
+            >
+              <ScanText className="w-4 h-4" />
+            </button>
+            <button
+              onClick={() => openSettings('chat')}
+              className="-mr-2 p-2 rounded-lg text-fg-muted hover:text-accent hover:bg-accent-soft transition-colors"
+              title="Chat settings"
+              aria-label="Chat settings"
+            >
+              <Settings className="w-4 h-4" />
+            </button>
+          </ChatPageHeader>
+
+          <main ref={scrollRef} onScroll={handleScroll} className="flex-1 overflow-y-auto [scrollbar-gutter:stable_both-edges]">
             <div ref={contentRef} className={`${width} mx-auto ${LIST_CLASS[style]}`} style={roleplayVars}>
               {path.map((node, index) => {
                 const isLast = index === path.length - 1;
