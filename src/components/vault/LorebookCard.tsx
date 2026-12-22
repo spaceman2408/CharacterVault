@@ -1,7 +1,8 @@
 import React from 'react';
-import { Book, Copy, Download, List, Pencil, Send, Trash2, User } from 'lucide-react';
+import { Copy, Download, List, Pencil, Send, Trash2, User } from 'lucide-react';
 import type { CharacterListItem, LorebookListItem } from '../../db/characterTypes';
 import { formatTokenEstimate } from '../../services/AIService';
+import { LorebookCover } from './LorebookCover';
 import { formatRelativeTime } from './utils';
 import {
   CardActionButton,
@@ -62,7 +63,7 @@ function LinkedCharacters({
           </span>
         )}
       </div>
-      <p className="hidden min-w-0 truncate text-[11px] text-fg-muted sm:block">
+      <p className="hidden min-w-0 truncate text-[11px] text-white/85 sm:block">
         {names}
         {characters.length > 2 ? ` +${characters.length - 2}` : ''}
       </p>
@@ -119,20 +120,20 @@ export function LorebookCard({
         isSelected ? 'border-accent ring-2 ring-accent' : 'border-border hover:border-accent/40'
       }`}
     >
-      <div className="relative flex aspect-3/4 w-full flex-col items-center justify-center gap-3 overflow-hidden bg-muted px-4 text-center">
-        <Book className="h-12 w-12 shrink-0 text-accent opacity-80 sm:h-16 sm:w-16" />
-        <p className="line-clamp-2 text-xs leading-relaxed text-fg-muted wrap-anywhere sm:line-clamp-4">
-          {lorebook.description || 'No description'}
-        </p>
+      <div className="relative aspect-3/4 w-full overflow-hidden bg-muted">
+        <LorebookCover id={lorebook.id} />
 
         <div
-          className={`absolute bottom-2.5 left-2.5 right-12 sm:bottom-3 sm:left-3 sm:right-3 ${isSelecting ? 'pointer-events-none' : ''}`}
+          className={`absolute inset-x-0 bottom-0 flex min-h-1/4 flex-col justify-end gap-2 bg-linear-to-t from-vault-950/85 via-vault-950/55 to-transparent p-2.5 pr-12 pt-10 text-white sm:p-3 sm:pt-12 ${isSelecting ? 'pointer-events-none' : ''}`}
         >
+          {lorebook.description && (
+            <p className="hidden text-xs leading-relaxed wrap-anywhere sm:line-clamp-2">{lorebook.description}</p>
+          )}
           <LinkedCharacters characters={linkedCharacters} onOpenCharacter={onOpenCharacter} />
         </div>
 
         {isSelecting ? (
-          <SelectionCheck isSelected={isSelected} onImage={false} className="absolute top-2 left-2" />
+          <SelectionCheck isSelected={isSelected} className="absolute top-2 left-2" />
         ) : (
           <>
             <FavoriteButton

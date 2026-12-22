@@ -63,19 +63,16 @@ export function CardActionButton({
 
 export function SelectionCheck({
   isSelected,
-  onImage = true,
   className = '',
 }: {
   isSelected: boolean;
-  onImage?: boolean;
   className?: string;
 }): React.ReactElement {
-  const unselected = onImage ? 'border-white/80 bg-surface/70 backdrop-blur-sm' : 'border-border-strong bg-surface';
   return (
     <span
       aria-hidden="true"
       className={`flex h-6 w-6 items-center justify-center rounded-md border-2 shadow-sm transition-colors ${
-        isSelected ? 'border-accent bg-accent text-accent-fg' : unselected
+        isSelected ? 'border-accent bg-accent text-accent-fg' : 'border-white/80 bg-surface/70 backdrop-blur-sm'
       } ${className}`}
     >
       {isSelected && <Check className="h-4 w-4" strokeWidth={3} />}
