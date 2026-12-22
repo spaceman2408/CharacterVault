@@ -26,6 +26,7 @@ export function CharacterSettingsPanel({
   onClose,
   reloadSettings: propReloadSettings,
   initialTab,
+  initialGroup,
 }: CharacterSettingsPanelProps): React.ReactElement | null {
   const reloadSettings = useReloadSettings(propReloadSettings);
   const startView = initialTab ? 'section' : 'list';
@@ -136,6 +137,7 @@ export function CharacterSettingsPanel({
 
     const handleKeyDown = (e: KeyboardEvent) => {
       if (e.key === 'Escape') {
+        e.preventDefault();
         void requestClose();
       }
     };
@@ -172,6 +174,13 @@ export function CharacterSettingsPanel({
     openGroup(target);
     target.scrollIntoView({ behavior: scrollBehavior(), block: 'start' });
   };
+
+  useEffect(() => {
+    if (!initialGroup || !isRendered || isLoading || !isOpen) return;
+    const group = findInContent(initialGroup);
+    group?.scrollIntoView({ block: 'start' });
+    group?.querySelector<HTMLElement>('button[aria-pressed="true"]')?.focus({ preventScroll: true });
+  }, [initialGroup, isRendered, isLoading, isOpen]);
 
   const searching = query.trim() !== '';
   const hits = useMemo(() => searchSettings(query, draft), [query, draft]);

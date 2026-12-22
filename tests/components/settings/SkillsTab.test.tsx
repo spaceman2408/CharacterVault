@@ -40,10 +40,24 @@ function makeFile(name: string, content: string, type = 'application/json'): Fil
   return file;
 }
 
-const open = (name: string) => fireEvent.click(screen.getByText(name));
+const open = (name: string) => fireEvent.click(screen.getByText(name, { selector: 'span' }));
 const editorCount = () => screen.queryAllByLabelText('Instructions').length;
 
 describe('SkillsTab', () => {
+  it('starts compact, edits the selected skill in place and remembers a custom target', () => {
+    render(<Harness />);
+    const picker = screen.getByLabelText<HTMLSelectElement>('Writing skill');
+    expect(picker.selectedOptions[0].textContent).toBe('Persona Writing');
+    expect(latest().personaAgent.length).toBe('compact');
+    fireEvent.click(screen.getByRole('button', { name: 'Edit skill' }));
+    fireEvent.change(screen.getByLabelText('Instructions'), { target: { value: 'Only physical traits.' } });
+    expect(latest().agentSkills.find(skill => skill.id === picker.value)?.content).toBe('Only physical traits.');
+    fireEvent.click(screen.getByRole('button', { name: /custom set a target/i }));
+    fireEvent.change(screen.getByLabelText('Target tokens'), { target: { value: '75' } });
+    fireEvent.change(picker, { target: { value: '' } });
+    expect(latest().personaAgent).toEqual({ length: 'custom', customTokens: 75, skillId: '' });
+  });
+
   it('turns a skill off and back on without losing it', () => {
     render(<Harness />);
     const toggle = screen.getByRole('switch', { name: 'Use Cut AI Slop' });
@@ -124,7 +138,7 @@ describe('SkillsTab', () => {
     render(<Harness />);
     open('Cut AI Slop');
     fireEvent.click(screen.getByRole('button', { name: /Delete/ }));
-    expect(latest().agentSkills).toHaveLength(3);
+    expect(latest().agentSkills).toHaveLength(DEFAULT_AGENT_SKILLS.length);
 
     fireEvent.click(within(screen.getByRole('alertdialog')).getByRole('button', { name: 'Delete' }));
     expect(latest().agentSkills.map((skill) => skill.name)).not.toContain('Cut AI Slop');
@@ -136,7 +150,7 @@ describe('SkillsTab', () => {
   it('shows an empty state with no skills', () => {
     render(<Harness initial={(draft) => ({ ...draft, agentSkills: [] })} />);
     expect(screen.getByText(/No skills\./)).toBeTruthy();
-    expect(screen.getByRole('button', { name: 'Add back 3 default skills' })).toBeTruthy();
+    expect(screen.getByRole('button', { name: `Add back ${DEFAULT_AGENT_SKILLS.length} default skills` })).toBeTruthy();
   });
 
   it('opens the agent tools glossary on demand', () => {
@@ -197,7 +211,7 @@ describe('SkillsTab', () => {
     const [file, filename] = downloadSpy.mock.calls[0];
     expect(file.skills).toHaveLength(DEFAULT_AGENT_SKILLS.length);
     expect(filename).toMatch(/^charactervault-skills-\d{4}-\d{2}-\d{2}\.json$/);
-    expect(addToast).toHaveBeenCalledWith('success', 'Exported 3 skills.');
+    expect(addToast).toHaveBeenCalledWith('success', `Exported ${DEFAULT_AGENT_SKILLS.length} skills.`);
 
     cleanup();
     render(<Harness initial={(draft) => ({ ...draft, agentSkills: [] })} />);
@@ -227,7 +241,7 @@ describe('SkillsTab', () => {
     expect((screen.getByRole('button', { name: 'Export (0)' }) as HTMLButtonElement).disabled).toBe(true);
 
     fireEvent.click(screen.getByRole('button', { name: 'All' }));
-    expect(screen.getByText('4 selected')).toBeTruthy();
+    expect(screen.getByText(`${DEFAULT_AGENT_SKILLS.length + 1} selected`)).toBeTruthy();
 
     fireEvent.click(screen.getByRole('button', { name: 'Custom' }));
     expect(screen.getByText('1 selected')).toBeTruthy();

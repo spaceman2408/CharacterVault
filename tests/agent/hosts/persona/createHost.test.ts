@@ -1,4 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
+import { DEFAULT_AGENT_SKILLS, DEFAULT_PERSONA_AGENT } from '../../../../src/db/characterTypes';
 import type { Character, CharacterListItem, PersonaEntry } from '../../../../src/db/characterTypes';
 import { createPersonaHost, type PersonaReview } from '../../../../src/agent/hosts/persona/createHost';
 import { PERSONA_LOOKUP_TOOLS } from '../../../../src/agent/hosts/persona/schemas';
@@ -27,6 +28,23 @@ function setup(copyPortrait?: boolean) {
 }
 
 describe('persona agent', () => {
+  it('includes the enabled writing instructions directly and honors the selected length', () => {
+    const options = {
+      draft, library: [], characters: [], isNew: true, getCharacter: async () => undefined, onReview: vi.fn(),
+    };
+    const prompt = (host: ReturnType<typeof createPersonaHost>) => host.buildSystemPrompt({ extraChunks: [] });
+    const compact = prompt(createPersonaHost({ ...options, skills: DEFAULT_AGENT_SKILLS }));
+    expect(compact).toContain('100–150 tokens');
+    expect(compact).toContain('Describe the player in a few direct sentences');
+    const skill = { id: 'mine', name: 'My style', description: '', content: 'Keep my bullet format.' };
+    const preferences = { ...DEFAULT_PERSONA_AGENT, length: 'custom' as const, customTokens: 72, skillId: skill.id };
+    const custom = prompt(createPersonaHost({ ...options, preferences, skills: [skill] }));
+    expect(custom).toContain('72 tokens');
+    expect(custom).toContain(skill.content);
+    expect(prompt(createPersonaHost({ ...options, preferences, skills: [{ ...skill, enabled: false }] })))
+      .not.toContain(skill.content);
+  });
+
   it('keeps portraits out of context and lookup bodies out of history', async () => {
     const { call, host } = setup();
     expect(host.buildSystemPrompt({ extraChunks: [] })).not.toContain('"avatar"');

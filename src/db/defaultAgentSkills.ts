@@ -1,5 +1,16 @@
 import type { AgentSkill } from './characterTypes';
 
+export const PERSONA_WRITING_ID = 'default-persona-writing';
+
+export function addLegacyPersonaSkill(skills: AgentSkill[] | undefined): AgentSkill[] | undefined {
+  if (!skills?.length) return skills;
+  const builtin = DEFAULT_AGENT_SKILLS.find(skill => skill.id === PERSONA_WRITING_ID)!;
+  if (skills.some(skill => skill.id === builtin.id || skill.name.trim().toLowerCase() === builtin.name.toLowerCase())) {
+    return skills;
+  }
+  return [...skills, { ...builtin }];
+}
+
 export const DEFAULT_AGENT_SKILLS: readonly AgentSkill[] = [
   {
     id: 'default-greeting-writer',
@@ -47,5 +58,17 @@ Rules:
 3. Fix small spans with replace_in_field, replace_in_greeting, or replace_in_entry. Do not rewrite whole fields unless the user asks.
 4. Keep {{char}} and {{user}} macros, dialogue meaning, and formatting intact.
 5. Finish with a short list of what you changed and where.`,
+  },
+  {
+    id: PERSONA_WRITING_ID,
+    name: 'Persona Writing',
+    description: 'Use when drafting or revising a player persona for roleplay.',
+    content: `Describe the player in a few direct sentences. Prioritize identity, appearance, and distinctive traits that {{char}} would notice or need to know. Refer to the player as {{user}}.
+Use the preferred length as a guide. A shorter description is fine when it covers the essentials. Avoid repeating traits or padding the description to hit a target.
+Leave out backstory, dialogue examples, scene openings, and personality analysis unless requested. When adapting a character card, keep only the details needed to play that person.
+Preserve the user's format and style when editing. For a new persona, use a single bracketed paragraph unless asked otherwise.
+
+Example
+[{{user}} is a human male of average height with a lean, athletic build. {{user}} has striking onyx-black eyes and straight, medium-length black hair. He is exceptionally handsome.]`,
   },
 ];

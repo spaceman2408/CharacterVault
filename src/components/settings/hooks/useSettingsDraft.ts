@@ -21,6 +21,7 @@ import {
   DEFAULT_CHAT_PANEL,
   DEFAULT_REQUIRE_AGENT_REVIEW,
   DEFAULT_AGENT_KEEP_EDITS,
+  DEFAULT_PERSONA_AGENT,
   DEFAULT_AGENT_SKILLS_ENABLED,
   DEFAULT_CREATOR_NOTES_REMOTE_WARNING,
   DEFAULT_EXPORT_CHECKLIST,
@@ -83,6 +84,7 @@ export function createDefaultDraft(): SettingsDraft {
     defaultChatPanel: DEFAULT_CHAT_PANEL,
     requireAgentReview: DEFAULT_REQUIRE_AGENT_REVIEW,
     agentKeepEdits: DEFAULT_AGENT_KEEP_EDITS,
+    personaAgent: { ...DEFAULT_PERSONA_AGENT },
     agentSkillsEnabled: DEFAULT_AGENT_SKILLS_ENABLED,
     agentSkills: cloneDefaultAgentSkills(),
     creatorNotesRemoteWarning: DEFAULT_CREATOR_NOTES_REMOTE_WARNING,
@@ -237,6 +239,7 @@ export function validateDraft(draft: SettingsDraft): string | null {
     validatePromptModels(draft.promptModels, draft.toolbar) ??
     validateToolbarConfig(draft.toolbar) ??
     validateAgentModel(draft.agentModel) ??
+    (draft.personaAgent.customTokens > 0 ? null : 'Enter a positive persona token target.') ??
     validateAgentSkills(draft.agentSkills) ??
     validateStudioPrompts(draft.studio.prompts) ??
     validateChatSettings(draft.chat)
@@ -338,6 +341,7 @@ export function useSettingsDraft({ isOpen, reloadSettings, addToast, panelRef }:
           defaultChatPanel: normalizeDefaultChatPanel(fullSettings.ui?.defaultChatPanel),
           requireAgentReview:
             fullSettings.ui?.requireAgentReview ?? DEFAULT_REQUIRE_AGENT_REVIEW,
+          personaAgent: fullSettings.ui?.personaAgent ?? DEFAULT_PERSONA_AGENT,
           agentKeepEdits: fullSettings.ui?.agentKeepEdits ?? DEFAULT_AGENT_KEEP_EDITS,
           agentSkillsEnabled: fullSettings.ui?.agentSkillsEnabled ?? DEFAULT_AGENT_SKILLS_ENABLED,
           agentSkills: resolveAgentSkills(fullSettings.agentSkills),
@@ -438,6 +442,7 @@ export function useSettingsDraft({ isOpen, reloadSettings, addToast, panelRef }:
         markdownImageOpenLinks: target.markdownImageOpenLinks,
         defaultChatPanel: target.defaultChatPanel,
         requireAgentReview: target.requireAgentReview,
+        personaAgent: target.personaAgent,
         agentKeepEdits: target.agentKeepEdits,
         agentSkillsEnabled: target.agentSkillsEnabled,
         creatorNotesRemoteWarning: target.creatorNotesRemoteWarning,

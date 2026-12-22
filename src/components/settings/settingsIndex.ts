@@ -260,6 +260,10 @@ export const SETTINGS_INDEX: SettingEntry[] = [
     { id: 'agent-review', label: 'Review agent edits before applying', keywords: 'approve deny stage' },
     { id: 'agent-keep-edits', label: 'Remember earlier edits in the chat', keywords: 'tokens history' },
   ]),
+  ...group('agent', 'agent-persona', 'Persona agent', [
+    { id: 'persona-length', label: 'Preferred description length', keywords: 'compact balanced detailed custom tokens' },
+    { id: 'persona-writing', label: 'Writing skill', keywords: 'persona instructions' },
+  ]),
   ...group(
     'agent',
     'agent-skills',

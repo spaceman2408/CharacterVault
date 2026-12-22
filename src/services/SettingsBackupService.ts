@@ -18,6 +18,8 @@ import type {
 import {
   CHARACTER_SECTIONS,
   DEFAULT_AGENT_KEEP_EDITS,
+  DEFAULT_PERSONA_AGENT,
+  type PersonaAgentSettings,
   DEFAULT_AGENT_SKILLS_ENABLED,
   DEFAULT_CHARACTER_VAULT_SETTINGS,
   DEFAULT_CREATOR_NOTES_REMOTE_WARNING,
@@ -42,6 +44,7 @@ import {
   normalizeCustomBaseUrlPresets,
 } from '../utils/aiBaseUrl';
 import { MAX_FONT_SIZE, MIN_FONT_SIZE } from '../editor/extensions/fontSizeControl';
+import { addLegacyPersonaSkill } from '../db/defaultAgentSkills';
 import { normalizeAgentSkills, resolveAgentSkills } from './agentSkills';
 import { normalizeChatSettings } from './chat/chatPresets';
 import { persistableAIConfig } from './CharacterSettingsService';
@@ -233,6 +236,17 @@ function normalizeBackupPrompts(value: unknown): PromptSettings {
   };
 }
 
+function normalizePersonaAgent(value: unknown): PersonaAgentSettings {
+  const raw = isRecord(value) ? value : {};
+  const { length, customTokens, skillId } = raw;
+  return {
+    length: length === 'balanced' || length === 'detailed' || length === 'custom' ? length : DEFAULT_PERSONA_AGENT.length,
+    customTokens: typeof customTokens === 'number' && Number.isSafeInteger(customTokens) && customTokens > 0
+      ? customTokens : DEFAULT_PERSONA_AGENT.customTokens,
+    skillId: typeof skillId === 'string' ? skillId : DEFAULT_PERSONA_AGENT.skillId,
+  };
+}
+
 function normalizeBackupUi(value: unknown): CharacterVaultSettings['ui'] {
   const raw = isRecord(value) ? value : {};
   const defaults = DEFAULT_CHARACTER_VAULT_SETTINGS.ui;
@@ -249,6 +263,7 @@ function normalizeBackupUi(value: unknown): CharacterVaultSettings['ui'] {
     markdownImageOpenLinks: asBoolean(raw.markdownImageOpenLinks, true),
     defaultChatPanel: normalizeDefaultChatPanel(raw.defaultChatPanel),
     requireAgentReview: asBoolean(raw.requireAgentReview, false),
+    personaAgent: normalizePersonaAgent(raw.personaAgent),
     agentKeepEdits: asBoolean(raw.agentKeepEdits, DEFAULT_AGENT_KEEP_EDITS),
     agentSkillsEnabled: asBoolean(raw.agentSkillsEnabled, DEFAULT_AGENT_SKILLS_ENABLED),
     creatorNotesRemoteWarning: asBoolean(
@@ -343,12 +358,16 @@ export function parseSettingsBackup(input: unknown): SettingsBackupFile {
     throw new Error(`Unsupported backup version (${String(input.version)}). Expected version 1.`);
   }
   if (!isRecord(input.settings)) throw new Error('Backup is missing its settings payload.');
+  const settings = normalizeBackupData(input.settings);
+  if (!isRecord(input.settings.ui) || !input.settings.ui.personaAgent) {
+    settings.agentSkills = addLegacyPersonaSkill(settings.agentSkills);
+  }
   return {
     kind: SETTINGS_BACKUP_KIND,
     version: SETTINGS_BACKUP_VERSION,
     exportedAt: asString(input.exportedAt, new Date().toISOString()),
     includeKeys: asBoolean(input.includeKeys, false),
-    settings: normalizeBackupData(input.settings),
+    settings,
   };
 }
 
@@ -384,6 +403,7 @@ export interface BackupDraftTarget {
   markdownImageOpenLinks: boolean;
   defaultChatPanel: DefaultChatPanel;
   requireAgentReview: boolean;
+  personaAgent: PersonaAgentSettings;
   agentKeepEdits: boolean;
   agentSkillsEnabled: boolean;
   agentSkills: AgentSkill[];
@@ -434,6 +454,7 @@ export function applyBackupToDraft<T extends BackupDraftTarget>(
     markdownImageOpenLinks: settings.ui.markdownImageOpenLinks ?? true,
     defaultChatPanel: normalizeDefaultChatPanel(settings.ui.defaultChatPanel),
     requireAgentReview: settings.ui.requireAgentReview ?? false,
+    personaAgent: settings.ui.personaAgent ?? DEFAULT_PERSONA_AGENT,
     agentKeepEdits: settings.ui.agentKeepEdits ?? DEFAULT_AGENT_KEEP_EDITS,
     agentSkillsEnabled: settings.ui.agentSkillsEnabled ?? DEFAULT_AGENT_SKILLS_ENABLED,
     agentSkills: settings.agentSkills

@@ -10,6 +10,7 @@ import {
   Trash2,
   Upload,
 } from 'lucide-react';
+import { PersonaAgentPreferences } from '../components/PersonaAgentPreferences';
 import type { AgentSkill } from '../../../db/characterTypes';
 import { DEFAULT_AGENT_SKILLS } from '../../../db/characterTypes';
 import {
@@ -309,6 +310,15 @@ export const SkillsTab: React.FC<SettingsTabProps> = ({ draft, setDraft, addToas
 
   return (
     <div className="space-y-6">
+      <PersonaAgentPreferences draft={draft} setDraft={setDraft} onEdit={id => {
+        setSelectMode(false);
+        openSkill(id);
+        requestAnimationFrame(() => {
+          const editor = document.getElementById('agent-skill-editor');
+          editor?.scrollIntoView?.({ block: 'start' });
+          editor?.querySelector('textarea')?.focus({ preventScroll: true });
+        });
+      }} />
       <SettingsGroup id="agent-skills" title="Skills">
         <SettingsRow
           id="agent-skills-on"
@@ -513,7 +523,7 @@ export const SkillsTab: React.FC<SettingsTabProps> = ({ draft, setDraft, addToas
                 }
 
                 return (
-                  <li key={skill.id} className="bg-muted/40">
+                  <li key={skill.id} id="agent-skill-editor" className="scroll-mt-4 bg-muted/40">
                     <div className="flex items-center gap-3 px-4 pt-2.5 pb-2">
                       <SkillSwitch on={on} label={`Use ${skillLabel(skill)}`} onToggle={() => toggleSkill(skill)} />
                       <input

@@ -441,6 +441,7 @@ export class VaultRestoreService {
         markdownImageOpenLinks: data.ui.markdownImageOpenLinks ?? true,
         defaultChatPanel: data.ui.defaultChatPanel ?? 'orion',
         requireAgentReview: data.ui.requireAgentReview ?? false,
+        personaAgent: data.ui.personaAgent,
         agentKeepEdits: data.ui.agentKeepEdits ?? false,
         agentSkillsEnabled: data.ui.agentSkillsEnabled ?? true,
         creatorNotesRemoteWarning: data.ui.creatorNotesRemoteWarning ?? true,

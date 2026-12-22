@@ -5,6 +5,7 @@
  */
 
 import Dexie, { type Table } from 'dexie';
+import { addLegacyPersonaSkill } from './defaultAgentSkills';
 import { clearUnsentText } from '../utils/chatUnsentText';
 import type {
   Character,
@@ -1040,6 +1041,9 @@ export class CharacterDatabase extends Dexie {
       };
       await this.settings.add(defaultSettings);
       return defaultSettings;
+    }
+    if (!settings.ui?.personaAgent && settings.agentSkills) {
+      settings.agentSkills = addLegacyPersonaSkill(settings.agentSkills);
     }
     return settings;
   }

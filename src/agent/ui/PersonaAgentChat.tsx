@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { Bot, Users, X } from 'lucide-react';
+import { Bot, Settings, Users, X } from 'lucide-react';
 import { useCharacterContext } from '../../context';
 import { characterDb } from '../../db';
 import { DEFAULT_SETTINGS, type PersonaEntry, type PersonaLibrary } from '../../db/characterTypes';
@@ -30,12 +30,13 @@ interface Props {
   isNew: boolean;
   library: PersonaLibrary;
   visible: boolean;
+  onSettings: () => void;
   onClose: () => void;
   onBusy: (busy: boolean) => void;
   onApply: (update: (latest: PersonaEntry) => PersonaEntry) => void;
 }
 
-export function PersonaAgentChat({ draft, isNew, library, visible, onClose, onBusy, onApply }: Props) {
+export function PersonaAgentChat({ draft, isNew, library, visible, onSettings, onClose, onBusy, onApply }: Props) {
   const { settings, characterListItems: characters } = useCharacterContext();
   const samplerSettings = settings?.sampler ?? DEFAULT_SETTINGS.sampler;
   const aiConfig = applyModelBinding(settings?.ai ?? DEFAULT_SETTINGS.ai, settings?.agentModel);
@@ -48,6 +49,7 @@ export function PersonaAgentChat({ draft, isNew, library, visible, onClose, onBu
   const selectedSource = useRef<{ id: string; copyPortrait: boolean } | undefined>(undefined);
   const hostOptions = {
     draft, isNew, library: library.items, characters, skills,
+    preferences: settings?.ui?.personaAgent,
     getCharacter: (id: string) => characterDb.getCharacter(id),
   };
   const createHost = () => createPersonaHost({
@@ -97,9 +99,15 @@ export function PersonaAgentChat({ draft, isNew, library, visible, onClose, onBu
         session={session}
         title="Persona agent"
         headerLeading={<Bot className="size-4 shrink-0 text-accent" />}
-        headerActions={<button type="button" title="Use a character" aria-label="Use a character"
-          disabled={busy || session.isHydrating} className="rounded-lg p-1.5 hover:bg-hover disabled:opacity-50"
-          onClick={() => openPicker(become)}><Users className="size-4" /></button>}
+        headerActions={<>
+          <button type="button" title="Persona agent settings" aria-label="Persona agent settings"
+            disabled={busy} className="rounded-lg p-1.5 hover:bg-hover disabled:opacity-50" onClick={onSettings}>
+            <Settings className="size-4" />
+          </button>
+          <button type="button" title="Use a character" aria-label="Use a character"
+            disabled={busy || session.isHydrating} className="rounded-lg p-1.5 hover:bg-hover disabled:opacity-50"
+            onClick={() => openPicker(become)}><Users className="size-4" /></button>
+        </>}
         emptyBody="Describe who you want to play, or start from a character in your vault."
         emptySuggestions={[draft.description ? 'Improve this persona' : 'Help me invent a persona', become, world]}
         onSuggestion={text => {

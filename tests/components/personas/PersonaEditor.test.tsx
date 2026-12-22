@@ -30,6 +30,14 @@ const library: PersonaLibrary = {
 const click = (name: string | RegExp) => fireEvent.click(screen.getByRole('button', { name }));
 
 describe('PersonaEditor', () => {
+  it('updates the estimated description token count while typing', () => {
+    render(<PersonaEditor initial={library.items[1]} library={library} isNew={false} onSave={vi.fn()} onClose={vi.fn()} />);
+    const count = screen.getByTitle('Estimated description tokens');
+    expect(count.textContent).not.toContain('~0 tokens');
+    fireEvent.change(screen.getByLabelText('Description'), { target: { value: '' } });
+    expect(count.textContent).toBe('~0 tokens');
+  });
+
   it('copies selected fields once, resolves the preview and keeps identity and links separate', () => {
     const onSave = vi.fn();
     render(<PersonaEditor initial={library.items[1]} library={library} isNew={false} onSave={onSave} onClose={vi.fn()} />);

@@ -5,6 +5,7 @@ import {
   DEFAULT_SETTINGS,
   DEFAULT_STUDIO_SETTINGS,
   normalizeToolbarConfig,
+  DEFAULT_PERSONA_AGENT,
   type CharacterVaultSettings,
 } from '../../src/db/characterTypes';
 import {
@@ -60,6 +61,7 @@ function makeDraft(): BackupDraftTarget {
     requireAgentReview: false,
     agentKeepEdits: false,
     agentSkillsEnabled: true,
+    personaAgent: DEFAULT_PERSONA_AGENT,
     agentSkills: [],
     creatorNotesRemoteWarning: true,
     exportChecklist: true,
@@ -305,6 +307,16 @@ describe('applyBackupToDraft', () => {
     expect(next.spellcheckIgnoredWords).toEqual(['foo']);
     expect(next.studioFavorites).toEqual([{ category: 'mood', tag: 'brooding' }]);
     expect(next.agentModel).toBeUndefined();
+  });
+
+  it('round-trips persona preferences and defaults invalid targets to Compact settings', () => {
+    const saved = makeSaved();
+    saved.ui.personaAgent = { length: 'custom', customTokens: 85, skillId: 'tone' };
+    const file = buildSettingsBackup(saved, false);
+    expect(applyBackupToDraft(makeDraft(), parseSettingsBackup(file)).personaAgent).toEqual(saved.ui.personaAgent);
+    const ui = { personaAgent: { length: 'unknown', customTokens: -5 } };
+    expect(parseSettingsBackup({ ...file, settings: { ...file.settings, ui } }).settings.ui.personaAgent)
+      .toEqual(DEFAULT_PERSONA_AGENT);
   });
 
   it('keeps agent edits off unless the backup turned them on', () => {

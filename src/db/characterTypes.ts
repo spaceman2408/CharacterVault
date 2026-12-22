@@ -1,3 +1,4 @@
+import { PERSONA_WRITING_ID } from './defaultAgentSkills';
 import { LEGACY_STUDIO_PROMPTS } from './legacyStudioPrompts';
 
 export type UUID = string;
@@ -639,6 +640,7 @@ export interface CharacterVaultSettings {
     agentKeepEdits?: boolean;
     /** When false, the Agent gets no skills at all; each skill keeps its own on/off. Missing = on. */
     agentSkillsEnabled?: boolean;
+    personaAgent?: PersonaAgentSettings;
     /** Warn when a Creator Notes preview loads remote resources. Missing = on. */
     creatorNotesRemoteWarning?: boolean;
     /** Check cards for common mistakes before export. Missing = on. */
@@ -764,6 +766,24 @@ export const DEFAULT_REQUIRE_AGENT_REVIEW = false;
 export const DEFAULT_AGENT_KEEP_EDITS = false;
 
 export const DEFAULT_AGENT_SKILLS_ENABLED = true;
+
+export const PERSONA_LENGTHS = {
+  compact: '100–150',
+  balanced: '200–350',
+  detailed: '400–600',
+} as const;
+
+export interface PersonaAgentSettings {
+  length: keyof typeof PERSONA_LENGTHS | 'custom';
+  customTokens: number;
+  skillId: string;
+}
+
+export const DEFAULT_PERSONA_AGENT: PersonaAgentSettings = {
+  length: 'compact',
+  customTokens: 150,
+  skillId: PERSONA_WRITING_ID,
+};
 
 export interface AgentSkill {
   id: string;

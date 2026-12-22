@@ -6,6 +6,7 @@
 import type { LucideIcon } from 'lucide-react';
 import type {
   AgentSkill,
+  PersonaAgentSettings,
   AIConfig,
   AIModelInfo,
   ChatSettings,
@@ -47,6 +48,7 @@ export interface SettingsDraft {
   requireAgentReview: boolean;
   agentKeepEdits: boolean;
   agentSkillsEnabled: boolean;
+  personaAgent: PersonaAgentSettings;
   agentSkills: AgentSkill[];
   creatorNotesRemoteWarning: boolean;
   exportChecklist: boolean;
@@ -70,6 +72,7 @@ export interface CharacterSettingsPanelProps {
   onClose: () => void;
   reloadSettings?: () => Promise<void>;
   initialTab?: SettingsTabId;
+  initialGroup?: string;
 }
 
 /** Shared helpers (model fetch, OAuth, clear). AI tab uses most; Prompts uses catalog. */

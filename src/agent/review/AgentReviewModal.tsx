@@ -1,3 +1,4 @@
+import { estimateTokens } from '../../services/AIService';
 import { PortalTarget } from '../../components/ui/PortalTarget';
 import { useContext, useEffect, useMemo, useState } from 'react';
 import { createPortal } from 'react-dom';
@@ -247,6 +248,18 @@ interface ChangeRowProps {
   onEditKeys: (raw: string) => void;
 }
 
+function DescriptionTokens({ before, after }: TextPair) {
+  const original = estimateTokens(before);
+  const proposed = estimateTokens(after);
+  const delta = proposed - original;
+  return (
+    <span className="block text-xs font-normal tabular-nums text-fg-muted" title="Estimated description tokens">
+      {original.toLocaleString()} → {proposed.toLocaleString()} tokens
+      {delta !== 0 && ` (${delta > 0 ? '+' : ''}${delta.toLocaleString()})`}
+    </span>
+  );
+}
+
 function ChangeRow({
   change,
   decision,
@@ -300,6 +313,9 @@ function ChangeRow({
           <span className="min-w-0 flex-1">
             <span className="block truncate text-sm font-semibold text-fg">{label}</span>
             <span className="block truncate text-[11px] text-fg-subtle">{detail}</span>
+            {change.kind === 'persona' && change.id === 'description' && (
+              <DescriptionTokens before={change.before} after={editedText} />
+            )}
           </span>
         </button>
         {counts && (

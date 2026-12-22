@@ -1,3 +1,5 @@
+import { CharacterSettingsPanel } from '../settings';
+import { estimateTokens } from '../../services/AIService';
 import { PortalTarget } from '../ui/PortalTarget';
 import { useEffect, useRef, useState } from 'react';
 import { chatHistoryService } from '../../services/ChatHistoryService';
@@ -89,6 +91,7 @@ export function PersonaEditor({ library, initial, isNew, onSave, onSaveToTavern,
   const dialog = useRef<HTMLDialogElement>(null);
   const portrait = useRef<HTMLInputElement>(null);
   const [agent, setAgent] = useState<'closed' | 'open' | 'hidden'>('closed');
+  const [settingsOpen, setSettingsOpen] = useState(false);
   const [agentBusy, setAgentBusy] = useState(false);
   const [portalTarget, setPortalTarget] = useState<HTMLDivElement | null>(null);
   const expanded = agent === 'open';
@@ -151,6 +154,7 @@ export function PersonaEditor({ library, initial, isNew, onSave, onSaveToTavern,
       aria-labelledby="persona-editor-title"
       onCancel={event => {
         event.preventDefault();
+        if (settingsOpen) return;
         if (expanded) setAgent('hidden');
         else close();
       }}
@@ -214,7 +218,12 @@ export function PersonaEditor({ library, initial, isNew, onSave, onSaveToTavern,
               </label>
               <div>
                 <div className="flex items-center justify-between">
-                  <label htmlFor="persona-description" className="text-sm font-medium">Description</label>
+                  <div className="flex flex-wrap items-baseline gap-x-2">
+                    <label htmlFor="persona-description" className="text-sm font-medium">Description</label>
+                    <span className="text-xs tabular-nums text-fg-muted" title="Estimated description tokens">
+                      ~{estimateTokens(draft.description).toLocaleString()} tokens
+                    </span>
+                  </div>
                   <button type="button" className={button} onClick={() => setPreview(!preview)}>
                     {preview ? <><Pencil className="size-4" aria-hidden="true" /> Edit</> : <><Eye className="size-4" aria-hidden="true" /> Preview</>}
                   </button>
@@ -283,9 +292,14 @@ export function PersonaEditor({ library, initial, isNew, onSave, onSaveToTavern,
         <aside aria-label="Persona agent" className={expanded ? 'min-w-0 flex-1 lg:flex-none lg:w-[min(38%,28rem)]' : 'hidden'}>
           <PortalTarget value={portalTarget}>
             <PersonaAgentChat draft={draft} library={library} isNew={isNew} visible={expanded}
-              onApply={setDraft} onBusy={setAgentBusy} onClose={() => setAgent('hidden')} />
+              onSettings={() => setSettingsOpen(true)} onApply={setDraft} onBusy={setAgentBusy} onClose={() => setAgent('hidden')} />
           </PortalTarget>
         </aside>
+      )}
+      {settingsOpen && (
+        <PortalTarget value={portalTarget}>
+          <CharacterSettingsPanel isOpen initialTab="agent" initialGroup="agent-persona" onClose={() => setSettingsOpen(false)} />
+        </PortalTarget>
       )}
     </dialog>
   );

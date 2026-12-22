@@ -98,6 +98,7 @@ export const SETTINGS_TABS: SettingsTabModule[] = [
     groups: [
       { id: 'agent-model', label: 'Model' },
       { id: 'agent-edits', label: 'Edits' },
+      { id: 'agent-persona', label: 'Persona agent' },
       { id: 'agent-skills', label: 'Skills' },
       { id: 'agent-glossary', label: 'Tools glossary' },
     ],

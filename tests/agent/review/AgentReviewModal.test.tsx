@@ -36,6 +36,17 @@ function row(label: string): HTMLElement {
 }
 
 describe('AgentReviewModal', () => {
+  it('compares persona description tokens against the current review edit', () => {
+    render(<AgentReviewModal changes={[{
+      id: 'description', kind: 'persona', label: 'Description', before: 'A', after: '', conflict: false,
+    }]} isApplying={false} onApply={vi.fn()} onDiscard={vi.fn()} onMinimize={vi.fn()} />);
+    const tokens = screen.getByTitle('Estimated description tokens');
+    expect(tokens.textContent).toBe('1 → 0 tokens (-1)');
+    fireEvent.click(screen.getByRole('button', { name: 'Edit proposed Description' }));
+    fireEvent.change(screen.getByLabelText('Edited Description'), { target: { value: 'B' } });
+    expect(tokens.textContent).toBe('1 → 1 tokens');
+  });
+
   it('shows word counts on collapsed rows and the diff only on open ones', () => {
     renderModal();
 
