@@ -2,37 +2,44 @@ import React, { useState } from 'react';
 import { ArrowLeft, Pencil } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import { ChatAvatar } from './ChatAvatar';
+import { ChatSwitcher } from './ChatSwitcher';
 
 interface ChatPageHeaderProps {
   characterId: string;
   title: string;
-  subtitle?: string;
+  chatId: string;
+  /** Undefined while loading. */
+  chatTitle?: string;
   thumbnail?: string;
   /** Max-width class, to line up with the content below. */
   width: string;
   backLabel: string;
   onBack: () => void;
-  /** Makes the subtitle a button that renames it in place. */
-  onRenameSubtitle?: (title: string) => void;
+  onOpenChat: (chatId: string) => void;
+  onNewChat: () => void;
+  onRenameChat: (title: string) => void;
   children?: React.ReactNode;
 }
 
 export function ChatPageHeader({
   characterId,
   title,
-  subtitle,
+  chatId,
+  chatTitle,
   thumbnail,
   width,
   backLabel,
   onBack,
-  onRenameSubtitle,
+  onOpenChat,
+  onNewChat,
+  onRenameChat,
   children,
 }: ChatPageHeaderProps): React.ReactElement {
   const [renaming, setRenaming] = useState<string | null>(null);
   const finishRename = () => {
     const next = renaming?.trim();
     setRenaming(null);
-    if (next && next !== subtitle) onRenameSubtitle?.(next);
+    if (next && next !== chatTitle) onRenameChat(next);
   };
 
   return (
@@ -78,17 +85,18 @@ export function ChatPageHeader({
               className="block w-full max-w-xs rounded-md border border-accent bg-bg px-1.5 py-0.5 text-xs text-fg outline-none! ring-2 ring-accent/25"
               aria-label="Chat name"
             />
-          ) : subtitle && onRenameSubtitle ? (
-            <button
-              type="button"
-              onClick={() => setRenaming(subtitle)}
-              className="block max-w-full truncate rounded-md text-left text-xs text-fg-muted hover:text-accent transition-colors"
-              title="Rename chat"
-            >
-              {subtitle}
-            </button>
           ) : (
-            subtitle && <p className="text-xs text-fg-muted truncate">{subtitle}</p>
+            chatTitle && (
+              <ChatSwitcher
+                characterId={characterId}
+                characterName={title}
+                chatId={chatId}
+                title={chatTitle}
+                onOpen={onOpenChat}
+                onNewChat={onNewChat}
+                onRename={() => setRenaming(chatTitle)}
+              />
+            )
           )}
         </div>
         {children}

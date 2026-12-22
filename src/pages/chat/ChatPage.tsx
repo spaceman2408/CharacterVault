@@ -15,6 +15,7 @@ import {
 import {
   activeText,
   applyChatMacros,
+  chatService,
   childrenOf,
   joinContinuation,
   messageContext,
@@ -33,6 +34,7 @@ import { ChatPersonaMenu } from './ChatPersonaMenu';
 import { ChatAuthorsNotePanel } from './ChatAuthorsNotePanel';
 import { ChatBranchesPanel } from './ChatBranchesPanel';
 import { ChatPromptInspector, ChatTokenMeter, type InspectedMessage } from './ChatPromptInspector';
+import { showEphemeralToast } from '../../utils/ephemeralToast';
 import { loadUnsentText, saveUnsentText } from '../../utils/chatUnsentText';
 import { useChatSession } from './useChatSession';
 import { useLiveCharacter } from './useLiveCharacter';
@@ -207,6 +209,17 @@ function ChatView({ characterId, chatId }: { characterId: string; chatId: string
     }
   }, [session]);
 
+  const handleNewChat = async () => {
+    if (!character) return;
+    try {
+      const chat = await chatService.createChat(character);
+      navigate(`/chat/${characterId}/${chat.id}`);
+    } catch (error) {
+      console.error('[ChatPage] Failed to create chat', error);
+      showEphemeralToast({ type: 'error', title: "Couldn't create the chat." });
+    }
+  };
+
   const runAtBottom = (action: () => Promise<void>) => {
     stickToBottomRef.current = true;
     void action();
@@ -293,8 +306,11 @@ function ChatView({ characterId, chatId }: { characterId: string; chatId: string
           <ChatPageHeader
             characterId={characterId}
             title={character?.name ?? ''}
-            subtitle={session.chat?.title}
-            onRenameSubtitle={(title) => void session.renameChat(title)}
+            chatId={chatId}
+            chatTitle={session.chat?.title}
+            onOpenChat={(id) => navigate(`/chat/${characterId}/${id}`)}
+            onNewChat={() => void handleNewChat()}
+            onRenameChat={(title) => void session.renameChat(title)}
             thumbnail={character?.thumbnailData}
             width={width}
             backLabel="Back to chats"
