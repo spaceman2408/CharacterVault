@@ -1,4 +1,6 @@
 import type { PersonaEntry, PersonaLibrary } from '../../db/characterTypes';
+import { showEphemeralToast } from '../../utils/ephemeralToast';
+import { checkPersona, commitPersonas, readPersonaEntry, readPersonaVault } from '../chat/personaVault';
 import type { Connection } from './connection';
 
 function isObject(value: unknown): value is Record<string, unknown> {
@@ -20,6 +22,11 @@ async function decodeAvatar(value: unknown): Promise<string | undefined> {
   });
 }
 
+async function digestOf(blob: Blob) {
+  return Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256', await blob.arrayBuffer())))
+    .map(byte => byte.toString(16).padStart(2, '0')).join('');
+}
+
 async function readEntry(profile: string, raw: unknown): Promise<PersonaEntry> {
   if (!isObject(raw) || typeof raw.key !== 'string' || !raw.key || /[\\/:]/.test(raw.key)
     || typeof raw.name !== 'string' || typeof raw.digest !== 'string' || !raw.digest
@@ -27,13 +34,17 @@ async function readEntry(profile: string, raw: unknown): Promise<PersonaEntry> {
     || (raw.metadata.title != null && typeof raw.metadata.title !== 'string')) {
     throw new Error('Invalid SillyTavern persona.');
   }
+  const avatar = await decodeAvatar(raw.avatar);
   return {
     id: crypto.randomUUID(),
     name: raw.name,
     description: raw.metadata.description ?? '',
     ...(raw.metadata.title ? { title: raw.metadata.title } : {}),
-    avatar: await decodeAvatar(raw.avatar),
-    link: { profile, key: raw.key, digest: raw.digest, metadata: raw.metadata },
+    avatar,
+    link: {
+      profile, key: raw.key, digest: raw.digest, name: raw.name, metadata: raw.metadata,
+      ...(avatar ? { portraitDigest: await digestOf(raw.avatar as Blob) } : {}),
+    },
   };
 }
 
@@ -80,12 +91,73 @@ export function importPersonas(library: PersonaLibrary, items: PersonaEntry[], r
   return next;
 }
 
+type PersonaStatus = 'added' | 'updated' | 'unchanged' | 'conflict';
+
+/** Without a value from the last transfer there is no telling which side changed, so a difference counts as both. */
+function compare(base: string | undefined, vault: string, tavern: string) {
+  const differs = vault !== tavern;
+  return { vault: differs && vault !== base, tavern: differs && tavern !== base };
+}
+
+/** Merges a persona sent from SillyTavern into its linked one. A conflict means the Vault copy has edits of its own. */
+export async function mergePersona(match: PersonaEntry, incoming: PersonaEntry, replace: boolean): Promise<{ status: PersonaStatus; entry: PersonaEntry }> {
+  const base = match.link!;
+  const next = incoming.link!;
+  const text = (value: unknown) => typeof value === 'string' ? value : '';
+  const fields = [
+    compare(base.name, match.name, incoming.name),
+    compare(text(base.metadata.description), match.description, incoming.description),
+    compare(text(base.metadata.title), match.title ?? '', incoming.title ?? ''),
+  ];
+  let portrait = { vault: false, tavern: false };
+  if (next.portraitDigest) {
+    const current = match.avatar && await digestOf(await (await fetch(match.avatar)).blob());
+    const same = current === next.portraitDigest;
+    portrait = {
+      vault: !!current && !same && current !== (base.sentPortraitDigest ?? base.portraitDigest),
+      tavern: !same && next.portraitDigest !== base.portraitDigest,
+    };
+  }
+  const changes = [...fields, portrait];
+  const link = { ...next, ...(base.sentPortraitDigest ? { sentPortraitDigest: base.sentPortraitDigest } : {}) };
+  if (!changes.some(change => change.tavern)) return { status: 'unchanged', entry: { ...match, link } };
+  if (!replace && changes.some(change => change.vault)) return { status: 'conflict', entry: match };
+  if (!portrait.vault && !portrait.tavern) return { status: 'updated', entry: { ...incoming, id: match.id, avatar: match.avatar, link } };
+  return { status: 'updated', entry: { ...incoming, id: match.id } };
+}
+
+export async function receiveTavernPersona(payload: unknown, profile: string): Promise<{ status: PersonaStatus }> {
+  if (!isObject(payload)) throw new Error('Expected a SillyTavern persona.');
+  const incoming = await readEntry(profile, payload.persona);
+  const linked = linkedEntry(await readPersonaVault(false), incoming);
+  if (!linked) {
+    await commitPersonas(current => {
+      if (linkedEntry(current, incoming)) throw new Error('This persona was just added. Send it again.');
+      return importPersonas(current, [incoming], false);
+    });
+    showEphemeralToast({ type: 'success', title: `Added ${incoming.name || 'a persona'} from SillyTavern` });
+    return { status: 'added' };
+  }
+  if (linked.link!.key !== incoming.link!.key) throw new Error('Another persona in your Vault uses this image filename.');
+  if (linked.link!.digest === incoming.link!.digest) return { status: 'unchanged' };
+  const match = await readPersonaEntry(linked.id);
+  if (!match) throw new Error('This persona changed in CharacterVault. Send it again.');
+  const { status, entry } = await mergePersona(match, incoming, payload.replace === true);
+  if (status !== 'conflict') {
+    await commitPersonas(current => {
+      checkPersona(current, match);
+      return { ...current, items: current.items.map(item => item.id === match.id ? entry : item) };
+    });
+  }
+  if (status === 'updated') showEphemeralToast({ type: 'success', title: `Updated ${entry.name || 'a persona'} from SillyTavern` });
+  return { status };
+}
+
 export async function sendPersona(connection: Connection, persona: PersonaEntry, update: boolean) {
   const link = update ? persona.link : undefined;
   if (update && link?.profile !== connection.profile) throw new Error('Connect to the linked profile first.');
   const avatar = persona.avatar ? await (await fetch(persona.avatar)).blob() : undefined;
-  const portraitDigest = avatar && Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256', await avatar.arrayBuffer())))
-    .map(byte => byte.toString(16).padStart(2, '0')).join('');
+  const portraitDigest = avatar && await digestOf(avatar);
   const result = await connection.request('personas.save', {
     key: link?.key, digest: link?.digest, name: persona.name, description: persona.description, title: persona.title ?? '',
     avatar: portraitDigest === link?.sentPortraitDigest ? undefined : avatar,

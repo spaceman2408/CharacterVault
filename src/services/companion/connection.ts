@@ -29,11 +29,13 @@ export function supportedVersion(version: unknown) {
   return index === -1 || parts[index] > min[index];
 }
 
-type CardReceiver = (payload: unknown) => Promise<string>;
-let cardReceiver: CardReceiver | null = null;
+type PushType = 'card' | 'persona';
+type PushReceiver = (payload: unknown, profile: string) => Promise<{ name?: string; status?: string }>;
+const receivers = new Map<unknown, PushReceiver>();
 
-export function receiveCards(receiver: CardReceiver) {
-  cardReceiver = receiver;
+/** Handles what SillyTavern sends on its own; the returned fields go back in the result. */
+export function receivePushes(type: PushType, receiver: PushReceiver) {
+  receivers.set(type, receiver);
 }
 
 export type TransferMethod = 'personas.list' | 'personas.save' | 'character.get' | 'character.add'
@@ -213,13 +215,13 @@ export function connectCompanion({ origin, session }: CompanionInvitation, signa
       });
     }
 
-    // Every Vault tab hears the card; the lock and the recorded ID let exactly one import it.
-    async function receiveCard(id: string, payload: unknown) {
+    // Every Vault tab hears the push; the lock and the recorded ID let exactly one import it.
+    async function receivePush(receiver: PushReceiver, id: string, payload: unknown) {
       const claim = async () => {
-        if (closed || !cardReceiver || localStorage.getItem(cardKey) === id) return;
+        if (closed || !connection || localStorage.getItem(cardKey) === id) return;
         localStorage.setItem(cardKey, id);
         try {
-          channel.postMessage({ type: 'card-result', id, name: await cardReceiver(payload) });
+          channel.postMessage({ type: 'card-result', id, ...await receiver(payload, connection.profile) });
         } catch (error) {
           channel.postMessage({ type: 'card-result', id, error: error instanceof Error ? error.message : 'Import failed.' });
         }
@@ -272,8 +274,8 @@ export function connectCompanion({ origin, session }: CompanionInvitation, signa
           vaultFast: readPreference(data.profile), tavernFast: data.fastTransfers === true,
         });
         resolve();
-      } else if (data.type === 'card' && typeof data.id === 'string') {
-        void receiveCard(data.id, data.payload);
+      } else if (receivers.has(data.type) && typeof data.id === 'string') {
+        void receivePush(receivers.get(data.type)!, data.id, data.payload);
       } else if (data.type === 'preferences' && connection) {
         publish({ ...connection, tavernFast: data.fastTransfers === true });
       } else if (pending && data.id === pending.id) {

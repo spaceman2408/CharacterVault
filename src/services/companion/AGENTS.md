@@ -16,7 +16,7 @@ Change both halves together when the message protocol changes. The extension's o
 | Path | Role |
 |------|------|
 | `connection.ts` | Pairing, resume, the message protocol, version check, `useCompanion()` store, incoming cards. No React UI. |
-| `personas.ts` | `personas.list` / `personas.save` payload validation, preview and import into the persona library, `sendPersona`. |
+| `personas.ts` | `personas.list` / `personas.save` payload validation, preview and import into the persona library, `sendPersona`, and `receiveTavernPersona` / `mergePersona` for a persona sent from SillyTavern. |
 | `characters.ts` | `sendCharacter` / `exportToTavern` (Vault → ST), `importTavernCard` / `receiveTavernCard` (ST → Vault), `CHARACTERS_CHANGED` event. |
 | `lorebooks.ts` | `lorebooks.*` payload validation, name matching, `importTavernLorebooks` (ST → Vault), `sendLorebook` (Vault → ST), `LOREBOOKS_CHANGED` event. |
 | `public/companion-relay.html` | Tiny page served from the Vault origin and framed by SillyTavern. Bridges SillyTavern's `MessagePort` to a same-site `BroadcastChannel`. Keep it dependency-free. |
@@ -24,7 +24,7 @@ Change both halves together when the message protocol changes. The extension's o
 | `hooks/usePersonaVault.tsx` | Persona dialogs, including send/import through the connection. |
 | `hooks/useTavernLorebooks.tsx` | Lorebook import dialog, export and its name-clash prompt. |
 | `hooks/useCompanionNotice.ts` | When the library shows `CompanionCard`: introduce (once, never while paired) or update (after a refused version). |
-| `main.tsx` | `receiveCards(receiveTavernCard)` then `restoreCompanion()` at startup. |
+| `main.tsx` | `receivePushes` for cards and personas, then `restoreCompanion()` at startup. |
 
 ## How a connection works
 
@@ -50,6 +50,8 @@ Requests from the Vault: `{id, method, payload, fastTransfers}`; replies `{id, r
 | `lorebooks.save` | Vault → ST | `{name, data, clash?}` → `{name}`, or `{exists}` with nothing written when the name is taken and `clash` (`replace`/`copy`) is missing |
 
 Pushed by SillyTavern: `{type:'card', id, payload}` (Send to CharacterVault). Exactly one Vault tab imports it (Web Lock `cv.companion.card` with `ifAvailable`, plus the last id in `localStorage` `cv.companion.card`) and answers `{type:'card-result', id, name|error}`. Card package: `{source:'st', character:{spec:'chara_card_v2', …}, avatar: dataURL|null}`.
+
+`{type:'persona', id, payload: {persona, replace}}` (Send to CharacterVault in Persona Management) takes the same path with one `personas.list` entry and answers `{type:'card-result', id, status|error}`: `added`, `updated`, `unchanged`, or `conflict` when the Vault copy was edited since the last transfer. A conflict writes nothing; SillyTavern asks and sends again with `replace: true`.
 
 Lifecycle messages: `pause` (ST page closed → Vault shows reconnecting), `pause` with `vault:true` (a Vault tab closed → other Vault tabs re-send hello), `disconnect` (optional `reason`, forgets the pairing), `preferences` (ST fast-transfer toggle).
 

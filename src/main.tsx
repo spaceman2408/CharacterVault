@@ -8,10 +8,12 @@ import { createRoot } from 'react-dom/client';
 import { HashRouter } from 'react-router-dom';
 import './index.css';
 import App from './App';
-import { receiveCards, restoreCompanion } from './services/companion/connection';
+import { receivePushes, restoreCompanion } from './services/companion/connection';
 import { receiveTavernCard } from './services/companion/characters';
+import { receiveTavernPersona } from './services/companion/personas';
 
-receiveCards(receiveTavernCard);
+receivePushes('card', receiveTavernCard);
+receivePushes('persona', receiveTavernPersona);
 void restoreCompanion();
 
 const rootElement = document.getElementById('root');

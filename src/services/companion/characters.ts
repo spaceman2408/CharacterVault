@@ -19,7 +19,7 @@ export async function importTavernCard(payload: unknown) {
 export async function receiveTavernCard(payload: unknown) {
   const character = await importTavernCard(payload);
   showEphemeralToast({ type: 'success', title: `Added ${character.name} from SillyTavern` });
-  return character.name;
+  return { name: character.name };
 }
 
 export async function sendCharacter(connection: Connection, character: Character): Promise<string> {

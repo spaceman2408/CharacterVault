@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { afterEach, expect, it, vi } from 'vitest';
 import { act, cleanup, renderHook } from '@testing-library/react';
-import { connectCompanion, fastTransfers, receiveCards, restoreCompanion, supportedVersion, useCompanion } from '../../src/services/companion/connection';
+import { connectCompanion, fastTransfers, receivePushes, restoreCompanion, supportedVersion, useCompanion } from '../../src/services/companion/connection';
 
 afterEach(() => {
   cleanup();
@@ -165,8 +165,8 @@ it('imports each card sent from SillyTavern once and reports the result', async 
     postMessage(message: unknown) { sent.push(message); }
     close() {}
   });
-  const receiver = vi.fn(async () => 'Faye');
-  receiveCards(receiver);
+  const receiver = vi.fn(async () => ({ name: 'Faye' }));
+  receivePushes('card', receiver);
   const origin = 'http://127.0.0.1:8000';
   const { result } = renderHook(() => useCompanion());
   await act(async () => {

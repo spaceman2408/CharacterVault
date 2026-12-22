@@ -1003,6 +1003,10 @@ export interface PersonaLink {
   profile: string;
   key: string;
   digest: string;
+  /** Name in SillyTavern at the last transfer. */
+  name?: string;
+  /** Portrait as SillyTavern stores it, which can be a re-encoded copy of the one sent. */
+  portraitDigest?: string;
   sentPortraitDigest?: string;
   metadata: Record<string, unknown>;
 }
