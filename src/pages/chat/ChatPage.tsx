@@ -492,9 +492,16 @@ function ChatView({ characterId, chatId }: { characterId: string; chatId: string
                     style={style}
                     busy={busy}
                     reveal={reveal && item.nodes.some((node) => node.id === reveal.id) ? reveal.n : undefined}
-                    onEdit={(text) => void session.setSummary(item.node.id, { startId: item.nodes[0].id, text })}
-                    draft={summaryDraft?.endId === item.node.id ? summaryDraft.text : undefined}
-                    onRegenerate={() => void session.writeSummary(item.nodes[0].id, item.node.id)}
+                    onEdit={(text) => void session.setSummary(item.node.id, { ...item.node.summary, startId: item.nodes[0].id, text })}
+                    draft={summaryDraft?.endId === item.node.id ? summaryDraft : undefined}
+                    showReasoning={showReasoning}
+                    onToggle={() => {
+                      stickToBottomRef.current = false;
+                    }}
+                    onRegenerate={() => {
+                      stickToBottomRef.current = false;
+                      void session.writeSummary(item.nodes[0].id, item.node.id);
+                    }}
                     onRestore={() => {
                       stickToBottomRef.current = false;
                       void session.setSummary(item.node.id, undefined);
@@ -504,7 +511,7 @@ function ChatView({ characterId, chatId }: { characterId: string; chatId: string
                 ) : (
                   <React.Fragment key={item.id}>
                     {renderMessage(item, false)}
-                    {summaryDraft?.endId === item.id && <ChatSummaryDraft style={style} text={summaryDraft.text} />}
+                    {summaryDraft?.endId === item.id && <ChatSummaryDraft style={style} draft={summaryDraft} showReasoning={showReasoning} />}
                     {newSummary && item.id === newSummary.endId && (
                       <div className={inset}>
                         <ChatSummaryEditor

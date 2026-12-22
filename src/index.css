@@ -520,6 +520,29 @@ textarea:focus:not(:focus-visible) {
   }
 }
 
+/* A regenerated summary settling in. */
+@keyframes summary-replaced {
+  from {
+    border-color: var(--accent);
+    background-color: color-mix(in srgb, var(--accent) 22%, var(--surface));
+    box-shadow: 0 0 1.5rem var(--accent-soft);
+  }
+}
+
+@keyframes summary-ink {
+  from {
+    color: var(--accent);
+  }
+}
+
+.summary-replaced {
+  animation: summary-replaced 2.4s ease-out;
+}
+
+.summary-replaced [data-summary-text] * {
+  animation: summary-ink 2.4s ease-out;
+}
+
 .animate-fade-in-fast {
   animation: fade-in-fast 180ms ease-out;
 }

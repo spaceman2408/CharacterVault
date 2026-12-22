@@ -71,6 +71,7 @@ export interface SummaryDraft {
   startId: string;
   endId: string;
   text: string;
+  reasoning: string;
 }
 
 interface DeletedMessages {
@@ -504,7 +505,7 @@ export function useChatSession(opening: ChatOpening, character: Character | null
       stoppedRef.current = false;
       setSummaryError(null);
       setIsGenerating(true);
-      setSummaryDraft({ startId, endId, text: '' });
+      setSummaryDraft({ startId, endId, text: '', reasoning: '' });
       try {
         const [chatConfig, runSampler, chatSettings, currentCharacter] = await Promise.all([
           characterSettingsService.getAISettings(),
@@ -527,14 +528,17 @@ export function useChatSession(opening: ChatOpening, character: Character | null
         const service = new AIService(config, runSampler);
         serviceRef.current = service;
         let streamed = '';
+        let thinking = '';
         const reply = await service.chat(messages, undefined, (chunk) => {
-          if (!chunk.content || !mountedRef.current) return;
-          streamed += chunk.content;
-          setSummaryDraft({ startId, endId, text: streamed });
+          if ((!chunk.content && !chunk.reasoning) || !mountedRef.current) return;
+          streamed += chunk.content ?? '';
+          thinking += chunk.reasoning ?? '';
+          setSummaryDraft({ startId, endId, text: streamed, reasoning: thinking });
         });
         if (stoppedRef.current || !mountedRef.current) return false;
         const text = readSummaryReply(reply);
-        replaceNode(await chatService.setSummary(endId, { startId, text }));
+        const reasoning = (reply.reasoning ?? thinking).trim();
+        replaceNode(await chatService.setSummary(endId, { startId, text, ...(reasoning ? { reasoning } : {}) }));
         return true;
       } catch (err) {
         if (mountedRef.current && !stoppedRef.current) setSummaryError(errorMessage(err));

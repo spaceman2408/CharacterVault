@@ -18,7 +18,7 @@ type Props = React.ComponentProps<typeof ChatSummaryBlock>;
 function setup(props: Partial<Props> = {}) {
   const all: Props = {
     summary: { node: node('b'), nodes: [node('a'), node('b')], text: '{{char}} met {{user}}.' },
-    names: { char: 'Ava', user: 'Now' }, style: 'cv', busy: false,
+    names: { char: 'Ava', user: 'Now' }, style: 'cv', busy: false, showReasoning: true, onToggle: vi.fn(),
     onEdit: vi.fn(), onRestore: vi.fn(), onRegenerate: vi.fn(), renderOriginals: () => <p>the originals</p>, ...props,
   };
   const view = render(<ChatSummaryBlock {...all} />);
@@ -30,8 +30,35 @@ it('shows the summary and opens the originals', () => {
   setup();
   expect(screen.getByText('Ava met Sam.')).toBeTruthy();
   expect(screen.queryByText('the originals')).toBeNull();
-  fireEvent.click(button('Summary · 2 messages'));
+  fireEvent.click(button('Show 2 messages'));
   expect(screen.getByText('the originals')).toBeTruthy();
+  const [, atEnd] = screen.getAllByRole('button', { name: 'Hide 2 messages' });
+  fireEvent.click(atEnd);
+  expect(screen.queryByText('the originals')).toBeNull();
+});
+
+it('shows the thinking behind a summary, unless thinking is off', () => {
+  const summary = {
+    node: { ...node('b'), summary: { startId: 'a', text: 'They met.', reasoning: 'Who met whom?' } },
+    nodes: [node('a'), node('b')],
+    text: 'They met.',
+  };
+  const { update } = setup({ summary });
+  expect(screen.getByText('Thinking')).toBeTruthy();
+  update({ summary, draft: { text: '', reasoning: 'Again' } });
+  expect(screen.getByText('Thinking…')).toBeTruthy();
+  update({ summary, showReasoning: false });
+  expect(screen.queryByText('Thinking')).toBeNull();
+});
+
+it('marks a regenerated summary, not an edited one', () => {
+  const { summary, update } = setup();
+  const card = () => screen.getByRole('region', { name: 'Summary' }).className;
+  update({ summary: { ...summary, text: 'Edited' } });
+  expect(card()).not.toContain('summary-replaced');
+  update({ summary: { ...summary, text: 'Edited' }, draft: { text: 'New', reasoning: '' } });
+  update({ summary: { ...summary, text: 'New' } });
+  expect(card()).toContain('summary-replaced');
 });
 
 it('opens when a message inside it is revealed', () => {
@@ -44,7 +71,7 @@ it('keeps the old text on screen while a new one is written', () => {
   const { onRegenerate, update } = setup();
   fireEvent.click(button('Regenerate summary'));
   expect(onRegenerate).toHaveBeenCalledOnce();
-  update({ busy: true, draft: 'Half a new' });
+  update({ busy: true, draft: { text: 'Half a new', reasoning: '' } });
   expect(screen.getByText('Ava met Sam.')).toBeTruthy();
   expect(screen.getByText('Half a new')).toBeTruthy();
 });

@@ -408,7 +408,7 @@ export interface VaultChatNode {
   /** Stays in the chat but is left out of prompts and world info scans. */
   hidden?: boolean;
   /** Stands in for the messages from `startId` through this one. */
-  summary?: { startId: string; text: string };
+  summary?: { startId: string; text: string; /** The model's thinking. Shown, never sent. */ reasoning?: string };
   /**
    * Per swipe: world info entries that newly activated when it was written (`source:entryId`).
    * Sticky, cooldown and delay are replayed from these along the branch being shown.
