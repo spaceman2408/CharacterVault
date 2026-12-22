@@ -6,6 +6,8 @@ import { characterDb } from '../db';
 import { SettingsGroup } from '../components/settings/components/SettingsGroup';
 import { SettingsRow } from '../components/settings/components/SettingsRow';
 import { SettingsToggle } from '../components/settings/components/SettingsToggle';
+import { CompanionIntro } from '../components/companion/CompanionIntro';
+import { isCompanionIntroHidden } from '../components/companion/introPreference';
 import { logoSrc } from '../components/vault/utils';
 import { ChatAvatar } from './chat/ChatAvatar';
 import { importTavernCard, sendCharacter } from '../services/companion/characters';
@@ -207,6 +209,8 @@ export function CompanionPage() {
   const invitation = connection ? null : parseInvitation(params);
   const [section, setSection] = useState<SectionId>('connection');
   const active = connection ? section : 'connection';
+  const [introOpen, setIntroOpen] = useState(() => !connection && !invitation && !isCompanionIntroHidden());
+  const showIntro = introOpen && !invitation;
 
   return (
     <div className="flex h-dvh flex-col bg-bg text-sm text-fg">
@@ -216,14 +220,17 @@ export function CompanionPage() {
             <ArrowLeft className="size-4" /><img src={logoSrc} alt="" className="h-7 w-auto dark:grayscale" />
           </Link>
           <h1 className="truncate text-base font-semibold">SillyTavern Companion</h1>
-          {connection && <span className="ml-auto flex shrink-0 items-center gap-2 rounded-full border border-border px-3 py-1 text-xs">
+          {!showIntro && !invitation && (
+            <button type="button" onClick={() => setIntroOpen(true)} className="ml-auto min-h-9 shrink-0 rounded-lg px-2 text-fg-muted hover:bg-hover hover:text-fg">About</button>
+          )}
+          {connection && <span className={`${showIntro ? 'ml-auto ' : ''}flex shrink-0 items-center gap-2 rounded-full border border-border px-3 py-1 text-xs`}>
             <span className={`size-2 rounded-full ${connection.reconnecting ? 'bg-fg-muted' : 'bg-success'}`} />
             {connection.reconnecting ? 'Reconnecting…' : 'Connected'}
           </span>}
         </div>
       </header>
       <div className="flex min-h-0 flex-1 flex-col md:flex-row">
-        <nav aria-label="Companion sections" className="flex shrink-0 gap-0.5 overflow-x-auto border-b border-border bg-surface p-2 md:w-60 md:flex-col md:overflow-x-visible md:border-r md:border-b-0 md:p-2.5">
+        {!showIntro && <nav aria-label="Companion sections" className="flex shrink-0 gap-0.5 overflow-x-auto border-b border-border bg-surface p-2 md:w-60 md:flex-col md:overflow-x-visible md:border-r md:border-b-0 md:p-2.5">
           {SECTIONS.map(([id, label, Icon]) => (
             <button key={id} type="button" disabled={id !== 'connection' && !connection}
               aria-current={active === id ? 'page' : undefined} onClick={() => setSection(id)}
@@ -233,16 +240,17 @@ export function CompanionPage() {
               <span className="truncate">{label}</span>
             </button>
           ))}
-        </nav>
+        </nav>}
         <main className="min-h-0 min-w-0 flex-1 overflow-y-auto overscroll-contain p-4 [scrollbar-gutter:stable] sm:p-6">
           <div className="mx-auto max-w-3xl space-y-4 sm:space-y-6">
-            {active === 'connection' && (
+            {showIntro && <CompanionIntro connected={!!connection} onContinue={() => setIntroOpen(false)} />}
+            {!showIntro && active === 'connection' && (
               <ConnectionSection connection={connection} invitation={invitation}
                 onApproved={() => setParams({}, { replace: true })} />
             )}
-            {connection && active === 'personas' && <PersonasSection />}
-            {connection && active === 'cards' && <CardTransfers connection={connection} />}
-            {connection && active === 'approvals' && <TransferSettings connection={connection} />}
+            {connection && !showIntro && active === 'personas' && <PersonasSection />}
+            {connection && !showIntro && active === 'cards' && <CardTransfers connection={connection} />}
+            {connection && !showIntro && active === 'approvals' && <TransferSettings connection={connection} />}
           </div>
         </main>
       </div>
