@@ -9,7 +9,7 @@ import type {
   VaultChatRole,
 } from '../../db/characterTypes';
 import { clearUnsentText } from '../../utils/chatUnsentText';
-import { greetingsFromSpec, moveLeaf, type ChatLeafState } from './chatTree';
+import { greetingsFromSpec, moveLeaf, restoredLeafState, type ChatLeafState } from './chatTree';
 import { normalizeChatSettings } from './chatPresets';
 import { DEFAULT_USER_NAME, messageSnippet, personaName } from './macros';
 
@@ -272,6 +272,18 @@ export class ChatService {
       await characterDb.chatNodes.bulkDelete(ids);
       const now = new Date().toISOString();
       return this.updateLeaf(chatId, nextLeafId, { removed: new Set(ids), now }, { updatedAt: now });
+    });
+  }
+
+  /** Undoes `deleteNodes`: the messages return and the chat goes back to where it was. */
+  async restoreNodes(chatId: string, nodes: VaultChatNode[], before: ChatLeafState): Promise<ChatLeafState | null> {
+    return characterDb.transaction('rw', [characterDb.chats, characterDb.chatNodes], async () => {
+      const chat = await characterDb.chats.get(chatId);
+      if (!chat) return null;
+      const state = restoredLeafState(chat, before);
+      await characterDb.chatNodes.bulkPut(nodes);
+      await characterDb.chats.update(chatId, { ...state, updatedAt: new Date().toISOString() });
+      return state;
     });
   }
 

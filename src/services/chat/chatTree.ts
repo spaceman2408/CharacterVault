@@ -79,6 +79,17 @@ export function subtreeIds(tree: ChatTree, id: string): string[] {
   return ids;
 }
 
+/** How many messages each node's subtree holds, itself included. */
+export function subtreeSizes(tree: ChatTree): Map<string, number> {
+  const order = childrenOf(tree, null).slice();
+  for (let i = 0; i < order.length; i += 1) order.push(...childrenOf(tree, order[i].id));
+  const sizes = new Map<string, number>();
+  for (const node of order.reverse()) {
+    sizes.set(node.id, childrenOf(tree, node.id).reduce((sum, child) => sum + (sizes.get(child.id) ?? 0), 1));
+  }
+  return sizes;
+}
+
 /** Adds text after an existing message the way a continuation reads, with a space only where needed. */
 export function joinContinuation(original: string, addition: string): string {
   if (!original || !addition) return original + addition;
@@ -121,6 +132,15 @@ export function moveLeaf(
   if (jump && chat.activeLeafId !== leafId) previousLeafId = chat.activeLeafId;
   if (previousLeafId && removed?.has(previousLeafId)) previousLeafId = null;
   return { activeLeafId: leafId, leafVisits, previousLeafId };
+}
+
+/** Puts back the position a chat had before messages were deleted, keeping visits made since. */
+export function restoredLeafState(current: ChatLeafState, before: ChatLeafState): ChatLeafState {
+  return {
+    activeLeafId: before.activeLeafId,
+    previousLeafId: before.previousLeafId ?? null,
+    leafVisits: { ...before.leafVisits, ...current.leafVisits },
+  };
 }
 
 /** A stretch of messages from a split (or the start) to the next split or the end. */

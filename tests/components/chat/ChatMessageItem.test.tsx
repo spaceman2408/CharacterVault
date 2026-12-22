@@ -53,3 +53,11 @@ it('keeps an open edit when a reply is being written or editing is requested aga
   fireEvent.keyDown(editor()!, { key: 'Enter', ctrlKey: true });
   expect(onEdit).toHaveBeenCalledWith('Hello there');
 });
+
+it('says how many messages a delete removes before it happens', () => {
+  const { onDelete } = setup({ deleteCount: 12 });
+  fireEvent.click(screen.getByRole('button', { name: 'Delete this and all messages after' }));
+  expect(onDelete).not.toHaveBeenCalled();
+  fireEvent.click(screen.getByRole('button', { name: 'Delete 12 messages' }));
+  expect(onDelete).toHaveBeenCalledOnce();
+});

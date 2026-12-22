@@ -9,6 +9,7 @@ export {
   greetingForPersona,
   joinContinuation,
   subtreeIds,
+  subtreeSizes,
   rememberedLeaf,
   moveLeaf,
   branchOutline,

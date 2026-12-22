@@ -198,6 +198,8 @@ export interface ChatMessageItemProps {
   /** Saves the edit, then writes a new reply to it. */
   onEditAndRegenerate?: (text: string) => void;
   onDelete: () => void;
+  /** Messages a delete removes: this one and everything after it, on every branch. */
+  deleteCount?: number;
   onDeleteSwipe?: () => void;
   onBranch?: () => void;
   onRegenerate?: () => void;
@@ -225,6 +227,7 @@ export function ChatMessageItem({
   onEdit,
   onEditAndRegenerate,
   onDelete,
+  deleteCount = 1,
   onDeleteSwipe,
   onBranch,
   onRegenerate,
@@ -286,7 +289,7 @@ export function ChatMessageItem({
 
   const actions =
     editing === null ? (
-      <div className="flex items-center gap-0.5">
+      <div className="flex flex-wrap items-center justify-end gap-0.5">
         {onInspect && !streaming && (
           <button className={actionBtn} onClick={onInspect} title="Prompt sent" aria-label="Prompt sent">
             <ScanText className="w-3.5 h-3.5" />
@@ -318,7 +321,12 @@ export function ChatMessageItem({
           </button>
         )}
         {onDeleteSwipe && <DeleteMessageButton onDelete={onDeleteSwipe} disabled={busy} label="Delete this swipe" />}
-        <DeleteMessageButton onDelete={onDelete} disabled={busy} />
+        <DeleteMessageButton
+          onDelete={onDelete}
+          disabled={busy}
+          label={deleteCount === 1 ? 'Delete message' : undefined}
+          confirmText={deleteCount === 1 ? 'Delete message' : `Delete ${deleteCount} messages`}
+        />
       </div>
     ) : null;
 

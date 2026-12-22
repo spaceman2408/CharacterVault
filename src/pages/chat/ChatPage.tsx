@@ -10,6 +10,7 @@ import {
   Settings,
   Square,
   VenetianMask,
+  X,
 } from 'lucide-react';
 import {
   activeText,
@@ -17,6 +18,7 @@ import {
   childrenOf,
   joinContinuation,
   messageContext,
+  subtreeSizes,
   type MacroNames,
 } from '../../services/chat';
 import { CharacterSettingsPanel } from '../../components/settings/CharacterSettingsPanel';
@@ -84,6 +86,7 @@ function ChatView({ characterId, chatId }: { characterId: string; chatId: string
 
   const { tree, path, draft } = session;
   const names: MacroNames = { char: character?.name ?? '', user: session.userName };
+  const messageCounts = useMemo(() => subtreeSizes(tree), [tree]);
   const leaf = path.at(-1);
   const { rebuildPrompt } = session;
   const inspectedNode = panel === 'inspector' && inspecting ? path.find((n) => n.id === inspecting) : undefined;
@@ -409,6 +412,7 @@ function ChatView({ characterId, chatId }: { characterId: string; chatId: string
                       node.role === 'user' ? (text) => runAtBottom(() => session.editAndRegenerate(node.id, text)) : undefined
                     }
                     onDelete={() => void session.deleteMessage(node.id)}
+                    deleteCount={messageCounts.get(node.id)}
                     onDeleteSwipe={
                       isTip && isCharacter && !isGreeting && node.swipes.length > 1
                         ? () => void session.deleteSwipe(node.id)
@@ -507,6 +511,31 @@ function ChatView({ characterId, chatId }: { characterId: string; chatId: string
           )}
 
           <footer className="shrink-0 border-t border-border bg-surface/80 backdrop-blur-xl">
+            {session.deletedCount > 0 && !busy && (
+              <div className={`${width} mx-auto px-4 sm:px-6 pt-2`}>
+                <div role="status" className="flex items-center gap-1 rounded-xl border border-border bg-surface py-1 pl-4 pr-1 text-sm text-fg-muted">
+                  <span className="flex-1">
+                    Deleted {session.deletedCount} {session.deletedCount === 1 ? 'message' : 'messages'}
+                  </span>
+                  <button
+                    onClick={() => {
+                      stickToBottomRef.current = true;
+                      void session.undoDelete();
+                    }}
+                    className="rounded-lg px-3 py-1.5 font-semibold text-accent transition-colors hover:bg-accent-soft"
+                  >
+                    Undo
+                  </button>
+                  <button
+                    onClick={session.dismissDeleted}
+                    className="rounded-lg p-2 transition-colors hover:bg-hover hover:text-fg"
+                    aria-label="Dismiss"
+                  >
+                    <X className="w-4 h-4" />
+                  </button>
+                </div>
+              </div>
+            )}
             <div className={`${width} mx-auto px-4 sm:px-6 pt-1.5 flex justify-end`}>
               <ChatTokenMeter
                 prompt={session.preview}

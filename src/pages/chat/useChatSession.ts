@@ -39,6 +39,7 @@ import {
   subtreeIds,
   summarizePrompt,
   type AssembledChatPrompt,
+  type ChatLeafState,
   type ChatGenerationMode,
   type ChatTree,
 } from '../../services/chat';
@@ -55,6 +56,11 @@ export interface ChatDraft {
   nodeId: string | null;
   text: string;
   reasoning: string;
+}
+
+interface DeletedMessages {
+  nodes: VaultChatNode[];
+  before: ChatLeafState;
 }
 
 export interface ChatSession {
@@ -107,6 +113,10 @@ export interface ChatSession {
   /** Saves an edit to your message, then rewrites the reply: a swipe on the latest reply, else a new branch. */
   editAndRegenerate: (nodeId: string, text: string) => Promise<void>;
   deleteMessage: (nodeId: string) => Promise<void>;
+  /** How many messages the last delete removed; 0 once undone, dismissed or a new reply starts. */
+  deletedCount: number;
+  undoDelete: () => Promise<void>;
+  dismissDeleted: () => void;
   deleteSwipe: (nodeId: string) => Promise<void>;
   branchFrom: (nodeId: string) => Promise<void>;
   switchBranch: (nodeId: string, delta: number) => Promise<void>;
@@ -136,6 +146,7 @@ export function useChatSession(chatId: string, character: Character | null | und
   const [notFound, setNotFound] = useState(false);
   const [draft, setDraft] = useState<ChatDraft | null>(null);
   const [isGenerating, setIsGenerating] = useState(false);
+  const [deleted, setDeleted] = useState<DeletedMessages | null>(null);
   const [overflow, setOverflow] = useState(0);
   const characterId = character?.id;
   const attached = useLiveQuery(async () => characterId ? loadAttachedBooks(characterId) : [], [characterId]);
@@ -315,6 +326,7 @@ export function useChatSession(chatId: string, character: Character | null | und
       setError(null);
       setOverflow(0);
       setNeedsSetup(false);
+      setDeleted(null);
       setIsGenerating(true);
       stoppedRef.current = false;
       let streamed = '';
@@ -566,6 +578,7 @@ export function useChatSession(chatId: string, character: Character | null | und
       await chatService.deleteNodes(currentChat.id, ids, node.parentId);
       if (!mountedRef.current) return;
       const gone = new Set(ids);
+      setDeleted({ nodes: nodesRef.current.filter((n) => gone.has(n.id)), before: currentChat });
       commit(
         nodesRef.current.filter((n) => !gone.has(n.id)),
         node.parentId,
@@ -574,6 +587,19 @@ export function useChatSession(chatId: string, character: Character | null | und
     },
     [commit],
   );
+
+  const undoDelete = useCallback(async () => {
+    const currentChat = chatRef.current;
+    if (!deleted || !currentChat || busyRef.current) return;
+    setDeleted(null);
+    const state = await chatService.restoreNodes(currentChat.id, deleted.nodes, deleted.before);
+    if (!state || !mountedRef.current) return;
+    commit([...nodesRef.current, ...deleted.nodes]);
+    chatRef.current = { ...currentChat, ...state };
+    setChat(chatRef.current);
+  }, [commit, deleted]);
+
+  const dismissDeleted = useCallback(() => setDeleted(null), []);
 
   const deleteSwipe = useCallback(
     async (nodeId: string) => {
@@ -683,6 +709,9 @@ export function useChatSession(chatId: string, character: Character | null | und
     editMessage,
     editAndRegenerate,
     deleteMessage,
+    deletedCount: deleted?.nodes.length ?? 0,
+    undoDelete,
+    dismissDeleted,
     deleteSwipe,
     branchFrom,
     switchBranch,
