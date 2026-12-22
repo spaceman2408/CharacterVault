@@ -4,7 +4,7 @@ import { MemoryRouter, useLocation } from 'react-router-dom';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import { CharacterSelectionView } from '../../../src/components/vault';
 
-const COMPLETED_KEY = 'charactervault-tutorial-completed';
+const COMPLETED_KEY = 'charactervault-tour-completed';
 const TAB_KEY = 'characterVaultActiveTab';
 const { openFilePicker } = vi.hoisted(() => ({ openFilePicker: vi.fn() }));
 
@@ -58,6 +58,16 @@ it('opens on a first visit and stays closed once finished', () => {
   expect(tour()).toBeNull();
   expect(localStorage.getItem(COMPLETED_KEY)).toBe('true');
 
+  unmount();
+  renderVault();
+  expect(tour()).toBeNull();
+});
+
+it('opens once for people who finished the old tutorial', () => {
+  localStorage.setItem('charactervault-tutorial-completed', 'true');
+  const { unmount } = renderVault();
+  expect(tour()).toBeTruthy();
+  click('Skip');
   unmount();
   renderVault();
   expect(tour()).toBeNull();

@@ -1,4 +1,5 @@
-const STORAGE_KEY = 'charactervault-tutorial-completed';
+// Not the old tutorial's key, so people who finished that one see the 2.0 tour once.
+const STORAGE_KEY = 'charactervault-tour-completed';
 
 export function isTourCompleted(): boolean {
   try {
