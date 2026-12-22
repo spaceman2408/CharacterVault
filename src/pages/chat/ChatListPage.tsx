@@ -206,7 +206,7 @@ export function ChatListPage(): React.ReactElement {
                 <button
                   onClick={() => setPendingBulk(true)}
                   disabled={!chosen.length}
-                  className="flex items-center gap-2 rounded-lg bg-danger px-3 py-1.5 font-medium text-white hover:opacity-90 disabled:opacity-40"
+                  className="flex items-center gap-2 rounded-lg bg-danger px-3 py-1.5 font-medium text-danger-fg hover:opacity-90 disabled:opacity-40"
                 >
                   <Trash2 className="w-4 h-4" /> Delete
                 </button>

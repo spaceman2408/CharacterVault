@@ -715,9 +715,9 @@ export const DEFAULT_MARKDOWN_IMAGE_OPEN_LINKS = true;
 export const DEFAULT_MACRO_AUTO_CONVERT = true;
 
 /**
- * Single color set for both themes; each default reads on light and dark.
- * Narration defaults to empty (follow the editor text color) because no
- * single hex reads as body text on both themes.
+ * A stored color equal to its default means "never customized", so it follows
+ * the theme (see `customRoleplayColor`). Narration defaults to empty and follows
+ * the editor text color.
  */
 export const DEFAULT_ROLEPLAY_HIGHLIGHT_SETTINGS: RoleplayHighlightSettings = {
   enabled: true,
@@ -725,6 +725,14 @@ export const DEFAULT_ROLEPLAY_HIGHLIGHT_SETTINGS: RoleplayHighlightSettings = {
   narration: '',
   action: '#707070',
 };
+
+/** The user's own color, or empty when the theme's `--rp-*` color applies. */
+export function customRoleplayColor(
+  colors: Pick<RoleplayHighlightSettings, 'dialogue' | 'narration' | 'action'>,
+  key: 'dialogue' | 'narration' | 'action',
+): string {
+  return colors[key] === DEFAULT_ROLEPLAY_HIGHLIGHT_SETTINGS[key] ? '' : colors[key];
+}
 
 /** Retired gray narration default; stored values equal to it mean "never customized". */
 const RETIRED_NARRATION_DEFAULT = '#6b7280';

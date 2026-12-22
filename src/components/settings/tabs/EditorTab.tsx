@@ -10,6 +10,7 @@ import type {
   RoleplayHighlightSettings,
 } from '../../../db/characterTypes';
 import {
+  customRoleplayColor,
   DEFAULT_MACRO_HIGHLIGHT_SETTINGS,
   DEFAULT_ROLEPLAY_HIGHLIGHT_SETTINGS,
 } from '../../../db/characterTypes';
@@ -33,9 +34,9 @@ type MacroColorKey = 'macroChar' | 'macroUser';
 type EditorColorKey = RoleplayColorKey | MacroColorKey;
 
 const ROLEPLAY_COLOR_FIELDS: Array<{ key: RoleplayColorKey; label: string; hint: string }> = [
-  { key: 'dialogue', label: 'Quoted dialogue', hint: '"spoken words"' },
+  { key: 'dialogue', label: 'Quoted dialogue', hint: '"spoken words" (blank = theme color)' },
   { key: 'narration', label: 'Narration', hint: 'plain prose (blank = editor text)' },
-  { key: 'action', label: 'Asterisked actions', hint: '*emotes*' },
+  { key: 'action', label: 'Asterisked actions', hint: '*emotes* (blank = theme color)' },
 ];
 
 const MACRO_COLOR_FIELDS: Array<{
@@ -47,10 +48,6 @@ const MACRO_COLOR_FIELDS: Array<{
   { key: 'macroChar', setting: 'char', label: '{{char}}', hint: 'character name placeholder' },
   { key: 'macroUser', setting: 'user', label: '{{user}}', hint: 'player name placeholder' },
 ];
-
-function roleplayFallback(key: RoleplayColorKey): string {
-  return DEFAULT_ROLEPLAY_HIGHLIGHT_SETTINGS[key];
-}
 
 function cssValueToHex(value: string): string | null {
   if (isHexColor(value)) return value.toLowerCase();
@@ -68,7 +65,7 @@ function editorTextHex(): string {
 }
 
 /** Display color for a picker whose setting is blank (follow the theme). */
-function themeVarHex(name: '--macro-char' | '--macro-user'): string {
+function themeVarHex(name: '--macro-char' | '--macro-user' | '--rp-dialogue' | '--rp-action'): string {
   if (typeof document === 'undefined') return '#6b7280';
   const raw = getComputedStyle(document.documentElement).getPropertyValue(name).trim();
   return cssValueToHex(raw) ?? '#6b7280';
@@ -83,8 +80,10 @@ function blankDisplayHex(colorKey: EditorColorKey): string {
       return themeVarHex('--macro-char');
     case 'macroUser':
       return themeVarHex('--macro-user');
-    default:
-      return roleplayFallback(colorKey);
+    case 'dialogue':
+      return themeVarHex('--rp-dialogue');
+    case 'action':
+      return themeVarHex('--rp-action');
   }
 }
 
@@ -258,9 +257,9 @@ export const EditorTab: React.FC<SettingsTabProps> = ({ draft, setDraft }) => {
                 colorKey={key}
                 label={label}
                 hint={hint}
-                value={roleplay[key]}
-                allowBlank={key === 'narration'}
-                onChange={(hex) => setRoleplay({ [key]: hex })}
+                value={customRoleplayColor(roleplay, key)}
+                allowBlank
+                onChange={(hex) => setRoleplay({ [key]: hex || DEFAULT_ROLEPLAY_HIGHLIGHT_SETTINGS[key] })}
               />
             ))}
             <div className="border-t-0! space-y-2 py-2.5 pl-9 pr-4">
@@ -268,8 +267,8 @@ export const EditorTab: React.FC<SettingsTabProps> = ({ draft, setDraft }) => {
                 aria-label="Roleplay color preview"
                 className="rounded-lg border border-border bg-bg px-3 py-2.5 text-sm leading-relaxed"
               >
-                <span style={{ color: roleplay.action }}>*He steps closer, rain dripping from his coat.* </span>
-                <span style={{ color: roleplay.dialogue }}>&quot;Stay with me.&quot; </span>
+                <span style={{ color: customRoleplayColor(roleplay, 'action') || 'var(--rp-action)' }}>*He steps closer, rain dripping from his coat.* </span>
+                <span style={{ color: customRoleplayColor(roleplay, 'dialogue') || 'var(--rp-dialogue)' }}>&quot;Stay with me.&quot; </span>
                 <span style={{ color: roleplay.narration || undefined }}>The storm keeps falling outside.</span>
               </div>
               <button
@@ -315,9 +314,9 @@ export const EditorTab: React.FC<SettingsTabProps> = ({ draft, setDraft }) => {
             aria-label="Name macro color preview"
             className="rounded-lg border border-border bg-bg px-3 py-2.5 text-sm leading-relaxed"
           >
-            <span style={{ color: macro.char || themeVarHex('--macro-char') }}>{'{{char}}'}</span>
+            <span style={{ color: macro.char || 'var(--macro-char)' }}>{'{{char}}'}</span>
             {' greets '}
-            <span style={{ color: macro.user || themeVarHex('--macro-user') }}>{'{{user}}'}</span>
+            <span style={{ color: macro.user || 'var(--macro-user)' }}>{'{{user}}'}</span>
             {' with a smile.'}
           </div>
           <button

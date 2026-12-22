@@ -54,7 +54,7 @@ export function ConfirmDialog({
 
   const confirmClass =
     variant === 'danger'
-      ? 'border-danger/40 bg-danger text-white hover:opacity-90'
+      ? 'border-danger/40 bg-danger text-danger-fg hover:opacity-90'
       : 'bg-accent text-accent-fg hover:opacity-90';
 
   // Portal out of the editor panels: their backdrop-filter would clip a fixed overlay to the panel.

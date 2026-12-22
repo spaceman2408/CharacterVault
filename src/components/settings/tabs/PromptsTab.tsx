@@ -584,7 +584,7 @@ const ToolbarButtonsSection: React.FC<{
               onClick={() => setPendingBulk(true)}
               className={`rounded-lg px-2.5 py-1.5 text-xs font-medium transition-opacity disabled:opacity-40 ${
                 selectedCustoms.length > 0
-                  ? 'border border-danger/40 bg-danger text-white hover:opacity-90'
+                  ? 'border border-danger/40 bg-danger text-danger-fg hover:opacity-90'
                   : 'bg-accent text-accent-fg hover:opacity-90'
               }`}
             >

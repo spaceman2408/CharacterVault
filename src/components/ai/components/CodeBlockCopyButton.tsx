@@ -50,7 +50,7 @@ export function CodeBlockCopyButton({
       onClick={() => void handleCopy()}
       className={`${className} p-1.5 rounded-md transition-colors ${
         copied
-          ? 'bg-green-600/90 text-white'
+          ? 'bg-success text-success-fg'
           : 'bg-vault-800/90 text-fg-subtle hover:text-vault-100 hover:bg-vault-700'
       }`}
       title={copied ? 'Copied!' : 'Copy code block'}

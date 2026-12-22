@@ -25,7 +25,7 @@ import { messageSnippet } from '../../services/chat/macros';
 import { CharacterSettingsPanel } from '../../components/settings/CharacterSettingsPanel';
 import { ConfirmDialog } from '../../components/ui/ConfirmDialog';
 import { characterSettingsService } from '../../services/CharacterSettingsService';
-import { CHAT_TEXT_SCALE, type ChatStyle, type ChatWidth, type VaultChatNode } from '../../db/characterTypes';
+import { CHAT_TEXT_SCALE, customRoleplayColor, type ChatStyle, type ChatWidth, type VaultChatNode } from '../../db/characterTypes';
 import { ChatAIMenu } from './ChatAIMenu';
 import { CHAT_TEXT, ChatMessageItem, type RangeSpot } from './ChatMessageItem';
 import { ChatGreetingsPanel } from './ChatGreetingsPanel';
@@ -140,11 +140,12 @@ function ChatView({ characterId, chatId }: { characterId: string; chatId: string
   const { roleplay } = session;
   const roleplayVars = (
     roleplay.enabled
-      ? {
-          '--rp-dialogue': roleplay.dialogue,
-          '--rp-action': roleplay.action,
-          ...(roleplay.narration ? { '--rp-narration': roleplay.narration } : {}),
-        }
+      ? Object.fromEntries(
+          (['dialogue', 'narration', 'action'] as const).flatMap((key) => {
+            const color = customRoleplayColor(roleplay, key);
+            return color ? [[`--rp-${key}`, color]] : [];
+          }),
+        )
       : undefined
   ) as React.CSSProperties | undefined;
   const width = WIDTH_STEPS[STYLE_WIDTH[style] + WIDTH_SHIFT[session.width]];

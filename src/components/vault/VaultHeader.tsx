@@ -172,7 +172,7 @@ export function VaultHeader({
               <img
                 src={logoSrc}
                 alt="Character Vault Logo"
-                className="shrink-0 h-8 w-auto sm:h-9 lg:h-10 transition-[filter] dark:grayscale"
+                className="shrink-0 h-8 w-auto sm:h-9 lg:h-10 transition-[filter] [filter:var(--logo-filter)]"
               />
             </div>
 

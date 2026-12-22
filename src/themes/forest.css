@@ -1,0 +1,28 @@
+[data-theme="forest"] {
+  --bg: #101a14;
+  --surface: #17241c;
+  --muted: #1f3026;
+  --hover: #263a2e;
+  --fg: #dfe9df;
+  --fg-muted: #a5baa8;
+  --fg-subtle: #879d8b;
+  --border: #2c4234;
+  --border-strong: #456350;
+  --accent: #7fcf95;
+  --accent-fg: #0a1f11;
+  --success: #a5d86e;
+  --success-fg: #152303;
+  --warning: #e5bd5a;
+  --warning-fg: #281c00;
+  --danger: #f5937f;
+  --danger-fg: #350b03;
+  --overlay: rgba(4, 10, 6, 0.65);
+  --syntax-keyword: #7fcf95;
+  --syntax-string: #e2b07e;
+  --syntax-number: #d5cf7a;
+  --syntax-variable: #e3a1b8;
+  --syntax-type: #74d0c4;
+  --syntax-property: #9accde;
+  --rp-dialogue: #e0b060;
+  --rp-action: #93a896;
+}

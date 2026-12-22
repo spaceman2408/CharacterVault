@@ -297,7 +297,7 @@ export function AIChatView({
                       contextUsage.status === 'good'
                         ? 'bg-success'
                         : contextUsage.status === 'warning'
-                          ? 'bg-yellow-500'
+                          ? 'bg-warning'
                           : 'bg-danger'
                     }`}
                     style={{ width: `${contextUsage.percentage}%` }}
@@ -525,7 +525,7 @@ export function AIChatView({
               disabled:opacity-40 disabled:pointer-events-none
               ${
                 isProcessing
-                  ? 'bg-danger text-white hover:opacity-90'
+                  ? 'bg-danger text-danger-fg hover:opacity-90'
                   : 'bg-accent text-accent-fg hover:opacity-90 active:scale-[0.98]'
               }
             `}

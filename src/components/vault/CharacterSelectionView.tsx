@@ -8,6 +8,7 @@ import { useCharacterContext, useLorebookContext } from '../../context';
 import { useCompanionNotice } from '../../hooks/useCompanionNotice';
 import { CompanionCard } from './CompanionCard';
 import { showEphemeralToast } from '../../utils/ephemeralToast';
+import { toggleThemeMode, useTheme } from '../../utils/theme';
 import { DEFAULT_EXPORT_CHECKLIST } from '../../db/characterTypes';
 import { VAULT_LOREBOOK_SORT_STORAGE_KEY, VAULT_SORT_STORAGE_KEY, VAULT_TAB_KEY, type VaultTab } from './types';
 import { useVaultLibrary } from './useVaultLibrary';
@@ -103,10 +104,7 @@ export function CharacterSelectionView(): React.ReactElement {
 
   const { notice, dismiss: dismissNotice } = useCompanionNotice();
 
-  const [isDark, setIsDark] = useState(() => {
-    if (typeof document === 'undefined') return true;
-    return document.documentElement.classList.contains('dark');
-  });
+  const isDark = useTheme().mode === 'dark';
 
   const { linkedByBook, matchesLorebook } = useLorebookLinks(lorebookListItems, characterListItems);
   const characterLibrary = useVaultLibrary(characterListItems, { sortStorageKey: VAULT_SORT_STORAGE_KEY });
@@ -123,13 +121,6 @@ export function CharacterSelectionView(): React.ReactElement {
     importLorebookFile,
     checkBeforeExport: settings?.ui.exportChecklist ?? DEFAULT_EXPORT_CHECKLIST,
   });
-
-  const toggleTheme = () => {
-    const newDark = !isDark;
-    setIsDark(newDark);
-    document.documentElement.classList.toggle('dark', newDark);
-    localStorage.setItem('theme', newDark ? 'dark' : 'light');
-  };
 
   const handleCreate = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -223,7 +214,7 @@ export function CharacterSelectionView(): React.ReactElement {
         searchQuery={isPersonasTab ? personaSearch : activeLibrary.searchQuery}
         onSearchChange={isPersonasTab ? setPersonaSearch : activeLibrary.setSearchQuery}
         isDark={isDark}
-        onToggleTheme={toggleTheme}
+        onToggleTheme={toggleThemeMode}
         onReplayTour={replayTour}
         onOpenSettings={() => openSettings()}
         onImportClick={isPersonasTab ? () => personas.openImport() : io.openFilePicker}

@@ -8,12 +8,15 @@
     <script>
       // Immediately set theme before page renders to prevent flash
       (function() {
-        const storedTheme = localStorage.getItem('theme');
-        // Default to dark mode unless user explicitly chose light
-        const isDark = storedTheme !== 'light';
-        if (isDark) {
-          document.documentElement.classList.add('dark');
-        }
+        let mode = 'dark';
+        let theme = null;
+        try {
+          // Default to dark mode unless user explicitly chose light. Keys match utils/theme.ts.
+          if (localStorage.getItem('theme') === 'light') mode = 'light';
+          theme = localStorage.getItem('theme-' + mode);
+        } catch { /* Storage may be disabled. */ }
+        document.documentElement.classList.toggle('dark', mode === 'dark');
+        document.documentElement.dataset.theme = theme || mode;
       })();
     </script>
   </head>

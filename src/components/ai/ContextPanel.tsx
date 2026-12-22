@@ -245,7 +245,7 @@ export function ContextPanel({
     usageData.status === 'good'
       ? 'bg-success'
       : usageData.status === 'warning'
-        ? 'bg-yellow-500'
+        ? 'bg-warning'
         : 'bg-danger';
 
   return (

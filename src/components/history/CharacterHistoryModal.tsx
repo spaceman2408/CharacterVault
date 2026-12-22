@@ -97,7 +97,7 @@ function ConfirmationDialog({
       title: 'Remove this revision?',
       description: 'This removes the saved revision from local history. Your current draft will not change.',
       confirmLabel: 'Delete revision',
-      confirmClassName: 'bg-danger text-white hover:opacity-90',
+      confirmClassName: 'bg-danger text-danger-fg hover:opacity-90',
     }
     : action.kind === 'restore-whole'
       ? {
@@ -120,7 +120,7 @@ function ConfirmationDialog({
           title: 'Overwrite the base card snapshot?',
           description: `This replaces the "Opened card" baseline revision with your current draft. The original baseline will be overwritten and cannot be recovered.`,
           confirmLabel: 'Overwrite base card',
-          confirmClassName: 'bg-warning text-white hover:opacity-90',
+          confirmClassName: 'bg-warning text-warning-fg hover:opacity-90',
         };
 
   return (
@@ -201,7 +201,7 @@ function TimelineCard({
           </button>
         ) : null}
         {hasChanges && (
-          <span className="h-2 w-2 shrink-0 rounded-full bg-amber-400" title="Has changes" />
+          <span className="h-2 w-2 shrink-0 rounded-full bg-warning" title="Has changes" />
         )}
       </div>
     </div>

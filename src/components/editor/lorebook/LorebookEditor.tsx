@@ -585,7 +585,7 @@ function LorebookEditorInner({
     contextSummary.status === 'good'
       ? 'bg-success'
       : contextSummary.status === 'warning'
-        ? 'bg-yellow-500'
+        ? 'bg-warning'
         : 'bg-danger';
 
   const editor = (

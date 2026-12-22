@@ -1,0 +1,28 @@
+[data-theme="violet"] {
+  --bg: #150f24;
+  --surface: #1e1633;
+  --muted: #281e42;
+  --hover: #30244f;
+  --fg: #e9e2f8;
+  --fg-muted: #b3a6d0;
+  --fg-subtle: #9789b6;
+  --border: #382b59;
+  --border-strong: #54437f;
+  --accent: #b794f6;
+  --accent-fg: #1a0b38;
+  --success: #7fd6a2;
+  --success-fg: #06230f;
+  --warning: #edbd5c;
+  --warning-fg: #2a1c00;
+  --danger: #ff8fa0;
+  --danger-fg: #38050f;
+  --overlay: rgba(8, 4, 18, 0.65);
+  --syntax-keyword: #b794f6;
+  --syntax-string: #f0ab8d;
+  --syntax-number: #edbd5c;
+  --syntax-variable: #f39ac7;
+  --syntax-type: #7ed8c8;
+  --syntax-property: #92c5fd;
+  --rp-dialogue: #f0b476;
+  --rp-action: #a698c4;
+}

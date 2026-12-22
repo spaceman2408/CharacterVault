@@ -424,7 +424,7 @@ function ImageEditor(): React.ReactElement {
         <button
           type="button"
           onClick={openFilePicker}
-          className="inline-flex items-center gap-2 px-4 py-2 bg-accent hover:opacity-90 text-white rounded-xl font-medium transition-colors duration-200"
+          className="inline-flex items-center gap-2 px-4 py-2 bg-accent hover:opacity-90 text-accent-fg rounded-xl font-medium transition-colors duration-200"
         >
           <Upload className="w-4 h-4" />
           {hasImage ? 'Change Image' : 'Upload Image'}

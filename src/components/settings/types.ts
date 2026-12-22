@@ -25,7 +25,7 @@ import type {
 import type { ModelProvider } from '../../services/providers';
 import type { StudioFavoriteRef } from '../../services/SettingsBackupService';
 
-export type SettingsTabId = 'ai' | 'prompts' | 'chat' | 'agent' | 'editor' | 'studio' | 'sections' | 'backup';
+export type SettingsTabId = 'ai' | 'prompts' | 'chat' | 'agent' | 'editor' | 'appearance' | 'studio' | 'sections' | 'backup';
 
 export interface ToastNotification {
   id: string;

@@ -266,7 +266,7 @@ export function PersonaEditor({ library, initial, isNew, onSave, onSaveToTavern,
             <>
               <p role="alert" className="mr-auto text-sm">{agentBusy ? 'Leave the agent and discard pending changes?' : 'Discard unsaved changes?'}</p>
               <button type="button" className={button} autoFocus onClick={() => setDiscard(false)}>Keep editing</button>
-              <button type="button" className={`${button} bg-danger text-white hover:bg-danger`} onClick={abandon}>Discard</button>
+              <button type="button" className={`${button} bg-danger text-danger-fg hover:bg-danger`} onClick={abandon}>Discard</button>
             </>
           ) : (
             <>

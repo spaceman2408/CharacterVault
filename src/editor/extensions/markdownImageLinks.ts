@@ -463,7 +463,7 @@ function injectModalStylesOnce(): void {
 }
 .cv-external-link-confirm {
   background: var(--danger, #dc2626);
-  color: #fff;
+  color: var(--danger-fg, #fff);
 }
 .cv-external-link-confirm:hover {
   filter: brightness(1.05);

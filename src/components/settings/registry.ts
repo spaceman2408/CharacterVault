@@ -3,9 +3,10 @@
  * @module components/settings/registry
  */
 
-import { Bot, Brain, Download, LayoutGrid, MessageCircleMore, MessageSquare, Palette, Wand2 } from 'lucide-react';
+import { Bot, Brain, Download, LayoutGrid, MessageCircleMore, MessageSquare, Palette, SquarePen, Wand2 } from 'lucide-react';
 import { AIConfigTab } from './tabs/AIConfigTab';
 import { AgentTab } from './tabs/AgentTab';
+import { AppearanceTab } from './tabs/AppearanceTab';
 import { BackupTab } from './tabs/BackupTab';
 import { ChatTab } from './tabs/ChatTab';
 import { EditorTab } from './tabs/EditorTab';
@@ -106,9 +107,20 @@ export const SETTINGS_TABS: SettingsTabModule[] = [
     Component: AgentTab,
   },
   {
+    id: 'appearance',
+    label: 'Appearance',
+    icon: Palette,
+    summary: () => 'Themes',
+    groups: [
+      { id: 'appearance-light', label: 'Light themes' },
+      { id: 'appearance-dark', label: 'Dark themes' },
+    ],
+    Component: AppearanceTab,
+  },
+  {
     id: 'editor',
     label: 'Editor',
-    icon: Palette,
+    icon: SquarePen,
     summary: (draft) =>
       `${draft.defaultChatPanel === 'agent' ? 'Agent' : 'Orion'} chat · Spellcheck ${onOff(draft.spellcheckEnabled)}`,
     groups: [

@@ -34,7 +34,7 @@ export function CompanionPortrait() {
 export function CompanionCard({ update, onDismiss }: { update: boolean; onDismiss: () => void }) {
   const Icon = update ? RefreshCw : ArrowRight;
   return (
-    <div className="group relative flex flex-col overflow-hidden rounded-2xl border border-[#007acc] bg-surface shadow-xs transition-all duration-300 hover:shadow-xl">
+    <div className="group relative flex flex-col overflow-hidden rounded-2xl border border-accent bg-surface shadow-xs transition-all duration-300 hover:shadow-xl">
       <Link to="/companion" className="flex flex-1 flex-col rounded-2xl focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-accent">
         <span className="relative block aspect-3/4 w-full overflow-hidden"><CompanionPortrait /></span>
         <span className="flex flex-1 flex-col gap-0.5 p-2.5 sm:gap-2.5 sm:p-4">
@@ -47,7 +47,7 @@ export function CompanionCard({ update, onDismiss }: { update: boolean; onDismis
               </>
             )}
           </span>
-          <span className="mt-auto hidden items-center gap-1.5 self-start rounded-full bg-[#007acc] px-3 py-1.5 text-xs font-semibold text-white sm:inline-flex">
+          <span className="mt-auto hidden items-center gap-1.5 self-start rounded-full bg-accent px-3 py-1.5 text-xs font-semibold text-accent-fg sm:inline-flex">
             {update ? 'How to update' : 'Say hello'}<Icon className="size-3.5" />
           </span>
         </span>

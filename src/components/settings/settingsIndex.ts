@@ -287,6 +287,21 @@ export const SETTINGS_INDEX: SettingEntry[] = [
   ),
 
   ...group(
+    'appearance',
+    'appearance-light',
+    'Light themes',
+    [{ id: 'appearance-light-themes', label: 'Light theme', keywords: 'appearance color colour look paper pastel mode' }],
+    false
+  ),
+  ...group(
+    'appearance',
+    'appearance-dark',
+    'Dark themes',
+    [{ id: 'appearance-dark-themes', label: 'Dark theme', keywords: 'appearance color colour look black amoled oled violet purple forest green high contrast night mode' }],
+    false
+  ),
+
+  ...group(
     'editor',
     'editor-chat',
     'Chat panel',

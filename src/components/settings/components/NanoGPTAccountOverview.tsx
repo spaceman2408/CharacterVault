@@ -163,7 +163,7 @@ const statusBadgeStyles: Record<
     label: 'Grace period',
     className:
       'bg-warning-soft text-warning-soft-fg border-warning/30',
-    dot: 'bg-amber-500',
+    dot: 'bg-warning',
   },
   inactive: {
     label: 'Not active',
@@ -189,7 +189,7 @@ function normalizeCacheKey(baseUrl: string): string {
 
 const barFillStyles: Record<BarStatus, string> = {
   good: 'bg-success',
-  warning: 'bg-yellow-500',
+  warning: 'bg-warning',
   danger: 'bg-danger',
 };
 

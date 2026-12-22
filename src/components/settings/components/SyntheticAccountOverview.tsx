@@ -84,7 +84,7 @@ function barStatus(percentUsed: number): BarStatus {
 
 const barFillStyles: Record<BarStatus, string> = {
   good: 'bg-success',
-  warning: 'bg-yellow-500',
+  warning: 'bg-warning',
   danger: 'bg-danger',
 };
 

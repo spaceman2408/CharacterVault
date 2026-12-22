@@ -225,7 +225,7 @@ export const AIConfigTab: React.FC<SettingsTabProps> = (props) => {
           removeCustomPreset(savedPreset);
           setRemovingKey(null);
         }}
-        className={`${buttonClass} bg-danger text-white hover:opacity-90`}
+        className={`${buttonClass} bg-danger text-danger-fg hover:opacity-90`}
       >
         Remove
       </button>
@@ -731,7 +731,7 @@ export const AIConfigTab: React.FC<SettingsTabProps> = (props) => {
                   type="button"
                   onClick={() => void handleClearAISettings()}
                   disabled={isClearing}
-                  className={`${buttonClass} bg-danger text-white hover:opacity-90`}
+                  className={`${buttonClass} bg-danger text-danger-fg hover:opacity-90`}
                 >
                   {isClearing ? (
                     <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden />

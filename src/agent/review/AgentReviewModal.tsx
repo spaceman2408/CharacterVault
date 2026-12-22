@@ -645,7 +645,7 @@ export function AgentReviewModal({
                 type="button"
                 onClick={onDiscard}
                 disabled={isApplying}
-                className="inline-flex items-center gap-1.5 rounded-lg bg-danger px-4 py-2 text-xs font-medium text-white transition-opacity hover:opacity-90 disabled:opacity-50"
+                className="inline-flex items-center gap-1.5 rounded-lg bg-danger px-4 py-2 text-xs font-medium text-danger-fg transition-opacity hover:opacity-90 disabled:opacity-50"
               >
                 <Trash2 className="h-3.5 w-3.5" />
                 Confirm discard
