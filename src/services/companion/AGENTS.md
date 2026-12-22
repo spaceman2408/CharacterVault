@@ -23,6 +23,7 @@ Change both halves together when the message protocol changes. The extension's o
 | `lorebooks.ts` | `lorebooks.*` payload validation, name matching, `importTavernLorebooks` (ST → Vault), `sendLorebook` (Vault → ST), `receiveTavernLorebook` for one sent from SillyTavern, `LOREBOOKS_CHANGED` event. |
 | `public/companion-relay.html` | Tiny page served from the Vault origin and framed by SillyTavern. Bridges SillyTavern's `MessagePort` to a same-site `BroadcastChannel`. Keep it dependency-free. |
 | `pages/CompanionPage.tsx` | `#/companion`: approval of an invitation, introduction, connection status, personas, cards, lorebooks, approvals. |
+| `components/companion/CompanionGuide.tsx` | Setup steps, troubleshooting and send buttons, with screenshots in `assets/companion/`. Retake them when the extension's panel or buttons change. |
 | `hooks/usePersonaVault.tsx` | Persona dialogs, including send/import through the connection. |
 | `hooks/useTavernLorebooks.tsx` | Lorebook import dialog, export and its name-clash prompt. |
 | `hooks/useCompanionNotice.ts` | When the library shows `CompanionCard`: introduce (once, never while paired) or update (after a refused version). |

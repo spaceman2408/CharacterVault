@@ -17,14 +17,14 @@ const intro = () => screen.queryByText('Pair SillyTavern with your Vault');
 it('introduces the Companion before setup until it is dismissed for good, and reopens from About', () => {
   open();
   expect(intro()).toBeTruthy();
-  expect(screen.queryByText('Connect from SillyTavern')).toBeNull();
-  fireEvent.click(screen.getByRole('button', { name: 'Continue to setup' }));
-  expect(screen.getByText('Connect from SillyTavern')).toBeTruthy();
+  expect(screen.queryByText('How to connect')).toBeNull();
+  fireEvent.click(screen.getByRole('button', { name: 'Show me how' }));
+  expect(screen.getByText('How to connect')).toBeTruthy();
   cleanup();
 
   open();
   fireEvent.click(screen.getByLabelText("Don't show this again"));
-  fireEvent.click(screen.getByRole('button', { name: 'Continue to setup' }));
+  fireEvent.click(screen.getByRole('button', { name: 'Show me how' }));
   cleanup();
 
   open();
@@ -37,4 +37,11 @@ it('goes straight to the approval when opened from SillyTavern', () => {
   open(`/companion?origin=http://127.0.0.1:8000&session=${crypto.randomUUID()}`);
   expect(intro()).toBeNull();
   expect(screen.getByText('Connect to SillyTavern?')).toBeTruthy();
+});
+
+it('gives the address to paste when the Vault is not the default one', () => {
+  open();
+  fireEvent.click(screen.getByRole('button', { name: 'Show me how' }));
+  expect(screen.getByText(location.origin + location.pathname)).toBeTruthy();
+  expect(screen.getByRole('button', { name: 'Copy extension link' })).toBeTruthy();
 });

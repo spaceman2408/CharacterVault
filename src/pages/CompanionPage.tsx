@@ -7,6 +7,7 @@ import { SettingsGroup } from '../components/settings/components/SettingsGroup';
 import { SettingsRow } from '../components/settings/components/SettingsRow';
 import { SettingsToggle } from '../components/settings/components/SettingsToggle';
 import { CompanionIntro } from '../components/companion/CompanionIntro';
+import { CompanionGuide, CompanionSendGuide } from '../components/companion/CompanionGuide';
 import { isCompanionIntroHidden } from '../components/companion/introPreference';
 import { VAULT_TAB_KEY } from '../components/vault/types';
 import { logoSrc } from '../components/vault/utils';
@@ -55,8 +56,6 @@ function LorebooksSection() {
 
 const primary = 'inline-flex min-h-10 items-center justify-center gap-2 rounded-lg bg-accent px-4 py-2 text-sm font-medium text-accent-fg hover:opacity-90 disabled:opacity-50';
 const secondary = 'inline-flex min-h-10 items-center justify-center gap-2 rounded-lg border border-border-strong px-3 py-2 text-sm font-medium text-fg hover:bg-hover disabled:opacity-50';
-
-const COMPANION_URL = 'https://github.com/spaceman2408/SillyTavern-CharacterVaultCompanion';
 
 type SectionId = 'connection' | 'personas' | 'cards' | 'lorebooks' | 'approvals';
 const SECTIONS: [SectionId, string, LucideIcon][] = [
@@ -196,16 +195,19 @@ function ConnectionSection({ connection, invitation, onApproved }: {
 
   if (connection) {
     return (
-      <SettingsGroup title="SillyTavern">
-        <SettingsRow label={connection.reconnecting ? 'Waiting for SillyTavern' : 'Connected'}
-          description={connection.reconnecting ? 'Reconnects when SillyTavern opens.' : undefined}>
-          <span className={`size-2.5 rounded-full ${connection.reconnecting ? 'bg-fg-muted' : 'bg-success'}`} aria-hidden="true" />
-        </SettingsRow>
-        <SettingsRow label="Profile" description={<span className="break-all">{connection.profile}</span>} />
-        <SettingsRow label="Disconnect" description="Forget this pairing in both apps.">
-          <button className={secondary} onClick={connection.disconnect}><Unlink className="size-4" /> Disconnect</button>
-        </SettingsRow>
-      </SettingsGroup>
+      <>
+        <SettingsGroup title="SillyTavern">
+          <SettingsRow label={connection.reconnecting ? 'Waiting for SillyTavern' : 'Connected'}
+            description={connection.reconnecting ? 'Reconnects when SillyTavern opens.' : undefined}>
+            <span className={`size-2.5 rounded-full ${connection.reconnecting ? 'bg-fg-muted' : 'bg-success'}`} aria-hidden="true" />
+          </SettingsRow>
+          <SettingsRow label="Profile" description={<span className="break-all">{connection.profile}</span>} />
+          <SettingsRow label="Disconnect" description="Forget this pairing in both apps.">
+            <button className={secondary} onClick={connection.disconnect}><Unlink className="size-4" /> Disconnect</button>
+          </SettingsRow>
+        </SettingsGroup>
+        <CompanionSendGuide />
+      </>
     );
   }
   if (invitation) {
@@ -222,16 +224,10 @@ function ConnectionSection({ connection, invitation, onApproved }: {
     );
   }
   return (
-    <SettingsGroup title="Connect from SillyTavern">
-      <div className="space-y-3 p-4">
-        {outdated && <p role="status" className="font-medium">Update CharacterVault Companion in SillyTavern to {MIN_COMPANION_VERSION} or newer, then connect again.</p>}
-        <p className="text-sm leading-relaxed text-fg-muted">
-          Install <a className="text-accent underline-offset-2 hover:underline" href={COMPANION_URL} target="_blank" rel="noopener noreferrer">CharacterVault Companion</a> in
-          SillyTavern. Then open Extensions → CharacterVault Companion, enter this address and select Connect to CharacterVault.
-        </p>
-        <p className="break-all rounded-lg bg-bg p-3 font-mono text-sm">{location.origin}{location.pathname}</p>
-      </div>
-    </SettingsGroup>
+    <>
+      {outdated && <p role="status" className="px-1 font-medium">Update CharacterVault Companion in SillyTavern to {MIN_COMPANION_VERSION} or newer, then connect again.</p>}
+      <CompanionGuide />
+    </>
   );
 }
 
