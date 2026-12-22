@@ -379,6 +379,44 @@ describe("author's note and persona", () => {
   });
 });
 
+describe("character's note", () => {
+  const path = [node('root', null, 0, 'Hi'), node('u1', 'root', 1, 'one'), node('c2', 'u1', 2, 'two')];
+  const base = {
+    mode: 'reply' as const, path, names: { char: 'Ava', user: 'Sam' },
+    preset: cloneDefaultChatPreset(), sampler: DEFAULT_SETTINGS.sampler,
+  };
+  const assemble = (depth_prompt: unknown, extra: object = {}) =>
+    assembleChatPrompt({ ...base, character: { data: { spec, extensions: { depth_prompt } } }, ...extra }).parts;
+
+  it("sends the card's note at its depth and role with macros filled", () => {
+    const parts = assemble({ prompt: '{{char}} is terse with {{user}}.', depth: 1, role: 'user' });
+    const chat = parts.filter((p) => p.section === 'history' || p.section === 'characterNote');
+    expect(chat.map((p) => p.message.content)).toEqual(['Hi', 'one', 'Ava is terse with Sam.', 'two']);
+    expect(parts.find((p) => p.section === 'characterNote')?.message.role).toBe('user');
+  });
+
+  it("falls back to SillyTavern's depth 4 and system role", () => {
+    const longer = [...path, node('u3', 'c2', 3), node('c4', 'u3', 4), node('u5', 'c4', 5)];
+    const chat = assemble({ prompt: 'N' }, { path: longer }).filter((p) => p.section === 'history' || p.section === 'characterNote');
+    expect(chat[2]).toMatchObject({ section: 'characterNote', message: { role: 'system', content: 'N' } });
+  });
+
+  it("is sent alongside the author's note", () => {
+    const parts = assemble(
+      { prompt: 'card', depth: 0, role: 'system' },
+      { authorsNote: { text: 'mine', position: 'chat', depth: 0, role: 0 } },
+    );
+    const notes = parts.filter((p) => p.section === 'characterNote' || p.section === 'authorsNote');
+    expect(notes.map((p) => p.message.content)).toEqual(['card', 'mine']);
+  });
+
+  it('sends nothing for a blank or malformed note', () => {
+    for (const value of [undefined, null, 'text', { prompt: '  ', depth: 4 }, { depth: 4 }]) {
+      expect(assemble(value).some((p) => p.section === 'characterNote')).toBe(false);
+    }
+  });
+});
+
 describe('chat text formatting', () => {
   it('italicises actions and bolds emphasis without touching other text', () => {
     const nodes = formatChatText('*waves* Hi **there** snake_case _quietly_ 2*3');

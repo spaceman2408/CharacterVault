@@ -1,5 +1,6 @@
 import type { VaultLorebook, Character, ChatPreset, VaultChatNode } from '../../db/characterTypes';
 import { sameLorebookContent } from '../LorebookAttachmentService';
+import { characterNote } from './characterNote';
 import { activeText } from './chatTree';
 import { applyChatMacros, messageContext, type MacroContext, type MacroNames } from './macros';
 import {
@@ -35,14 +36,6 @@ export interface ChatWorldInfoResult {
   scan: WorldInfoScanResult;
   /** Entries that newly activated, to record on the message being written. */
   fresh: string[];
-}
-
-function depthPrompt(character: Pick<Character, 'data'>): string {
-  const value = character.data.extensions?.depth_prompt;
-  if (value && typeof value === 'object' && typeof (value as { prompt?: unknown }).prompt === 'string') {
-    return (value as { prompt: string }).prompt;
-  }
-  return '';
 }
 
 export function activationEvents(path: readonly VaultChatNode[]): ActivationEvent[] {
@@ -102,7 +95,7 @@ export function resolveChatWorldInfo(input: ChatWorldInfoInput): ChatWorldInfoRe
       personality: macro(spec.personality ?? ''),
       scenario: macro(spec.scenario ?? ''),
       creatorNotes: macro(spec.creator_notes ?? ''),
-      depthPrompt: macro(depthPrompt(input.character)),
+      depthPrompt: macro(characterNote(input.character)?.text ?? ''),
     },
   });
 

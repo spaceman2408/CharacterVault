@@ -1,5 +1,6 @@
 import type { VaultLorebook, Character, ChatAuthorsNote, ChatPreset, SamplerSettings, VaultChatNode } from '../../db/characterTypes';
 import { buildChatPromptParts, type ChatPromptResult } from './ChatPromptBuilder';
+import { characterNote } from './characterNote';
 import { resolveChatWorldInfo, type ChatWorldInfoResult } from './chatWorldInfo';
 import type { MacroNames } from './macros';
 
@@ -68,6 +69,7 @@ export function assembleChatPrompt({
     worldInfo: worldInfo?.insertions,
     nudge,
     authorsNote,
+    characterNote: characterNote(character),
   });
   return {
     ...prompt,

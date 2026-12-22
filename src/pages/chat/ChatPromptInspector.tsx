@@ -17,6 +17,7 @@ const SECTION_LABELS: Record<ChatPromptSection, string> = {
   worldInfoExamples: 'World info (examples)',
   worldInfoDepth: 'World info (at depth)',
   authorsNote: "Author's note",
+  characterNote: "Character's note",
   nudge: 'Continue / impersonate prompt',
 };
 
@@ -36,7 +37,7 @@ interface Group {
 
 const GROUPS: Group[] = [
   { label: 'System & instructions', dot: 'bg-slate-400', edge: 'border-l-slate-400', sections: ['main', 'postHistory', 'nudge'] },
-  { label: 'Character card', dot: 'bg-rose-500', edge: 'border-l-rose-500', sections: ['description', 'personality', 'scenario'] },
+  { label: 'Character card', dot: 'bg-rose-500', edge: 'border-l-rose-500', sections: ['description', 'personality', 'scenario', 'characterNote'] },
   { label: 'Example messages', dot: 'bg-orange-400', edge: 'border-l-orange-400', sections: ['examples'] },
   { label: 'Persona', dot: 'bg-fuchsia-500', edge: 'border-l-fuchsia-500', sections: ['persona'] },
   {

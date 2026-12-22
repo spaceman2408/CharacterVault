@@ -9,6 +9,7 @@ import type {
 import { DEFAULT_CHAT_AUTHORS_NOTE } from '../../db/characterTypes';
 import type { ChatMessage } from '../AIService';
 import { AIService, estimateTokens } from '../AIService';
+import type { CharacterNote } from './characterNote';
 import { activeText } from './chatTree';
 import { applyChatMacros, messageContext, type MacroContext, type MacroNames } from './macros';
 import type { DepthInjection, WorldInfoInsertions } from './worldInfo';
@@ -28,6 +29,7 @@ export interface ChatPromptInput {
   /** Sent last, after everything else (continue and impersonate instructions). */
   nudge?: string;
   authorsNote?: ChatAuthorsNote;
+  characterNote?: CharacterNote;
 }
 
 /** SillyTavern's chat-completion wrappers for these two card fields. */
@@ -58,6 +60,7 @@ export type ChatPromptSection =
   | 'worldInfoExamples'
   | 'worldInfoDepth'
   | 'authorsNote'
+  | 'characterNote'
   | 'nudge';
 
 export interface ChatPromptPart {
@@ -92,6 +95,7 @@ export function buildChatPromptParts({
   worldInfo,
   nudge,
   authorsNote = DEFAULT_CHAT_AUTHORS_NOTE,
+  characterNote,
 }: ChatPromptInput): ChatPromptResult {
   const ctx: MacroContext = {
     ...names,
@@ -158,6 +162,13 @@ export function buildChatPromptParts({
     depth: injection.depth,
     part: part('worldInfoDepth', injection.message),
   }));
+  const cardNote = macro(characterNote?.text ?? '');
+  if (characterNote && cardNote) {
+    injections.push({
+      depth: characterNote.depth,
+      part: part('characterNote', { role: DEPTH_ROLES[characterNote.role], content: cardNote }),
+    });
+  }
   if (note && authorsNote.position === 'chat') injections.push({ depth: authorsNote.depth, part: note });
   for (const injection of injections) if (injection.part !== note) budget -= injection.part.tokens;
 
