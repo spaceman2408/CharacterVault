@@ -10,6 +10,7 @@ import {
   readSummaryReply,
   resolveActivePath,
   resolveRange,
+  suggestRange,
   summarizePrompt,
 } from '../../src/services/chat';
 
@@ -198,5 +199,34 @@ describe('readSummaryReply', () => {
     expect(() => readSummaryReply({ content: ' ' })).toThrow('empty');
     expect(() => readSummaryReply({ content: '', reasoning: 'hm' })).toThrow('only returned thinking');
     expect(() => readSummaryReply({ content: 'Half', finishReason: 'length' })).toThrow('cut off');
+  });
+});
+
+describe('suggestRange', () => {
+  const suggest = (nodes: VaultChatNode[], interval: number, putOffAt?: string) =>
+    suggestRange(foldSummaries(nodes), interval, putOffAt);
+
+  it('appears at the interval and leaves out the newest four messages', () => {
+    expect(suggest(chain(29), 30)).toBeNull();
+    expect(suggest(chain(30), 30)).toEqual({ startId: 'n0', endId: 'n25', count: 26 });
+  });
+
+  it('counts from the last summary', () => {
+    const nodes = (count: number) => summarize(chain(count), 0, 9, 'S');
+    expect(suggest(nodes(39), 30)).toBeNull();
+    expect(suggest(nodes(40), 30)).toMatchObject({ startId: 'n10', endId: 'n35' });
+  });
+
+  it('waits for another interval once put off, then covers everything', () => {
+    expect(suggest(chain(30), 30, 'n29')).toBeNull();
+    expect(suggest(chain(59), 30, 'n29')).toBeNull();
+    expect(suggest(chain(60), 30, 'n29')).toMatchObject({ startId: 'n0', endId: 'n55' });
+    expect(suggest(chain(30), 30, 'other-branch')).not.toBeNull();
+  });
+
+  it('does not count hidden messages', () => {
+    const nodes = chain(31).map((node, index) => (index === 28 ? { ...node, hidden: true } : node));
+    expect(suggest(nodes.slice(0, 30), 30)).toBeNull();
+    expect(suggest(nodes, 30)).toMatchObject({ endId: 'n25' });
   });
 });

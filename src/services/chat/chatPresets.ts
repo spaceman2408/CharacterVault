@@ -14,6 +14,7 @@ import {
   CHAT_WIDTHS,
   DEFAULT_CHAT_WORLD_INFO,
   DEFAULT_SUMMARY_PROMPT,
+  SUMMARY_INTERVAL,
   DEFAULT_CHAT_PROMPT_ORDER,
   CHAT_PROMPT_SLOTS,
   defaultChatBlock,
@@ -175,6 +176,8 @@ export function normalizeChatSettings(raw: unknown): ChatSettings {
     personaWarning: s.personaWarning !== false,
     ...(summaryPrompt && summaryPrompt !== DEFAULT_SUMMARY_PROMPT ? { summaryPrompt } : {}),
     ...(summaryModel ? { summaryModel } : {}),
+    summaryReminder: s.summaryReminder === true,
+    summaryInterval: intIn(s.summaryInterval, SUMMARY_INTERVAL.default, SUMMARY_INTERVAL.min, SUMMARY_INTERVAL.max),
   };
 }
 

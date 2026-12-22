@@ -43,6 +43,17 @@ it('stores only an edited prompt and resets it after asking', () => {
   expect(box.value).toBe(DEFAULT_SUMMARY_PROMPT);
 });
 
+it('keeps the reminder off until asked and its interval in range', () => {
+  const seen = setup();
+  expect(seen.draft.chat).toMatchObject({ summaryReminder: false, summaryInterval: 30 });
+  expect(screen.queryByLabelText('Every')).toBeNull();
+  fireEvent.click(screen.getByLabelText('Remind me to summarize'));
+  const box = screen.getByLabelText('Every');
+  fireEvent.change(box, { target: { value: '4' } });
+  fireEvent.blur(box);
+  expect(seen.draft.chat).toMatchObject({ summaryReminder: true, summaryInterval: 10 });
+});
+
 it('blocks saving a model choice without a model', () => {
   const draft = createDefaultDraft();
   const withModel = (modelId: string) =>

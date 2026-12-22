@@ -256,6 +256,7 @@ export const SETTINGS_INDEX: SettingEntry[] = [
   ...group('chat', 'chat-summaries', 'Summaries', [
     { id: 'chat-summary-prompt-row', label: 'Summary prompt', keywords: 'summarize memory recap' },
     { id: 'chat-summary-model-row', label: 'Model for summaries', keywords: 'summarize ai endpoint' },
+    { id: 'chat-summary-reminder', label: 'Remind me to summarize', keywords: 'summary automatic every messages' },
   ]),
   ...group('agent', 'agent-model', 'Model', [
     { id: 'agent-model-row', label: 'Model for Agent', keywords: 'endpoint' },

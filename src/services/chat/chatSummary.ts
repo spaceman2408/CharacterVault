@@ -68,3 +68,31 @@ export function resolveRange(items: readonly ChatPathItem[], range: SummaryRange
     ends: new Set(nodes.slice(1).map((node) => node.id)),
   };
 }
+
+/** Newest messages a suggested range leaves out, so the current moment stays word for word. */
+const KEEP_RECENT = 4;
+
+export interface SuggestedRange {
+  startId: string;
+  endId: string;
+  count: number;
+}
+
+/** A range to offer once `interval` messages have passed since the last summary, or since the offer was put off. */
+export function suggestRange(
+  items: readonly ChatPathItem[],
+  interval: number,
+  putOffAt?: string,
+): SuggestedRange | null {
+  const nodes: VaultChatNode[] = [];
+  for (const item of items) {
+    if (isSummary(item)) nodes.length = 0;
+    else nodes.push(item);
+  }
+  const seen = nodes.slice(nodes.findIndex((node) => node.id === putOffAt) + 1).filter((node) => !node.hidden);
+  if (seen.length < interval) return null;
+  const firstKept = seen[seen.length - KEEP_RECENT];
+  const range = nodes.slice(0, nodes.indexOf(firstKept));
+  if (range.length < 2) return null;
+  return { startId: range[0].id, endId: range[range.length - 1].id, count: range.length };
+}

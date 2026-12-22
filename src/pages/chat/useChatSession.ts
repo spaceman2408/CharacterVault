@@ -43,12 +43,14 @@ import {
   rememberedLeaf,
   resolveActivePath,
   subtreeIds,
+  suggestRange,
   summarizePrompt,
   type AssembledChatPrompt,
   type ChatLeafState,
   type ChatPathItem,
   type ChatGenerationMode,
   type ChatTree,
+  type SuggestedRange,
 } from '../../services/chat';
 
 export type GenerationMode = ChatGenerationMode;
@@ -141,6 +143,9 @@ export interface ChatSession {
   summaryDraft: SummaryDraft | null;
   summaryError: string | null;
   dismissSummaryError: () => void;
+  /** Set when the reminder is on and enough messages have passed. */
+  suggestedRange: SuggestedRange | null;
+  putOffSummary: () => Promise<void>;
   branchFrom: (nodeId: string) => Promise<void>;
   switchBranch: (nodeId: string, delta: number) => Promise<void>;
   /** Back to where the chat was before the last jump between branches. */
@@ -221,6 +226,10 @@ export function useChatSession(opening: ChatOpening, character: Character | null
   const tree = useMemo(() => buildChatTree(nodes), [nodes]);
   const path = useMemo(() => resolveActivePath(tree, chat?.activeLeafId ?? null), [tree, chat?.activeLeafId]);
   const items = useMemo(() => foldSummaries(path), [path]);
+  const suggestedRange = useMemo(
+    () => (chatSettings?.summaryReminder ? suggestRange(items, chatSettings.summaryInterval, chat?.summaryPutOffAt) : null),
+    [items, chatSettings, chat?.summaryPutOffAt],
+  );
   const root = path[0];
   const rootHasChildren = root ? childrenOf(tree, root.id).length > 0 : false;
 
@@ -717,6 +726,15 @@ export function useChatSession(opening: ChatOpening, character: Character | null
     await chatService.setAuthorsNote(currentChat.id, note);
   }, []);
 
+  const putOffSummary = useCallback(async () => {
+    const currentChat = chatRef.current;
+    const leaf = currentPath().at(-1);
+    if (!currentChat || !leaf) return;
+    chatRef.current = { ...currentChat, summaryPutOffAt: leaf.id };
+    setChat(chatRef.current);
+    await chatService.putOffSummary(currentChat.id, leaf.id);
+  }, [currentPath]);
+
   const setPersona = useCallback(async (personaId: string | undefined) => {
     const currentChat = chatRef.current;
     if (!currentChat) return;
@@ -805,6 +823,8 @@ export function useChatSession(opening: ChatOpening, character: Character | null
     summaryDraft,
     summaryError,
     dismissSummaryError,
+    suggestedRange,
+    putOffSummary,
     branchFrom,
     switchBranch,
     resumeBranch,

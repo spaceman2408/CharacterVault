@@ -31,7 +31,7 @@ import { CHAT_TEXT, ChatMessageItem, type RangeSpot } from './ChatMessageItem';
 import { ChatGreetingsPanel } from './ChatGreetingsPanel';
 import { ChatPageHeader } from './ChatPageHeader';
 import { ChatPathMessage, type ChatMessageActions } from './ChatPathMessage';
-import { ChatSummaryBar } from './ChatSummaryBar';
+import { ChatSummaryBar, ChatSummaryReminder } from './ChatSummaryBar';
 import { ChatSummaryBlock, ChatSummaryDraft } from './ChatSummaryBlock';
 import { ChatSummaryEditor } from './ChatSummaryEditor';
 import { ChatPersonaMenu } from './ChatPersonaMenu';
@@ -91,7 +91,7 @@ function ChatView({ characterId, chatId }: { characterId: string; chatId: string
   const [editRequest, setEditRequest] = useState<{ id: string; n: number } | null>(null);
   const inputRef = useRef<HTMLTextAreaElement>(null);
 
-  const { tree, path, items, draft, summaryDraft } = session;
+  const { tree, path, items, draft, summaryDraft, suggestedRange } = session;
   const charName = character?.name ?? '';
   const { userName } = session;
   const names = useMemo<MacroNames>(() => ({ char: charName, user: userName }), [charName, userName]);
@@ -632,6 +632,15 @@ function ChatView({ characterId, chatId }: { characterId: string; chatId: string
                     <X className="w-4 h-4" />
                   </button>
                 </div>
+              </div>
+            )}
+            {suggestedRange && !picked && !busy && (
+              <div className={`${width} mx-auto px-4 sm:px-6 pt-2`}>
+                <ChatSummaryReminder
+                  range={suggestedRange}
+                  onChoose={() => setRange(suggestedRange)}
+                  onPutOff={() => void session.putOffSummary()}
+                />
               </div>
             )}
             {picked && !newSummary && !busy && (

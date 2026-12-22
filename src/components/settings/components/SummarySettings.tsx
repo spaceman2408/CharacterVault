@@ -1,13 +1,15 @@
 import React, { useRef } from 'react';
-import { DEFAULT_SUMMARY_PROMPT, type ChatSettings } from '../../../db/characterTypes';
+import { DEFAULT_SUMMARY_PROMPT, SUMMARY_INTERVAL, type ChatSettings } from '../../../db/characterTypes';
 import type { SettingsTabProps } from '../types';
 import { PromptModelBindingSelect } from './PromptModelBindingSelect';
 import { EditedBadge, ResetPromptButton } from './ResetPromptButton';
 import { SettingsGroup } from './SettingsGroup';
+import { SettingsRow } from './SettingsRow';
+import { SettingsToggle } from './SettingsToggle';
 
 export const SummarySettings: React.FC<Pick<SettingsTabProps, 'draft' | 'setDraft' | 'helpers'>> = ({ draft, setDraft, helpers }) => {
   const promptRef = useRef<HTMLTextAreaElement>(null);
-  const { summaryPrompt, summaryModel } = draft.chat;
+  const { summaryPrompt, summaryModel, summaryReminder, summaryInterval } = draft.chat;
   const update = (patch: Partial<ChatSettings>) =>
     setDraft((prev) => ({ ...prev, chat: { ...prev.chat, ...patch } }));
   const setPrompt = (value: string) => update({ summaryPrompt: value === DEFAULT_SUMMARY_PROMPT ? undefined : value });
@@ -54,6 +56,30 @@ export const SummarySettings: React.FC<Pick<SettingsTabProps, 'draft' | 'setDraf
             fetchError={summaryModel?.baseUrl ? helpers.modelFetchErrorForUrl(summaryModel.baseUrl) : null}
           />
         </div>
+      )}
+      <SettingsToggle
+        trailing
+        id="chat-summary-reminder"
+        label="Remind me to summarize"
+        checked={summaryReminder}
+        onChange={(checked) => update({ summaryReminder: checked })}
+      />
+      {summaryReminder && (
+        <SettingsRow indent label="Every" htmlFor="chat-summary-interval">
+          <input
+            id="chat-summary-interval"
+            type="number"
+            min={SUMMARY_INTERVAL.min}
+            max={SUMMARY_INTERVAL.max}
+            value={summaryInterval || ''}
+            onChange={(e) => update({ summaryInterval: Number(e.target.value) })}
+            onBlur={() =>
+              update({ summaryInterval: Math.min(SUMMARY_INTERVAL.max, Math.max(SUMMARY_INTERVAL.min, Math.round(summaryInterval))) })
+            }
+            className="min-h-11 w-20 rounded-lg border border-border-strong bg-surface px-3 text-right text-sm tabular-nums text-fg outline-none! focus:ring-2 focus:ring-accent/50 md:min-h-9"
+          />
+          <span className="text-sm text-fg-muted">messages</span>
+        </SettingsRow>
       )}
     </SettingsGroup>
   );

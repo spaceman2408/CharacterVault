@@ -32,9 +32,11 @@ export {
   foldSummaries,
   isSummary,
   resolveRange,
+  suggestRange,
   type ChatPathItem,
   type ChatSummary,
   type PickedRange,
+  type SuggestedRange,
   type SummaryRange,
 } from './chatSummary';
 export { buildSummaryRequest, readSummaryReply } from './summaryRequest';

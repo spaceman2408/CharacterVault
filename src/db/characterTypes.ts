@@ -370,6 +370,8 @@ export interface VaultChat {
   /** Where the chat was before the last jump to another branch. */
   previousLeafId?: string | null;
   authorsNote?: ChatAuthorsNote;
+  /** The newest message when the summary reminder was put off; it counts from here. */
+  summaryPutOffAt?: string;
   /** Persona for this chat only. Unset, or pointing at a deleted persona, means the default from the Persona Vault. */
   personaId?: string;
   createdAt: Timestamp;
@@ -1071,7 +1073,12 @@ export interface ChatSettings {
   summaryPrompt?: string;
   /** Missing = the chat's own AI. */
   summaryModel?: PromptModelBinding;
+  /** Offer a summary every `summaryInterval` messages. */
+  summaryReminder: boolean;
+  summaryInterval: number;
 }
+
+export const SUMMARY_INTERVAL = { min: 10, max: 500, default: 30 } as const;
 
 export const DEFAULT_CHAT_PROMPT_ORDER: readonly ChatPromptBlockId[] = [
   'main',
@@ -1161,6 +1168,8 @@ export const DEFAULT_CHAT_SETTINGS: ChatSettings = {
   logToConsole: false,
   enterToSend: true,
   personaWarning: true,
+  summaryReminder: false,
+  summaryInterval: SUMMARY_INTERVAL.default,
 };
 
 export type BuiltinOperation =

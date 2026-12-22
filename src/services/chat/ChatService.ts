@@ -141,6 +141,10 @@ export class ChatService {
     await characterDb.chats.update(chatId, { authorsNote, updatedAt: new Date().toISOString() });
   }
 
+  async putOffSummary(chatId: string, nodeId: string): Promise<void> {
+    await characterDb.chats.update(chatId, { summaryPutOffAt: nodeId });
+  }
+
   async setPersona(chatId: string, personaId: string | undefined): Promise<void> {
     await characterDb.chats.update(chatId, { personaId, updatedAt: new Date().toISOString() });
   }
