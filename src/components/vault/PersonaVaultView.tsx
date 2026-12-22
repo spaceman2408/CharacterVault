@@ -1,16 +1,25 @@
 import { useState } from 'react';
-import { Check, ContactRound, Copy, Download, LayoutGrid, Link2, List, Pencil, Send, Trash2 } from 'lucide-react';
+import { Check, ContactRound, Copy, LayoutGrid, Link2, List, Pencil, Send, Trash2 } from 'lucide-react';
 import type { PersonaEntry } from '../../db/characterTypes';
 import type { usePersonaVault } from '../../hooks/usePersonaVault';
 import { ChatAvatar } from '../../pages/chat/ChatAvatar';
 import { IconButton } from './IconButton';
 import { getVaultPageSize } from './utils';
 import { CardActionButton, cardActionsClass, cardBodyClass, cardFrameClass, cardMetaClass, cardNameClass } from './VaultCardParts';
+import { TavernImportButton } from './TavernImportButton';
 import { VaultCardSkeleton } from './VaultCardSkeleton';
 import { VaultGrid } from './VaultGrid';
+import { VaultItemPill, VaultSortPills, VaultToolbarFrame, type SortOption } from './VaultToolbar';
 
 type Vault = ReturnType<typeof usePersonaVault>;
 type View = 'grid' | 'list';
+type Sort = 'name' | 'linked' | 'library';
+
+const SORT_OPTIONS: SortOption<Sort>[] = [
+  { mode: 'name', label: 'Name', title: 'Sort A–Z by name' },
+  { mode: 'linked', label: 'Linked', title: 'Linked to SillyTavern first' },
+  { mode: 'library', label: 'Library', title: 'Library order' },
+];
 
 function label(item: PersonaEntry) {
   return item.name.trim() || 'User';
@@ -145,7 +154,7 @@ function PersonaRow({ item, vault, clash }: PersonaItemProps) {
 
 export function PersonaVaultView({ vault, searchQuery }: { vault: Vault; searchQuery: string }) {
   const [view, setView] = useState<View>('grid');
-  const [sort, setSort] = useState('name');
+  const [sort, setSort] = useState<Sort>('name');
   const { items, activeId } = vault.library;
   const active = items.find(item => item.id === activeId);
   const query = searchQuery.trim().toLowerCase();
@@ -155,62 +164,37 @@ export function PersonaVaultView({ vault, searchQuery }: { vault: Vault; searchQ
   if (sort !== 'library') {
     sorted.sort((a, b) => {
       if (sort === 'linked' && !!a.link !== !!b.link) return a.link ? -1 : 1;
-      return label(a).localeCompare(label(b), undefined, { numeric: true }) * (sort === 'reverse' ? -1 : 1);
+      return label(a).localeCompare(label(b), undefined, { numeric: true });
     });
   }
+  const countNoun = items.length === 1 ? 'persona' : 'personas';
   return (
     <section aria-label="Persona Vault">
-      <div className="mb-6 flex flex-wrap items-center justify-between gap-4 rounded-2xl border border-border bg-surface p-4 sm:p-5">
-        {active && (
-          <button type="button" className="flex min-w-0 items-center gap-3 rounded-xl text-left hover:text-accent" onClick={() => vault.edit(active.id)}>
-            <ChatAvatar name={label(active)} src={vault.thumbnails.get(active.id) ?? active.avatar} tone="user" className="size-12 rounded-full ring-2 ring-accent/40 ring-offset-2 ring-offset-surface" />
-            <span className="min-w-0">
-              <span className="block text-xs font-medium text-fg-muted">Active in all chats</span>
-              <span className="block truncate font-semibold" aria-live="polite">{label(active)}</span>
-            </span>
-            <Pencil className="size-4 shrink-0 text-fg-muted" />
-          </button>
+      {vault.connected && !vault.loading && <TavernImportButton onClick={() => vault.openImport(true)} />}
+      <VaultToolbarFrame
+        summary={vault.loading ? 'Loading personas…' : query ? `${sorted.length} of ${items.length} ${countNoun}` : `${items.length} ${countNoun} stored locally`}
+      >
+        <div role="group" aria-label="Persona layout" className="inline-flex items-center gap-1 rounded-full border border-border bg-surface p-1 shadow-xs">
+          {([['grid', LayoutGrid], ['list', List]] as const).map(([mode, Icon]) => (
+            <button key={mode} type="button" aria-label={`Show personas as a ${mode}`} title={mode === 'grid' ? 'Grid' : 'List'} aria-pressed={mode === view} onClick={() => setView(mode)}
+              className="rounded-full px-2 py-1.25 text-fg-muted transition-colors hover:bg-accent-soft hover:text-fg aria-pressed:bg-accent aria-pressed:text-accent-fg">
+              <Icon className="size-3.5" />
+            </button>
+          ))}
+        </div>
+        <VaultSortPills options={SORT_OPTIONS} value={sort} onChange={setSort} />
+        {active && !vault.loading && (
+          <VaultItemPill
+            name={label(active)}
+            label={`Edit ${label(active)}, active in all chats`}
+            title="Active in all chats"
+            prefix="Active"
+            avatar={<ChatAvatar name={label(active)} src={vault.thumbnails.get(active.id) ?? active.avatar} tone="user" className="size-full text-[9px]!" />}
+            icon={Pencil}
+            onClick={() => vault.edit(active.id)}
+          />
         )}
-        <div className="flex flex-wrap items-center gap-3">
-          <a href="#/companion" className="inline-flex items-center gap-2 text-sm text-fg-muted hover:text-accent hover:underline">
-            <span className={`size-2 rounded-full ${vault.connected ? 'bg-success' : 'bg-fg-subtle'}`} />
-            {vault.reconnecting ? 'Reconnecting…' : vault.connected ? 'Companion connected' : 'Connect SillyTavern'}
-          </a>
-          <button
-            type="button"
-            disabled={vault.loading}
-            onClick={() => vault.openImport(vault.connected)}
-            className="inline-flex items-center gap-2 rounded-xl bg-accent px-4 py-2.5 text-sm font-medium text-accent-fg shadow-sm hover:opacity-90 disabled:opacity-50"
-          >
-            <Download className="size-4" />
-            {vault.connected ? 'Import from SillyTavern' : 'Import personas'}
-          </button>
-        </div>
-      </div>
-      <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
-        <div>
-          <h1 className="text-2xl font-bold tracking-tight">Persona Vault</h1>
-          <p className="mt-1 text-sm text-fg-muted" role="status">
-            {vault.loading ? 'Loading personas…' : `${query ? `${sorted.length} of ` : ''}${items.length} ${items.length === 1 ? 'persona' : 'personas'} stored locally`}
-          </p>
-        </div>
-        <div className="flex items-center gap-2">
-          <select aria-label="Sort personas" className="rounded-lg border border-border bg-surface px-2 py-2 text-sm text-fg" value={sort} onChange={e => setSort(e.target.value)}>
-            <option value="name">Name A–Z</option>
-            <option value="reverse">Name Z–A</option>
-            <option value="linked">Linked first</option>
-            <option value="library">Library order</option>
-          </select>
-          <div role="group" aria-label="Persona layout" className="flex rounded-lg border border-border bg-surface p-0.5">
-            {([['grid', LayoutGrid], ['list', List]] as const).map(([mode, Icon]) => (
-              <button key={mode} type="button" aria-label={`Show personas as a ${mode}`} aria-pressed={mode === view} onClick={() => setView(mode)}
-                className="rounded-md p-2 text-fg-muted hover:text-fg aria-pressed:bg-accent-soft aria-pressed:text-accent">
-                <Icon className="size-4" />
-              </button>
-            ))}
-          </div>
-        </div>
-      </div>
+      </VaultToolbarFrame>
       <PersonaResults key={JSON.stringify([query, sort])} vault={vault} sorted={sorted} view={view} searchQuery={searchQuery} />
     </section>
   );

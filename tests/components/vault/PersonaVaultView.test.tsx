@@ -22,7 +22,6 @@ function fixture() {
     thumbnails: new Map<string, string | undefined>(),
     loading: false,
     connected: true,
-    reconnecting: false,
     dialogs: null,
     create: vi.fn(), edit: vi.fn(), duplicate: vi.fn(), remove: vi.fn(),
     activate: vi.fn(), transfer: vi.fn(), openImport: vi.fn(),
@@ -34,7 +33,7 @@ it('keeps the active identity visible while searching same-name personas by file
   const { rerender } = render(<PersonaVaultView vault={vault} searchQuery="fly.png" />);
   for (const searchQuery of ['fly.png', 'aviator', 'PILOT']) {
     rerender(<PersonaVaultView vault={vault} searchQuery={searchQuery} />);
-    expect(screen.getByText('Active in all chats')).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Edit Sam, active in all chats' })).toBeTruthy();
     expect(screen.getAllByRole('article')).toHaveLength(1);
     expect(screen.getByText('Pilot')).toBeTruthy();
   }
@@ -52,7 +51,7 @@ it('sorts linked personas first and retains actions in list view', () => {
   const vault = fixture();
   render(<PersonaVaultView vault={vault} searchQuery="" />);
   expect(screen.getAllByRole('article')[0].getAttribute('aria-label')).toBe('Alex');
-  fireEvent.change(screen.getByRole('combobox'), { target: { value: 'linked' } });
+  fireEvent.click(screen.getByRole('button', { name: 'Linked' }));
   fireEvent.click(screen.getByRole('button', { name: 'Show personas as a list' }));
   const first = within(screen.getAllByRole('article')[0]);
   expect(first.getByText('Aviator')).toBeTruthy();

@@ -84,7 +84,7 @@ export function usePersonaVault(visible: boolean) {
   }
 
   return {
-    library, thumbnails, loading, connected: !!connection && !connection.reconnecting, reconnecting: connection?.reconnecting, dialogs,
+    library, thumbnails, loading, connected: !!connection && !connection.reconnecting, dialogs,
     create: () => start(copyPersona()),
     edit: (id: string) => withEntry(id, entry => start(entry, false)),
     duplicate: (id: string) => withEntry(id, entry => start(copyPersona(entry))),

@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { Book, Download, Plus } from 'lucide-react';
+import { Book, Plus } from 'lucide-react';
 import type { CharacterListItem, LorebookListItem } from '../../db/characterTypes';
 import { useTavernLorebooks } from '../../hooks/useTavernLorebooks';
 import { lorebookService } from '../../services/LorebookService';
@@ -7,6 +7,7 @@ import { showEphemeralToast } from '../../utils/ephemeralToast';
 import type { VaultLibrary } from './useVaultLibrary';
 import { VaultLibraryView, type VaultItemActions } from './VaultLibraryView';
 import { LorebookCard } from './LorebookCard';
+import { TavernImportButton } from './TavernImportButton';
 import { VaultCardSkeleton } from './VaultCardSkeleton';
 
 export interface LorebookVaultViewProps {
@@ -53,18 +54,7 @@ export function LorebookVaultView({
       items={items}
       library={library}
       isLoading={isLoading}
-      beforeToolbar={tavern.connected && (
-        <div className="mb-4 flex justify-end">
-          <button
-            type="button"
-            onClick={tavern.openImport}
-            className="inline-flex items-center gap-2 rounded-xl bg-accent px-4 py-2.5 text-sm font-medium text-accent-fg shadow-sm hover:opacity-90"
-          >
-            <Download className="size-4" />
-            Import from SillyTavern
-          </button>
-        </div>
-      )}
+      beforeToolbar={tavern.connected && <TavernImportButton onClick={tavern.openImport} />}
       actions={actions}
       deleteMessage="Snapshots and chats are deleted too, and linked characters lose it."
       renderSkeleton={(i) => <VaultCardSkeleton key={i} />}
