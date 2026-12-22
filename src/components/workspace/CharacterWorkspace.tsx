@@ -988,6 +988,7 @@ function CharacterWorkspaceInner({
 }: CharacterWorkspaceInnerProps): React.ReactElement {
   const { closeCharacter } = useCharacterContext();
   const navigate = useNavigate();
+  const location = useLocation();
   const closingRef = React.useRef(false);
   const [lorebookFocusEntry, setLorebookFocusEntry] = useState<{ id: number; nonce: number } | null>(
     null,
@@ -1366,6 +1367,7 @@ function CharacterWorkspaceInner({
                     section={activeSection}
                     focusEntry={lorebookFocusEntry}
                     focusGreeting={greetingFocus}
+                    restoreEntry={location.state?.fromChat === currentCharacter?.id}
                   />
                 )}
               </div>

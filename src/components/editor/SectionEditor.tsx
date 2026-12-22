@@ -23,6 +23,7 @@ import { creatorNotesExtensions, formatCreatorNotesCssInView } from '../../edito
 import type { ToolbarActionConfig } from '../../editor/extensions';
 import { estimateTokens } from '../../services/AIService';
 import { mergeLorebookEntries } from '../../services/LorebookAttachmentService';
+import { recallEditorEntry, rememberEditorEntry } from '../../utils/editorEntry';
 import { isImeComposing } from '../../utils/imeComposing';
 import { formatBytes, measureCreatorNotes } from '../../utils/creatorNotesSize';
 import { json } from '@codemirror/lang-json';
@@ -43,6 +44,8 @@ interface SectionEditorProps {
   focusEntry?: { id: number; nonce: number } | null;
   /** Select this greeting (0-based) when nonce changes (Agent tool-line navigation). */
   focusGreeting?: { index: number; nonce: number } | null;
+  /** Start the lorebook on the entry it was left on. */
+  restoreEntry?: boolean;
 }
 
 interface MinimalSectionHeaderProps {
@@ -264,7 +267,7 @@ function getSectionValue(character: { data: { spec: { name: string; description:
  * Section Editor with CodeMirror and AI integration
  * Uses fixed AI toolbar panel at top of editor - no floating elements, no drag needed
  */
-export function SectionEditor({ section, focusEntry, focusGreeting }: SectionEditorProps): React.ReactElement {
+export function SectionEditor({ section, focusEntry, focusGreeting, restoreEntry }: SectionEditorProps): React.ReactElement {
   const {
     currentCharacter,
     updateCharacter,
@@ -620,6 +623,8 @@ export function SectionEditor({ section, focusEntry, focusGreeting }: SectionEdi
             markdownImageOpenLinks={markdownImageOpenLinks}
             roleplayHighlight={roleplayHighlight}
             focusEntry={focusEntry}
+            initialEntry={restoreEntry && currentCharacter ? recallEditorEntry(currentCharacter.id) : undefined}
+            onEntryViewed={(entry) => currentCharacter && rememberEditorEntry(currentCharacter.id, entry)}
             attachment={
               currentCharacter?.id
                 ? {

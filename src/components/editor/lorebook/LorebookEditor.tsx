@@ -3,7 +3,7 @@
  * Two-panel: entry list sidebar + detail editor.
  */
 
-import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import React, { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import {
   AlertCircle,
   Book,
@@ -108,6 +108,8 @@ function LorebookEditorInner({
   customContext,
   attachment,
   focusEntry,
+  initialEntry,
+  onEntryViewed,
 }: LorebookEditorProps): React.ReactElement {
   const normalizedPropLorebook = useMemo(
     () => normalizeCharacterBook(lorebook),
@@ -115,9 +117,12 @@ function LorebookEditorInner({
   );
 
   const [draftLorebook, setDraftLorebook] = useState<CharacterBook>(normalizedPropLorebook);
-  const [selectedEntryIndex, setSelectedEntryIndex] = useState(0);
+  const [initialIndex] = useState(() =>
+    initialEntry ? normalizedPropLorebook.entries.findIndex((entry) => entry.id === initialEntry.id) : -1,
+  );
+  const [selectedEntryIndex, setSelectedEntryIndex] = useState(Math.max(0, initialIndex));
   const [isBookSettingsOpen, setIsBookSettingsOpen] = useState(false);
-  const [isMobileViewOpen, setIsMobileViewOpen] = useState(false);
+  const [isMobileViewOpen, setIsMobileViewOpen] = useState(initialIndex >= 0 && initialEntry?.open === true);
   const [isRecursionMapOpen, setIsRecursionMapOpen] = useState(false);
   const [isOptionsOpen, setIsOptionsOpen] = useState(false);
   const optionsScrollTopRef = useRef(0);
@@ -157,6 +162,17 @@ function LorebookEditorInner({
   const bookDescription = draftLorebook.description ?? '';
   const safeSelectedIndex = selectedEntryIndex < entries.length ? selectedEntryIndex : 0;
   const selectedEntry = entries[safeSelectedIndex];
+  const selectedEntryId = selectedEntry?.id;
+  const onEntryViewedRef = useRef(onEntryViewed);
+  onEntryViewedRef.current = onEntryViewed;
+  useEffect(() => {
+    if (selectedEntryId !== undefined) onEntryViewedRef.current?.({ id: selectedEntryId, open: isMobileViewOpen });
+  }, [selectedEntryId, isMobileViewOpen]);
+
+  const entryListRef = useRef<HTMLDivElement>(null);
+  useLayoutEffect(() => {
+    if (initialIndex > 0) entryListRef.current?.querySelector('[data-selected]')?.scrollIntoView({ block: 'nearest' });
+  }, [initialIndex]);
 
   useEffect(() => {
     if (!isOptionsOpen) optionsScrollTopRef.current = 0;
@@ -901,7 +917,7 @@ function LorebookEditorInner({
           </div>
         )}
 
-        <div className="min-h-0 flex-1 space-y-1.5 overflow-y-auto p-2.5">
+        <div ref={entryListRef} className="min-h-0 flex-1 space-y-1.5 overflow-y-auto p-2.5">
           {entries.length === 0 ? (
             <div className="flex h-full min-h-40 flex-col items-center justify-center px-4 py-10 text-center text-fg-subtle">
               <Book className="mb-3 h-10 w-10 opacity-40" />
