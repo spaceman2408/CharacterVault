@@ -3,7 +3,7 @@ import { afterEach, expect, it, vi } from 'vitest';
 vi.mock('../../src/utils/thumbnail', () => ({ generatePortraitThumbnail: vi.fn(async () => 'data:image/webp;base64,T') }));
 
 const { characterDb } = await import('../../src/db/CharacterDatabase');
-const { ensurePersonaThumbnails } = await import('../../src/services/chat/personaVault');
+const { commitPersonas, ensurePersonaThumbnails, savePersona } = await import('../../src/services/chat/personaVault');
 const { characterSettingsService } = await import('../../src/services/CharacterSettingsService');
 const { DEFAULT_CHARACTER_VAULT_SETTINGS } = await import('../../src/db/characterTypes');
 
@@ -14,6 +14,23 @@ afterEach(() => vi.restoreAllMocks());
 function runTransactions() {
   vi.spyOn(characterDb, 'transaction').mockImplementation((async (...args: unknown[]) => (args.at(-1) as () => unknown)()) as never);
 }
+
+it('includes every nested settings table when creating a persona without a portrait', async () => {
+  runTransactions();
+  vi.spyOn(characterSettingsService, 'getSettings').mockResolvedValue({ ...DEFAULT_CHARACTER_VAULT_SETTINGS, id: 'app-settings' });
+  const empty = { primaryKeys: async () => [] };
+  vi.spyOn(characterDb.personaPortraits, 'toCollection').mockReturnValue(empty as never);
+  vi.spyOn(characterDb.personaThumbnails, 'toCollection').mockReturnValue(empty as never);
+  const put = vi.spyOn(characterDb.settings, 'put').mockResolvedValue('app-settings');
+  const entry = { id: 'new', name: 'Pilot', description: '' };
+
+  await commitPersonas(current => savePersona(current, entry, false));
+
+  const [parent, nested] = vi.mocked(characterDb.transaction).mock.calls;
+  const tables = (args: unknown[]) => args.slice(1, -1).flat();
+  expect(tables(parent)).toEqual(expect.arrayContaining(tables(nested)));
+  expect(put.mock.calls[0][0].chat?.personaLibrary.items).toContainEqual(expect.objectContaining(entry));
+});
 
 it('stores a smaller thumbnail for personas with a portrait', async () => {
   runTransactions();

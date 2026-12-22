@@ -19,7 +19,8 @@ export async function readPersonaVault(portraits: boolean): Promise<PersonaLibra
 }
 
 export function commitPersonas(update: (current: PersonaLibrary) => PersonaLibrary) {
-  return characterDb.transaction('rw', characterDb.settings, characterDb.personaPortraits, async () => {
+  const tables = [characterDb.settings, characterDb.personaPortraits, characterDb.personaThumbnails];
+  return characterDb.transaction('rw', tables, async () => {
     const settings = await characterSettingsService.getSettings({ includePortraits: true });
     const chat = normalizeChatSettings(settings.chat);
     const next = normalizePersonaLibrary(update(chat.personaLibrary));
