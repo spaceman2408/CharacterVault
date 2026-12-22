@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>CharacterVault | Write, organize and chat with AI character cards</title>
   <meta name="description" content="A free home for your AI roleplay characters. Write SillyTavern V2/V3 cards, build lorebooks and chat with your characters in the browser. Open source, stored on your device, no account.">
-  <meta name="theme-color" content="#1b1747">
+  <meta name="theme-color" content="#0a0c12">
   <meta name="color-scheme" content="dark">
   <link rel="canonical" href="https://charactervault.app/">
   <meta property="og:site_name" content="CharacterVault">
@@ -16,7 +16,7 @@
   <meta property="og:image" content="https://charactervault.app/assets/og.png">
   <meta property="og:image:width" content="1200">
   <meta property="og:image:height" content="630">
-  <meta property="og:image:alt" content="A fan of illustrated character cards under a large moon, with the words Your characters live here">
+  <meta property="og:image:alt" content="A fan of anime character cards in front of a planet at night, with the words Your characters live here">
   <meta name="twitter:card" content="summary_large_image">
   <link rel="icon" type="image/svg+xml" href="assets/CharacterVaultFavicon.svg">
   <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -65,18 +65,8 @@
 
   <main id="main">
     <section class="hero" id="top">
-      <div class="hero-sky" aria-hidden="true">
-        <svg class="stars" viewBox="0 0 1440 700" preserveAspectRatio="xMidYMin slice">
-          <path d="M150 150l5 14 14 5-14 5-5 14-5-14-14-5 14-5zM1262 204l6 16 16 6-16 6-6 16-6-16-16-6 16-6zM1080 92l4 10 10 4-10 4-4 10-4-10-10-4 10-4zM296 372l4 10 10 4-10 4-4 10-4-10-10-4 10-4z"/>
-          <g><circle cx="80" cy="300" r="2.5"/><circle cx="232" cy="96" r="2"/><circle cx="352" cy="214" r="1.8"/><circle cx="60" cy="470" r="2"/><circle cx="430" cy="82" r="2.4"/><circle cx="980" cy="66" r="2"/><circle cx="1180" cy="330" r="2.4"/><circle cx="1370" cy="118" r="2.2"/><circle cx="1396" cy="400" r="2"/><circle cx="1120" cy="180" r="1.6"/><circle cx="700" cy="74" r="1.8"/><circle cx="196" cy="240" r="1.6"/></g>
-        </svg>
-        <div class="moon"></div>
-        <svg class="hills" viewBox="0 0 1440 420" preserveAspectRatio="xMidYMax slice">
-          <path class="hill-far" d="M0 190c120-70 220-80 340-30s210 20 330-20 230-60 360-10 260 40 410-40v330H0z"/>
-          <g class="lighthouse" transform="translate(0 40)"><path d="M1216 128l6-62h20l6 62zM1218 58h28v8h-28zM1232 40l12 18h-24z"/><path class="lamp" d="M1224 58h16v8h-16z"/></g>
-          <path class="hill-mid" d="M0 250c160-60 300-40 460 0s300 40 480-10 330-50 500 10v170H0z"/>
-          <path class="hill-near" d="M0 312c220-40 400-30 620-6s520 26 820-16v130H0z"/>
-        </svg>
+      <div class="places" id="places" aria-hidden="true">
+        <img class="on" src="assets/places/nadia.webp" data-place="nadia" alt="" width="1920" height="1097" fetchpriority="high">
       </div>
 
       <div class="wrap hero-copy">
@@ -95,17 +85,17 @@
 
       <div class="wheel" id="wheel" role="group" aria-label="What a vault holds">
         <div class="wheel-cards">
-          <button type="button" class="card" style="--o:-3" data-sky="companion"><img src="assets/art/companion.svg" alt="" width="300" height="400"><span><b>Companion</b><i>SillyTavern link</i></span></button>
-          <button type="button" class="card" style="--o:-2" data-sky="fen"><img src="assets/art/wanderer.svg" alt="" width="300" height="400"><span><b>Fen</b><i>Character</i></span></button>
-          <button type="button" class="card" style="--o:-1" data-sky="orrin"><img src="assets/art/orrin.svg" alt="" width="300" height="400"><span><b>Orrin the Grey</b><i>Character</i></span></button>
-          <button type="button" class="card" style="--o:0" data-sky="knight" aria-pressed="true"><img src="assets/art/knight.svg" alt="" width="300" height="400"><span><b>Sir Aldous</b><i>Character</i></span></button>
-          <button type="button" class="card" style="--o:1" data-sky="queen"><img src="assets/art/queen.svg" alt="" width="300" height="400"><span><b>Queen Isolde</b><i>Character</i></span></button>
-          <button type="button" class="card" style="--o:2" data-sky="saltmere"><img src="assets/art/saltmere.svg" alt="" width="300" height="400"><span><b>Saltmere</b><i>Lorebook</i></span></button>
-          <button type="button" class="card" style="--o:3" data-sky="wren"><img src="assets/art/wren.svg" alt="" width="300" height="400"><span><b>Wren</b><i>Persona</i></span></button>
+          <button type="button" class="card" style="--o:-3" data-place="fen"><img src="assets/cast/fen.webp" alt="" width="640" height="936"><span><b>Fen</b><i>Character</i></span></button>
+          <button type="button" class="card" style="--o:-2" data-place="wren"><img src="assets/cast/wren.webp" alt="" width="640" height="936"><span><b>Wren</b><i>Persona</i></span></button>
+          <button type="button" class="card" style="--o:-1" data-place="orrin"><img src="assets/cast/orrin.webp" alt="" width="640" height="936"><span><b>Orrin the Grey</b><i>Character</i></span></button>
+          <button type="button" class="card" style="--o:0" data-place="nadia" aria-pressed="true"><img src="assets/cast/nadia.webp" alt="" width="640" height="936"><span><b>Nadia Chen</b><i>Character</i></span></button>
+          <button type="button" class="card" style="--o:1" data-place="knight"><img src="assets/cast/knight.webp" alt="" width="640" height="936"><span><b>Sir Aldous</b><i>Character</i></span></button>
+          <button type="button" class="card" style="--o:2" data-place="queen"><img src="assets/cast/queen.webp" alt="" width="640" height="936"><span><b>Queen Isolde</b><i>Character</i></span></button>
+          <button type="button" class="card" style="--o:3" data-place="saltmere"><img src="assets/cast/saltmere.webp" alt="" width="640" height="936"><span><b>Saltmere</b><i>Lorebook</i></span></button>
         </div>
         <div class="wheel-line">
           <button type="button" class="round" id="wheel-prev" aria-label="Previous card"><svg><use href="#i-prev"/></svg></button>
-          <p id="wheel-text" aria-live="polite">“I swore an oath to this door. You may knock.”</p>
+          <p id="wheel-text" aria-live="polite">“Tell me you brought the spare seal.”</p>
           <button type="button" class="round" id="wheel-next" aria-label="Next card"><svg><use href="#i-next"/></svg></button>
         </div>
       </div>
@@ -125,7 +115,7 @@
             <button type="button" class="btn btn-gold btn-small" id="studio-go">Generate character</button>
           </div>
           <div class="studio-card">
-            <img src="assets/art/orrin.svg" alt="" width="300" height="400" loading="lazy">
+            <img src="assets/cast/orrin.webp" alt="" width="640" height="936" loading="lazy">
             <dl aria-live="polite">
               <div><dt>Name</dt><dd>Orrin the Grey</dd></div>
               <div><dt>Description</dt><dd>Keeps the light at Saltmere. Counts every ship and resents each one that stops.</dd></div>
@@ -137,6 +127,7 @@
     </section>
 
     <section class="section" id="features">
+      <img class="backdrop" src="assets/places/shore.webp" alt="" width="1920" height="1097" loading="lazy">
       <div class="wrap">
         <div class="copy copy-wide">
           <h2>Then make every word&nbsp;yours.</h2>
@@ -144,7 +135,7 @@
         </div>
         <div class="editor" id="editor">
           <div class="editor-head">
-            <img src="assets/art/orrin.svg" alt="" width="300" height="400" loading="lazy">
+            <img src="assets/cast/orrin-face.webp" alt="" width="160" height="160" loading="lazy">
             <b>Orrin the Grey</b><span class="saved">Saved</span>
           </div>
           <div class="editor-tabs" aria-hidden="true"><span>Name</span><span class="on">Description</span><span>First Message</span><span>Greetings</span><span>Personality</span><span>Scenario</span><span>Examples</span><span>Lorebook</span><span>Creator Notes</span></div>
@@ -206,8 +197,7 @@
     </section>
 
     <section class="scene chat-scene" id="chat">
-      <div class="scene-moon" aria-hidden="true"></div>
-      <img class="chat-figure" src="assets/art/orrin-cut.svg" alt="" width="260" height="360" loading="lazy">
+      <img class="backdrop" src="assets/places/door.webp" alt="" width="1920" height="800" loading="lazy">
       <div class="wrap chat-grid">
         <div class="copy">
           <h2>Now knock on his&nbsp;door.</h2>
@@ -233,7 +223,8 @@
       </div>
     </section>
 
-    <section class="section day" id="lorebooks">
+    <section class="scene lore-scene" id="lorebooks">
+      <img class="backdrop" src="assets/places/saltmere.webp" alt="" width="1920" height="1097" loading="lazy">
       <div class="wrap lore-grid">
         <div class="copy">
           <h2>Say one word. Wake a&nbsp;world.</h2>
@@ -250,7 +241,7 @@
       </div>
     </section>
 
-    <section class="scene companion-scene" id="companion">
+    <section class="section" id="companion">
       <div class="wrap">
         <div class="copy copy-wide">
           <h2>SillyTavern is one&nbsp;hop&nbsp;away.</h2>
@@ -259,27 +250,18 @@
         <div class="transfer" id="transfer">
           <div class="dock"><b>Your vault</b></div>
           <div class="dock"><b>SillyTavern</b></div>
-          <button type="button" class="parcel" style="--row:0" data-name="Orrin the Grey"><img src="assets/art/orrin.svg" alt="" width="300" height="400" loading="lazy"><span><b>Orrin the Grey</b><i>Character</i></span><svg><use href="#i-arrow"/></svg></button>
-          <button type="button" class="parcel" style="--row:1" data-name="Wren"><img src="assets/art/wren.svg" alt="" width="300" height="400" loading="lazy"><span><b>Wren</b><i>Persona</i></span><svg><use href="#i-arrow"/></svg></button>
-          <button type="button" class="parcel" style="--row:2" data-name="Saltmere"><img src="assets/art/saltmere.svg" alt="" width="300" height="400" loading="lazy"><span><b>Saltmere</b><i>Lorebook</i></span><svg><use href="#i-arrow"/></svg></button>
+          <button type="button" class="parcel" style="--row:0" data-name="Orrin the Grey"><img src="assets/cast/orrin.webp" alt="" width="640" height="936" loading="lazy"><span><b>Orrin the Grey</b><i>Character</i></span><svg><use href="#i-arrow"/></svg></button>
+          <button type="button" class="parcel" style="--row:1" data-name="Wren"><img src="assets/cast/wren.webp" alt="" width="640" height="936" loading="lazy"><span><b>Wren</b><i>Persona</i></span><svg><use href="#i-arrow"/></svg></button>
+          <button type="button" class="parcel" style="--row:2" data-name="Saltmere"><img src="assets/cast/saltmere.webp" alt="" width="640" height="936" loading="lazy"><span><b>Saltmere</b><i>Lorebook</i></span><svg><use href="#i-arrow"/></svg></button>
         </div>
         <p class="sr-only" id="transfer-status" aria-live="polite"></p>
         <p class="links"><a href="https://vault.charactervault.app/#/companion">Set up the Companion</a></p>
       </div>
     </section>
 
-    <section class="section themes" id="themes" data-mode="dark">
-      <div class="wrap">
-        <div class="themes-head">
-          <h2>Ten ways to light the&nbsp;room.</h2>
-          <div class="swatches" id="swatches" role="group" aria-label="Themes"></div>
-        </div>
-        <img class="themes-shot" id="themes-shot" src="assets/themes/violet.webp" alt="The CharacterVault library in the Violet theme" width="1600" height="1000" loading="lazy">
-      </div>
-    </section>
-
     <section class="section" id="privacy">
       <div class="wrap own-grid">
+        <img class="library" src="assets/library.webp" alt="The CharacterVault library, with character cards for Nadia, Orrin, Sir Aldous and Queen Isolde" width="1600" height="1000" loading="lazy">
         <div class="copy">
           <h2>Nobody else has the&nbsp;key.</h2>
           <p>Your vault is stored in your own browser. There is no account to make and no server holding your characters. AI requests go straight from you to the provider you picked.</p>
@@ -319,19 +301,11 @@ docker compose up -d</code></pre>
     </section>
 
     <section class="scene finale">
-      <div class="scene-moon" aria-hidden="true"></div>
+      <img class="backdrop" src="assets/places/wren.webp" alt="" width="1920" height="1097" loading="lazy">
       <div class="wrap">
         <h2>Bring them home.</h2>
         <p>Import the cards you have, or write the first one tonight.</p>
         <a class="btn btn-gold" href="https://vault.charactervault.app/">Open your vault <svg><use href="#i-arrow"/></svg></a>
-      </div>
-      <div class="cast" aria-hidden="true">
-        <img src="assets/art/wanderer-cut.svg" alt="" width="260" height="360" loading="lazy">
-        <img src="assets/art/queen-cut.svg" alt="" width="260" height="360" loading="lazy">
-        <img src="assets/art/orrin-cut.svg" alt="" width="260" height="360" loading="lazy">
-        <img src="assets/art/knight-cut.svg" alt="" width="260" height="360" loading="lazy">
-        <img src="assets/art/wren-cut.svg" alt="" width="260" height="360" loading="lazy">
-        <img src="assets/art/companion-cut.svg" alt="" width="260" height="360" loading="lazy">
       </div>
     </section>
   </main>

@@ -30,7 +30,7 @@ document.addEventListener('keydown', (event) => {
 /* Hero wheel */
 
 const LINES = {
-  companion: 'Carries your cards to SillyTavern and back.',
+  nadia: '“Tell me you brought the spare seal.”',
   fen: '“Quiet. You walk like a wedding.”',
   orrin: '“We’re closed. It’s a lighthouse. Go away.”',
   knight: '“I swore an oath to this door. You may knock.”',
@@ -38,10 +38,28 @@ const LINES = {
   saltmere: 'Harbors, guilds and smugglers. One world for the whole cast.',
   wren: 'This one is you. Pick who you are in every chat.',
 };
-const hero = $('#top');
+const places = $('#places');
 const wheel = $('#wheel');
 const cards = $$('.card', wheel);
 let current = cards.findIndex((card) => card.getAttribute('aria-pressed') === 'true');
+
+const placeFor = (name) => {
+  const found = $(`[data-place="${name}"]`, places);
+  if (found) return found;
+  const image = new Image();
+  image.alt = '';
+  image.dataset.place = name;
+  image.src = `assets/places/${name}.webp`;
+  places.append(image);
+  return image;
+};
+
+const showPlace = async (name) => {
+  const image = placeFor(name);
+  await image.decode().catch(() => {});
+  if (cards[current].dataset.place !== name) return;
+  $$('img', places).forEach((other) => other.classList.toggle('on', other === image));
+};
 
 const turnTo = (index) => {
   const count = cards.length;
@@ -55,9 +73,10 @@ const turnTo = (index) => {
     card.style.setProperty('--o', String(offset));
     card.setAttribute('aria-pressed', String(offset === 0));
   });
-  const { sky } = cards[current].dataset;
-  hero.dataset.sky = sky;
-  $('#wheel-text').textContent = LINES[sky];
+  const { place } = cards[current].dataset;
+  $('#wheel-text').textContent = LINES[place];
+  showPlace(place);
+  [current - 1, current + 1].forEach((next) => placeFor(cards[(next + count) % count].dataset.place));
 };
 
 cards.forEach((card, i) => card.addEventListener('click', () => turnTo(i)));
@@ -226,52 +245,6 @@ $$('.parcel').forEach((parcel) => {
     label();
   });
 });
-
-/* Themes. Colors match src/themes in the app. */
-
-const THEMES = [
-  ['light', 'Light', '#f7f5fb', '#7c3aed'],
-  ['paper', 'Paper', '#f4ecdc', '#853d13'],
-  ['pastel', 'Pastel', '#fceef4', '#9c3465'],
-  ['sky', 'Sky', '#eaf3fa', '#0b5f94'],
-  ['dark', 'Dark', '#1e1e1e', '#007acc'],
-  ['black', 'Black', '#000000', '#7cb7ff'],
-  ['violet', 'Violet', '#150f24', '#b794f6'],
-  ['forest', 'Forest', '#101a14', '#7fcf95'],
-  ['ember', 'Ember', '#1b1310', '#ff9b5e'],
-  ['contrast', 'High contrast', '#000000', '#ffe500'],
-];
-const themes = $('#themes');
-const shot = $('#themes-shot');
-let wantedTheme = '';
-
-const showTheme = ([id, label, bg]) => {
-  wantedTheme = id;
-  $$('button', $('#swatches')).forEach((button) => button.setAttribute('aria-pressed', String(button.dataset.theme === id)));
-  const next = new Image();
-  next.onload = () => {
-    if (wantedTheme !== id) return;
-    shot.src = next.src;
-    shot.alt = `The CharacterVault library in the ${label} theme`;
-    themes.style.setProperty('--room', bg);
-    themes.dataset.mode = ['light', 'paper', 'pastel', 'sky'].includes(id) ? 'light' : 'dark';
-  };
-  next.src = `assets/themes/${id}.webp`;
-};
-
-for (const theme of THEMES) {
-  const [id, label, bg, accent] = theme;
-  const button = document.createElement('button');
-  button.type = 'button';
-  button.className = 'swatch';
-  button.dataset.theme = id;
-  button.style.setProperty('--bg', bg);
-  button.style.setProperty('--accent', accent);
-  button.setAttribute('aria-pressed', String(id === 'violet'));
-  button.innerHTML = `<i></i>${label}`;
-  button.addEventListener('click', () => showTheme(theme));
-  $('#swatches').append(button);
-}
 
 /* Copy the self-host commands */
 
