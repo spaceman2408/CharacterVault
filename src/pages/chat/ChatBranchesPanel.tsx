@@ -235,9 +235,11 @@ export function ChatBranchesPanel({
         </div>
       )}
       <div ref={listRef} className="relative flex-1 overflow-y-auto px-4 py-4">
-        <p className="mb-4 text-sm leading-relaxed text-fg">Branches are alternate conversation paths. Indented cards continue from their parent; earlier messages are shared. Select a card to view its messages. Highlighted cards form your current path; Here marks your position. Use a path number or Parent link to locate a card.</p>
         {hasBranches ? (
-          renderRuns(outline, 0)
+          <>
+            <p className="mb-4 text-sm text-fg-muted">Highlighted cards are the path you're on.</p>
+            {renderRuns(outline, 0)}
+          </>
         ) : (
           <p className="text-sm text-fg-muted">No branches yet. Use Branch on a message to start one.</p>
         )}
