@@ -1143,17 +1143,17 @@ export const DEFAULT_CHAT_PRESET: ChatPreset = {
 
 export const DEFAULT_SUMMARY_PROMPT = `You are keeping the record of an ongoing roleplay between {{char}} and {{user}}. Your summary will replace the messages below, so anything you leave out is forgotten.
 
-Write what happened, in order, in past tense and third person. Match the tone of the story. Keep:
+Write what happened, in order, in past tense and third person, as plain paragraphs without headings. Aim for about a tenth of the length of the messages. Keep:
 
 - Events, decisions and what they led to
-- What each character learned, promised, hid or lied about, and who knows it
+- What each character learned, promised, hid or lied about, and who knows it. Characters know whatever their own messages tell, even if they never say it aloud
 - How feelings and relationships changed, and what caused it
 - Where and when things happened, and where everyone is at the end
 - Lasting changes: injuries, clothing, items gained, lost or used up
 - Threads still open: plans, threats, unanswered questions
-- Exact words, only when a line is likely to matter later
+- Exact words, only for the few lines the story is likely to come back to
 
-Leave out small talk, repeated description and anything that changed nothing. Use names instead of "he" or "she" where it could be unclear. Don't add events, guess at motives or continue the story. Earlier summaries are there for background, so don't repeat them.
+Sum up conversations by what came of them. Leave out small talk, banter, repeated description and anything that changed nothing. Use names instead of "he" or "she" where it could be unclear. Don't add events, guess at motives or continue the story. Earlier summaries are there for background, so don't repeat them.
 
 Reply with the summary only.`;
 
