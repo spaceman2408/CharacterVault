@@ -11,7 +11,7 @@ import type { SettingsDraft, SettingsPanelHelpers } from '../../../src/component
 afterEach(cleanup);
 
 const helpers = {
-  modelsByBaseUrl: {}, fetchModelsForUrl: vi.fn(), isFetchingModelsForUrl: () => false, modelFetchErrorForUrl: () => null,
+  modelsByBaseUrl: {}, fetchModelsForUrl: vi.fn(), isFetchingModelsForUrl: () => false, modelFetchErrorForUrl: () => null, openSection: vi.fn(),
 } as unknown as SettingsPanelHelpers;
 
 function setup(chat: Partial<SettingsDraft['chat']> = {}) {
@@ -52,6 +52,12 @@ it('keeps the reminder off until asked and its interval in range', () => {
   fireEvent.change(box, { target: { value: '4' } });
   fireEvent.blur(box);
   expect(seen.draft.chat).toMatchObject({ summaryReminder: true, summaryInterval: 10 });
+});
+
+it('jumps to the AI section', () => {
+  setup();
+  fireEvent.click(screen.getByRole('button', { name: 'Open AI settings' }));
+  expect(helpers.openSection).toHaveBeenCalledWith('ai');
 });
 
 it('blocks saving a model choice without a model', () => {

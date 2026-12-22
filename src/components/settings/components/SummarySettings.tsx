@@ -55,6 +55,13 @@ export const SummarySettings: React.FC<Pick<SettingsTabProps, 'draft' | 'setDraf
             isFetching={summaryModel?.baseUrl ? helpers.isFetchingModelsForUrl(summaryModel.baseUrl) : false}
             fetchError={summaryModel?.baseUrl ? helpers.modelFetchErrorForUrl(summaryModel.baseUrl) : null}
           />
+          <button
+            type="button"
+            onClick={() => helpers.openSection('ai')}
+            className="mt-3 min-h-11 rounded-lg border border-border-strong px-3 text-sm text-fg transition-colors hover:bg-hover outline-none! focus-visible:ring-2 focus-visible:ring-accent/50 md:min-h-9"
+          >
+            Open AI settings
+          </button>
         </div>
       )}
       <SettingsToggle
