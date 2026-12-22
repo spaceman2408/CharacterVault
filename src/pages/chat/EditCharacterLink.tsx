@@ -2,7 +2,7 @@ import React, { useRef } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { useCharacterContext } from '../../context';
 import type { CharacterSection } from '../../db/characterTypes';
-import { rememberEditorSection } from '../../utils/editorSection';
+import { visitEditorSection } from '../../utils/editorSection';
 
 interface EditCharacterLinkProps {
   characterId: string;
@@ -22,11 +22,11 @@ export function EditCharacterLink({ characterId, section, children, ...rest }: E
   const state = { fromChat: characterId };
 
   const open = async (event: React.MouseEvent) => {
-    if (section) rememberEditorSection(characterId, section);
     if (event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
     event.preventDefault();
     if (openingRef.current) return;
     openingRef.current = true;
+    visitEditorSection(characterId, section);
     try {
       await openCharacter(characterId);
       navigate('/', { state });
