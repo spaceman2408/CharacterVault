@@ -15,24 +15,31 @@ import {
 import {
   chatService,
   childrenOf,
+  isSummary,
+  resolveRange,
   subtreeSizes,
   type MacroNames,
+  type SummaryRange,
 } from '../../services/chat';
+import { messageSnippet } from '../../services/chat/macros';
 import { CharacterSettingsPanel } from '../../components/settings/CharacterSettingsPanel';
 import { ConfirmDialog } from '../../components/ui/ConfirmDialog';
 import { characterSettingsService } from '../../services/CharacterSettingsService';
-import { CHAT_TEXT_SCALE, type ChatStyle, type ChatWidth } from '../../db/characterTypes';
+import { CHAT_TEXT_SCALE, type ChatStyle, type ChatWidth, type VaultChatNode } from '../../db/characterTypes';
 import { ChatAIMenu } from './ChatAIMenu';
-import { CHAT_TEXT, ChatMessageItem } from './ChatMessageItem';
+import { CHAT_TEXT, ChatMessageItem, type RangeSpot } from './ChatMessageItem';
 import { ChatGreetingsPanel } from './ChatGreetingsPanel';
 import { ChatPageHeader } from './ChatPageHeader';
 import { ChatPathMessage, type ChatMessageActions } from './ChatPathMessage';
+import { ChatSummaryBar } from './ChatSummaryBar';
+import { ChatSummaryBlock } from './ChatSummaryBlock';
+import { ChatSummaryEditor } from './ChatSummaryEditor';
 import { ChatPersonaMenu } from './ChatPersonaMenu';
 import { ChatAuthorsNotePanel } from './ChatAuthorsNotePanel';
 import { ChatBranchesPanel } from './ChatBranchesPanel';
 import { ChatPromptInspector, ChatTokenMeter, type InspectedMessage } from './ChatPromptInspector';
 import { showEphemeralToast } from '../../utils/ephemeralToast';
-import { loadUnsentText, saveUnsentText } from '../../utils/chatUnsentText';
+import { loadUnsavedSummary, loadUnsentText, saveUnsavedSummary, saveUnsentText } from '../../utils/chatUnsentText';
 import { openChat, releaseOpening } from './chatOpening';
 import { useChatSession } from './useChatSession';
 import { useLiveCharacter } from './useLiveCharacter';
@@ -84,10 +91,27 @@ function ChatView({ characterId, chatId }: { characterId: string; chatId: string
   const [editRequest, setEditRequest] = useState<{ id: string; n: number } | null>(null);
   const inputRef = useRef<HTMLTextAreaElement>(null);
 
-  const { tree, path, draft } = session;
+  const { tree, path, items, draft } = session;
   const charName = character?.name ?? '';
   const { userName } = session;
   const names = useMemo<MacroNames>(() => ({ char: charName, user: userName }), [charName, userName]);
+  const [range, setRange] = useState<SummaryRange | null>(null);
+  const [writing, setWriting] = useState(() => loadUnsavedSummary(chatId));
+  const [reveal, setReveal] = useState<{ id: string; n: number } | null>(null);
+  const revealedRef = useRef(0);
+  const writingRange = useMemo(() => resolveRange(items, writing), [items, writing]);
+  /** Set while its range is on the branch being shown. */
+  const newSummary = writingRange?.complete ? writing : null;
+  const pickedRange = useMemo(() => resolveRange(items, range), [items, range]);
+  const picked = newSummary ? writingRange : pickedRange;
+  const spots = useMemo(() => {
+    const result = new Map<string, RangeSpot>();
+    if (!picked) return result;
+    for (const node of picked.nodes) result.set(node.id, 'inside');
+    if (picked.complete) result.set(picked.nodes[picked.nodes.length - 1].id, 'end');
+    result.set(picked.startId, 'start');
+    return result;
+  }, [picked]);
   const messageCounts = useMemo(() => subtreeSizes(tree), [tree]);
   const leaf = path.at(-1);
   const { rebuildPrompt } = session;
@@ -105,9 +129,11 @@ function ChatView({ characterId, chatId }: { characterId: string; chatId: string
     [inspectedNode, names.char, rebuildPrompt],
   );
   const lastRole = leaf?.role;
+  const tail = items.at(-1);
+  const leafFolded = !!tail && isSummary(tail);
   const leafHasChildren = leaf ? childrenOf(tree, leaf.id).length > 0 : false;
   /** The opening message while its greeting can still be changed. */
-  const openGreeting = leaf?.role === 'character' && leaf.parentId === null && !leafHasChildren ? leaf : undefined;
+  const openGreeting = leaf?.role === 'character' && leaf.parentId === null && !leafHasChildren && !leafFolded ? leaf : undefined;
   const impersonating = draft?.mode === 'impersonate';
   const { showReasoning } = session;
   const style = session.style;
@@ -129,6 +155,14 @@ function ChatView({ characterId, chatId }: { characterId: string; chatId: string
     const el = scrollRef.current;
     if (el && stickToBottomRef.current) el.scrollTop = el.scrollHeight;
   }, [path, draft, session.error]);
+
+  useLayoutEffect(() => {
+    if (!reveal || reveal.n === revealedRef.current) return;
+    revealedRef.current = reveal.n;
+    if (!items.some((item) => isSummary(item) && item.nodes.some((node) => node.id === reveal.id))) return;
+    stickToBottomRef.current = false;
+    scrollRef.current?.querySelector(`[data-message="${CSS.escape(reveal.id)}"]`)?.scrollIntoView({ block: 'center' });
+  }, [items, reveal]);
 
   // Messages settle and the footer grows after the first paint; keep a pinned view at the bottom while they do.
   useEffect(() => {
@@ -240,9 +274,31 @@ function ChatView({ characterId, chatId }: { characterId: string; chatId: string
         setInspecting(nodeId);
         setPanel('inspector');
       },
+      summarizeFrom: (startId) => setRange((prev) => ({ startId, endId: prev?.endId ?? null })),
+      summarizeTo: (endId) => setRange((prev) => prev && { ...prev, endId }),
     }),
     [setSwipe, swipeNext, switchBranch, editMessage, editAndRegenerate, deleteMessage, deleteSwipe, setHidden, branchFrom, regenerate, continueLast, runAtBottom],
   );
+
+  const closeNewSummary = () => {
+    if (writing) saveUnsavedSummary(chatId, writing.startId, writing.endId, '');
+    setWriting(null);
+  };
+
+  const showSummary = (nodeId: string) => {
+    requestAnimationFrame(() => {
+      scrollRef.current?.querySelector(`[data-summary="${CSS.escape(nodeId)}"]`)?.scrollIntoView({ block: 'nearest' });
+    });
+  };
+
+  const saveNewSummary = async (text: string) => {
+    if (!newSummary) return;
+    stickToBottomRef.current = false;
+    await session.setSummary(newSummary.endId, { startId: newSummary.startId, text });
+    closeNewSummary();
+    setRange(null);
+    showSummary(newSummary.endId);
+  };
 
   const shortcutRef = useRef<(event: KeyboardEvent) => void>(() => undefined);
   useEffect(() => {
@@ -250,9 +306,13 @@ function ChatView({ characterId, chatId }: { characterId: string; chatId: string
       if (event.defaultPrevented || event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return;
       if (settingsOpen || document.querySelector('dialog[open]')) return;
       if (event.key === 'Escape') {
-        if (!session.isGenerating) return;
-        event.preventDefault();
-        session.stop();
+        if (session.isGenerating) {
+          event.preventDefault();
+          session.stop();
+        } else if (range && !newSummary) {
+          event.preventDefault();
+          setRange(null);
+        }
         return;
       }
       if (event.key !== 'ArrowLeft' && event.key !== 'ArrowRight') return;
@@ -261,7 +321,7 @@ function ChatView({ characterId, chatId }: { characterId: string; chatId: string
       if (typing && !(target === inputRef.current && input === '')) return;
       if (session.isGenerating) return;
       const tip = path.at(-1);
-      if (!tip || tip.role !== 'character' || childrenOf(tree, tip.id).length > 0) return;
+      if (!tip || leafFolded || tip.role !== 'character' || childrenOf(tree, tip.id).length > 0) return;
       if (event.key === 'ArrowLeft') {
         if (tip.activeSwipe === 0) return;
         event.preventDefault();
@@ -291,6 +351,34 @@ function ChatView({ characterId, chatId }: { characterId: string; chatId: string
   }
 
   const busy = session.isGenerating;
+
+  const renderMessage = (node: VaultChatNode, folded: boolean) => {
+    const isCharacter = node.role === 'character';
+    const siblings = childrenOf(tree, node.parentId);
+    return (
+      <ChatPathMessage
+        key={node.id}
+        node={node}
+        names={names}
+        draft={draft?.nodeId === node.id ? draft : null}
+        isLast={node.id === leaf?.id}
+        folded={folded}
+        rangeSpot={spots.get(node.id)}
+        canEndRange={!newSummary && !!picked?.ends.has(node.id)}
+        hasChildren={childrenOf(tree, node.id).length > 0}
+        siblingIndex={siblings.findIndex((s) => s.id === node.id)}
+        siblingCount={siblings.length}
+        deleteCount={messageCounts.get(node.id)}
+        thumbnail={isCharacter ? character?.thumbnailData : node.personaId && session.personaAvatars.get(node.personaId)}
+        senderId={isCharacter ? characterId : node.personaId}
+        style={style}
+        showReasoning={showReasoning}
+        busy={busy}
+        editRequest={editRequest?.id === node.id ? editRequest.n : undefined}
+        actions={actions}
+      />
+    );
+  };
 
   return (
     <div
@@ -386,30 +474,40 @@ function ChatView({ characterId, chatId }: { characterId: string; chatId: string
 
           <main ref={scrollRef} onScroll={handleScroll} className="flex-1 overflow-y-auto [scrollbar-gutter:stable_both-edges]">
             <div ref={contentRef} className={`${width} mx-auto ${LIST_CLASS[style]}`} style={roleplayVars}>
-              {path.map((node, index) => {
-                const isCharacter = node.role === 'character';
-                const siblings = childrenOf(tree, node.parentId);
-                return (
-                  <ChatPathMessage
-                    key={node.id}
-                    node={node}
+              {items.map((item) =>
+                isSummary(item) ? (
+                  <ChatSummaryBlock
+                    key={`${item.node.id}:summary`}
+                    summary={item}
                     names={names}
-                    draft={draft?.nodeId === node.id ? draft : null}
-                    isLast={index === path.length - 1}
-                    hasChildren={childrenOf(tree, node.id).length > 0}
-                    siblingIndex={siblings.findIndex((s) => s.id === node.id)}
-                    siblingCount={siblings.length}
-                    deleteCount={messageCounts.get(node.id)}
-                    thumbnail={isCharacter ? character?.thumbnailData : node.personaId && session.personaAvatars.get(node.personaId)}
-                    senderId={isCharacter ? characterId : node.personaId}
                     style={style}
-                    showReasoning={showReasoning}
                     busy={busy}
-                    editRequest={editRequest?.id === node.id ? editRequest.n : undefined}
-                    actions={actions}
+                    reveal={reveal && item.nodes.some((node) => node.id === reveal.id) ? reveal.n : undefined}
+                    onEdit={(text) => void session.setSummary(item.node.id, { startId: item.nodes[0].id, text })}
+                    onRestore={() => {
+                      stickToBottomRef.current = false;
+                      void session.setSummary(item.node.id, undefined);
+                    }}
+                    renderOriginals={() => item.nodes.map((node) => renderMessage(node, true))}
                   />
-                );
-              })}
+                ) : (
+                  <React.Fragment key={item.id}>
+                    {renderMessage(item, false)}
+                    {newSummary && item.id === newSummary.endId && (
+                      <div className={inset}>
+                        <ChatSummaryEditor
+                          original=""
+                          unsaved={newSummary.text}
+                          busy={busy}
+                          onChange={(text) => saveUnsavedSummary(chatId, newSummary.startId, newSummary.endId, text)}
+                          onSave={(text) => void saveNewSummary(text)}
+                          onClose={closeNewSummary}
+                        />
+                      </div>
+                    )}
+                  </React.Fragment>
+                ),
+              )}
 
               {draft?.mode === 'reply' && (
                 <ChatMessageItem
@@ -514,6 +612,19 @@ function ChatView({ characterId, chatId }: { characterId: string; chatId: string
                 </div>
               </div>
             )}
+            {picked && !newSummary && !busy && (
+              <div className={`${width} mx-auto px-4 sm:px-6 pt-2`}>
+                <ChatSummaryBar
+                  range={picked}
+                  startText={messageSnippet(picked.nodes[0], names).slice(0, 200)}
+                  onWrite={() => {
+                    const endId = picked.nodes[picked.nodes.length - 1].id;
+                    setWriting({ startId: picked.startId, endId, text: '' });
+                  }}
+                  onCancel={() => setRange(null)}
+                />
+              </div>
+            )}
             <div className={`${width} mx-auto px-4 sm:px-6 pt-1.5 flex justify-end`}>
               <ChatTokenMeter
                 prompt={session.preview}
@@ -547,8 +658,8 @@ function ChatView({ characterId, chatId }: { characterId: string; chatId: string
                 onChange={(e) => setInput(e.target.value)}
                 onKeyDown={(e) => {
                   if (e.key === 'ArrowUp' && input === '' && !busy) {
-                    const mine = [...path].reverse().find((n) => n.role === 'user');
-                    if (mine) {
+                    const mine = [...items].reverse().find((n) => !isSummary(n) && n.role === 'user');
+                    if (mine && !isSummary(mine)) {
                       e.preventDefault();
                       setEditRequest((prev) => ({ id: mine.id, n: (prev?.n ?? 0) + 1 }));
                     }
@@ -612,7 +723,7 @@ function ChatView({ characterId, chatId }: { characterId: string; chatId: string
             busy={busy}
             onJump={(nodeId) => {
               stickToBottomRef.current = true;
-              void session.jumpTo(nodeId);
+              void session.jumpTo(nodeId).then(() => setReveal((prev) => ({ id: nodeId, n: (prev?.n ?? 0) + 1 })));
               if (!window.matchMedia('(min-width: 1024px)').matches) closePanel();
             }}
             onBack={() => {

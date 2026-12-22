@@ -29,8 +29,10 @@ import {
   buildChatTree,
   chatService,
   childrenOf,
+  foldSummaries,
   greetingsFromSpec,
   greetingForPersona,
+  isSummary,
   joinContinuation,
   moveLeaf,
   normalizeChatSettings,
@@ -41,6 +43,7 @@ import {
   summarizePrompt,
   type AssembledChatPrompt,
   type ChatLeafState,
+  type ChatPathItem,
   type ChatGenerationMode,
   type ChatTree,
 } from '../../services/chat';
@@ -69,6 +72,8 @@ export interface ChatSession {
   notFound: boolean;
   tree: ChatTree;
   path: VaultChatNode[];
+  /** The path as shown and sent: summaries in place of the messages they cover. */
+  items: ChatPathItem[];
   draft: ChatDraft | null;
   isGenerating: boolean;
   overflow: number;
@@ -120,6 +125,8 @@ export interface ChatSession {
   dismissDeleted: () => void;
   deleteSwipe: (nodeId: string) => Promise<void>;
   setHidden: (nodeId: string, hidden: boolean) => Promise<void>;
+  /** Saves a summary on the last message of its range; undefined restores the originals. */
+  setSummary: (nodeId: string, summary: VaultChatNode['summary']) => Promise<void>;
   branchFrom: (nodeId: string) => Promise<void>;
   switchBranch: (nodeId: string, delta: number) => Promise<void>;
   /** Back to where the chat was before the last jump between branches. */
@@ -197,6 +204,7 @@ export function useChatSession(opening: ChatOpening, character: Character | null
 
   const tree = useMemo(() => buildChatTree(nodes), [nodes]);
   const path = useMemo(() => resolveActivePath(tree, chat?.activeLeafId ?? null), [tree, chat?.activeLeafId]);
+  const items = useMemo(() => foldSummaries(path), [path]);
   const root = path[0];
   const rootHasChildren = root ? childrenOf(tree, root.id).length > 0 : false;
 
@@ -279,6 +287,13 @@ export function useChatSession(opening: ChatOpening, character: Character | null
     [],
   );
 
+  /** A message inside a summary must not be rewritten while it is out of sight. */
+  const isFolded = useCallback(
+    (nodeId: string) =>
+      foldSummaries(currentPath()).some((item) => isSummary(item) && item.nodes.some((node) => node.id === nodeId)),
+    [currentPath],
+  );
+
   const setLeaf = useCallback(
     async (leafId: string | null, jump = false) => {
       const currentChat = chatRef.current;
@@ -297,7 +312,7 @@ export function useChatSession(opening: ChatOpening, character: Character | null
       const fullPath = currentPath();
       const last = fullPath.at(-1) ?? null;
       const target = mode === 'swipe' || mode === 'continue' ? last : null;
-      if ((mode === 'swipe' || mode === 'continue') && target?.role !== 'character') return null;
+      if ((mode === 'swipe' || mode === 'continue') && (target?.role !== 'character' || isFolded(target.id))) return null;
 
       busyRef.current = true;
       setError(null);
@@ -449,7 +464,7 @@ export function useChatSession(opening: ChatOpening, character: Character | null
         }
       }
     },
-    [characterId, commit, currentPath, replaceNode],
+    [characterId, commit, currentPath, isFolded, replaceNode],
   );
 
   const generate = useCallback(async () => {
@@ -481,12 +496,12 @@ export function useChatSession(opening: ChatOpening, character: Character | null
 
   const setSwipe = useCallback(
     async (nodeId: string, index: number) => {
-      if (busyRef.current) return;
+      if (busyRef.current || isFolded(nodeId)) return;
       await chatService.setActiveSwipe(nodeId, index);
       if (!mountedRef.current) return;
       commit(nodesRef.current.map((n) => (n.id === nodeId ? { ...n, activeSwipe: index } : n)));
     },
-    [commit],
+    [commit, isFolded],
   );
 
   const swipeNext = useCallback(
@@ -535,7 +550,7 @@ export function useChatSession(opening: ChatOpening, character: Character | null
       if (index < 0) return;
       const next = path[index + 1];
       const nextIsTip =
-        next?.role === 'character' && index + 1 === path.length - 1 && childrenOf(buildChatTree(nodesRef.current), next.id).length === 0;
+        next?.role === 'character' && !isFolded(next.id) && index + 1 === path.length - 1 && childrenOf(buildChatTree(nodesRef.current), next.id).length === 0;
       if (!next) await run('reply');
       else if (nextIsTip) await run('swipe');
       else {
@@ -543,7 +558,7 @@ export function useChatSession(opening: ChatOpening, character: Character | null
         await run('reply');
       }
     },
-    [currentPath, editMessage, run, setLeaf],
+    [currentPath, editMessage, isFolded, run, setLeaf],
   );
 
   const deleteMessage = useCallback(
@@ -582,6 +597,14 @@ export function useChatSession(opening: ChatOpening, character: Character | null
     async (nodeId: string, hidden: boolean) => {
       if (busyRef.current) return;
       replaceNode(await chatService.setHidden(nodeId, hidden));
+    },
+    [replaceNode],
+  );
+
+  const setSummary = useCallback(
+    async (nodeId: string, summary: VaultChatNode['summary']) => {
+      if (busyRef.current) return;
+      replaceNode(await chatService.setSummary(nodeId, summary));
     },
     [replaceNode],
   );
@@ -660,6 +683,7 @@ export function useChatSession(opening: ChatOpening, character: Character | null
     notFound,
     tree,
     path,
+    items,
     draft,
     isGenerating,
     overflow,
@@ -699,6 +723,7 @@ export function useChatSession(opening: ChatOpening, character: Character | null
     dismissDeleted,
     deleteSwipe,
     setHidden,
+    setSummary,
     branchFrom,
     switchBranch,
     resumeBranch,

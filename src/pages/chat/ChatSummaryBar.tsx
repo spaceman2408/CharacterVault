@@ -1,0 +1,44 @@
+import React from 'react';
+import type { PickedRange } from '../../services/chat';
+import { activeText, countMessages } from '../../services/chat';
+import { estimateTokens } from '../../services/AIService';
+
+const buttonClass = 'rounded-lg px-3 py-1.5 font-semibold text-accent transition-colors hover:bg-accent-soft';
+const quietClass = 'rounded-lg px-3 py-1.5 font-medium transition-colors hover:bg-hover hover:text-fg';
+const number = new Intl.NumberFormat();
+
+interface ChatSummaryBarProps {
+  range: PickedRange;
+  /** The first message, as one line. */
+  startText: string;
+  onWrite: () => void;
+  onCancel: () => void;
+}
+
+export function ChatSummaryBar({ range, startText, onWrite, onCancel }: ChatSummaryBarProps): React.ReactElement {
+  const tokens = range.nodes.reduce((sum, node) => sum + (node.hidden ? 0 : estimateTokens(activeText(node))), 0);
+  return (
+    <div
+      role="status"
+      className="flex flex-wrap items-center gap-x-1 rounded-xl border border-accent/40 bg-surface py-1 pl-4 pr-1 text-sm text-fg-muted"
+    >
+      {range.complete ? (
+        <span className="mr-auto py-1.5">
+          {countMessages(range.nodes.length)} · ~{number.format(tokens)} tokens
+        </span>
+      ) : (
+        <span className="mr-auto min-w-0 flex-1 basis-48 truncate py-1.5">
+          Summarize from “{startText}” to…
+        </span>
+      )}
+      {range.complete && (
+        <button onClick={onWrite} className={buttonClass}>
+          Write my own
+        </button>
+      )}
+      <button onClick={onCancel} className={quietClass}>
+        Cancel
+      </button>
+    </div>
+  );
+}

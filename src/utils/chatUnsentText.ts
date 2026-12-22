@@ -41,6 +41,25 @@ export function saveUnsavedEdit(chatId: string, nodeId: string, original: string
   }
 }
 
+const NEW_SUMMARY = 'new-summary';
+
+/** A summary being written for a range that has none yet. */
+export function loadUnsavedSummary(chatId: string): { startId: string; endId: string; text: string } | null {
+  try {
+    const saved = JSON.parse(localStorage.getItem(editKey(chatId, NEW_SUMMARY)) ?? 'null') as { original?: unknown; text?: unknown } | null;
+    if (typeof saved?.original !== 'string' || typeof saved.text !== 'string') return null;
+    const [startId, endId] = saved.original.split('|');
+    return startId && endId ? { startId, endId, text: saved.text } : null;
+  } catch {
+    return null;
+  }
+}
+
+/** Blank text forgets it. */
+export function saveUnsavedSummary(chatId: string, startId: string, endId: string, text: string): void {
+  saveUnsavedEdit(chatId, NEW_SUMMARY, `${startId}|${endId}`, text.trim() ? text : null);
+}
+
 export function clearUnsentText(chatIds: readonly string[]): void {
   for (const id of chatIds) saveUnsentText(id, '');
   try {

@@ -7,6 +7,7 @@ import {
   foldSummaries,
   isSummary,
   resolveActivePath,
+  resolveRange,
   summarizePrompt,
 } from '../../src/services/chat';
 
@@ -128,5 +129,30 @@ describe('summaries in the prompt', () => {
     const count = (path: VaultChatNode[]) => assemble(path, 8192, { character }).worldInfo?.scan.activated.length;
     expect(count(plain)).toBe(1);
     expect(count(nodes)).toBe(1);
+  });
+});
+
+describe('resolveRange', () => {
+  const nodes = summarize(chain(8), 4, 5, 'S');
+  const resolve = (startId: string, endId: string | null) => resolveRange(foldSummaries(nodes), { startId, endId });
+
+  it('holds just the start until the end is picked', () => {
+    expect(resolve('n1', null)).toMatchObject({ complete: false, nodes: [{ id: 'n1' }], ends: new Set(['n2', 'n3']) });
+  });
+
+  it('spans the start to the end', () => {
+    const range = resolve('n1', 'n3');
+    expect(range?.complete).toBe(true);
+    expect(range?.nodes.map((n) => n.id)).toEqual(['n1', 'n2', 'n3']);
+  });
+
+  it('refuses an end before the start or past another summary', () => {
+    expect(resolve('n2', 'n1')?.complete).toBe(false);
+    expect(resolve('n1', 'n7')?.complete).toBe(false);
+  });
+
+  it('is gone when its start is summarized or on another branch', () => {
+    expect(resolve('n4', 'n7')).toBeNull();
+    expect(resolve('x', null)).toBeNull();
   });
 });

@@ -31,3 +31,40 @@ export function foldSummaries(path: readonly VaultChatNode[]): ChatPathItem[] {
   }
   return items.reverse();
 }
+
+export function countMessages(count: number): string {
+  return `${count} ${count === 1 ? 'message' : 'messages'}`;
+}
+
+export interface SummaryRange {
+  startId: string;
+  /** Null until the end is picked. */
+  endId: string | null;
+}
+
+export interface PickedRange {
+  startId: string;
+  /** Just the start while no end is picked. */
+  nodes: readonly VaultChatNode[];
+  complete: boolean;
+  /** Messages the range can end on: those after the start, up to the next summary. */
+  ends: ReadonlySet<string>;
+}
+
+/** Checks a pick against the branch being shown. Null when its start is gone or already summarized. */
+export function resolveRange(items: readonly ChatPathItem[], range: SummaryRange | null): PickedRange | null {
+  const start = range ? items.findIndex((item) => !isSummary(item) && item.id === range.startId) : -1;
+  if (!range || start < 0) return null;
+  const nodes: VaultChatNode[] = [];
+  for (const item of items.slice(start)) {
+    if (isSummary(item)) break;
+    nodes.push(item);
+  }
+  const end = nodes.findIndex((node) => node.id === range.endId);
+  return {
+    startId: range.startId,
+    nodes: nodes.slice(0, Math.max(0, end) + 1),
+    complete: end > 0,
+    ends: new Set(nodes.slice(1).map((node) => node.id)),
+  };
+}

@@ -1,5 +1,7 @@
 import React, { useEffect, useRef, useState } from 'react';
 import {
+  ArrowDownFromLine,
+  ArrowDownToLine,
   Check,
   ChevronLeft,
   ChevronRight,
@@ -23,6 +25,7 @@ import { formatChatText } from './formatChatText';
 
 const iconBtn =
   'p-1.5 rounded-md text-fg-subtle hover:text-accent hover:bg-accent-soft disabled:opacity-30 disabled:pointer-events-none transition-colors';
+const pickedBtn = 'p-1.5 rounded-md text-accent bg-accent-soft disabled:opacity-30 disabled:pointer-events-none';
 const actionBtn = `${iconBtn} opacity-100 md:opacity-0 md:group-hover:opacity-100 focus:opacity-100`;
 
 function CopyMessageButton({ text, disabled }: { text: string; disabled: boolean }): React.ReactElement {
@@ -140,9 +143,9 @@ interface StyleLook {
 // Italics use the editor's action color, or a muted tone while roleplay colors are off.
 /** Font sizes scaled by the chat's text size setting (`--chat-scale` on the page). */
 export const CHAT_TEXT = 'text-[length:calc(0.875rem*var(--chat-scale,1))]';
-const DOCUMENT_TEXT = 'text-[length:calc(1.0625rem*var(--chat-scale,1))]';
+export const DOCUMENT_TEXT = 'text-[length:calc(1.0625rem*var(--chat-scale,1))]';
 
-const MUTED_EM = '[&_em]:text-[var(--rp-action,var(--fg-muted))]';
+export const MUTED_EM = '[&_em]:text-[var(--rp-action,var(--fg-muted))]';
 // The accent bubble keeps its own text color: roleplay colors would not read on it.
 const OWN_COLORS = '[--rp-dialogue:currentColor] [--rp-action:currentColor] [--rp-narration:currentColor]';
 
@@ -193,6 +196,8 @@ const LOOKS: Record<ChatStyle, StyleLook> = {
   },
 };
 
+export type RangeSpot = 'start' | 'inside' | 'end';
+
 export interface ChatMessageItemProps {
   node: VaultChatNode;
   name: string;
@@ -220,6 +225,10 @@ export interface ChatMessageItemProps {
   onRegenerate?: () => void;
   onContinue?: () => void;
   onInspect?: () => void;
+  onSummarizeFrom?: () => void;
+  /** Set while a summary range is being picked and could end here. */
+  onSummarizeTo?: () => void;
+  rangeSpot?: RangeSpot;
   /** Raw text to start editing from (macros unfilled). */
   rawText: string;
   /** Changes to a new number to open this message for editing. */
@@ -249,6 +258,9 @@ export function ChatMessageItem({
   onRegenerate,
   onContinue,
   onInspect,
+  onSummarizeFrom,
+  onSummarizeTo,
+  rangeSpot,
   rawText,
   editRequest,
 }: ChatMessageItemProps): React.ReactElement {
@@ -352,6 +364,30 @@ export function ChatMessageItem({
             {node.hidden ? <Eye className="w-3.5 h-3.5" /> : <EyeOff className="w-3.5 h-3.5" />}
           </button>
         )}
+        {onSummarizeFrom && (
+          <button
+            className={rangeSpot === 'start' ? pickedBtn : actionBtn}
+            onClick={onSummarizeFrom}
+            disabled={busy || streaming}
+            aria-pressed={rangeSpot === 'start'}
+            title="Summarize from here"
+            aria-label="Summarize from here"
+          >
+            <ArrowDownFromLine className="w-3.5 h-3.5" />
+          </button>
+        )}
+        {onSummarizeTo && (
+          <button
+            className={rangeSpot === 'end' ? pickedBtn : iconBtn}
+            onClick={onSummarizeTo}
+            disabled={busy || streaming}
+            aria-pressed={rangeSpot === 'end'}
+            title="Summarize to here"
+            aria-label="Summarize to here"
+          >
+            <ArrowDownToLine className="w-3.5 h-3.5" />
+          </button>
+        )}
         {onBranch && (
           <button className={actionBtn} onClick={onBranch} disabled={busy} title="Branch from here" aria-label="Branch from here">
             <GitBranch className="w-3.5 h-3.5" />
@@ -377,7 +413,10 @@ export function ChatMessageItem({
   const showHeader = look.showName || !!branches || (actionsInHeader && editing === null);
 
   return (
-    <div className={look.root(isUser)}>
+    <div
+      data-message={node.id}
+      className={`${look.root(isUser)} ${rangeSpot ? 'shadow-[-3px_0_0_var(--accent)]' : ''}`}
+    >
       {floating && editing === null && (
         <div className="absolute -top-4 right-2 z-10 flex md:hidden md:group-hover:flex md:focus-within:flex items-center rounded-lg border border-border bg-surface px-0.5 shadow-sm">
           {statsButton}

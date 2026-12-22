@@ -1,7 +1,7 @@
 import React, { memo } from 'react';
 import type { ChatStyle, VaultChatNode } from '../../db/characterTypes';
 import { activeText, applyChatMacros, joinContinuation, messageContext, type MacroNames } from '../../services/chat';
-import { ChatMessageItem } from './ChatMessageItem';
+import { ChatMessageItem, type RangeSpot } from './ChatMessageItem';
 import type { ChatDraft, ChatSession } from './useChatSession';
 
 export interface ChatMessageActions
@@ -14,6 +14,8 @@ export interface ChatMessageActions
   openBranches: (parentId: string | null) => void;
   openGreetings: () => void;
   inspect: (nodeId: string) => void;
+  summarizeFrom: (nodeId: string) => void;
+  summarizeTo: (nodeId: string) => void;
 }
 
 interface ChatPathMessageProps {
@@ -22,6 +24,11 @@ interface ChatPathMessageProps {
   /** Set only on the message being swiped or continued. */
   draft: ChatDraft | null;
   isLast: boolean;
+  /** Inside an opened summary: it can be read and edited, not rewritten or summarized again. */
+  folded?: boolean;
+  /** Where it sits in the range being picked for a summary. */
+  rangeSpot?: RangeSpot;
+  canEndRange?: boolean;
   hasChildren: boolean;
   siblingIndex: number;
   siblingCount: number;
@@ -41,6 +48,9 @@ export const ChatPathMessage = memo(function ChatPathMessage({
   names,
   draft,
   isLast,
+  folded = false,
+  rangeSpot,
+  canEndRange = false,
   hasChildren,
   siblingIndex,
   siblingCount,
@@ -56,7 +66,7 @@ export const ChatPathMessage = memo(function ChatPathMessage({
   const isCharacter = node.role === 'character';
   const context = messageContext(node, names);
   const isGreeting = isCharacter && node.parentId === null;
-  const isTip = isLast && !hasChildren;
+  const isTip = isLast && !hasChildren && !folded;
 
   let display = activeText(node);
   let reasoning = node.reasoning?.[node.activeSwipe] ?? '';
@@ -123,6 +133,9 @@ export const ChatPathMessage = memo(function ChatPathMessage({
       onBranch={isLast ? undefined : () => void actions.branchFrom(node.id)}
       onRegenerate={isTip && isCharacter && !isGreeting ? () => actions.runAtBottom(actions.regenerate) : undefined}
       onContinue={isTip && isCharacter ? () => actions.runAtBottom(actions.continueLast) : undefined}
+      onSummarizeFrom={folded ? undefined : () => actions.summarizeFrom(node.id)}
+      onSummarizeTo={canEndRange ? () => actions.summarizeTo(node.id) : undefined}
+      rangeSpot={rangeSpot}
       onInspect={isCharacter && !isGreeting ? () => actions.inspect(node.id) : undefined}
     />
   );

@@ -27,7 +27,16 @@ export {
   type ChatPromptResult,
   type ChatPromptSection,
 } from './ChatPromptBuilder';
-export { foldSummaries, isSummary, type ChatPathItem, type ChatSummary } from './chatSummary';
+export {
+  countMessages,
+  foldSummaries,
+  isSummary,
+  resolveRange,
+  type ChatPathItem,
+  type ChatSummary,
+  type PickedRange,
+  type SummaryRange,
+} from './chatSummary';
 export { summarizePrompt } from './promptSummary';
 export {
   assembleChatPrompt,

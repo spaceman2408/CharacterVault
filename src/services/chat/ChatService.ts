@@ -218,7 +218,7 @@ export class ChatService {
     nodeId: string,
     change: (
       node: VaultChatNode,
-    ) => Partial<Pick<VaultChatNode, 'swipes' | 'activeSwipe' | 'edited' | 'activations' | 'reasoning' | 'hidden'>> | null,
+    ) => Partial<Pick<VaultChatNode, 'swipes' | 'activeSwipe' | 'edited' | 'activations' | 'reasoning' | 'hidden' | 'summary'>> | null,
   ): Promise<VaultChatNode | null> {
     return characterDb.transaction('rw', [characterDb.chats, characterDb.chatNodes], async () => {
       const node = await characterDb.chatNodes.get(nodeId);
@@ -263,6 +263,11 @@ export class ChatService {
 
   setHidden(nodeId: string, hidden: boolean): Promise<VaultChatNode | null> {
     return this.patchNode(nodeId, () => ({ hidden }));
+  }
+
+  /** Undefined brings the originals back. */
+  setSummary(nodeId: string, summary: VaultChatNode['summary']): Promise<VaultChatNode | null> {
+    return this.patchNode(nodeId, () => ({ summary }));
   }
 
   deleteSwipe(nodeId: string, index: number): Promise<VaultChatNode | null> {
