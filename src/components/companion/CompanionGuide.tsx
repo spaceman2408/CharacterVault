@@ -72,10 +72,12 @@ export function CompanionGuide() {
           <Step number={3} title="Connect to CharacterVault">
             <p>Still in <b>Extensions</b>, open <b>CharacterVault Companion</b>.</p>
             {hosted
-              ? <p>Leave <b>CharacterVault URL</b> empty and choose <b>Connect to CharacterVault</b>.</p>
+              ? <p>Choose <b>Connect to CharacterVault</b>. Leave <b>CharacterVault URL</b> empty, it already uses this Vault.</p>
               : <>
-                <p>Paste this address into <b>CharacterVault URL</b>, then choose <b>Connect to CharacterVault</b>.</p>
+                <p>You're self-hosting CharacterVault, so paste its address into <b>CharacterVault URL</b>:</p>
                 <CopyField value={location.origin + location.pathname} label="Copy Vault address" />
+                <p className="text-fg-muted">Only self-hosted Vaults need this. For vault.charactervault.app, leave it empty.</p>
+                <p>Then choose <b>Connect to CharacterVault</b>.</p>
               </>}
             <Shot src={connectShot} width={646} height={480} alt="The CharacterVault Companion panel with Connect to CharacterVault highlighted" />
           </Step>

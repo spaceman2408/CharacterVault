@@ -44,4 +44,5 @@ it('gives the address to paste when the Vault is not the default one', () => {
   fireEvent.click(screen.getByRole('button', { name: 'Show me how' }));
   expect(screen.getByText(location.origin + location.pathname)).toBeTruthy();
   expect(screen.getByRole('button', { name: 'Copy extension link' })).toBeTruthy();
+  expect(screen.getByText(/Only self-hosted Vaults need this/)).toBeTruthy();
 });
