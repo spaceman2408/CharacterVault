@@ -1,6 +1,8 @@
 import React, { useState } from 'react';
-import { Book, Plus } from 'lucide-react';
+import { Book, Download, Plus } from 'lucide-react';
 import type { CharacterListItem, LorebookListItem } from '../../db/characterTypes';
+import { useTavernLorebooks } from '../../hooks/useTavernLorebooks';
+import { lorebookService } from '../../services/LorebookService';
 import { showEphemeralToast } from '../../utils/ephemeralToast';
 import type { VaultLibrary } from './useVaultLibrary';
 import { VaultLibraryView, type VaultItemActions } from './VaultLibraryView';
@@ -27,6 +29,7 @@ export function LorebookVaultView({
   onExport,
   onRequestCreate,
 }: LorebookVaultViewProps): React.ReactElement {
+  const tavern = useTavernLorebooks();
   const [exportingId, setExportingId] = useState<string | null>(null);
 
   const handleExport = async (id: string) => {
@@ -43,11 +46,24 @@ export function LorebookVaultView({
   };
 
   return (
+    <>
     <VaultLibraryView
       noun={['lorebook', 'lorebooks']}
       items={items}
       library={library}
       isLoading={isLoading}
+      beforeToolbar={tavern.connected && (
+        <div className="mb-4 flex justify-end">
+          <button
+            type="button"
+            onClick={tavern.openImport}
+            className="inline-flex items-center gap-2 rounded-xl bg-accent px-4 py-2.5 text-sm font-medium text-accent-fg shadow-sm hover:opacity-90"
+          >
+            <Download className="size-4" />
+            Import from SillyTavern
+          </button>
+        </div>
+      )}
       actions={actions}
       deleteMessage="Snapshots and chats are deleted too, and linked characters lose it."
       gridClassName="grid grid-cols-1 gap-3 sm:grid-cols-2 sm:gap-5 lg:grid-cols-3 md:gap-6"
@@ -79,8 +95,12 @@ export function LorebookVaultView({
           onOpenCharacter={onOpenCharacter}
           onExport={(id) => void handleExport(id)}
           isExporting={exportingId === item.id}
+          onSend={tavern.connected ? (id) => tavern.send(id, () => lorebookService.get(id)) : undefined}
+          isSending={tavern.sendingId === item.id}
         />
       )}
     />
+    {tavern.dialogs}
+    </>
   );
 }

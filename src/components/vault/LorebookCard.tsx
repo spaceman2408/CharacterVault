@@ -1,5 +1,5 @@
 import React from 'react';
-import { Book, Copy, Download, Loader2, Trash2, User, Users } from 'lucide-react';
+import { Book, Copy, Download, Loader2, Send, Trash2, User, Users } from 'lucide-react';
 import type { CharacterListItem, LorebookListItem } from '../../db/characterTypes';
 import { formatRelativeTime } from './utils';
 import {
@@ -77,6 +77,9 @@ export interface LorebookCardProps {
   onOpenCharacter: (characterId: string) => void;
   onExport: (id: string) => void;
   isExporting: boolean;
+  /** Set while SillyTavern is connected. */
+  onSend?: (id: string) => void;
+  isSending: boolean;
 }
 
 export function LorebookCard({
@@ -87,6 +90,8 @@ export function LorebookCard({
   onOpenCharacter,
   onExport,
   isExporting,
+  onSend,
+  isSending,
 }: LorebookCardProps): React.ReactElement {
   const { isSelecting, isSelected } = context;
   const isFavorite = lorebook.favorite === true;
@@ -171,6 +176,22 @@ export function LorebookCard({
             <Download className="w-4 h-4 sm:w-3.5 sm:h-3.5" />
           )}
         </button>
+        {onSend && (
+          <button
+            type="button"
+            onClick={() => onSend(lorebook.id)}
+            disabled={isSending}
+            className={footerBtnClass}
+            title="Export to SillyTavern"
+            aria-label={`Export ${lorebook.name} to SillyTavern`}
+          >
+            {isSending ? (
+              <Loader2 className="w-4 h-4 sm:w-3.5 sm:h-3.5 animate-spin" />
+            ) : (
+              <Send className="w-4 h-4 sm:w-3.5 sm:h-3.5" />
+            )}
+          </button>
+        )}
         <button
           type="button"
           onClick={() => context.onRequestDuplicate(lorebook.id, lorebook.name)}

@@ -1,11 +1,12 @@
 import { useState } from 'react';
-import { Check, ContactRound, ExternalLink, Users, X, type LucideIcon } from 'lucide-react';
+import { Book, Check, ContactRound, ExternalLink, Users, X, type LucideIcon } from 'lucide-react';
 import { SettingsGroup } from '../settings/components/SettingsGroup';
 import { hideCompanionIntro, isCompanionIntroHidden } from './introPreference';
 
 const FEATURES: [LucideIcon, string][] = [
   [ContactRound, 'Send personas both ways'],
   [Users, 'Send character cards both ways'],
+  [Book, 'Send lorebooks both ways'],
   [ExternalLink, 'Open the Vault from SillyTavern'],
 ];
 

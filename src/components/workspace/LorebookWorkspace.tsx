@@ -10,6 +10,7 @@ import {
   Download,
   History,
   Search,
+  Send,
   Loader2,
   MessageSquare,
   PanelRight,
@@ -54,6 +55,7 @@ import { applyMacroHighlightColors } from '../../editor/extensions/macroHighligh
 import { setMacroAutoConvert } from '../../editor/extensions/characterMacroHelper';
 import { DEFAULT_FONT_SIZE } from '../../editor/extensions/fontSizeControl';
 import { useChatPanelMode } from '../../hooks/useChatPanelMode';
+import { useTavernLorebooks } from '../../hooks/useTavernLorebooks';
 import { useSaveEditorFontSize } from '../../hooks/useSaveEditorFontSize';
 import { activeAgentSkills } from '../../services/agentSkills';
 import { characterSettingsService } from '../../services/CharacterSettingsService';
@@ -106,6 +108,7 @@ export function LorebookWorkspace(): React.ReactElement {
   );
   const [agentRunning, setAgentRunning] = useState(false);
   const findReplace = useFindReplace();
+  const tavern = useTavernLorebooks();
   const [lorebookFocusEntry, setLorebookFocusEntry] = useState<{ id: number; nonce: number } | null>(
     null,
   );
@@ -741,8 +744,23 @@ export function LorebookWorkspace(): React.ReactElement {
             <Download className="w-4 h-4" />
             <span className="hidden md:inline">Export</span>
           </button>
+          {tavern.connected && (
+            <button
+              type="button"
+              onClick={() => tavern.send(currentLorebook.id, flushPendingLorebook)}
+              disabled={entryCount === 0 || tavern.sendingId !== null}
+              className={`${HEADER_ACTION_CLASS} disabled:cursor-not-allowed disabled:opacity-50`}
+              title="Export to SillyTavern"
+              aria-label="Export to SillyTavern"
+            >
+              {tavern.sendingId ? <Loader2 className="w-4 h-4 animate-spin" /> : <Send className="w-4 h-4" />}
+              <span className="hidden xl:inline">To SillyTavern</span>
+            </button>
+          )}
         </div>
       </header>
+
+      {tavern.dialogs}
 
       {isMobile && isChatOpen && (
         <button

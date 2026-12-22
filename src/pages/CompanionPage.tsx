@@ -1,17 +1,19 @@
 import { useEffect, useRef, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import { useLiveQuery } from 'dexie-react-hooks';
-import { ArrowLeft, ArrowRight, Check, ContactRound, Download, Link2, Loader2, Search, Send, Unlink, Users, Zap, type LucideIcon } from 'lucide-react';
+import { ArrowLeft, ArrowRight, Book, Check, ContactRound, Download, Link2, Loader2, Search, Send, Unlink, Users, Zap, type LucideIcon } from 'lucide-react';
 import { characterDb } from '../db';
 import { SettingsGroup } from '../components/settings/components/SettingsGroup';
 import { SettingsRow } from '../components/settings/components/SettingsRow';
 import { SettingsToggle } from '../components/settings/components/SettingsToggle';
 import { CompanionIntro } from '../components/companion/CompanionIntro';
 import { isCompanionIntroHidden } from '../components/companion/introPreference';
+import { VAULT_TAB_KEY } from '../components/vault/types';
 import { logoSrc } from '../components/vault/utils';
 import { ChatAvatar } from './chat/ChatAvatar';
 import { importTavernCard, sendCharacter } from '../services/companion/characters';
 import { usePersonaVault } from '../hooks/usePersonaVault';
+import { useTavernLorebooks } from '../hooks/useTavernLorebooks';
 import { connectCompanion, fastTransfers, parseInvitation, useCompanion, type CompanionInvitation, type Connection } from '../services/companion/connection';
 
 function PersonasSection() {
@@ -31,16 +33,36 @@ function PersonasSection() {
   );
 }
 
+function LorebooksSection() {
+  const tavern = useTavernLorebooks();
+  return (
+    <SettingsGroup title="Lorebooks">
+      <SettingsRow label="From SillyTavern" description="Pick World Info files to add or refresh in the Vault.">
+        <button type="button" className={primary} disabled={!tavern.connected} onClick={tavern.openImport}>
+          <Download className="size-4" /> Import
+        </button>
+      </SettingsRow>
+      <SettingsRow label="Lorebook library" description="Export a lorebook to SillyTavern from its card or editor.">
+        <Link className={secondary} to="/" onClick={() => {
+          try { localStorage.setItem(VAULT_TAB_KEY, 'lorebooks'); } catch { /* Storage may be disabled. */ }
+        }}>Open <ArrowRight className="size-4" /></Link>
+      </SettingsRow>
+      {tavern.dialogs}
+    </SettingsGroup>
+  );
+}
+
 const primary = 'inline-flex min-h-10 items-center justify-center gap-2 rounded-lg bg-accent px-4 py-2 text-sm font-medium text-accent-fg hover:opacity-90 disabled:opacity-50';
 const secondary = 'inline-flex min-h-10 items-center justify-center gap-2 rounded-lg border border-border-strong px-3 py-2 text-sm font-medium text-fg hover:bg-hover disabled:opacity-50';
 
 const COMPANION_URL = 'https://github.com/spaceman2408/SillyTavern-CharacterVaultCompanion';
 
-type SectionId = 'connection' | 'personas' | 'cards' | 'approvals';
+type SectionId = 'connection' | 'personas' | 'cards' | 'lorebooks' | 'approvals';
 const SECTIONS: [SectionId, string, LucideIcon][] = [
   ['connection', 'Connection', Link2],
   ['personas', 'Personas', ContactRound],
   ['cards', 'Character cards', Users],
+  ['lorebooks', 'Lorebooks', Book],
   ['approvals', 'Transfer approvals', Zap],
 ];
 
@@ -128,7 +150,7 @@ function TransferSettings({ connection }: { connection: Connection }) {
         } catch {
           setError('Browser storage is unavailable. Check site permissions.');
         }
-      }} description="Skip the SillyTavern prompt for reading personas and cards, adding cards and updating linked personas on this profile." />
+      }} description="Skip the SillyTavern prompt for reading personas, cards and lorebooks, adding cards, and saving personas and lorebooks on this profile." />
       <p className="px-4 py-3 text-xs leading-relaxed text-fg-muted" role="status">
         {error || (fast ? 'On in both apps. Turn off either switch to restore prompts.'
           : connection.tavernFast ? 'On in SillyTavern. Turn on the Vault switch to skip prompts.'
@@ -250,6 +272,7 @@ export function CompanionPage() {
             )}
             {connection && !showIntro && active === 'personas' && <PersonasSection />}
             {connection && !showIntro && active === 'cards' && <CardTransfers connection={connection} />}
+            {connection && !showIntro && active === 'lorebooks' && <LorebooksSection />}
             {connection && !showIntro && active === 'approvals' && <TransferSettings connection={connection} />}
           </div>
         </main>

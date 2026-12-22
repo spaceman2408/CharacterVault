@@ -10,6 +10,7 @@ import type {
   UpdateVaultLorebookInput,
   VaultLorebook,
 } from '../db/characterTypes';
+import { LOREBOOKS_CHANGED } from '../services/companion/lorebooks';
 import { lorebookService } from '../services/LorebookService';
 import { lorebookSnapshotService } from '../services/LorebookSnapshotService';
 import {
@@ -74,6 +75,12 @@ export function useLorebook(): [LorebookResult, LorebookOperations] {
       }
     }
     void load();
+  }, [refreshLorebooks]);
+
+  useEffect(() => {
+    const refresh = () => void refreshLorebooks();
+    window.addEventListener(LOREBOOKS_CHANGED, refresh);
+    return () => window.removeEventListener(LOREBOOKS_CHANGED, refresh);
   }, [refreshLorebooks]);
 
   // Keep current lorebook in sync when list id is set

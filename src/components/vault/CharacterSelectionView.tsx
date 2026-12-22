@@ -7,7 +7,7 @@ import { useCharacterContext, useLorebookContext } from '../../context';
 import { PromoBanner } from '../PromoBanner';
 import { showEphemeralToast } from '../../utils/ephemeralToast';
 import { DEFAULT_EXPORT_CHECKLIST } from '../../db/characterTypes';
-import { VAULT_LOREBOOK_SORT_STORAGE_KEY, VAULT_SORT_STORAGE_KEY, type VaultTab } from './types';
+import { VAULT_LOREBOOK_SORT_STORAGE_KEY, VAULT_SORT_STORAGE_KEY, VAULT_TAB_KEY, type VaultTab } from './types';
 import { useVaultLibrary } from './useVaultLibrary';
 import { useVaultIO } from './useVaultIO';
 import { useLorebookLinks } from './useLorebookLinks';
@@ -20,7 +20,6 @@ import { ThumbnailNote } from './ThumbnailNote';
 import { CharacterSettingsPanel } from '../settings/CharacterSettingsPanel';
 import { ExportChecklistDialog } from '../ui/ExportChecklistDialog';
 
-const VAULT_TAB_KEY = 'characterVaultActiveTab';
 
 export function CharacterSelectionView({
   onReplayTutorial,

@@ -42,6 +42,11 @@ function sanitizeFilename(name: string, suffix: string): string {
   return (sanitized || 'lorebook') + suffix;
 }
 
+/** Name SillyTavern gives the lorebook: its filename without `.json`. */
+export function lorebookFileStem(name: string): string {
+  return sanitizeFilename(name.trim(), '.json').slice(0, -'.json'.length);
+}
+
 export class LorebookService {
   async listItems(): Promise<LorebookListItem[]> {
     return characterDb.getAllLorebookListItems();

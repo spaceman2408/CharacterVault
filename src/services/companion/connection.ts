@@ -19,7 +19,7 @@ export function parseInvitation(params: URLSearchParams): CompanionInvitation | 
   }
 }
 
-export const MIN_COMPANION_VERSION = '2.0.0';
+export const MIN_COMPANION_VERSION = '2.1.0';
 
 export function supportedVersion(version: unknown) {
   if (typeof version !== 'string' || !/^\d+\.\d+\.\d+/.test(version)) return false;
@@ -36,7 +36,8 @@ export function receiveCards(receiver: CardReceiver) {
   cardReceiver = receiver;
 }
 
-export type TransferMethod = 'personas.list' | 'personas.save' | 'character.get' | 'character.add';
+export type TransferMethod = 'personas.list' | 'personas.save' | 'character.get' | 'character.add'
+  | 'lorebooks.list' | 'lorebooks.get' | 'lorebooks.save';
 export interface Connection {
   origin: string;
   profile: string;

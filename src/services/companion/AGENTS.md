@@ -1,6 +1,6 @@
 # Companion — CharacterVault ↔ SillyTavern
 
-The Companion links a CharacterVault tab to a SillyTavern profile so personas and character cards move between them without files. It has two halves in two repositories:
+The Companion links a CharacterVault tab to a SillyTavern profile so personas, character cards and lorebooks move between them without files. It has two halves in two repositories:
 
 | Half | Where | Owns |
 |------|-------|------|
@@ -18,9 +18,11 @@ Change both halves together when the message protocol changes. The extension's o
 | `connection.ts` | Pairing, resume, the message protocol, version check, `useCompanion()` store, incoming cards. No React UI. |
 | `personas.ts` | `personas.list` / `personas.save` payload validation, preview and import into the persona library, `sendPersona`. |
 | `characters.ts` | `sendCharacter` / `exportToTavern` (Vault → ST), `importTavernCard` / `receiveTavernCard` (ST → Vault), `CHARACTERS_CHANGED` event. |
+| `lorebooks.ts` | `lorebooks.*` payload validation, name matching, `importTavernLorebooks` (ST → Vault), `sendLorebook` (Vault → ST), `LOREBOOKS_CHANGED` event. |
 | `public/companion-relay.html` | Tiny page served from the Vault origin and framed by SillyTavern. Bridges SillyTavern's `MessagePort` to a same-site `BroadcastChannel`. Keep it dependency-free. |
-| `pages/CompanionPage.tsx` | `#/companion`: approval of an invitation, connection status, personas, cards, approvals. |
+| `pages/CompanionPage.tsx` | `#/companion`: approval of an invitation, introduction, connection status, personas, cards, lorebooks, approvals. |
 | `hooks/usePersonaVault.tsx` | Persona dialogs, including send/import through the connection. |
+| `hooks/useTavernLorebooks.tsx` | Lorebook import dialog, export and its name-clash prompt. |
 | `main.tsx` | `receiveCards(receiveTavernCard)` then `restoreCompanion()` at startup. |
 
 ## How a connection works
@@ -42,6 +44,9 @@ Requests from the Vault: `{id, method, payload, fastTransfers}`; replies `{id, r
 | `personas.save` | Vault → ST | Saved entry; `key`+`digest` present means update the linked persona |
 | `character.get` | ST → Vault | Card package of the character open in ST |
 | `character.add` | Vault → ST | Imports a PNG/JSON card as a new ST character |
+| `lorebooks.list` | ST → Vault | `{names}` of the World Info files |
+| `lorebooks.get` | ST → Vault | `{names}` → `{items: [{name, data}], warnings}`, `data` in ST's World Info format |
+| `lorebooks.save` | Vault → ST | `{name, data, clash?}` → `{name}`, or `{exists}` with nothing written when the name is taken and `clash` (`replace`/`copy`) is missing |
 
 Pushed by SillyTavern: `{type:'card', id, payload}` (Send to CharacterVault). Exactly one Vault tab imports it (Web Lock `cv.companion.card` with `ifAvailable`, plus the last id in `localStorage` `cv.companion.card`) and answers `{type:'card-result', id, name|error}`. Card package: `{source:'st', character:{spec:'chara_card_v2', …}, avatar: dataURL|null}`.
 
@@ -49,10 +54,11 @@ Lifecycle messages: `pause` (ST page closed → Vault shows reconnecting), `paus
 
 ## Rules
 
-- Treat every payload from SillyTavern as untrusted: validate shape, filenames (`/[\\/:]/` rejected), image type and size before writing to IndexedDB. Keep validation in `personas.ts` / `characters.ts`, not in components.
+- Treat every payload from SillyTavern as untrusted: validate shape, filenames (`/[\\/:]/` rejected), image type and size before writing to IndexedDB. Keep validation in `personas.ts` / `characters.ts` / `lorebooks.ts`, not in components.
 - Fast transfers skip SillyTavern's confirmation only when both apps enable it for that profile (`fastTransfers(connection)`). Never bypass the ST prompt otherwise.
 - A persona link (`link: {profile, key, digest}`) is the identity in SillyTavern. Updates send the old `digest`; ST rejects stale ones. Only update a link on the same `profile` as the connection.
 - Do not forget the pairing on timeouts or "paired again elsewhere"; only an explicit disconnect or a refused version forgets it.
+- Lorebooks carry no link: they match by filename. Ask before replacing on either side, and snapshot a Vault lorebook before replacing it.
 - After importing a character, dispatch `CHARACTERS_CHANGED` so open libraries refresh.
 - Character-card data must stay SillyTavern V2 compatible in both directions.
 - Hide Companion-only actions (e.g. Export to SillyTavern) unless `useCompanion()` is connected and not `reconnecting`.
