@@ -35,11 +35,15 @@ describe('persona agent', () => {
     const prompt = (host: ReturnType<typeof createPersonaHost>) => host.buildSystemPrompt({ extraChunks: [] });
     const compact = prompt(createPersonaHost({ ...options, skills: DEFAULT_AGENT_SKILLS }));
     expect(compact).toContain('100–150 tokens');
-    expect(compact).toContain('Describe the player in a few direct sentences');
+    expect(compact).toContain('budget with no minimum');
+    expect(compact).toContain('Keep the supplied facts');
+    expect(compact).toContain('Do not invent habits');
     const skill = { id: 'mine', name: 'My style', description: '', content: 'Keep my bullet format.' };
     const preferences = { ...DEFAULT_PERSONA_AGENT, length: 'custom' as const, customTokens: 72, skillId: skill.id };
     const custom = prompt(createPersonaHost({ ...options, preferences, skills: [skill] }));
     expect(custom).toContain('72 tokens');
+    expect(custom).not.toContain('Compact mode');
+    expect(custom).not.toContain('Do not invent habits');
     expect(custom).toContain(skill.content);
     expect(prompt(createPersonaHost({ ...options, preferences, skills: [{ ...skill, enabled: false }] })))
       .not.toContain(skill.content);

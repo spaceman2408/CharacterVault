@@ -63,12 +63,12 @@ Rules:
     id: PERSONA_WRITING_ID,
     name: 'Persona Writing',
     description: 'Use when drafting or revising a player persona for roleplay.',
-    content: `Describe the player in a few direct sentences. Prioritize identity, appearance, and distinctive traits that {{char}} would notice or need to know. Refer to the player as {{user}}.
-Use the preferred length as a guide. A shorter description is fine when it covers the essentials. Avoid repeating traits or padding the description to hit a target.
-Leave out backstory, dialogue examples, scene openings, and personality analysis unless requested. When adapting a character card, keep only the details needed to play that person.
-Preserve the user's format and style when editing. For a new persona, use a single bracketed paragraph unless asked otherwise.
+    content: `Write a quick reference for {{char}} about the player. Use {{user}} for the player. For a new persona, use one bracketed paragraph of short factual sentences. Preserve the user's style when editing.
+Keep the supplied facts, including explicit traits such as handsome or shy. State each once. Group related details together. Write "dark eyes" instead of "dark eyes that watch more than they speak."
+Skip metaphors, dramatic phrasing, and explanations of how someone acquired a trait. Do not invent habits, scars, clothing, or history to illustrate a job or personality. Add details only when requested.
+When adapting a card, keep the identity, appearance, and defining facts needed to play that person. Omit scene openings and example dialogue.
 
 Example
-[{{user}} is a human male of average height with a lean, athletic build. {{user}} has striking onyx-black eyes and straight, medium-length black hair. He is exceptionally handsome.]`,
+[{{user}} is a handsome human male of average height with an athletic build. {{user}} has straight, medium-length black hair and onyx-black eyes.]`,
   },
 ];
