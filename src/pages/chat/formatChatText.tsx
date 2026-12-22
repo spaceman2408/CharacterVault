@@ -1,5 +1,7 @@
 import React from 'react';
 import { findRoleplayRanges } from '../../editor/extensions/roleplayHighlight';
+import { findMarkdownImages, isOpenableHttpUrl } from '../../editor/markdownImage/findMarkdownImages';
+import { ChatImage } from './ChatImage';
 
 /** `**bold**`, then `*italic*` or `_italic_` (an underscore inside a word doesn't count), each kept on one line. */
 const INLINE = /\*\*([^*\n]+?)\*\*|\*([^*\n]+?)\*|(?<![\p{L}\p{N}])_([^_\n]+?)_(?![\p{L}\p{N}])/gu;
@@ -9,13 +11,19 @@ const DIALOGUE_CLASS = 'text-(--rp-dialogue)';
 
 /**
  * Roleplay markdown without HTML: actions in italics, emphasis in bold, quotes marked as dialogue
- * (found the same way as the editor's roleplay colors). Everything else stays as typed.
+ * (found the same way as the editor's roleplay colors), web images behind a button. Everything else stays as typed.
  */
 export function formatChatText(text: string): React.ReactNode[] {
-  const dialogue = findRoleplayRanges(text).filter((range) => range.kind === 'dialogue');
+  const images = findMarkdownImages(text).filter((image) => isOpenableHttpUrl(image.url));
+  // Same length, so offsets still match: marks inside a URL must not count as emphasis or quotes.
+  const prose = images.reduce(
+    (out, { from, to }) => out.slice(0, from) + '\uFFFC'.repeat(to - from) + out.slice(to),
+    text,
+  );
+  const dialogue = findRoleplayRanges(prose).filter((range) => range.kind === 'dialogue');
   let key = 0;
 
-  const piece = (from: number, to: number): React.ReactNode[] => {
+  const words = (from: number, to: number): React.ReactNode[] => {
     const out: React.ReactNode[] = [];
     let cursor = from;
     for (const span of dialogue) {
@@ -34,9 +42,23 @@ export function formatChatText(text: string): React.ReactNode[] {
     return out;
   };
 
+  const piece = (from: number, to: number): React.ReactNode[] => {
+    const out: React.ReactNode[] = [];
+    let cursor = from;
+    for (const image of images) {
+      if (image.from < from || image.to > to) continue;
+      if (image.from > cursor) out.push(...words(cursor, image.from));
+      // Keyed by URL so another swipe's image asks for itself.
+      out.push(<ChatImage key={`${key++}:${image.url}`} url={image.url} alt={image.alt} />);
+      cursor = image.to;
+    }
+    if (cursor < to) out.push(...words(cursor, to));
+    return out;
+  };
+
   const nodes: React.ReactNode[] = [];
   let last = 0;
-  for (const match of text.matchAll(INLINE)) {
+  for (const match of prose.matchAll(INLINE)) {
     const index = match.index ?? 0;
     if (index > last) nodes.push(...piece(last, index));
     const bold = match[1] !== undefined;
