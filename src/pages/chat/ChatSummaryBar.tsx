@@ -52,19 +52,21 @@ export function ChatSummaryBar({ range, startText, onSummarize, onWrite, onCance
           Summarize from “{startText}” to…
         </span>
       )}
-      {range.complete && (
-        <>
-          <button onClick={onSummarize} className={buttonClass}>
-            AI summary
-          </button>
-          <button onClick={onWrite} className={buttonClass}>
-            Write my own
-          </button>
-        </>
-      )}
-      <button onClick={onCancel} className={quietClass}>
-        Cancel
-      </button>
+      <div className="ml-auto flex">
+        {range.complete && (
+          <>
+            <button onClick={onSummarize} className={buttonClass}>
+              AI summary
+            </button>
+            <button onClick={onWrite} className={buttonClass}>
+              Write my own
+            </button>
+          </>
+        )}
+        <button onClick={onCancel} className={quietClass}>
+          Cancel
+        </button>
+      </div>
     </div>
   );
 }

@@ -415,7 +415,7 @@ export function ChatMessageItem({
   return (
     <div
       data-message={node.id}
-      className={`${look.root(isUser)} ${rangeSpot ? 'shadow-[-3px_0_0_var(--accent)]' : ''}`}
+      className={`${look.root(isUser)} ${rangeSpot ? (style === 'document' ? 'shadow-[-6px_0_0_var(--bg),-9px_0_0_var(--accent)]' : 'shadow-[-3px_0_0_var(--accent)]') : ''}`}
     >
       {floating && editing === null && (
         <div className="absolute -top-4 right-2 z-10 flex md:hidden md:group-hover:flex md:focus-within:flex items-center rounded-lg border border-border bg-surface px-0.5 shadow-sm">

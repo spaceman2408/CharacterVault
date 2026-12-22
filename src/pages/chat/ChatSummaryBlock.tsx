@@ -12,10 +12,10 @@ const actionBtn =
   'p-1.5 rounded-md text-fg-subtle hover:text-accent hover:bg-accent-soft disabled:opacity-30 disabled:pointer-events-none transition-colors';
 
 const ORIGINALS: Record<ChatStyle, string> = {
-  cv: 'pl-3 gap-3',
+  cv: 'mt-3 pl-3 gap-3',
   flat: '',
-  bubbles: 'pl-3 gap-2',
-  document: 'pl-3 gap-4',
+  bubbles: 'mt-3 pl-3 gap-2',
+  document: 'mt-6 pl-3 gap-4',
 };
 
 interface ChatSummaryBlockProps {
@@ -137,7 +137,7 @@ export function ChatSummaryBlock({
         )}
       </section>
       {open && (
-        <div className={`mt-3 flex flex-col border-l-2 border-accent/40 opacity-60 ${ORIGINALS[style]}`}>{renderOriginals()}</div>
+        <div className={`flex flex-col border-l-2 border-accent/40 opacity-60 ${ORIGINALS[style]}`}>{renderOriginals()}</div>
       )}
     </div>
   );
