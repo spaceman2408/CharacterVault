@@ -21,6 +21,7 @@ import type {
   StoredImage,
   CharacterCustomContext,
   LorebookCustomContext,
+  TavernLorebookLink,
   VaultLorebook,
   LorebookListItem,
   LorebookSnapshot,
@@ -176,6 +177,7 @@ export function toLorebookListItem(lorebook: VaultLorebook): LorebookListItem {
     createdAt: lorebook.createdAt,
     lastOpenedAt: lorebook.lastOpenedAt,
     favorite: lorebook.favorite,
+    tavern: lorebook.tavern,
   };
 }
 
@@ -1525,6 +1527,7 @@ export class CharacterDatabase extends Dexie {
       updatedAt: timestamp,
       lastOpenedAt: timestamp,
       favorite: undefined,
+      tavern: undefined,
     };
 
     await this.transaction(
@@ -1555,6 +1558,19 @@ export class CharacterDatabase extends Dexie {
       const existing = await this.lorebookListIndex.get(id);
       if (existing) {
         await this.lorebookListIndex.put({ ...existing, favorite });
+      }
+    });
+  }
+
+  /** Links the World Info file to this lorebook only. */
+  async setLorebookTavernLink(id: string, link: TavernLorebookLink): Promise<void> {
+    await this.transaction('rw', this.lorebooks, this.lorebookListIndex, async () => {
+      const previous = await this.lorebookListIndex
+        .filter(item => item.id !== id && item.tavern?.profile === link.profile && item.tavern.name === link.name)
+        .primaryKeys();
+      for (const [key, tavern] of [...previous.map(key => [key, undefined] as const), [id, link] as const]) {
+        await this.lorebooks.update(key, { tavern });
+        await this.lorebookListIndex.update(key, { tavern });
       }
     });
   }

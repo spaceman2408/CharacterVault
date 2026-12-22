@@ -1,10 +1,10 @@
 // @vitest-environment jsdom
-import { beforeEach, expect, it, vi } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { characterDb } from '../../src/db/CharacterDatabase';
-import type { CharacterBook, CreateVaultLorebookInput, LorebookEntry, UpdateVaultLorebookInput, VaultLorebook } from '../../src/db/characterTypes';
+import type { CharacterBook, CreateVaultLorebookInput, LorebookEntry, TavernLorebookLink, UpdateVaultLorebookInput, VaultLorebook } from '../../src/db/characterTypes';
 import type { Connection } from '../../src/services/companion/connection';
 import {
-  fetchTavernLorebooks, importTavernLorebooks, listTavernLorebooks, matchingLorebooks, sendLorebook,
+  fetchTavernLorebooks, importTavernLorebooks, listTavernLorebooks, matchingLorebooks, receiveTavernLorebook, sendLorebook,
 } from '../../src/services/companion/lorebooks';
 
 const db = vi.hoisted(() => ({
@@ -31,6 +31,13 @@ vi.mock('../../src/db/CharacterDatabase', async importOriginal => {
         return updated;
       },
       createLorebookSnapshot: async (input: { payload: { book: unknown } }) => { db.snapshots.push(input); return input; },
+      setLorebookTavernLink: async (id: string, tavern: TavernLorebookLink) => {
+        for (const [key, value] of db.books) {
+          const item = value as VaultLorebook;
+          if (key === id) db.books.set(key, { ...item, tavern });
+          else if (item.tavern?.name === tavern.name) db.books.set(key, { ...item, tavern: undefined });
+        }
+      },
       getCharacterIdsLinkedToLorebook: async () => ['linked'],
       updateCharacterEmbeddedBook: async (id: string, book: unknown) => { db.embedded.set(id, book); return true; },
     },
@@ -39,8 +46,10 @@ vi.mock('../../src/db/CharacterDatabase', async importOriginal => {
 
 function connect(reply: unknown) {
   const request = vi.fn(async (method: string, payload?: unknown) => { void method; void payload; return reply; });
-  return { connection: { request } as unknown as Connection, request };
+  return { connection: { request, profile } as unknown as Connection, request };
 }
+
+const profile = 'http://127.0.0.1:8000/fixture';
 
 const entry = (content: string): LorebookEntry => ({
   id: 0, keys: ['a'], secondary_keys: [], comment: '', content, constant: false, selective: false,
@@ -73,7 +82,7 @@ it('replaces a matching lorebook, keeps its Vault details, snapshots it and upda
   const old = await characterDb.createLorebook({ name: 'Foo: Bar', description: 'Mine', tags: ['t'], book: book('old', { token_budget: 500 }) });
   expect(matchingLorebooks([old], 'foo_ bar')).toEqual([old]);
 
-  await importTavernLorebooks([{ name: 'Foo_ Bar', book: book('new', { name: '', description: '', token_budget: undefined }) }], 'replace');
+  await importTavernLorebooks([{ name: 'Foo_ Bar', book: book('new', { name: '', description: '', token_budget: undefined }) }], 'replace', profile);
 
   const saved = (await characterDb.getLorebook(old.id))!;
   expect(saved).toMatchObject({ name: 'Foo: Bar', description: 'Mine', tags: ['t'], book: { token_budget: 500 } });
@@ -85,9 +94,9 @@ it('replaces a matching lorebook, keeps its Vault details, snapshots it and upda
 
 it('adds a numbered copy when keeping both or when several lorebooks share the name', async () => {
   await characterDb.createLorebook({ name: 'Same', book: book('one') });
-  await importTavernLorebooks([{ name: 'Same', book: book('two') }], 'copy');
+  await importTavernLorebooks([{ name: 'Same', book: book('two') }], 'copy', profile);
   await characterDb.createLorebook({ name: 'same', book: book('three') });
-  await importTavernLorebooks([{ name: 'Same', book: book('four') }], 'replace');
+  await importTavernLorebooks([{ name: 'Same', book: book('four') }], 'replace', profile);
   expect((await characterDb.getAllLorebookListItems()).map(item => item.name).sort()).toEqual(['Same', 'Same (2)', 'Same (3)', 'same']);
 });
 
@@ -99,4 +108,64 @@ it('reports a taken name instead of sending over it', async () => {
   request.mockResolvedValueOnce({ name: 'foo_ bar' });
   expect(await sendLorebook(connection, lorebook, 'replace')).toEqual({ name: 'foo_ bar' });
   await expect(sendLorebook(connect({}).connection, lorebook)).rejects.toThrow(/Check World Info/);
+});
+
+describe('sent from SillyTavern', () => {
+  const push = (content: string, clash?: string, name = 'Realm') => receiveTavernLorebook({ name, data: world(content), clash }, profile);
+  const contents = async () => (await characterDb.getAllLorebookListItems() as unknown as VaultLorebook[])
+    .map(item => [item.name, item.book.entries[0].content]);
+  const edit = async (content: string) => {
+    const [{ id, book: current }] = await characterDb.getAllLorebookListItems() as unknown as VaultLorebook[];
+    await characterDb.updateLorebook(id, { book: { ...current, entries: [entry(content)] } });
+  };
+
+  it('adds once, then updates while the Vault copy is untouched, even after a rename', async () => {
+    expect(await push('one')).toEqual({ status: 'added' });
+    expect(await push('one')).toEqual({ status: 'unchanged' });
+    const [{ id }] = await characterDb.getAllLorebookListItems();
+    await characterDb.updateLorebook(id, { name: 'My realm' });
+    expect(await push('two')).toEqual({ status: 'updated' });
+    expect(await contents()).toEqual([['My realm', 'two']]);
+    expect(db.snapshots).toHaveLength(1);
+    expect((db.embedded.get('linked') as CharacterBook).entries[0].content).toBe('two');
+  });
+
+  it('asks before replacing Vault edits and leaves them when SillyTavern has nothing new', async () => {
+    await push('one');
+    await edit('mine');
+    expect(await push('one')).toEqual({ status: 'unchanged' });
+    expect(await push('two')).toEqual({ status: 'conflict' });
+    expect(await contents()).toEqual([['Realm', 'mine']]);
+    expect(await push('two', 'replace')).toEqual({ status: 'updated' });
+    expect(await contents()).toEqual([['Realm', 'two']]);
+  });
+
+  it('keeps an unrelated lorebook of the same name and updates the copy from then on', async () => {
+    await characterDb.createLorebook({ name: 'Realm', book: book('other') });
+    expect(await push('one')).toEqual({ status: 'conflict' });
+    expect(await push('one', 'copy')).toEqual({ status: 'added' });
+    expect(await push('two')).toEqual({ status: 'updated' });
+    expect(await contents()).toEqual([['Realm', 'other'], ['Realm (2)', 'two']]);
+  });
+
+  it('updates a lorebook the Vault exported earlier without asking', async () => {
+    const lorebook = await characterDb.createLorebook({ name: 'Realm', book: book('one') });
+    await sendLorebook(connect({ name: 'Realm' }).connection, lorebook);
+    expect(await push('two')).toEqual({ status: 'updated' });
+  });
+
+  it('refuses to update a lorebook or linked card that is open in an editor', async () => {
+    await push('one');
+    for (const id of ['linked', (await characterDb.getAllLorebookListItems())[0].id]) {
+      vi.stubGlobal('navigator', { locks: { query: async () => ({ held: [{ name: 'cv.editing:' + id }] }) } });
+      await expect(push('two')).rejects.toThrow('Close Realm');
+    }
+    vi.unstubAllGlobals();
+    expect(await contents()).toEqual([['Realm', 'one']]);
+  });
+
+  it('rejects a malformed lorebook', async () => {
+    await expect(push('x', undefined, '../x')).rejects.toThrow('Expected');
+    await expect(receiveTavernLorebook({ name: 'x', data: world({}) }, profile)).rejects.toThrow('Expected');
+  });
 });

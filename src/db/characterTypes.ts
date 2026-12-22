@@ -65,6 +65,14 @@ export interface CharacterBook {
   entries: LorebookEntry[];
 }
 
+/** The World Info file a lorebook was last exchanged with, and both versions at that moment. */
+export interface TavernLorebookLink {
+  profile: string;
+  name: string;
+  tavernDigest: string;
+  vaultDigest: string;
+}
+
 /** Standalone vault lorebook (not embedded in a character card). */
 export interface VaultLorebook {
   id: UUID;
@@ -77,6 +85,7 @@ export interface VaultLorebook {
   updatedAt: Timestamp;
   lastOpenedAt?: Timestamp;
   favorite?: boolean;
+  tavern?: TavernLorebookLink;
 }
 
 /** Lightweight row for the lorebook vault grid. */
@@ -91,6 +100,7 @@ export interface LorebookListItem {
   createdAt?: Timestamp;
   lastOpenedAt?: Timestamp;
   favorite?: boolean;
+  tavern?: TavernLorebookLink;
 }
 
 export interface LorebookSnapshotPayload {

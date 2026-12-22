@@ -1,10 +1,12 @@
 import { characterDb } from '../../db/CharacterDatabase';
 import type { CharacterBook, LorebookListItem, VaultLorebook } from '../../db/characterTypes';
+import { editorOpenHere, openInEditor } from '../../utils/editingLocks';
+import { showEphemeralToast } from '../../utils/ephemeralToast';
 import { dropOpenCharacterPayload, dropOpenLorebookPayload } from '../../utils/workspaceExclusive';
 import { lorebookAttachmentService, sameLorebookContent } from '../LorebookAttachmentService';
-import { importLorebook } from '../LorebookConverter';
+import { importLorebook, normalizeCardBook } from '../LorebookConverter';
 import { lorebookFileStem, lorebookService } from '../LorebookService';
-import { lorebookSnapshotService } from '../LorebookSnapshotService';
+import { computeLorebookPayloadHash, lorebookSnapshotService } from '../LorebookSnapshotService';
 import { CHARACTERS_CHANGED } from './characters';
 import type { Connection } from './connection';
 
@@ -32,6 +34,13 @@ function validEntry(value: unknown) {
     && list(value.key) && list(value.keysecondary);
 }
 
+function readWorld(raw: unknown): TavernLorebook | null {
+  if (!isObject(raw) || !validName(raw.name) || !isObject(raw.data) || !isObject(raw.data.entries)
+    || !Object.values(raw.data.entries).every(validEntry)) return null;
+  const book = importLorebook(raw.data);
+  return book && { name: raw.name, book };
+}
+
 export async function listTavernLorebooks(connection: Connection): Promise<string[]> {
   const raw = await connection.request('lorebooks.list');
   if (!isObject(raw) || !Array.isArray(raw.names)) throw new Error('Invalid SillyTavern library.');
@@ -43,10 +52,8 @@ export async function fetchTavernLorebooks(connection: Connection, names: string
   if (!isObject(raw) || !Array.isArray(raw.items)) throw new Error('Invalid SillyTavern library.');
   const items: TavernLorebook[] = [];
   for (const item of raw.items) {
-    if (!isObject(item) || !validName(item.name) || !names.includes(item.name) || items.some(({ name }) => name === item.name)
-      || !isObject(item.data) || !isObject(item.data.entries) || !Object.values(item.data.entries).every(validEntry)) continue;
-    const book = importLorebook(item.data);
-    if (book) items.push({ name: item.name, book });
+    const world = readWorld(item);
+    if (world && names.includes(world.name) && !items.some(({ name }) => name === world.name)) items.push(world);
   }
   return { items, skipped: names.filter(name => !items.some(item => item.name === name)) };
 }
@@ -70,14 +77,29 @@ function mergeBook(existing: VaultLorebook, incoming: CharacterBook): CharacterB
   };
 }
 
+const digestOf = (book: CharacterBook) =>
+  computeLorebookPayloadHash({ name: '', tags: [], book: normalizeCardBook({ ...book, name: '' }) });
+
+async function linkLorebook(lorebook: VaultLorebook, profile: string, { name, book }: TavernLorebook) {
+  await characterDb.setLorebookTavernLink(lorebook.id, {
+    profile, name, tavernDigest: await digestOf(book), vaultDigest: await digestOf(lorebook.book),
+  });
+}
+
+async function addLorebook({ name, book }: TavernLorebook, taken: { name: string }[]) {
+  const free = freeName(name, taken);
+  return lorebookService.create({ name: free, description: book.description, book: { ...book, name: free } });
+}
+
 async function replaceLorebook(id: string, incoming: CharacterBook) {
   const existing = await characterDb.getLorebook(id);
   if (!existing) throw new Error('A lorebook changed. Import again.');
   const book = mergeBook(existing, incoming);
-  if (sameLorebookContent(book, existing.book)) return;
+  if (sameLorebookContent(book, existing.book)) return existing;
   await lorebookSnapshotService.createFromLorebook(existing, 'auto');
   const updated = await lorebookService.update(id, { book, description: book.description || existing.description });
   await lorebookAttachmentService.writeVaultToLinkedCharacters(id, updated);
+  return updated;
 }
 
 function freeName(name: string, taken: { name: string }[]) {
@@ -87,7 +109,7 @@ function freeName(name: string, taken: { name: string }[]) {
 }
 
 /** Replaces only when exactly one Vault lorebook has the name; otherwise it adds a copy. */
-export async function importTavernLorebooks(incoming: TavernLorebook[], clash: NameClash): Promise<void> {
+export async function importTavernLorebooks(incoming: TavernLorebook[], clash: NameClash, profile: string): Promise<void> {
   const before = await lorebookService.listItems();
   const taken: { name: string }[] = [...before];
   const replaced = new Set<string>();
@@ -95,16 +117,17 @@ export async function importTavernLorebooks(incoming: TavernLorebook[], clash: N
   dropOpenCharacterPayload();
   dropOpenLorebookPayload();
   try {
-    for (const { name, book } of incoming) {
+    for (const world of incoming) {
+      const { name, book } = world;
       const matches = matchingLorebooks(before, name);
       if (clash === 'replace' && matches.length === 1 && !replaced.has(matches[0].id)) {
         replaced.add(matches[0].id);
-        await replaceLorebook(matches[0].id, book);
+        await linkLorebook(await replaceLorebook(matches[0].id, book), profile, world);
         continue;
       }
-      const free = freeName(name, taken);
-      await lorebookService.create({ name: free, description: book.description, book: { ...book, name: free } });
-      taken.push({ name: free });
+      const created = await addLorebook(world, taken);
+      await linkLorebook(created, profile, world);
+      taken.push(created);
     }
   } finally {
     window.dispatchEvent(new Event(LOREBOOKS_CHANGED));
@@ -112,15 +135,60 @@ export async function importTavernLorebooks(incoming: TavernLorebook[], clash: N
   }
 }
 
+type LorebookStatus = 'added' | 'updated' | 'unchanged' | 'conflict';
+
+/** Without `clash`, a Vault version that would lose something comes back as `conflict` and nothing is written. */
+export async function receiveTavernLorebook(payload: unknown, profile: string): Promise<{ status: LorebookStatus }> {
+  const world = readWorld(payload);
+  if (!world) throw new Error('Expected a SillyTavern lorebook.');
+  const clash = (payload as { clash?: unknown }).clash;
+  const items = await lorebookService.listItems();
+  const linked = items.find(({ tavern }) => tavern?.profile === profile && tavern.name === world.name);
+  const named = matchingLorebooks(items, world.name).filter(({ tavern }) => tavern?.profile !== profile);
+  const target = linked ?? (named.length === 1 ? named[0] : undefined);
+  const existing = target && clash !== 'copy' ? await characterDb.getLorebook(target.id) : undefined;
+
+  if (!existing) {
+    await linkLorebook(await addLorebook(world, items), profile, world);
+    window.dispatchEvent(new Event(LOREBOOKS_CHANGED));
+    showEphemeralToast({ type: 'success', title: `Added ${world.name} from SillyTavern` });
+    return { status: 'added' };
+  }
+
+  const link = linked && existing.tavern;
+  if (link?.tavernDigest === await digestOf(world.book)) return { status: 'unchanged' };
+  if (sameLorebookContent(mergeBook(existing, world.book), existing.book)) {
+    await linkLorebook(existing, profile, world);
+    return { status: 'unchanged' };
+  }
+  if (clash !== 'replace' && link?.vaultDigest !== await digestOf(existing.book)) return { status: 'conflict' };
+
+  // An open editor would save its old copy over the update.
+  const cards = await characterDb.getCharacterIdsLinkedToLorebook(existing.id);
+  if (await openInEditor([existing.id, ...cards])) {
+    throw new Error(`Close ${existing.name} or its linked character in CharacterVault, then send again.`);
+  }
+  if (!editorOpenHere()) {
+    dropOpenCharacterPayload();
+    dropOpenLorebookPayload();
+  }
+  await linkLorebook(await replaceLorebook(existing.id, world.book), profile, world);
+  window.dispatchEvent(new Event(LOREBOOKS_CHANGED));
+  window.dispatchEvent(new Event(CHARACTERS_CHANGED));
+  showEphemeralToast({ type: 'success', title: `Updated ${existing.name} from SillyTavern` });
+  return { status: 'updated' };
+}
+
 /** Without `clash`, a name already used in SillyTavern comes back as `exists` and nothing is written. */
 export async function sendLorebook(connection: Connection, lorebook: VaultLorebook, clash?: NameClash) {
-  const result = await connection.request('lorebooks.save', {
-    name: lorebookFileStem(lorebook.name),
-    // Through JSON, so SillyTavern gets exactly what a file import would hold.
-    data: JSON.parse(await lorebookService.exportToSTBlob(lorebook).blob.text()),
-    clash,
-  });
+  // Through JSON, so SillyTavern gets exactly what a file import would hold.
+  const data: unknown = JSON.parse(await lorebookService.exportToSTBlob(lorebook).blob.text());
+  const result = await connection.request('lorebooks.save', { name: lorebookFileStem(lorebook.name), data, clash });
   if (isObject(result) && !clash && typeof result.exists === 'string') return { exists: result.exists };
-  if (isObject(result) && typeof result.name === 'string') return { name: result.name };
+  if (isObject(result) && typeof result.name === 'string') {
+    const sent = readWorld({ name: result.name, data });
+    if (sent) await linkLorebook(lorebook, connection.profile, sent);
+    return { name: result.name };
+  }
   throw new Error('Check World Info in SillyTavern to verify the export.');
 }

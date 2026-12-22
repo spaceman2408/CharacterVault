@@ -10,10 +10,12 @@ import './index.css';
 import App from './App';
 import { receivePushes, restoreCompanion } from './services/companion/connection';
 import { receiveTavernCard } from './services/companion/characters';
+import { receiveTavernLorebook } from './services/companion/lorebooks';
 import { receiveTavernPersona } from './services/companion/personas';
 
 receivePushes('card', receiveTavernCard);
 receivePushes('persona', receiveTavernPersona);
+receivePushes('lorebook', receiveTavernLorebook);
 void restoreCompanion();
 
 const rootElement = document.getElementById('root');

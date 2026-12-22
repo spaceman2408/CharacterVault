@@ -29,7 +29,7 @@ export function supportedVersion(version: unknown) {
   return index === -1 || parts[index] > min[index];
 }
 
-type PushType = 'card' | 'persona';
+type PushType = 'card' | 'persona' | 'lorebook';
 type PushReceiver = (payload: unknown, profile: string) => Promise<{ name?: string; status?: string }>;
 const receivers = new Map<unknown, PushReceiver>();
 

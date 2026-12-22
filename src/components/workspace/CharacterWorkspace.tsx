@@ -34,6 +34,7 @@ import { characterSnapshotService } from '../../services/CharacterSnapshotServic
 import { customContextService } from '../../services/CustomContextService';
 import { checkCardForExport, type ExportCheckFinding } from '../../services/exportChecklist';
 import { ExportChecklistDialog } from '../ui/ExportChecklistDialog';
+import { useEditingLock } from '../../utils/editingLocks';
 import { showEphemeralToast } from '../../utils/ephemeralToast';
 import {
   ArrowLeft,
@@ -910,6 +911,7 @@ function getIsMobileViewport(): boolean {
 
 function CharacterWorkspaceContent(): React.ReactElement {
   const { currentCharacter } = useCharacterContext();
+  useEditingLock(currentCharacter?.id);
   const location = useLocation();
   const [isSettingsOpen, setIsSettingsOpen] = useState(false);
 

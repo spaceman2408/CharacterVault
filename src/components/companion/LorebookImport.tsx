@@ -51,7 +51,7 @@ export function LorebookImport({ request, onClose }: { request: Promise<string[]
     try {
       const { items, skipped } = await fetchTavernLorebooks(connection, chosen);
       if (!items.length) throw new Error('SillyTavern could not share these lorebooks.');
-      await importTavernLorebooks(items, clash);
+      await importTavernLorebooks(items, clash, connection.profile);
       onClose();
       showEphemeralToast({
         type: skipped.length ? 'info' : 'success',

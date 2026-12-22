@@ -29,6 +29,7 @@ import { usePersistedPanelWidth } from '../ai/hooks/usePersistedPanelWidth';
 import { LinkedCharactersMenu } from './LinkedCharactersMenu';
 import { flushChatSessions } from '../../utils/chatSessionFlush';
 import { flushLorebookDraft } from '../editor/lorebook/draftFlush';
+import { useEditingLock } from '../../utils/editingLocks';
 import { registerPageHideFlush } from '../../utils/pageHideFlush';
 import { clearVaultSyncPending, markVaultSyncPending } from '../../utils/pendingLinkedSync';
 import { characterDb, mergeLorebookUpdate } from '../../db/CharacterDatabase';
@@ -98,6 +99,7 @@ export function LorebookWorkspace(): React.ReactElement {
   const [historyOpen, setHistoryOpen] = useState(false);
   const [isSettingsOpen, setIsSettingsOpen] = useState(false);
   const [isSaving, setIsSaving] = useState(false);
+  useEditingLock(currentLorebook?.id);
   const [titleDraft, setTitleDraft] = useState(currentLorebook?.name ?? '');
   const [isMobile, setIsMobile] = useState(getIsMobileViewport);
   const [isChatOpen, setIsChatOpen] = useState(() => !getIsMobileViewport());
