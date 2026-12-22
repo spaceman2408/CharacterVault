@@ -379,6 +379,33 @@ describe("author's note and persona", () => {
   });
 });
 
+describe('messages hidden from the AI', () => {
+  const path = [node('root', null, 0, 'Hi'), { ...node('u1', 'root', 1, 'secret dragon'), hidden: true }, node('c2', 'u1', 2, 'two')];
+  const base = { names: { char: 'Ava', user: 'Sam' }, preset: cloneDefaultChatPreset(), sampler: DEFAULT_SETTINGS.sampler };
+  const characterBook = { entries: [{ id: 1, keys: ['dragon'], content: 'Dragon lore', enabled: true, insertion_order: 0, extensions: {} }], extensions: {} };
+  const assemble = (mode: 'reply' | 'continue' | 'swipe', nodes: VaultChatNode[], book?: object) =>
+    assembleChatPrompt({ ...base, mode, path: nodes, character: { data: { spec, characterBook: book } } as never });
+  const sent = (mode: 'reply' | 'continue' | 'swipe', nodes: VaultChatNode[]) =>
+    assemble(mode, nodes).parts.filter((p) => p.section === 'history').map((p) => p.message.content);
+
+  it('leaves them out of the history', () => {
+    expect(sent('reply', path)).toEqual(['Hi', 'two']);
+    expect(sent('swipe', path)).toEqual(['Hi']);
+  });
+
+  it('does not let them trigger lorebook entries', () => {
+    const shown = path.map((n) => ({ ...n, hidden: false }));
+    expect(assemble('reply', shown, characterBook).worldInfo?.scan.activated).toHaveLength(1);
+    expect(assemble('reply', path, characterBook).worldInfo?.scan.activated).toHaveLength(0);
+  });
+
+  it('still sends a hidden message that is being continued', () => {
+    const tip = [path[0], { ...path[2], hidden: true }];
+    expect(sent('continue', tip)).toEqual(['Hi', 'two']);
+    expect(sent('reply', tip)).toEqual(['Hi']);
+  });
+});
+
 describe("character's note", () => {
   const path = [node('root', null, 0, 'Hi'), node('u1', 'root', 1, 'one'), node('c2', 'u1', 2, 'two')];
   const base = {

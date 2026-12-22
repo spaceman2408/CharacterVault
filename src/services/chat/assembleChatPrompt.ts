@@ -42,10 +42,13 @@ export function assembleChatPrompt({
   random,
 }: AssembleChatPromptInput): AssembledChatPrompt {
   const promptPath = mode === 'swipe' ? path.slice(0, -1) : path;
+  // A continue rewrites the last message, so the model has to see it even when hidden.
+  const continued = mode === 'continue' ? promptPath.at(-1) : undefined;
+  const sentPath = promptPath.filter((node) => !node.hidden || node === continued);
   const worldInfo = resolveChatWorldInfo({
     character,
     attached,
-    path: promptPath,
+    path: sentPath,
     history: path,
     chatLength: mode === 'continue' ? path.length - 1 : promptPath.length,
     names,
@@ -61,7 +64,7 @@ export function assembleChatPrompt({
         : undefined;
   const prompt = buildChatPromptParts({
     spec: character.data.spec,
-    path: promptPath,
+    path: sentPath,
     names,
     preset,
     sampler,

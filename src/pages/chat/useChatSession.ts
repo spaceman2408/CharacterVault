@@ -119,6 +119,7 @@ export interface ChatSession {
   undoDelete: () => Promise<void>;
   dismissDeleted: () => void;
   deleteSwipe: (nodeId: string) => Promise<void>;
+  setHidden: (nodeId: string, hidden: boolean) => Promise<void>;
   branchFrom: (nodeId: string) => Promise<void>;
   switchBranch: (nodeId: string, delta: number) => Promise<void>;
   /** Back to where the chat was before the last jump between branches. */
@@ -577,6 +578,14 @@ export function useChatSession(opening: ChatOpening, character: Character | null
 
   const dismissDeleted = useCallback(() => setDeleted(null), []);
 
+  const setHidden = useCallback(
+    async (nodeId: string, hidden: boolean) => {
+      if (busyRef.current) return;
+      replaceNode(await chatService.setHidden(nodeId, hidden));
+    },
+    [replaceNode],
+  );
+
   const deleteSwipe = useCallback(
     async (nodeId: string) => {
       const node = nodesRef.current.find((n) => n.id === nodeId);
@@ -689,6 +698,7 @@ export function useChatSession(opening: ChatOpening, character: Character | null
     undoDelete,
     dismissDeleted,
     deleteSwipe,
+    setHidden,
     branchFrom,
     switchBranch,
     resumeBranch,

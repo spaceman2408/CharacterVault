@@ -7,7 +7,7 @@ import type { ChatDraft, ChatSession } from './useChatSession';
 export interface ChatMessageActions
   extends Pick<
     ChatSession,
-    'setSwipe' | 'swipeNext' | 'switchBranch' | 'editMessage' | 'editAndRegenerate' | 'deleteMessage' | 'deleteSwipe' | 'branchFrom' | 'regenerate' | 'continueLast'
+    'setSwipe' | 'swipeNext' | 'switchBranch' | 'editMessage' | 'editAndRegenerate' | 'deleteMessage' | 'deleteSwipe' | 'setHidden' | 'branchFrom' | 'regenerate' | 'continueLast'
   > {
   /** Runs an action that writes at the end of the chat, keeping the view there. */
   runAtBottom: (action: () => Promise<void>) => void;
@@ -119,6 +119,7 @@ export const ChatPathMessage = memo(function ChatPathMessage({
       onDeleteSwipe={
         isTip && isCharacter && !isGreeting && node.swipes.length > 1 ? () => void actions.deleteSwipe(node.id) : undefined
       }
+      onToggleHidden={() => void actions.setHidden(node.id, !node.hidden)}
       onBranch={isLast ? undefined : () => void actions.branchFrom(node.id)}
       onRegenerate={isTip && isCharacter && !isGreeting ? () => actions.runAtBottom(actions.regenerate) : undefined}
       onContinue={isTip && isCharacter ? () => actions.runAtBottom(actions.continueLast) : undefined}

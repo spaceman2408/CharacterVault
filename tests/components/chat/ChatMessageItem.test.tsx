@@ -80,3 +80,13 @@ it('reopens an edit left unfinished, until it is saved or discarded', () => {
   setup();
   expect(editor()).toBeNull();
 });
+
+it('marks a hidden message and offers to show it again', () => {
+  const { onToggleHidden, node, update } = setup({ onToggleHidden: vi.fn() });
+  expect(screen.queryByText('Hidden from AI')).toBeNull();
+  fireEvent.click(screen.getByRole('button', { name: 'Hide from AI' }));
+  expect(onToggleHidden).toHaveBeenCalledOnce();
+  update({ node: { ...node, hidden: true } });
+  expect(screen.getByText('Hidden from AI')).toBeTruthy();
+  expect(screen.getByRole('button', { name: 'Show to AI' })).toBeTruthy();
+});

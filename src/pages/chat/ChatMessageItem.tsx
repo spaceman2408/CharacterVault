@@ -5,6 +5,8 @@ import {
   ChevronRight,
   ChevronsRight,
   Copy,
+  Eye,
+  EyeOff,
   GitBranch,
   Pencil,
   RotateCcw,
@@ -213,6 +215,7 @@ export interface ChatMessageItemProps {
   /** Messages a delete removes: this one and everything after it, on every branch. */
   deleteCount?: number;
   onDeleteSwipe?: () => void;
+  onToggleHidden?: () => void;
   onBranch?: () => void;
   onRegenerate?: () => void;
   onContinue?: () => void;
@@ -241,6 +244,7 @@ export function ChatMessageItem({
   onDelete,
   deleteCount = 1,
   onDeleteSwipe,
+  onToggleHidden,
   onBranch,
   onRegenerate,
   onContinue,
@@ -337,6 +341,17 @@ export function ChatMessageItem({
         >
           <Pencil className="w-3.5 h-3.5" />
         </button>
+        {onToggleHidden && (
+          <button
+            className={actionBtn}
+            onClick={onToggleHidden}
+            disabled={busy || streaming}
+            title={node.hidden ? 'Show to AI' : 'Hide from AI'}
+            aria-label={node.hidden ? 'Show to AI' : 'Hide from AI'}
+          >
+            {node.hidden ? <Eye className="w-3.5 h-3.5" /> : <EyeOff className="w-3.5 h-3.5" />}
+          </button>
+        )}
         {onBranch && (
           <button className={actionBtn} onClick={onBranch} disabled={busy} title="Branch from here" aria-label="Branch from here">
             <GitBranch className="w-3.5 h-3.5" />
@@ -394,6 +409,12 @@ export function ChatMessageItem({
               </div>
             )}
           </div>
+        )}
+
+        {node.hidden && (
+          <p className="mb-1 flex items-center gap-1 text-xs text-fg-muted">
+            <EyeOff className="h-3 w-3" aria-hidden /> Hidden from AI
+          </p>
         )}
 
         {editing !== null ? (
@@ -455,7 +476,7 @@ export function ChatMessageItem({
           </div>
         ) : (
           <div
-            className={`${style === 'document' ? DOCUMENT_TEXT : CHAT_TEXT} leading-relaxed whitespace-pre-wrap break-words ${look.text(isUser)}`}
+            className={`${style === 'document' ? DOCUMENT_TEXT : CHAT_TEXT} leading-relaxed whitespace-pre-wrap break-words ${look.text(isUser)} ${node.hidden ? 'opacity-50' : ''}`}
           >
             {reasoning?.trim() && (
               <div className={`whitespace-normal ${CHAT_TEXT} leading-normal ${look.thinking}`}>

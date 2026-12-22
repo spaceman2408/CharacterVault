@@ -225,11 +225,11 @@ function ChatView({ characterId, chatId }: { characterId: string; chatId: string
   }, []);
 
   const {
-    setSwipe, swipeNext, switchBranch, editMessage, editAndRegenerate, deleteMessage, deleteSwipe, branchFrom, regenerate, continueLast,
+    setSwipe, swipeNext, switchBranch, editMessage, editAndRegenerate, deleteMessage, deleteSwipe, setHidden, branchFrom, regenerate, continueLast,
   } = session;
   const actions = useMemo<ChatMessageActions>(
     () => ({
-      setSwipe, swipeNext, switchBranch, editMessage, editAndRegenerate, deleteMessage, deleteSwipe, branchFrom, regenerate, continueLast,
+      setSwipe, swipeNext, switchBranch, editMessage, editAndRegenerate, deleteMessage, deleteSwipe, setHidden, branchFrom, regenerate, continueLast,
       runAtBottom,
       openBranches: (parentId) => {
         setBranchFocus({ parentId });
@@ -241,7 +241,7 @@ function ChatView({ characterId, chatId }: { characterId: string; chatId: string
         setPanel('inspector');
       },
     }),
-    [setSwipe, swipeNext, switchBranch, editMessage, editAndRegenerate, deleteMessage, deleteSwipe, branchFrom, regenerate, continueLast, runAtBottom],
+    [setSwipe, swipeNext, switchBranch, editMessage, editAndRegenerate, deleteMessage, deleteSwipe, setHidden, branchFrom, regenerate, continueLast, runAtBottom],
   );
 
   const shortcutRef = useRef<(event: KeyboardEvent) => void>(() => undefined);

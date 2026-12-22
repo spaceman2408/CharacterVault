@@ -402,6 +402,8 @@ export interface VaultChatNode {
   activeSwipe: number;
   /** Set once the user edits or continues it, so the opening message stops following the card. */
   edited?: boolean;
+  /** Stays in the chat but is left out of prompts and world info scans. */
+  hidden?: boolean;
   /**
    * Per swipe: world info entries that newly activated when it was written (`source:entryId`).
    * Sticky, cooldown and delay are replayed from these along the branch being shown.
