@@ -18,6 +18,7 @@ Change both halves together when the message protocol changes. The extension's o
 | `connection.ts` | Pairing, resume, the message protocol, version check, `useCompanion()` store, incoming cards. No React UI. |
 | `room.ts` | The encrypted relay channel used when the two apps are different sites, and the pairing code. The extension's `room.js` is a direct conversion; change this file first and convert again. |
 | `relay/worker.js` (repo root) | Cloudflare Worker with one Durable Object per pairing. Forwards encrypted frames and stores nothing. Must answer at `<vault>/companion-room/`. |
+| `relay/local.mjs` (repo root) | The same relay for self-hosted Vaults. `vite.config.ts` attaches it to the dev and preview servers, `relay/docker.mjs` runs it in the Docker image behind nginx. Keep it in step with `worker.js`. |
 | `personas.ts` | `personas.list` / `personas.save` payload validation, preview and import into the persona library, `sendPersona`, and `receiveTavernPersona` / `mergePersona` for a persona sent from SillyTavern. |
 | `characters.ts` | `sendCharacter` / `exportToTavern` (Vault → ST), `importTavernCard` / `receiveTavernCard` (ST → Vault), `CHARACTERS_CHANGED` event. |
 | `lorebooks.ts` | `lorebooks.*` payload validation, name matching, `importTavernLorebooks` (ST → Vault), `sendLorebook` (Vault → ST), `receiveTavernLorebook` for one sent from SillyTavern, `LOREBOOKS_CHANGED` event. |

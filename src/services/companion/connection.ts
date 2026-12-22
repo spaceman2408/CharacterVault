@@ -159,7 +159,7 @@ export function connectCompanion({ origin, session, key }: CompanionInvitation, 
     let pending: { id: string; keepWaiting: () => void; finish: (result: unknown, error?: string) => void } | undefined;
     const saved = profile ? localStorage.getItem(storageKey) : null;
     const timer = profile ? undefined : window.setTimeout(() => close(room && !room.reached
-      ? 'Could not reach the Companion relay. A self-hosted Vault needs the same hostname as SillyTavern.'
+      ? 'Could not reach the Companion relay. Update your self-hosted Vault and restart it.'
       : 'No response. Connect again from SillyTavern.'), 15000);
 
     function replaced(event: StorageEvent) {
