@@ -35,6 +35,12 @@ export function lastOpenedChat<T extends VaultChat>(chats: readonly T[]): T | un
   return latest;
 }
 
+/** One past the highest "Chat N" in use, so a deleted chat's number can't repeat a later one. */
+export function nextChatTitle(chats: readonly Pick<VaultChat, 'title'>[]): string {
+  const numbers = chats.map((chat) => Number(/^Chat (\d+)$/.exec(chat.title)?.[1] ?? 0));
+  return `Chat ${Math.max(0, ...numbers) + 1}`;
+}
+
 async function currentIdentity() {
   const settings = await characterDb.settings.get('app-settings');
   const { persona, personaLibrary } = normalizeChatSettings(settings?.chat);
@@ -85,11 +91,11 @@ export class ChatService {
 
   async createChat(character: Character): Promise<VaultChat> {
     const now = new Date().toISOString();
-    const existing = await characterDb.chats.where('characterId').equals(character.id).count();
+    const existing = await characterDb.chats.where('characterId').equals(character.id).toArray();
     const chat: VaultChat = {
       id: uuidv4(),
       characterId: character.id,
-      title: `Chat ${existing + 1}`,
+      title: nextChatTitle(existing),
       activeLeafId: null,
       createdAt: now,
       updatedAt: now,

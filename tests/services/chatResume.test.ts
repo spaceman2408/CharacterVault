@@ -1,6 +1,7 @@
 import { afterEach, expect, it, vi } from 'vitest';
 import { characterDb } from '../../src/db';
 import { chatService } from '../../src/services/chat';
+import { nextChatTitle } from '../../src/services/chat/ChatService';
 
 afterEach(() => vi.restoreAllMocks());
 
@@ -81,4 +82,11 @@ it('resumes the last viewed chat, falling back to the newest edit or the list', 
   expect(list).toHaveBeenCalledWith('card');
   expect(await chatService.lastChatId('card')).toBe('newer');
   expect(await chatService.lastChatId('card')).toBeUndefined();
+});
+
+it('numbers a new chat past every existing one', () => {
+  const titled = (...titles: string[]) => nextChatTitle(titles.map(title => ({ title })));
+  expect(titled()).toBe('Chat 1');
+  expect(titled('Chat 2', 'Chat 3')).toBe('Chat 4');
+  expect(titled('Rooftop', 'Chat 12', 'Chat 7 copy')).toBe('Chat 13');
 });
