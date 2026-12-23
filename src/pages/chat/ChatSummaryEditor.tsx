@@ -7,12 +7,14 @@ interface ChatSummaryEditorProps {
   /** Text left unsaved earlier. */
   unsaved?: string | null;
   busy: boolean;
+  /** Opens without taking the focus or moving the view. */
+  quiet?: boolean;
   onChange: (text: string) => void;
   onSave: (text: string) => void;
   onClose: () => void;
 }
 
-export function ChatSummaryEditor({ original, unsaved, busy, onChange, onSave, onClose }: ChatSummaryEditorProps): React.ReactElement {
+export function ChatSummaryEditor({ original, unsaved, busy, quiet = false, onChange, onSave, onClose }: ChatSummaryEditorProps): React.ReactElement {
   const [text, setText] = useState(unsaved ?? original);
   const [confirmDiscard, setConfirmDiscard] = useState(false);
   const ref = useRef<HTMLTextAreaElement>(null);
@@ -24,10 +26,12 @@ export function ChatSummaryEditor({ original, unsaved, busy, onChange, onSave, o
     el.style.height = `${el.scrollHeight}px`;
   }, [text]);
 
+  const [startedQuiet] = useState(quiet);
   useEffect(() => {
+    if (startedQuiet) return;
     ref.current?.scrollIntoView({ block: 'center' });
     ref.current?.focus({ preventScroll: true });
-  }, []);
+  }, [startedQuiet]);
 
   const cancel = () => {
     if (text.trim() !== original.trim()) setConfirmDiscard(true);

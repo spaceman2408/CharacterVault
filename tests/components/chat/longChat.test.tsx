@@ -5,7 +5,7 @@ import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import type { Character, VaultChatNode } from '../../../src/db/characterTypes';
 import { ChatPage } from '../../../src/pages/chat/ChatPage';
 import { chatService } from '../../../src/services/chat';
-import { saveUnsavedSummary } from '../../../src/utils/chatUnsentText';
+import { saveUnsavedEdit, saveUnsavedSummary } from '../../../src/utils/chatUnsentText';
 
 const { nodes } = vi.hoisted(() => ({ nodes: [] as VaultChatNode[] }));
 
@@ -15,7 +15,7 @@ vi.mock('../../../src/pages/chat/ChatPageHeader', () => ({
 }));
 vi.mock('../../../src/pages/chat/chatOpening', async (original) => {
   const character = { id: 'char', name: 'Marlow', data: { spec: { name: 'Marlow' } } } as unknown as Character;
-  const chat = { id: 'chat', characterId: 'char', title: 'Chat 1', activeLeafId: 'm249', createdAt: '', updatedAt: '' };
+  const chat = { id: 'chat', characterId: 'char', title: 'Chat 1', activeLeafId: 'm999', createdAt: '', updatedAt: '' };
   let opening: Promise<unknown> | undefined;
   return {
     ...(await original<object>()),
@@ -38,12 +38,44 @@ const open = () => act(async () => {
   );
 });
 
+const VIEW = 800;
+const ROW = 100;
+let scrolled = 0;
+
+/** Lays the page out as a column: jsdom has no layout of its own. */
+function fakeLayout() {
+  const content = () => document.querySelector('main')!.firstElementChild!;
+  const heightOf = (el: Element) => parseFloat((el as HTMLElement).style.height) || ROW;
+  const total = () => [...content().children].reduce((sum, el) => sum + heightOf(el), 0);
+  vi.spyOn(Element.prototype, 'getBoundingClientRect').mockImplementation(function (this: Element) {
+    let top = 0;
+    let height = VIEW;
+    if (this.parentElement?.parentElement?.tagName === 'MAIN') {
+      top = -scrolled;
+      for (const el of this.parentElement.children) {
+        if (el === this) break;
+        top += heightOf(el);
+      }
+      height = heightOf(this);
+    }
+    return { top, height, bottom: top + height, left: 0, right: 0, width: 0, x: 0, y: top, toJSON: () => null };
+  });
+  vi.spyOn(Element.prototype, 'scrollHeight', 'get').mockImplementation(function (this: Element) { return this.tagName === 'MAIN' ? total() : 0; });
+  vi.spyOn(Element.prototype, 'clientHeight', 'get').mockReturnValue(VIEW);
+  vi.spyOn(Element.prototype, 'scrollTop', 'get').mockImplementation(() => scrolled);
+  vi.spyOn(Element.prototype, 'scrollTop', 'set').mockImplementation(function (this: Element, value: number) {
+    if (this.tagName === 'MAIN') scrolled = Math.max(0, Math.min(value, total() - VIEW));
+  });
+}
+
 beforeEach(() => {
-  nodes.splice(0, nodes.length, ...Array.from({ length: 250 }, (_, i) => node(i)));
+  scrolled = 0;
+  nodes.splice(0, nodes.length, ...Array.from({ length: 1000 }, (_, i) => node(i)));
   vi.stubGlobal('ResizeObserver', class { observe() {} disconnect() {} });
   vi.stubGlobal('CSS', { escape: (text: string) => text });
   vi.stubGlobal('matchMedia', () => ({ matches: true, addEventListener() {}, removeEventListener() {} }));
   Element.prototype.scrollIntoView = vi.fn();
+  fakeLayout();
 });
 
 afterEach(() => {
@@ -54,36 +86,102 @@ afterEach(() => {
 });
 
 const shown = () => [...document.querySelectorAll('[data-message]')].map((el) => el.getAttribute('data-message'));
-const earlier = () => screen.queryByRole('button', { name: 'Show earlier messages' });
+const scrollTo = (top: number) => {
+  const main = document.querySelector('main')!;
+  main.scrollTop = top;
+  fireEvent.scroll(main);
+};
+const inView = () =>
+  [...document.querySelectorAll('[data-message]')].find((el) => el.getBoundingClientRect().bottom > 0)?.getAttribute('data-message');
 
-it('draws the latest messages first and the rest on request', async () => {
+it('opens at the end with only the latest messages drawn', async () => {
   await open();
-  expect([shown().length, shown()[0], shown().at(-1)]).toEqual([100, 'm150', 'm249']);
-  fireEvent.click(earlier()!);
-  expect([shown().length, shown()[0]]).toEqual([200, 'm50']);
-  fireEvent.click(earlier()!);
-  expect([shown().length, shown()[0]]).toEqual([250, 'm0']);
-  expect(earlier()).toBeNull();
+  expect([shown().length, shown()[0], shown().at(-1)]).toEqual([100, 'm900', 'm999']);
 });
 
-it('goes back to the latest messages after undoing a large delete', async () => {
+it('draws a short chat whole', async () => {
+  nodes.length = 150;
+  await open();
+  expect(shown().length).toBe(150);
+});
+
+it('draws what is near the view wherever it is scrolled to', async () => {
+  await open();
+  scrollTo(0);
+  expect(shown()[0]).toBe('m0');
+  expect(shown().length).toBeLessThan(60);
+  scrollTo(document.querySelector('main')!.scrollHeight / 2);
+  expect(Number(inView()!.slice(1))).toBeGreaterThan(400);
+  expect(Number(inView()!.slice(1))).toBeLessThan(600);
+  expect(shown().length).toBeLessThan(60);
+});
+
+it('keeps the message being read in place when guessed heights were wrong', async () => {
+  await open();
+  scrollTo(scrolled - 9500);
+  const [reading] = [inView()!];
+  const top = () => document.querySelector(`[data-message="${reading}"]`)!.getBoundingClientRect().top;
+  const before = top();
+  scrollTo(scrolled - 300);
+  expect(top()).toBe(before + 300);
+  scrollTo(scrolled - 300);
+  expect(top()).toBe(before + 600);
+});
+
+it('keeps an open editor on the page, however far away', async () => {
+  await open();
+  fireEvent.click(document.querySelector('[data-message="m990"] [aria-label="Edit"]')!);
+  fireEvent.change(screen.getByRole('textbox', { name: 'Edit message' }), { target: { value: 'half done' } });
+  scrollTo(0);
+  expect(shown()).toContain('m990');
+  expect(shown()).not.toContain('m980');
+  expect(screen.getByDisplayValue('half done')).toBeTruthy();
+});
+
+it('scrolls past an unfinished edit without jumping to it', async () => {
+  saveUnsavedEdit('chat', 'm2', 'text m2', 'left earlier');
+  await open();
+  scrollTo(0);
+  expect(screen.getByDisplayValue('left earlier')).toBeTruthy();
+  expect(Element.prototype.scrollIntoView).not.toHaveBeenCalled();
+  expect(document.activeElement).toBe(document.body);
+});
+
+it('returns to the latest messages after undoing a large delete', async () => {
   vi.spyOn(chatService, 'deleteNodes').mockResolvedValue(undefined as never);
-  vi.spyOn(chatService, 'restoreNodes').mockImplementation(async (_id, _nodes, before) => ({ ...before, activeLeafId: 'm249' }) as never);
+  vi.spyOn(chatService, 'restoreNodes').mockImplementation(async (_id, _nodes, before) => ({ ...before, activeLeafId: 'm999' }) as never);
   await open();
-  fireEvent.click(earlier()!);
-  const target = document.querySelector('[data-message="m120"]')!;
+  scrollTo(0);
+  const target = document.querySelector('[data-message="m10"]')!;
   fireEvent.click(target.querySelector('[aria-label="Delete this and all messages after"]')!);
-  await act(async () => void fireEvent.click(screen.getByRole('button', { name: 'Delete 130 messages' })));
-  expect([shown().length, shown().at(-1)]).toEqual([100, 'm119']);
+  await act(async () => void fireEvent.click(screen.getByRole('button', { name: 'Delete 990 messages' })));
+  expect(shown()).toHaveLength(10);
   await act(async () => void fireEvent.click(screen.getByRole('button', { name: 'Undo' })));
-  expect([shown().length, shown().at(-1)]).toEqual([100, 'm249']);
+  expect([shown().length, shown().at(-1)]).toEqual([100, 'm999']);
 });
 
-it('reaches back to an unsaved summary so it can be finished', async () => {
-  saveUnsavedSummary('chat', 'm10', 'm80', 'Half a summary');
+it('stays light when a branch switch far back brings in a much longer branch', async () => {
+  nodes.push(node(500, 499, 'twig'));
+  vi.spyOn(chatService, 'setActiveLeaf').mockResolvedValue(undefined as never);
   await open();
-  expect(shown()[0]).toBe('m80');
-  expect(screen.getByDisplayValue('Half a summary')).toBeTruthy();
+  scrollTo(document.querySelector('main')!.scrollHeight / 2);
+  for (let i = 0; i < 20 && !shown().includes('m500'); i += 1) scrollTo(scrolled + (Number(inView()!.slice(1)) < 500 ? ROW * 5 : -ROW * 5));
+  await act(async () => void fireEvent.click(document.querySelector('[data-message="m500"] [aria-label="Next branch"]')!));
+  expect(shown().at(-1)).toBe('twig');
+  scrollTo(scrolled - 200);
+  await act(async () => void fireEvent.click(document.querySelector('[data-message="twig"] [aria-label="Previous branch"]')!));
+  expect(shown()).toContain('m500');
+  expect(shown().length).toBeLessThan(160);
+});
+
+it('opens at an unsaved summary and keeps it on the page', async () => {
+  saveUnsavedSummary('chat', 'm10', 'm200', 'Half a summary');
+  await open();
+  const box = screen.getByRole('textbox', { name: 'Summary text' });
+  fireEvent.change(box, { target: { value: 'More of it' } });
+  scrollTo(document.querySelector('main')!.scrollHeight);
+  expect(shown()).toContain('m999');
+  expect(screen.getByDisplayValue('More of it')).toBe(box);
 });
 
 it('reaches back to a summary opened from the Branches panel', async () => {

@@ -32,6 +32,8 @@ interface ChatSummaryBlockProps {
   showReasoning: boolean;
   /** Changes to a new number to open the originals. */
   reveal?: number;
+  /** Drawn because of a scroll: an unfinished edit in it must not pull the view or the focus. */
+  quiet?: boolean;
   /** Just before the originals open or close. */
   onToggle: () => void;
   onEdit: (text: string) => void;
@@ -49,6 +51,7 @@ export function ChatSummaryBlock({
   draft,
   showReasoning,
   reveal,
+  quiet = false,
   onToggle,
   onEdit,
   onRegenerate,
@@ -140,6 +143,7 @@ export function ChatSummaryBlock({
           <ChatSummaryEditor
             original={text}
             unsaved={unsaved}
+            quiet={quiet && unsaved !== null}
             busy={busy}
             onChange={(next) => saveUnsavedEdit(node.chatId, editId, text, next)}
             onSave={(next) => {

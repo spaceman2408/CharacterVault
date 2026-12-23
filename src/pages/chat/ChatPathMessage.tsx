@@ -39,6 +39,7 @@ interface ChatPathMessageProps {
   showReasoning: boolean;
   busy: boolean;
   editRequest?: number;
+  quiet?: boolean;
   actions: ChatMessageActions;
 }
 
@@ -61,6 +62,7 @@ export const ChatPathMessage = memo(function ChatPathMessage({
   showReasoning,
   busy,
   editRequest,
+  quiet,
   actions,
 }: ChatPathMessageProps): React.ReactElement {
   const isCharacter = node.role === 'character';
@@ -94,6 +96,7 @@ export const ChatPathMessage = memo(function ChatPathMessage({
       stats={draft ? null : node.stats?.[node.activeSwipe]}
       rawText={activeText(node)}
       editRequest={editRequest}
+      quiet={quiet}
       streaming={draft !== null}
       busy={busy}
       swipes={

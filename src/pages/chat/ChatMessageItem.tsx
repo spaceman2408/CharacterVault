@@ -240,6 +240,8 @@ export interface ChatMessageItemProps {
   rawText: string;
   /** Changes to a new number to open this message for editing. */
   editRequest?: number;
+  /** Drawn because of a scroll: an unfinished edit in it must not pull the view or the focus. */
+  quiet?: boolean;
 }
 
 export function ChatMessageItem({
@@ -270,6 +272,7 @@ export function ChatMessageItem({
   rangeSpot,
   rawText,
   editRequest,
+  quiet = false,
 }: ChatMessageItemProps): React.ReactElement {
   const isUser = node.role === 'user';
   const look = LOOKS[style];
@@ -299,10 +302,10 @@ export function ChatMessageItem({
   }, [editing]);
 
   useEffect(() => {
-    if (!restored) return;
+    if (!restored || quiet) return;
     editorRef.current?.scrollIntoView({ block: 'center' });
     editorRef.current?.focus({ preventScroll: true });
-  }, [restored]);
+  }, [restored, quiet]);
 
   const closeEditor = () => {
     saveUnsavedEdit(node.chatId, node.id, source.text, null);

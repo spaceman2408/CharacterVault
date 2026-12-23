@@ -3,7 +3,6 @@ import { flushSync } from 'react-dom';
 import { useNavigate, useParams } from 'react-router-dom';
 import {
   ArrowDown,
-  ArrowUp,
   GitBranch,
   NotebookPen,
   RotateCcw,
@@ -44,6 +43,7 @@ import { showEphemeralToast } from '../../utils/ephemeralToast';
 import { loadUnsavedSummary, loadUnsentText, saveUnsavedSummary, saveUnsentText } from '../../utils/chatUnsentText';
 import { openChat, releaseOpening } from './chatOpening';
 import { useChatSession } from './useChatSession';
+import { useMessageWindow } from './useMessageWindow';
 import { useLiveCharacter } from './useLiveCharacter';
 import { useSharpPortrait } from './useSharpPortrait';
 
@@ -58,9 +58,6 @@ const LIST_CLASS: Record<ChatStyle, string> = {
   bubbles: 'px-4 sm:px-6 py-6 flex flex-col gap-2',
   document: 'px-4 sm:px-6 py-8 flex flex-col gap-4',
 };
-
-/** Drawing every message of a long chat makes each keystroke and streamed word slow. */
-const MESSAGES_SHOWN = 100;
 
 function ChatView({ characterId, chatId }: { characterId: string; chatId: string }): React.ReactElement {
   const navigate = useNavigate();
@@ -105,21 +102,31 @@ function ChatView({ characterId, chatId }: { characterId: string; chatId: string
   const [writing, setWriting] = useState(() => loadUnsavedSummary(chatId));
   const [reveal, setReveal] = useState<{ id: string; n: number } | null>(null);
   const revealedRef = useRef(0);
-  /** Index of the first item drawn. Infinity asks for just the latest ones. */
-  const [firstShown, setFirstShown] = useState(Infinity);
   const [placedReveal, setPlacedReveal] = useState(reveal);
+  /** A summary just saved, to bring into view. */
+  const [savedSummary, setSavedSummary] = useState<{ id: string } | null>(null);
+  const [placedSummary, setPlacedSummary] = useState(savedSummary);
+  const [placedEnd, setPlacedEnd] = useState<string>();
   const writingRange = useMemo(() => resolveRange(items, writing), [items, writing]);
   /** Set while its range is on the branch being shown. */
   const newSummary = writingRange?.complete ? writing : null;
-  let first = Math.min(firstShown, Math.max(0, items.length - MESSAGES_SHOWN));
-  const editorAt = newSummary ? items.findIndex((item) => !isSummary(item) && item.id === newSummary.endId) : -1;
-  if (editorAt >= 0) first = Math.min(first, editorAt);
+  /** Where a new summary is being written. */
+  const writingEnd = newSummary?.endId ?? summaryDraft?.endId;
+  const messageWindow = useMessageWindow(items, scrollRef, contentRef, writingEnd);
+  const placeNode = (id: string) =>
+    messageWindow.place(items.findIndex((item) => (isSummary(item) ? item.nodes.some((node) => node.id === id) : item.id === id)));
+  if (writingEnd !== placedEnd) {
+    setPlacedEnd(writingEnd);
+    if (writingEnd) placeNode(writingEnd);
+  }
+  if (savedSummary !== placedSummary) {
+    setPlacedSummary(savedSummary);
+    if (savedSummary) placeNode(savedSummary.id);
+  }
   if (reveal !== placedReveal) {
     setPlacedReveal(reveal);
-    const at = items.findIndex((item) => isSummary(item) && item.nodes.some((node) => node.id === reveal?.id));
-    if (at >= 0) first = Math.min(first, at);
+    if (reveal && items.some((item) => isSummary(item) && item.nodes.some((node) => node.id === reveal.id))) placeNode(reveal.id);
   }
-  if (first !== firstShown) setFirstShown(first);
   const pickedRange = useMemo(() => resolveRange(items, range), [items, range]);
   const picked = newSummary ? writingRange : pickedRange;
   const spots = useMemo(() => {
@@ -185,6 +192,15 @@ function ChatView({ characterId, chatId }: { characterId: string; chatId: string
     scrollRef.current?.querySelector(`[data-message="${CSS.escape(reveal.id)}"]`)?.scrollIntoView({ block: 'center' });
   }, [items, reveal]);
 
+  useLayoutEffect(() => {
+    if (savedSummary) scrollRef.current?.querySelector(`[data-summary="${CSS.escape(savedSummary.id)}"]`)?.scrollIntoView({ block: 'nearest' });
+  }, [savedSummary]);
+
+  const followRef = useRef<() => void>(() => undefined);
+  useEffect(() => {
+    followRef.current = () => messageWindow.follow(stickToBottomRef.current);
+  });
+
   // Messages settle and the footer grows after the first paint; keep a pinned view at the bottom while they do.
   useEffect(() => {
     const el = scrollRef.current;
@@ -192,6 +208,7 @@ function ChatView({ characterId, chatId }: { characterId: string; chatId: string
     if (!el || !content) return;
     const observer = new ResizeObserver(() => {
       if (stickToBottomRef.current) el.scrollTop = el.scrollHeight;
+      followRef.current();
     });
     observer.observe(el);
     observer.observe(content);
@@ -205,19 +222,11 @@ function ChatView({ characterId, chatId }: { characterId: string; chatId: string
     el.style.height = `${Math.min(el.scrollHeight, 240)}px`;
   }, [composerText, session.textSize]);
 
+  const { showLatest: drawLatest, follow } = messageWindow;
   const showLatest = useCallback(() => {
     stickToBottomRef.current = true;
-    setFirstShown(Infinity);
-  }, []);
-
-  const showEarlier = () => {
-    const el = scrollRef.current;
-    if (!el) return;
-    const fromEnd = el.scrollHeight - el.scrollTop;
-    stickToBottomRef.current = false;
-    flushSync(() => setFirstShown(Math.max(0, first - Math.max(MESSAGES_SHOWN, items.length - first))));
-    el.scrollTop = el.scrollHeight - fromEnd;
-  };
+    drawLatest();
+  }, [drawLatest]);
 
   const handleScroll = () => {
     const el = scrollRef.current;
@@ -225,6 +234,7 @@ function ChatView({ characterId, chatId }: { characterId: string; chatId: string
     const fromBottom = el.scrollHeight - el.scrollTop - el.clientHeight;
     stickToBottomRef.current = fromBottom < 80;
     setAwayFromBottom(fromBottom > 300);
+    follow(stickToBottomRef.current);
   };
 
   const jumpToLatest = () => {
@@ -232,7 +242,8 @@ function ChatView({ characterId, chatId }: { characterId: string; chatId: string
     if (!el) return;
     stickToBottomRef.current = true;
     // A smooth scroll would unstick while a reply streams in.
-    const smooth = !session.isGenerating && !window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    if (!messageWindow.atEnd) flushSync(showLatest);
+    const smooth = messageWindow.atEnd && !session.isGenerating && !window.matchMedia('(prefers-reduced-motion: reduce)').matches;
     el.scrollTo({ top: el.scrollHeight, behavior: smooth ? 'smooth' : 'auto' });
   };
 
@@ -342,19 +353,13 @@ function ChatView({ characterId, chatId }: { characterId: string; chatId: string
     setWriting(null);
   };
 
-  const showSummary = (nodeId: string) => {
-    requestAnimationFrame(() => {
-      scrollRef.current?.querySelector(`[data-summary="${CSS.escape(nodeId)}"]`)?.scrollIntoView({ block: 'nearest' });
-    });
-  };
-
   const summarizeRange = async () => {
     if (!picked?.complete) return;
     const endId = picked.nodes[picked.nodes.length - 1].id;
     stickToBottomRef.current = false;
     if (!(await session.writeSummary(picked.startId, endId))) return;
     setRange(null);
-    showSummary(endId);
+    setSavedSummary({ id: endId });
   };
 
   const saveNewSummary = async (text: string) => {
@@ -363,7 +368,7 @@ function ChatView({ characterId, chatId }: { characterId: string; chatId: string
     await session.setSummary(newSummary.endId, { startId: newSummary.startId, text });
     closeNewSummary();
     setRange(null);
-    showSummary(newSummary.endId);
+    setSavedSummary({ id: newSummary.endId });
   };
 
   const shortcutRef = useRef<(event: KeyboardEvent) => void>(() => undefined);
@@ -442,6 +447,7 @@ function ChatView({ characterId, chatId }: { characterId: string; chatId: string
         showReasoning={showReasoning}
         busy={busy}
         editRequest={editRequest?.id === node.id ? editRequest.n : undefined}
+        quiet={messageWindow.moved}
         actions={actions}
       />
     );
@@ -539,22 +545,17 @@ function ChatView({ characterId, chatId }: { characterId: string; chatId: string
             </button>
           </ChatPageHeader>
 
-          <main ref={scrollRef} onScroll={handleScroll} className="flex-1 overflow-y-auto [scrollbar-gutter:stable_both-edges]">
+          <main ref={scrollRef} onScroll={handleScroll} className="flex-1 overflow-y-auto [scrollbar-gutter:stable_both-edges]"
+            style={messageWindow.partial ? { overflowAnchor: 'none' } : undefined}
+          >
             <div ref={contentRef} className={`${width} mx-auto ${LIST_CLASS[style]}`} style={roleplayVars}>
-              {first > 0 && (
-                <button
-                  type="button"
-                  onClick={showEarlier}
-                  className="mx-auto flex items-center gap-1.5 rounded-full border border-border bg-surface px-3 py-1.5 text-xs font-medium text-fg-muted transition-colors hover:text-accent"
-                >
-                  <ArrowUp className="w-3.5 h-3.5" />
-                  Show earlier messages
-                </button>
-              )}
-              {items.slice(first).map((item) =>
-                isSummary(item) ? (
+              {messageWindow.rows.map((row) => {
+                if ('height' in row) return <div key={row.key} aria-hidden className="shrink-0" style={{ height: row.height }} />;
+                const { item } = row;
+                return isSummary(item) ? (
                   <ChatSummaryBlock
-                    key={`${item.node.id}:summary`}
+                    key={row.key}
+                    quiet={messageWindow.moved}
                     summary={item}
                     names={names}
                     style={style}
@@ -577,7 +578,7 @@ function ChatView({ characterId, chatId }: { characterId: string; chatId: string
                     renderOriginals={() => item.nodes.map((node) => renderMessage(node, true))}
                   />
                 ) : (
-                  <React.Fragment key={item.id}>
+                  <React.Fragment key={row.key}>
                     {renderMessage(item, false)}
                     {summaryDraft?.endId === item.id && <ChatSummaryDraft style={style} draft={summaryDraft} showReasoning={showReasoning} />}
                     {newSummary && item.id === newSummary.endId && (
@@ -593,8 +594,8 @@ function ChatView({ characterId, chatId }: { characterId: string; chatId: string
                       </div>
                     )}
                   </React.Fragment>
-                ),
-              )}
+                );
+              })}
 
               {draft?.mode === 'reply' && (
                 <ChatMessageItem
@@ -768,9 +769,10 @@ function ChatView({ characterId, chatId }: { characterId: string; chatId: string
                 onChange={(e) => setInput(e.target.value)}
                 onKeyDown={(e) => {
                   if (e.key === 'ArrowUp' && input === '' && !busy) {
-                    const mine = items.slice(first).reverse().find((n) => !isSummary(n) && n.role === 'user');
+                    const mine = [...items].reverse().find((n) => !isSummary(n) && n.role === 'user');
                     if (mine && !isSummary(mine)) {
                       e.preventDefault();
+                      flushSync(() => placeNode(mine.id));
                       setEditRequest((prev) => ({ id: mine.id, n: (prev?.n ?? 0) + 1 }));
                     }
                     return;
