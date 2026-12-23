@@ -30,3 +30,22 @@ it('returns nothing for a chat deleted elsewhere', async () => {
   saved(undefined, []);
   expect(await chatService.loadChanges({ chat, nodes: [node('a', null)] })).toBeNull();
 });
+
+it('saves no message after one that was deleted, or in a deleted chat', async () => {
+  vi.spyOn(characterDb, 'transaction')
+    .mockImplementation((async (...args: unknown[]) => (args.at(-1) as () => Promise<unknown>)()) as never);
+  const add = vi.spyOn(characterDb.chatNodes, 'add').mockResolvedValue('new' as never);
+  vi.spyOn(characterDb.chats, 'update').mockResolvedValue(1);
+  const getChat = vi.spyOn(characterDb.chats, 'get').mockResolvedValue(chat);
+  const getNode = vi.spyOn(characterDb.chatNodes, 'get').mockResolvedValue(undefined as never);
+  const send = () => chatService.addNode('chat', 'b', 'user', 'Hi', { userName: 'User' });
+
+  expect(await send()).toBeNull();
+  getNode.mockResolvedValue(node('b', null));
+  getChat.mockResolvedValue(undefined as never);
+  expect(await send()).toBeNull();
+  expect(add).not.toHaveBeenCalled();
+  getChat.mockResolvedValue(chat);
+  expect((await send())?.parentId).toBe('b');
+  expect(add).toHaveBeenCalledOnce();
+});

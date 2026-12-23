@@ -37,6 +37,7 @@ beforeEach(() => {
   vi.spyOn(characterDb, 'getCharacter').mockResolvedValue(character);
   vi.spyOn(characterDb.characterLorebookAttachments, 'get').mockResolvedValue(undefined);
   vi.spyOn(characterDb.lorebooks, 'bulkGet').mockResolvedValue([]);
+  vi.spyOn(characterDb.chats, 'get').mockResolvedValue(chat);
   vi.spyOn(chatService, 'loadChanges').mockResolvedValue(null);
   vi.spyOn(chatService, 'addNode').mockImplementation(async (_chat, parentId, role, text) => node('new', parentId, role, text));
 });
@@ -95,4 +96,48 @@ it('attaches a sent message to the chat as it is now, not to a message deleted i
   const session = open();
   await act(() => session.current.send('Still there?'));
   expect(chatService.addNode).toHaveBeenCalledWith('chat', 'a', 'user', 'Still there?', undefined);
+});
+
+it('drops a reply whose message was deleted in another tab, and catches up', async () => {
+  vi.mocked(chatService.addNode).mockResolvedValue(null);
+  vi.mocked(chatService.loadChanges).mockResolvedValue(changedElsewhere);
+  vi.spyOn(AIService.prototype, 'chat').mockResolvedValue({ content: 'Too late.' } as never);
+  const session = open();
+  await act(() => session.current.generate());
+  expect(session.current.error).toBe("This was deleted in another tab, so the reply wasn't saved.");
+  expect(session.current.path.map((n) => n.id)).toEqual(['a']);
+});
+
+it('waits for the reply to finish before showing changes from another tab', async () => {
+  vi.mocked(chatService.loadChanges).mockResolvedValue(changedElsewhere);
+  vi.spyOn(AIService.prototype, 'chat').mockImplementation(async () => {
+    window.dispatchEvent(new Event('focus'));
+    expect(chatService.loadChanges).not.toHaveBeenCalled();
+    return { content: 'Done.' } as never;
+  });
+  const session = open();
+  await act(() => session.current.generate());
+  expect(chatService.loadChanges).toHaveBeenCalledOnce();
+});
+
+it('reports a message as unsent when the chat was deleted in another tab', async () => {
+  vi.mocked(chatService.addNode).mockResolvedValue(null);
+  const request = vi.spyOn(AIService.prototype, 'chat');
+  const session = open();
+  let sent: boolean | undefined;
+  await act(async () => {
+    sent = await session.current.send('Hello?');
+  });
+  expect(sent).toBe(false);
+  expect(request).not.toHaveBeenCalled();
+  expect(session.current.error).toBe("This was deleted in another tab, so your message wasn't sent.");
+});
+
+it('asks for no reply in a chat deleted in another tab', async () => {
+  vi.mocked(characterDb.chats.get).mockResolvedValue(undefined as never);
+  const request = vi.spyOn(AIService.prototype, 'chat');
+  const session = open();
+  await act(() => session.current.generate());
+  expect(request).not.toHaveBeenCalled();
+  expect(session.current.error).toBe('This was deleted in another tab, so nothing was sent.');
 });

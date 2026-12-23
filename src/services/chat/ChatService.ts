@@ -177,13 +177,14 @@ export class ChatService {
     clearUnsentText(chatIds);
   }
 
+  /** Null, with nothing saved, when the chat or the message it follows is gone. */
   async addNode(
     chatId: string,
     parentId: string | null,
     role: VaultChatRole,
     text: string,
     extras: SwipeExtras & Pick<VaultChatNode, 'userName' | 'personaId'> = {},
-  ): Promise<VaultChatNode> {
+  ): Promise<VaultChatNode | null> {
     const identity = extras.userName ? extras : await currentIdentity();
     const now = new Date().toISOString();
     const node: VaultChatNode = {
@@ -200,11 +201,12 @@ export class ChatService {
       ...(extras.stats ? { stats: [extras.stats] } : {}),
       createdAt: now,
     };
-    await characterDb.transaction('rw', [characterDb.chats, characterDb.chatNodes], async () => {
+    return characterDb.transaction('rw', [characterDb.chats, characterDb.chatNodes], async () => {
+      if (parentId !== null && !(await characterDb.chatNodes.get(parentId))) return null;
+      if (!(await this.updateLeaf(chatId, node.id, { now }, { updatedAt: now }))) return null;
       await characterDb.chatNodes.add(node);
-      await this.updateLeaf(chatId, node.id, { now }, { updatedAt: now });
+      return node;
     });
-    return node;
   }
 
   async setActiveSwipe(nodeId: string, index: number): Promise<void> {

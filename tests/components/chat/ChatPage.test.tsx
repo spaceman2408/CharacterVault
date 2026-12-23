@@ -61,3 +61,12 @@ it('leaves the reply alone while it is being edited', async () => {
   await left();
   expect(setActiveSwipe).not.toHaveBeenCalled();
 });
+
+it('keeps the typed message when it could not be sent', async () => {
+  vi.spyOn(chatService, 'loadChanges').mockResolvedValue(null);
+  vi.spyOn(chatService, 'addNode').mockResolvedValue(null);
+  const box = screen.getByRole('textbox', { name: 'Message' }) as HTMLTextAreaElement;
+  fireEvent.change(box, { target: { value: 'Do not lose me' } });
+  await act(async () => void fireEvent.click(screen.getByRole('button', { name: 'Send' })));
+  expect(box.value).toBe('Do not lose me');
+});

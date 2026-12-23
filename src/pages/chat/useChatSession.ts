@@ -119,7 +119,8 @@ export interface ChatSession {
   lastSent: SentPrompt | null;
   /** The prompt that would write this message again, with today's card and settings. */
   rebuildPrompt: (nodeId: string) => AssembledChatPrompt | null;
-  send: (text: string) => Promise<void>;
+  /** False when the message was not saved, so its text should be kept. */
+  send: (text: string) => Promise<boolean>;
   generate: () => Promise<void>;
   stop: () => void;
   setSwipe: (nodeId: string, index: number) => Promise<void>;
@@ -164,6 +165,10 @@ function errorMessage(error: unknown): string {
   return error instanceof Error && error.message ? error.message : 'The request failed.';
 }
 
+function goneMessage(outcome: string): string {
+  return `This was deleted in another tab, so ${outcome}.`;
+}
+
 export function useChatSession(opening: ChatOpening, character: Character | null | undefined): ChatSession {
   const [chat, setChat] = useState<VaultChat | null>(opening.loaded?.chat ?? null);
   const [nodes, setNodes] = useState<VaultChatNode[]>(opening.loaded?.nodes ?? []);
@@ -205,6 +210,8 @@ export function useChatSession(opening: ChatOpening, character: Character | null
   const serviceRef = useRef<AIService | null>(null);
   const stoppedRef = useRef(false);
   const busyRef = useRef(false);
+  /** Set when a refresh is due once the current request ends. */
+  const staleRef = useRef(false);
   const mountedRef = useRef(true);
   const chatRef = useRef(chat);
   const nodesRef = useRef(nodes);
@@ -296,6 +303,7 @@ export function useChatSession(opening: ChatOpening, character: Character | null
   /** Another tab may have changed this chat since it was read here. */
   const refresh = useCallback(async () => {
     const shown = { chat: chatRef.current, nodes: nodesRef.current };
+    if (busyRef.current) staleRef.current = true;
     if (!shown.chat || busyRef.current) return;
     const latest = await chatService.loadChanges({ chat: shown.chat, nodes: shown.nodes });
     if (!latest || !mountedRef.current || busyRef.current) return;
@@ -373,16 +381,23 @@ export function useChatSession(opening: ChatOpening, character: Character | null
       setIsGenerating(true);
       stoppedRef.current = false;
       let streamed = '';
+      const save = <T,>(saved: T | null): T => {
+        if (saved) return saved;
+        staleRef.current = true;
+        throw new Error(goneMessage("the reply wasn't saved"));
+      };
 
       try {
-        const [config, runSampler, chatSettings, currentCharacter, runBooks] = await Promise.all([
+        const [config, runSampler, chatSettings, currentCharacter, runBooks, savedChat] = await Promise.all([
           characterSettingsService.getAISettings(),
           characterSettingsService.getSamplerSettings(),
           characterSettingsService.getChatSettings(false),
           characterDb.getCharacter(characterId),
           loadAttachedBooks(characterId),
+          characterDb.chats.get(currentChat.id),
         ]);
         if (stoppedRef.current) return null;
+        if (!savedChat) throw new Error(goneMessage('nothing was sent'));
         if (!currentCharacter) throw new Error('This character no longer exists.');
         const runPreset = activeChatPreset(chatSettings);
         const runPersona = chatPersona(chatSettings.personaLibrary, currentChat.personaId);
@@ -496,15 +511,15 @@ export function useChatSession(opening: ChatOpening, character: Character | null
         };
         const extras = { activations: fresh, reasoning, stats };
         if (mode === 'reply') {
-          const node = await chatService.addNode(currentChat.id, last?.id ?? null, 'character', text, {
+          const node = save(await chatService.addNode(currentChat.id, last?.id ?? null, 'character', text, {
             ...extras, userName: personaName(runPersona),
-          });
+          }));
           if (mountedRef.current) commit([...nodesRef.current, node], node.id);
         } else if (mode === 'swipe' && target) {
-          replaceNode(await chatService.addSwipe(target.id, text, extras));
+          replaceNode(save(await chatService.addSwipe(target.id, text, extras)));
         } else if (mode === 'continue' && target) {
           const joined = joinContinuation(activeText(target), text);
-          replaceNode(await chatService.setSwipeText(target.id, target.activeSwipe, joined, extras));
+          replaceNode(save(await chatService.setSwipeText(target.id, target.activeSwipe, joined, extras)));
         }
         return text;
       } catch (err) {
@@ -516,10 +531,14 @@ export function useChatSession(opening: ChatOpening, character: Character | null
         if (mountedRef.current) {
           setDraft(null);
           setIsGenerating(false);
+          if (staleRef.current) {
+            staleRef.current = false;
+            void refresh();
+          }
         }
       }
     },
-    [characterId, commit, currentPath, isFolded, replaceNode],
+    [characterId, commit, currentPath, isFolded, refresh, replaceNode],
   );
 
   const writeSummary = useCallback(
@@ -567,7 +586,12 @@ export function useChatSession(opening: ChatOpening, character: Character | null
         if (stoppedRef.current || !mountedRef.current) return false;
         const text = readSummaryReply(reply);
         const reasoning = (reply.reasoning ?? thinking).trim();
-        replaceNode(await chatService.setSummary(endId, { startId, text, ...(reasoning ? { reasoning } : {}) }));
+        const summarized = await chatService.setSummary(endId, { startId, text, ...(reasoning ? { reasoning } : {}) });
+        if (!summarized) {
+          staleRef.current = true;
+          throw new Error(goneMessage("the summary wasn't saved"));
+        }
+        replaceNode(summarized);
         return true;
       } catch (err) {
         if (mountedRef.current && !stoppedRef.current) setSummaryError(errorMessage(err));
@@ -578,10 +602,14 @@ export function useChatSession(opening: ChatOpening, character: Character | null
         if (mountedRef.current) {
           setSummaryDraft(null);
           setIsGenerating(false);
+          if (staleRef.current) {
+            staleRef.current = false;
+            void refresh();
+          }
         }
       }
     },
-    [characterId, currentPath, replaceNode],
+    [characterId, currentPath, refresh, replaceNode],
   );
 
   const dismissSummaryError = useCallback(() => setSummaryError(null), []);
@@ -592,20 +620,25 @@ export function useChatSession(opening: ChatOpening, character: Character | null
 
   const send = useCallback(
     async (text: string) => {
-      if (busyRef.current) return;
+      if (busyRef.current) return false;
       await refresh();
       const currentChat = chatRef.current;
-      if (!currentChat || busyRef.current) return;
+      if (!currentChat || busyRef.current) return false;
       const trimmed = text.trim();
       if (trimmed) {
         const parentId = currentPath().at(-1)?.id ?? null;
         const sender = library && chatPersona(library, currentChat.personaId);
         const identity = sender ? { userName: personaName(sender), personaId: sender.id } : undefined;
         const node = await chatService.addNode(currentChat.id, parentId, 'user', trimmed, identity);
-        if (!mountedRef.current) return;
+        if (!node) {
+          if (mountedRef.current) setError(goneMessage("your message wasn't sent"));
+          return false;
+        }
+        if (!mountedRef.current) return true;
         commit([...nodesRef.current, node], node.id);
       }
       await run('reply');
+      return true;
     },
     [commit, currentPath, refresh, run, library],
   );

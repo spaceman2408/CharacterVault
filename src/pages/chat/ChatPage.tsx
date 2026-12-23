@@ -211,7 +211,9 @@ function ChatView({ characterId, chatId }: { characterId: string; chatId: string
   const sendNow = useCallback((text: string) => {
     setInput('');
     stickToBottomRef.current = true;
-    void session.send(text);
+    void session.send(text).then((sent) => {
+      if (!sent) setInput((current) => current || text);
+    });
   }, [session]);
 
   const handleSend = useCallback(() => {
