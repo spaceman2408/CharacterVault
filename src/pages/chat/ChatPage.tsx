@@ -317,7 +317,7 @@ function ChatView({ characterId, chatId }: { characterId: string; chatId: string
   useEffect(() => {
     shortcutRef.current = (event) => {
       if (event.defaultPrevented || event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return;
-      if (settingsOpen || document.querySelector('dialog[open]')) return;
+      if (settingsOpen || document.querySelector('dialog[open], [aria-modal="true"]')) return;
       if (event.key === 'Escape') {
         if (session.isGenerating) {
           event.preventDefault();
