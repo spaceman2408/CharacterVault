@@ -59,6 +59,7 @@ const showPlace = async (name) => {
   await image.decode().catch(() => {});
   if (cards[current].dataset.place !== name) return;
   $$('img', places).forEach((other) => other.classList.toggle('on', other === image));
+  places.dispatchEvent(new CustomEvent('scenechange', { detail: name }));
 };
 
 const turnTo = (index) => {

@@ -99,6 +99,9 @@ code { font-family: var(--mono); font-size: .88em; }
 
 /* Hero */
 
+@property --rx { syntax: '<angle>'; inherits: false; initial-value: 0deg; }
+@property --ry { syntax: '<angle>'; inherits: false; initial-value: 0deg; }
+
 .hero {
   --w: clamp(176px, 17vw, 244px);
   position: relative; isolation: isolate; overflow: clip;
@@ -111,6 +114,16 @@ code { font-family: var(--mono); font-size: .88em; }
 }
 .places img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; opacity: 0; transition: opacity 1s; }
 .places img.on { opacity: 1; }
+.places [data-place="orrin"] { object-position: right top; }
+.places [data-place="wren"] {
+  object-position: left bottom; height: 84%;
+  mask-image: linear-gradient(black 78%, transparent);
+}
+.places canvas {
+  position: absolute; inset: 0; width: 100%; height: 100%; z-index: 1; pointer-events: none;
+  mask-image: radial-gradient(ellipse 35% 28% at 50% 32%, transparent 25%, black 100%), linear-gradient(black 55%, transparent 88%);
+  mask-composite: intersect;
+}
 .places [data-place="knight"], .places [data-place="saltmere"], .lore-scene .backdrop { object-position: left top; }
 
 .hero-copy { display: flex; flex-direction: column; align-items: center; }
@@ -131,10 +144,9 @@ code { font-family: var(--mono); font-size: .88em; }
   position: absolute; top: 0; left: 50%; z-index: calc(10 - var(--d));
   width: var(--w); margin-left: calc(var(--w) / -2); padding: 0; overflow: hidden;
   border: 0; border-radius: 12px; background: var(--raised); box-shadow: 0 0 0 1px rgb(255 255 255 / .12), 0 20px 50px rgb(0 0 0 / .6); text-align: left;
-  transform: translate(calc(var(--o) * var(--w) * .88), calc(var(--d) * var(--d) * 9px + var(--lift, 0px))) rotate(calc(var(--o) * 3.5deg)) scale(calc(1 - var(--d) * .05));
-  transition: transform .7s var(--ease), box-shadow .4s;
+  transform: translate(calc(var(--o) * var(--w) * .88), calc(var(--d) * var(--d) * 9px + var(--lift, 0px))) rotate(calc(var(--o) * 3.5deg)) scale(calc(1 - var(--d) * .05)) perspective(850px) rotateX(var(--rx, 0deg)) rotateY(var(--ry, 0deg));
+  transition: transform .7s var(--ease), box-shadow .4s, --rx .16s ease-out, --ry .16s ease-out;
 }
-.card:hover { --lift: -10px; }
 .card.wrapping { transition: none; }
 .card img { width: 100%; aspect-ratio: 5 / 7; object-fit: cover; object-position: 50% 20%; filter: brightness(calc(1 - var(--d) * .16)); transition: filter .5s; }
 .card:hover img { filter: none; }
@@ -146,6 +158,14 @@ code { font-family: var(--mono); font-size: .88em; }
 .wheel-line p { flex: 1; min-height: 2.6em; display: grid; place-items: center; font: 500 clamp(1.15rem, 2vw, 1.4rem)/1.3 var(--display); text-wrap: balance; }
 
 @media (prefers-reduced-motion: no-preference) {
+  .places { inset: -12px; translate: var(--sky-x, 0px) var(--sky-y, 0px); transition: translate .65s ease-out; }
+  .wheel-cards { translate: var(--fan-x, 0px) var(--fan-y, 0px); transition: translate .4s ease-out; }
+  .card::after {
+    content: ""; position: absolute; inset: 0; pointer-events: none; opacity: 0; transition: opacity .25s;
+    background: radial-gradient(ellipse 80% 55% at var(--shine-x) var(--shine-y), rgb(255 250 230 / .22), transparent);
+  }
+  .card.tracking { --lift: -8px; --rx: var(--pitch); --ry: var(--yaw); }
+  .card.tracking::after { opacity: 1; }
   .card { animation: deal .9s var(--ease) backwards; animation-delay: calc(var(--d) * 70ms + 80ms); }
   @keyframes deal { from { transform: translate(0, 220px) rotate(0) scale(.8); opacity: 0; } }
 }
