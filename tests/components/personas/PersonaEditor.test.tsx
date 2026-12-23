@@ -123,7 +123,7 @@ describe('PersonaEditor', () => {
     await waitFor(() => expect(screen.getByRole('status').textContent).toBe('Saved and updated in SillyTavern'));
     expect(screen.getByRole<HTMLButtonElement>('button', { name: 'Save changes' }).disabled).toBe(true);
     fireEvent.change(screen.getByLabelText('Name'), { target: { value: 'Samuel' } });
-    expect(screen.getByRole('status').textContent).toBe('');
+    expect(screen.getByRole('status').textContent).toBe('Unsaved changes');
     click('Save changes');
     await waitFor(() => expect(screen.getByRole('status').textContent).toBe('Saved'));
     expect(onSave).toHaveBeenCalledWith({ ...library.items[0], name: 'Samuel', link: relinked }, true);

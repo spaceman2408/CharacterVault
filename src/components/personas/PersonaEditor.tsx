@@ -4,7 +4,7 @@ import { PortalTarget } from '../ui/PortalTarget';
 import { useEffect, useRef, useState } from 'react';
 import { chatHistoryService } from '../../services/ChatHistoryService';
 import { PersonaAgentChat } from '../../agent';
-import { Bot, Copy, Download, Eye, ImagePlus, Pencil, Trash2, X } from 'lucide-react';
+import { Bot, CircleAlert, CircleCheck, Copy, Download, Eye, ImagePlus, Pencil, Trash2, X } from 'lucide-react';
 import type { PersonaEntry, PersonaLibrary } from '../../db/characterTypes';
 import { applyChatMacros, personaName } from '../../services/chat/macros';
 import { PortraitCover } from '../vault/PortraitCover';
@@ -281,7 +281,10 @@ export function PersonaEditor({ library, initial, isNew, onSave, onSaveToTavern,
                     onChange={e => setMakeActive(e.target.checked)} /> Use in all chats
                 </label>
               )}
-              <span role="status" className="text-sm text-fg-muted">{!dirty && notice}</span>
+              <span role="status" className={`inline-flex items-center gap-1.5 text-sm font-semibold ${dirty ? 'text-warning' : 'text-success'}`}>
+                {dirty && <><CircleAlert className="size-4 shrink-0" aria-hidden="true" />Unsaved changes</>}
+                {!dirty && notice && <><CircleCheck className="size-4 shrink-0" aria-hidden="true" />{notice}</>}
+              </span>
               <button type="button" className={button} disabled={busy} onClick={close}>{isNew || dirty ? 'Cancel' : 'Close'}</button>
               <button type="button" className={onSaveToTavern && !isNew ? `${button} border border-border-strong` : primary} disabled={!canSave}
                 onClick={() => void save(onSave, 'Saved')}>
