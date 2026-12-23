@@ -153,13 +153,10 @@ describe('SkillsTab', () => {
     expect(screen.getByRole('button', { name: `Add back ${DEFAULT_AGENT_SKILLS.length} default skills` })).toBeTruthy();
   });
 
-  it('opens the agent tools glossary on demand', () => {
+  it('starts with the agent tools glossary open', () => {
     render(<Harness />);
     const toggle = screen.getByRole('button', { name: 'Agent tools glossary' });
-    expect(toggle.getAttribute('aria-expanded')).toBe('false');
-    expect(screen.queryByText('read_field')).toBeNull();
-
-    fireEvent.click(toggle);
+    expect(toggle.getAttribute('aria-expanded')).toBe('true');
     const fields = screen.getByRole('region', { name: 'Card fields' });
     expect(within(fields).getByText('read_field')).toBeTruthy();
     const checks = screen.getByRole('region', { name: 'Search and checks' });
@@ -170,7 +167,6 @@ describe('SkillsTab', () => {
     const writeText = vi.fn().mockResolvedValue(undefined);
     Object.defineProperty(navigator, 'clipboard', { value: { writeText }, configurable: true });
     render(<Harness />);
-    fireEvent.click(screen.getByRole('button', { name: 'Agent tools glossary' }));
     const button = screen.getByRole('button', { name: 'Copy read_field' });
     expect(button.textContent).toBe('read_field');
 

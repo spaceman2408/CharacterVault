@@ -46,7 +46,7 @@ export const SettingsGroup: React.FC<SettingsGroupProps> = ({
   scope,
   summary,
   collapsible = false,
-  defaultOpen = false,
+  defaultOpen = true,
   storageKey,
   open: openProp,
   onOpenChange,

@@ -94,7 +94,7 @@ export function CompanionGuide() {
           </Step>
         </ol>
       </SettingsGroup>
-      <SettingsGroup title="Having trouble?" collapsible>
+      <SettingsGroup title="Having trouble?" collapsible defaultOpen={false}>
         <Problem title="No Vault tab opened">Allow pop-ups for SillyTavern in your browser, then connect again.</Problem>
         <Problem title="The codes don't match">Don't connect. Close the Vault tab and start again from SillyTavern.</Problem>
         <Problem title="The connection timed out">Approve within two minutes. Choose Connect to CharacterVault again for a new try.</Problem>

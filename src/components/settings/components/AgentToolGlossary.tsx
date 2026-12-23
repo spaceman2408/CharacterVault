@@ -77,7 +77,7 @@ export function AgentToolGlossary() {
   };
 
   return (
-    <SettingsGroup id="agent-glossary" title="Agent tools glossary" collapsible>
+    <SettingsGroup id="agent-glossary" title="Agent tools glossary" collapsible storageKey="cv-settings-agent-glossary-open">
       <div className="space-y-4 px-4 py-3">
         <p className="text-xs text-fg-muted">
           Name a tool in a skill&apos;s instructions to tell the Agent to use it.

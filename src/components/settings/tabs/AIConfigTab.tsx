@@ -611,7 +611,6 @@ export const AIConfigTab: React.FC<SettingsTabProps> = (props) => {
           id="ai-account"
           title="Account"
           collapsible
-          defaultOpen
           storageKey="cv-settings-account-open"
           plain
           summary="Balance and usage"

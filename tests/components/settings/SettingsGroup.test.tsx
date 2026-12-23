@@ -16,7 +16,7 @@ const mount = () => {
   root = createRoot(host);
   act(() =>
     root.render(
-      <SettingsGroup title="Account" collapsible defaultOpen storageKey={KEY}>
+      <SettingsGroup title="Account" collapsible storageKey={KEY}>
         <p>usage</p>
       </SettingsGroup>,
     ),
@@ -32,7 +32,7 @@ beforeEach(() => localStorage.removeItem(KEY));
 afterEach(unmount);
 
 describe('SettingsGroup with a storage key', () => {
-  it('uses the default until toggled, then remembers the choice', () => {
+  it('starts open until toggled, then remembers the choice', () => {
     mount();
     expect(host.textContent).toContain('usage');
 
