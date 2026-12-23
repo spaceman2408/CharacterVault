@@ -12,7 +12,7 @@ import { isCompanionIntroHidden } from '../components/companion/introPreference'
 import { VAULT_TAB_KEY } from '../components/vault/types';
 import { VaultLogo } from '../components/vault/VaultLogo';
 import { ChatAvatar } from './chat/ChatAvatar';
-import { importTavernCard, sendCharacter } from '../services/companion/characters';
+import { importTavernCard, sendCharacter, sendingNotice } from '../services/companion/characters';
 import { usePersonaVault } from '../hooks/usePersonaVault';
 import { useTavernLorebooks } from '../hooks/useTavernLorebooks';
 import { connectCompanion, fastTransfers, MIN_COMPANION_VERSION, parseInvitation, useCompanion, useCompanionOutdated, type CompanionInvitation, type Connection } from '../services/companion/connection';
@@ -82,6 +82,7 @@ function CardTransfers({ connection }: { connection: Connection }) {
       if (send) {
         const source = await characterDb.getCharacter(selected);
         if (!source) throw new Error('Choose an existing character.');
+        setStatus(sendingNotice(connection, source) ?? 'Transferring…');
         setStatus(`Imported ${await sendCharacter(connection, source)} into SillyTavern.`);
       } else {
         const character = await importTavernCard(await connection.request('character.get'));

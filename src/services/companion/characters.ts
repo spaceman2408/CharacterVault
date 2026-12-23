@@ -33,9 +33,17 @@ export async function sendCharacter(connection: Connection, character: Character
   return filename;
 }
 
+/** SillyTavern asks about new tags in a second prompt, even when fast transfers skip the first one. */
+export function sendingNotice(connection: Connection, character: Character): string | undefined {
+  const tags = character.data.spec.tags?.some(tag => tag.trim());
+  if (fastTransfers(connection)) return tags ? 'SillyTavern may ask about tags.' : undefined;
+  return tags ? 'Approve the import in SillyTavern. It may also ask about tags.' : 'Approve the import in SillyTavern.';
+}
+
 export async function exportToTavern(character: Character, notify: (message: string) => void) {
   const connection = getCompanion();
   if (!connection || connection.reconnecting) throw new Error('Connect SillyTavern first.');
-  if (!fastTransfers(connection)) notify('Approve the import in SillyTavern.');
+  const notice = sendingNotice(connection, character);
+  if (notice) notify(notice);
   return sendCharacter(connection, character);
 }
