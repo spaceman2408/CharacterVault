@@ -380,13 +380,12 @@ function ChatView({ characterId, chatId }: { characterId: string; chatId: string
   const showBranchMap = useCallback(() => showBranchView('map'), [showBranchView]);
 
   const {
-    setSwipe, swipeNext, switchBranch, editMessage, editAndRegenerate, deleteMessage, deleteSwipe, setHidden, branchFrom, regenerate, continueLast,
+    setSwipe, swipeNext, editMessage, editAndRegenerate, deleteMessage, deleteSwipe, setHidden, branchFrom, regenerate, continueLast,
   } = session;
   const actions = useMemo<ChatMessageActions>(
     () => ({
       setSwipe, swipeNext, editMessage, editAndRegenerate, deleteMessage, deleteSwipe, setHidden, branchFrom, regenerate, continueLast,
       runAtBottom,
-      switchBranch: (nodeId, delta) => switchBranch(nodeId, delta).then(trimIfPinned),
       openBranches: (parentId) => {
         setBranchFocus({ parentId });
         setPanel('branches');
@@ -399,7 +398,7 @@ function ChatView({ characterId, chatId }: { characterId: string; chatId: string
       summarizeFrom: (startId) => setRange((prev) => ({ startId, endId: prev?.endId ?? null })),
       summarizeTo: (endId) => setRange((prev) => prev && { ...prev, endId }),
     }),
-    [setSwipe, swipeNext, switchBranch, editMessage, editAndRegenerate, deleteMessage, deleteSwipe, setHidden, branchFrom, regenerate, continueLast, runAtBottom, trimIfPinned],
+    [setSwipe, swipeNext, editMessage, editAndRegenerate, deleteMessage, deleteSwipe, setHidden, branchFrom, regenerate, continueLast, runAtBottom],
   );
 
   const closeNewSummary = () => {
@@ -494,7 +493,6 @@ function ChatView({ characterId, chatId }: { characterId: string; chatId: string
 
   const renderMessage = (node: VaultChatNode, folded: boolean, scrolled = messageWindow.moved) => {
     const isCharacter = node.role === 'character';
-    const siblings = childrenOf(tree, node.parentId);
     return (
       <ChatPathMessage
         key={node.id}
@@ -507,8 +505,7 @@ function ChatView({ characterId, chatId }: { characterId: string; chatId: string
         rangeSpot={spots.get(node.id)}
         canEndRange={!newSummary && !!picked?.ends.has(node.id)}
         hasChildren={childrenOf(tree, node.id).length > 0}
-        siblingIndex={siblings.findIndex((s) => s.id === node.id)}
-        siblingCount={siblings.length}
+        siblingCount={childrenOf(tree, node.parentId).length}
         deleteCount={messageCounts.get(node.id)}
         thumbnail={isCharacter ? portrait : node.personaId && session.personaAvatars.get(node.personaId)}
         senderId={isCharacter ? characterId : node.personaId}

@@ -155,7 +155,6 @@ export interface ChatSession {
   suggestedRange: SuggestedRange | null;
   putOffSummary: () => Promise<void>;
   branchFrom: (nodeId: string) => Promise<void>;
-  switchBranch: (nodeId: string, delta: number) => Promise<void>;
   /** Back to where the chat was before the last jump between branches. */
   resumeBranch: () => Promise<void>;
   /** Opens the branch a message belongs to, at that branch's own last message. */
@@ -812,18 +811,6 @@ export function useChatSession(opening: ChatOpening, character: Character | null
 
   const branchFrom = useCallback((nodeId: string) => setLeaf(nodeId, true), [setLeaf]);
 
-  const switchBranch = useCallback(
-    async (nodeId: string, delta: number) => {
-      const currentTree = buildChatTree(nodesRef.current);
-      const node = currentTree.byId.get(nodeId);
-      if (!node) return;
-      const siblings = childrenOf(currentTree, node.parentId);
-      const target = siblings[siblings.findIndex((s) => s.id === nodeId) + delta];
-      if (target) await setLeaf(rememberedLeaf(currentTree, chatRef.current?.leafVisits, target.id), true);
-    },
-    [setLeaf],
-  );
-
   const setAuthorsNote = useCallback(async (note: ChatAuthorsNote) => {
     const currentChat = chatRef.current;
     if (!currentChat) return;
@@ -931,7 +918,6 @@ export function useChatSession(opening: ChatOpening, character: Character | null
     suggestedRange,
     putOffSummary,
     branchFrom,
-    switchBranch,
     resumeBranch,
     openBranch,
     renameBranch,

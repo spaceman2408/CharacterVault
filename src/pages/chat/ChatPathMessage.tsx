@@ -7,7 +7,7 @@ import type { ChatDraft, ChatSession } from './useChatSession';
 export interface ChatMessageActions
   extends Pick<
     ChatSession,
-    'setSwipe' | 'swipeNext' | 'switchBranch' | 'editMessage' | 'editAndRegenerate' | 'deleteMessage' | 'deleteSwipe' | 'setHidden' | 'branchFrom' | 'regenerate' | 'continueLast'
+    'setSwipe' | 'swipeNext' | 'editMessage' | 'editAndRegenerate' | 'deleteMessage' | 'deleteSwipe' | 'setHidden' | 'branchFrom' | 'regenerate' | 'continueLast'
   > {
   /** Runs an action that writes at the end of the chat, keeping the view there. */
   runAtBottom: (action: () => Promise<void>) => void;
@@ -31,7 +31,6 @@ interface ChatPathMessageProps {
   rangeSpot?: RangeSpot;
   canEndRange?: boolean;
   hasChildren: boolean;
-  siblingIndex: number;
   siblingCount: number;
   deleteCount?: number;
   thumbnail?: string;
@@ -55,7 +54,6 @@ export const ChatPathMessage = memo(function ChatPathMessage({
   rangeSpot,
   canEndRange = false,
   hasChildren,
-  siblingIndex,
   siblingCount,
   deleteCount,
   thumbnail,
@@ -110,20 +108,13 @@ export const ChatPathMessage = memo(function ChatPathMessage({
               onPrev: () => void actions.setSwipe(node.id, node.activeSwipe - 1),
               onNext: () => actions.runAtBottom(() => actions.swipeNext(node.id)),
               canGenerateNext: !isGreeting,
-              ...(isGreeting ? { onOpen: actions.openGreetings, openText: 'All greetings' } : {}),
+              ...(isGreeting ? { open: { text: 'All greetings', onClick: actions.openGreetings } } : {}),
             }
           : undefined
       }
       branches={
         siblingCount > 1
-          ? {
-              index: siblingIndex,
-              count: siblingCount,
-              onPrev: () => void actions.switchBranch(node.id, -1),
-              onNext: () => void actions.switchBranch(node.id, 1),
-              onOpen: () => actions.openBranches(node.parentId),
-              openLabel: 'Show all branches',
-            }
+          ? { count: siblingCount, onOpen: () => actions.openBranches(node.parentId) }
           : undefined
       }
       onEdit={(text, swipe) => void actions.editMessage(node.id, text, swipe)}

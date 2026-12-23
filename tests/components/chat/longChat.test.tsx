@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
+import { act, cleanup, fireEvent, render, screen, within } from '@testing-library/react';
 import { MemoryRouter, Route, Routes } from 'react-router-dom';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import type { Character, VaultChatNode } from '../../../src/db/characterTypes';
@@ -164,17 +164,20 @@ it('returns to the latest messages after undoing a large delete', async () => {
   expect([shown().length, shown().at(-1)]).toEqual([100, 'm999']);
 });
 
-it('stays light when a branch switch far back brings in a much longer branch', async () => {
-  nodes.push(node(500, 499, 'twig'));
+it('opens the branches from a split far back, and stays light when one brings in a much longer branch', async () => {
+  nodes.push({ ...node(500, 499, 'twig'), branch: { name: 'Twig' } });
   vi.spyOn(chatService, 'setActiveLeaf').mockResolvedValue(undefined as never);
   await open();
   scrollTo(document.querySelector('main')!.scrollHeight / 2);
   for (let i = 0; i < 20 && !shown().includes('m500'); i += 1) scrollTo(scrolled + (Number(inView()!.slice(1)) < 500 ? ROW * 5 : -ROW * 5));
-  await act(async () => void fireEvent.click(document.querySelector('[data-message="m500"] [aria-label="Next branch"]')!));
+  const split = (id: string) => within(document.querySelector<HTMLElement>(`[data-message="${id}"]`)!);
+  expect(split('m500').queryByRole('button', { name: /(Next|Previous) branch/ })).toBeNull();
+  fireEvent.click(split('m500').getByRole('button', { name: '2 branches' }));
+  await act(async () => void fireEvent.click(screen.getByText('Twig')));
   expect(shown().at(-1)).toBe('twig');
-  scrollTo(scrolled - 200);
-  await act(async () => void fireEvent.click(document.querySelector('[data-message="twig"] [aria-label="Previous branch"]')!));
-  expect(shown()).toContain('m500');
+  fireEvent.click(split('twig').getByRole('button', { name: '2 branches' }));
+  await act(async () => void fireEvent.click(screen.getByText('Main')));
+  expect(shown().at(-1)).toBe('m999');
   expect(shown().length).toBeLessThan(160);
 });
 

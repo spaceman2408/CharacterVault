@@ -61,28 +61,22 @@ interface Stepper {
   onNext: () => void;
   /** Lets "next" past the end mean "generate another". */
   canGenerateNext?: boolean;
-  /** Makes the counter a button, e.g. to show every branch. */
-  onOpen?: () => void;
-  openLabel?: string;
-  /** Gives `onOpen` its own text button instead of the counter. */
-  openText?: string;
+  /** A text button after the arrows, e.g. to show every greeting. */
+  open?: { text: string; onClick: () => void };
 }
 
 function StepControls({
   stepper,
   label,
-  icon,
   disabled,
 }: {
   stepper: Stepper;
   label: string;
-  icon?: React.ReactNode;
   disabled: boolean;
 }): React.ReactElement {
   const atEnd = stepper.index >= stepper.count - 1;
   return (
     <div className="flex items-center gap-0.5 text-xs text-fg-muted">
-      {icon}
       <button
         className={iconBtn}
         disabled={disabled || stepper.index <= 0}
@@ -91,21 +85,9 @@ function StepControls({
       >
         <ChevronLeft className="w-4 h-4" />
       </button>
-      {stepper.onOpen && !stepper.openText ? (
-        <button
-          type="button"
-          onClick={stepper.onOpen}
-          className="tabular-nums min-w-[2.5rem] rounded-md px-1 text-center hover:text-accent hover:bg-accent-soft transition-colors"
-          title={stepper.openLabel}
-          aria-label={`${stepper.index + 1} of ${stepper.count}. ${stepper.openLabel ?? ''}`.trim()}
-        >
-          {stepper.index + 1} / {stepper.count}
-        </button>
-      ) : (
-        <span className="tabular-nums min-w-[2.5rem] text-center">
-          {stepper.index + 1} / {stepper.count}
-        </span>
-      )}
+      <span className="tabular-nums min-w-[2.5rem] text-center">
+        {stepper.index + 1} / {stepper.count}
+      </span>
       <button
         className={iconBtn}
         disabled={disabled || (atEnd && !stepper.canGenerateNext)}
@@ -114,13 +96,13 @@ function StepControls({
       >
         <ChevronRight className="w-4 h-4" />
       </button>
-      {stepper.onOpen && stepper.openText && (
+      {stepper.open && (
         <button
           type="button"
-          onClick={stepper.onOpen}
+          onClick={stepper.open.onClick}
           className="ml-1 rounded-md px-2 py-1 font-medium transition-colors hover:text-accent hover:bg-accent-soft"
         >
-          {stepper.openText}
+          {stepper.open.text}
         </button>
       )}
     </div>
@@ -220,7 +202,8 @@ export interface ChatMessageItemProps {
   streaming: boolean;
   busy: boolean;
   swipes?: Stepper;
-  branches?: Stepper;
+  /** Set when the chat splits here: how many ways it goes, and showing them. */
+  branches?: { count: number; onOpen: () => void };
   /** `swipe` is the one the edit was opened on. */
   onEdit: (text: string, swipe: number) => void;
   /** Saves the edit, then writes a new reply to it. */
@@ -463,12 +446,15 @@ export function ChatMessageItem({
               </span>
             )}
             {branches && (
-              <StepControls
-                stepper={branches}
-                label="branch"
-                icon={<GitBranch className="w-3.5 h-3.5 text-fg-subtle" />}
-                disabled={busy}
-              />
+              <button
+                type="button"
+                onClick={branches.onOpen}
+                title="Show branches"
+                className="inline-flex items-center gap-1 whitespace-nowrap rounded-md px-1.5 py-1 text-xs text-fg-muted transition-colors hover:text-accent hover:bg-accent-soft"
+              >
+                <GitBranch className="w-3.5 h-3.5" aria-hidden />
+                {branches.count} branches
+              </button>
             )}
             {actionsInHeader && (
               <div className={`flex items-center ${mirrored ? 'mr-auto flex-row-reverse' : 'ml-auto'}`}>
