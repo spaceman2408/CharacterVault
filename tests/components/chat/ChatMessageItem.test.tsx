@@ -100,3 +100,12 @@ it('saves an edit to the swipe it was opened on after the message moves to anoth
   fireEvent.click(screen.getByRole('button', { name: 'Save edit' }));
   expect(onEdit).toHaveBeenCalledWith('Two, edited', 1);
 });
+
+it('gives the edit box the full bubble width', () => {
+  setup({ style: 'bubbles' });
+  const bubble = document.querySelector('[data-message]')!;
+  expect(bubble.classList.contains('w-full')).toBe(false);
+  fireEvent.click(screen.getByRole('button', { name: 'Edit' }));
+  expect(bubble.classList.contains('w-full')).toBe(true);
+  expect(editor()!.parentElement!.parentElement!.classList.contains('flex-1')).toBe(true);
+});
