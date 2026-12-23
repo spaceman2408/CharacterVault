@@ -246,7 +246,7 @@ export function CompanionPage() {
       <header className="shrink-0 border-b border-border bg-surface">
         <div className="flex h-14 items-center gap-3 px-4">
           <Link to="/" aria-label="Back to Vault" className="flex items-center gap-2 rounded-lg text-fg-muted hover:text-accent">
-            <ArrowLeft className="size-4" /><VaultLogo className="h-6 w-auto" />
+            <ArrowLeft className="size-4" /><VaultLogo markOnly className="h-7 w-auto sm:hidden" /><VaultLogo className="hidden h-6 w-auto sm:block" />
           </Link>
           <h1 className="truncate text-base font-semibold">SillyTavern Companion</h1>
           {!showIntro && !invitation && (

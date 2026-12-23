@@ -2,10 +2,10 @@ const NAME = 'M90.08 47.06C87.11 47.06 84.52 46.44 82.31 45.21C80.09 43.98 78.38
 const LETTER_C = 'M45.34 6.8A29.5 29.5 0 1 0 41.58 59.13L45.03 51 43.88 48.29A21.4 21.4 0 1 1 42.12 14.37Z';
 const LETTER_V = 'M29.24 50.88L17.02 22.1A3.46 3.46 0 0 1 18.86 17.55L25.81 14.6A3.46 3.46 0 0 1 30.36 16.44L42.85 45.86A18.9 18.9 0 0 1 29.24 50.88ZM46.39 47.8L38.52 29.26 45.05 13.88A3.46 3.46 0 0 1 49.59 12.05L56.55 15A3.46 3.46 0 0 1 58.38 19.55Z';
 
-export function VaultLogo({ className, label }: { className?: string; label?: string }) {
+export function VaultLogo({ className, label, markOnly = false }: { className?: string; label?: string; markOnly?: boolean }) {
   return (
-    <svg viewBox="0 2 372.9 60" className={className} role={label ? 'img' : undefined} aria-label={label} aria-hidden={label ? undefined : true}>
-      <path className="fill-fg" d={LETTER_C + NAME} />
+    <svg viewBox={markOnly ? '0 2 59 60' : '0 2 372.9 60'} className={className} role={label ? 'img' : undefined} aria-label={label} aria-hidden={label ? undefined : true}>
+      <path className="fill-fg" d={markOnly ? LETTER_C : LETTER_C + NAME} />
       <path className="fill-accent" d={LETTER_V} />
     </svg>
   );

@@ -169,7 +169,8 @@ export function VaultHeader({
         <header className="w-full backdrop-blur-xl bg-surface/85 border-b border-border">
           <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center gap-2 sm:gap-3">
             <div className="flex items-center gap-2 shrink-0 min-w-0">
-              <VaultLogo label="CharacterVault" className="shrink-0 h-6 w-auto lg:h-7" />
+              <VaultLogo markOnly label="CharacterVault" className="shrink-0 h-8 w-auto sm:hidden" />
+              <VaultLogo label="CharacterVault" className="hidden shrink-0 h-6 w-auto sm:block lg:h-7" />
             </div>
 
             <div className="flex-1 min-w-0 max-w-md hidden sm:block">
