@@ -71,9 +71,9 @@ export function ChatBranchCard({
   );
 
   return (
-    <div className={`rounded-lg ${here ? 'bg-accent-soft' : ''}`}>
+    <div className={`flex h-full flex-col rounded-lg ${here ? 'bg-accent-soft' : ''}`}>
       {editing ? (
-        <div className="px-2.5 pt-2.5 pb-1">
+        <div className="flex-1 px-2.5 pt-2.5 pb-1">
           <input
             autoFocus
             value={renaming}
@@ -101,7 +101,7 @@ export function ChatBranchCard({
           aria-disabled={busy}
           aria-current={here ? 'true' : undefined}
           onClick={() => !busy && onOpen(branch.id)}
-          className={`block w-full rounded-lg px-2.5 pt-2.5 pb-1 text-left transition-colors hover:bg-hover ${focusRing} aria-disabled:cursor-wait aria-disabled:opacity-60`}
+          className={`flex w-full flex-1 flex-col rounded-lg px-2.5 pt-2.5 pb-1 text-left transition-colors hover:bg-hover ${focusRing} aria-disabled:cursor-wait aria-disabled:opacity-60`}
         >
           <span className="flex items-center gap-2 text-sm">
             <span className={`min-w-0 flex-1 truncate ${active ? 'font-semibold text-fg' : 'font-medium text-fg-muted'}`}>{title}</span>

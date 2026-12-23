@@ -1,10 +1,11 @@
 import React, { memo, useEffect, useMemo, useRef } from 'react';
-import { CornerUpLeft } from 'lucide-react';
+import { CornerUpLeft, Maximize2 } from 'lucide-react';
 import type { VaultChat, VaultChatNode } from '../../db/characterTypes';
-import { chatBranches, type ChatTree, type MacroNames } from '../../services/chat';
+import type { ChatTree, MacroNames } from '../../services/chat';
 import { branchGraph, type BranchGraphRow } from './branchGraph';
 import { ChatBranchCard, type ChatBranchActions } from './ChatBranchCard';
 import { ChatSidePanel } from './ChatSidePanel';
+import { useChatBranches } from './useChatBranches';
 
 /** Distance between two lines of the graph, squeezed so a deep tree still leaves room for text. */
 const LANE = 18;
@@ -21,6 +22,7 @@ interface ChatBranchesPanelProps extends ChatBranchActions {
   focusParentId?: string | null;
   busy: boolean;
   onBack: () => void;
+  onExpand: () => void;
   onClose: () => void;
 }
 
@@ -73,17 +75,14 @@ export const ChatBranchesPanel = memo(function ChatBranchesPanel({
   onRename,
   onDelete,
   onBack,
+  onExpand,
   onClose,
 }: ChatBranchesPanelProps): React.ReactElement {
-  const { list, byMessage } = useMemo(() => chatBranches(tree, chat?.leafVisits), [tree, chat?.leafVisits]);
-  const currentId = path.at(-1)?.id;
-  const current = currentId === undefined ? undefined : byMessage.get(currentId);
+  const { list, current, canGoBack } = useChatBranches(tree, path, chat);
   const rows = useMemo(() => branchGraph(list, current), [list, current]);
   const step = Math.min(LANE, GRAPH_WIDTH / (Math.max(0, ...rows.map((row) => row.lane)) + 1));
   const graphWidth = rows.reduce((widest, row) => Math.max(widest, row.lane + 1), 1) * step;
   const listRef = useRef<HTMLOListElement>(null);
-  const previous = chat?.previousLeafId;
-  const canGoBack = !!previous && previous !== currentId && tree.byId.has(previous);
 
   const currentBranch = current?.id;
   useEffect(() => {
@@ -97,7 +96,21 @@ export const ChatBranchesPanel = memo(function ChatBranchesPanel({
   }, [focusParentId]);
 
   return (
-    <ChatSidePanel title="Branches" onClose={onClose}>
+    <ChatSidePanel
+      title="Branches"
+      onClose={onClose}
+      actions={
+        <button
+          type="button"
+          onClick={onExpand}
+          className="rounded-lg p-1.5 text-fg-muted transition-colors hover:bg-hover hover:text-fg"
+          title="Show as a tree"
+          aria-label="Show as a tree"
+        >
+          <Maximize2 className="size-4" />
+        </button>
+      }
+    >
       {canGoBack && (
         <div className="border-b border-border px-4 py-2">
           <button

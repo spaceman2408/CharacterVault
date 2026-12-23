@@ -4,11 +4,13 @@ import { X } from 'lucide-react';
 interface ChatSidePanelProps {
   title: string;
   onClose: () => void;
+  /** Buttons beside Close. */
+  actions?: React.ReactNode;
   children: React.ReactNode;
 }
 
 /** Docked beside the chat on wide screens, full screen on narrow ones. */
-export function ChatSidePanel({ title, onClose, children }: ChatSidePanelProps): React.ReactElement {
+export function ChatSidePanel({ title, onClose, actions, children }: ChatSidePanelProps): React.ReactElement {
   useEffect(() => {
     const handleKey = (event: KeyboardEvent) => {
       if (event.key !== 'Escape' || event.defaultPrevented) return;
@@ -26,6 +28,7 @@ export function ChatSidePanel({ title, onClose, children }: ChatSidePanelProps):
     >
       <div className="flex items-center gap-2 border-b border-border px-4 h-16 shrink-0">
         <h2 className="flex-1 text-sm font-semibold text-fg">{title}</h2>
+        {actions}
         <button
           onClick={onClose}
           className="p-1.5 rounded-lg text-fg-muted hover:text-fg hover:bg-hover transition-colors"

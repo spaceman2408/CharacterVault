@@ -203,6 +203,28 @@ it('reaches back to where a branch split off, inside a summary or not', async ()
   expect(shown()).toContain('m49');
 });
 
+it('remembers which view of the branches was used last, and closes the full one on opening a branch', async () => {
+  HTMLDialogElement.prototype.showModal = function () { this.open = true; };
+  HTMLDialogElement.prototype.close = function () { this.open = false; };
+  nodes.push({ ...node(50, 49, 'twig'), branch: { name: 'Twig' } });
+  vi.spyOn(chatService, 'setActiveLeaf').mockResolvedValue(undefined as never);
+  await open();
+  const full = () => document.querySelector('dialog');
+  const branches = () => fireEvent.click(screen.getByRole('button', { name: 'Branches' }));
+  branches();
+  expect(full()).toBeNull();
+  fireEvent.click(screen.getByRole('button', { name: 'Show as a tree' }));
+  expect(full()).not.toBeNull();
+  await act(async () => void fireEvent.click(screen.getByText('Twig')));
+  expect(full()).toBeNull();
+  expect(shown().at(-1)).toBe('twig');
+  branches();
+  expect(full()).not.toBeNull();
+  fireEvent.click(screen.getByRole('button', { name: 'Show in side panel' }));
+  expect(full()).toBeNull();
+  expect(screen.getByRole('complementary', { name: 'Branches' })).toBeTruthy();
+});
+
 it('draws an opened summary as you scroll through it, and leaves it open', async () => {
   nodes[699] = { ...nodes[699], summary: { startId: 'm5', text: 'Nearly everything.' } };
   await open();

@@ -30,6 +30,7 @@ import { characterSettingsService } from '../../services/CharacterSettingsServic
 import { CHAT_TEXT_SCALE, customRoleplayColor, type ChatStyle, type ChatWidth, type VaultChatNode } from '../../db/characterTypes';
 import { ChatAIMenu } from './ChatAIMenu';
 import { CHAT_TEXT, ChatMessageItem, type RangeSpot } from './ChatMessageItem';
+import { ChatDeletedBar } from './ChatDeletedBar';
 import { ChatGreetingsPanel } from './ChatGreetingsPanel';
 import { ChatPageHeader } from './ChatPageHeader';
 import { ChatPathMessage, type ChatMessageActions } from './ChatPathMessage';
@@ -40,6 +41,8 @@ import { ChatSummaryEditor } from './ChatSummaryEditor';
 import { ChatPersonaMenu } from './ChatPersonaMenu';
 import { ChatAuthorsNotePanel } from './ChatAuthorsNotePanel';
 import { branchTitle } from './branchText';
+import { loadBranchView, saveBranchView, type BranchView } from './branchViewPreference';
+import { ChatBranchCanvas } from './ChatBranchCanvas';
 import { ChatBranchesPanel } from './ChatBranchesPanel';
 import { ChatPromptInspector, ChatTokenMeter, type InspectedMessage } from './ChatPromptInspector';
 import { showEphemeralToast } from '../../utils/ephemeralToast';
@@ -75,6 +78,11 @@ function ChatView({ characterId, chatId }: { characterId: string; chatId: string
   const [settingsTab, setSettingsTab] = useState<'ai' | 'chat'>('chat');
   const [panel, setPanel] = useState<'inspector' | 'note' | 'branches' | 'greetings' | null>(null);
   const [branchFocus, setBranchFocus] = useState<{ parentId: string | null } | undefined>(undefined);
+  const [branchView, setBranchView] = useState(loadBranchView);
+  const showBranchView = useCallback((view: BranchView) => {
+    setBranchView(view);
+    saveBranchView(view);
+  }, []);
   const closePanel = useCallback(() => setPanel(null), []);
   const [inspecting, setInspecting] = useState<string | null>(null);
   const togglePanel = (next: 'inspector' | 'note' | 'branches') => {
@@ -329,33 +337,47 @@ function ChatView({ characterId, chatId }: { characterId: string; chatId: string
     if (stickToBottomRef.current) showLatest();
   }, [showLatest]);
 
-  const { openBranch, resumeBranch, renameBranch, deleteBranch } = session;
+  const { openBranch, resumeBranch, renameBranch, deleteBranch, undoDelete: restoreDeleted, undoMoves } = session;
   const closePanelOnPhone = useCallback(() => {
     if (!window.matchMedia('(min-width: 1024px)').matches) closePanel();
   }, [closePanel]);
+  const showChat = useCallback(() => {
+    if (branchView === 'map') closePanel();
+    else closePanelOnPhone();
+  }, [branchView, closePanel, closePanelOnPhone]);
   const goToBranch = useCallback((nodeId: string) => {
     stickToBottomRef.current = true;
     void openBranch(nodeId).then(showLatest);
-    closePanelOnPhone();
-  }, [openBranch, showLatest, closePanelOnPhone]);
+    showChat();
+  }, [openBranch, showLatest, showChat]);
   const goToSplit = useCallback((nodeId: string) => {
     stickToBottomRef.current = false;
     const show = () => setReveal((prev) => ({ id: nodeId, n: (prev?.n ?? 0) + 1 }));
     if (path.some((node) => node.id === nodeId)) show();
     else void openBranch(nodeId).then(show);
-    closePanelOnPhone();
-  }, [path, openBranch, closePanelOnPhone]);
+    showChat();
+  }, [path, openBranch, showChat]);
   const removeBranch = useCallback((branchId: string) => {
     if (path.some((node) => node.id === branchId)) {
       stickToBottomRef.current = true;
       void deleteBranch(branchId).then(showLatest);
     } else void deleteBranch(branchId);
-    closePanelOnPhone();
-  }, [path, deleteBranch, showLatest, closePanelOnPhone]);
+    // The side panel would cover Undo there; the full panel has its own.
+    if (branchView === 'panel') closePanelOnPhone();
+  }, [path, deleteBranch, showLatest, branchView, closePanelOnPhone]);
+  const undoDelete = useCallback(() => {
+    if (undoMoves) {
+      stickToBottomRef.current = true;
+      void restoreDeleted().then(showLatest);
+    } else void restoreDeleted();
+  }, [undoMoves, restoreDeleted, showLatest]);
   const backToBranch = useCallback(() => {
     stickToBottomRef.current = true;
     void resumeBranch().then(showLatest);
-  }, [resumeBranch, showLatest]);
+    if (branchView === 'map') closePanel();
+  }, [resumeBranch, showLatest, branchView, closePanel]);
+  const showBranchPanel = useCallback(() => showBranchView('panel'), [showBranchView]);
+  const showBranchMap = useCallback(() => showBranchView('map'), [showBranchView]);
 
   const {
     setSwipe, swipeNext, switchBranch, editMessage, editAndRegenerate, deleteMessage, deleteSwipe, setHidden, branchFrom, regenerate, continueLast,
@@ -455,6 +477,20 @@ function ChatView({ characterId, chatId }: { characterId: string; chatId: string
   }
 
   const busy = session.isGenerating;
+  const branchProps = {
+    tree,
+    path,
+    chat: session.chat,
+    names,
+    focusParentId: branchFocus?.parentId,
+    busy,
+    onOpen: goToBranch,
+    onShowSplit: goToSplit,
+    onRename: renameBranch,
+    onDelete: removeBranch,
+    onBack: backToBranch,
+    onClose: closePanel,
+  };
 
   const renderMessage = (node: VaultChatNode, folded: boolean, scrolled = messageWindow.moved) => {
     const isCharacter = node.role === 'character';
@@ -725,29 +761,7 @@ function ChatView({ characterId, chatId }: { characterId: string; chatId: string
           <footer className="shrink-0 border-t border-border bg-surface/80 backdrop-blur-xl">
             {session.deletedCount > 0 && !busy && (
               <div className={`${width} mx-auto px-4 sm:px-6 pt-2`}>
-                <div role="status" className="flex items-center gap-1 rounded-xl border border-border bg-surface py-1 pl-4 pr-1 text-sm text-fg-muted">
-                  <span className="flex-1">
-                    Deleted {session.deletedCount} {session.deletedCount === 1 ? 'message' : 'messages'}
-                  </span>
-                  <button
-                    onClick={() => {
-                      if (session.undoMoves) {
-                        stickToBottomRef.current = true;
-                        void session.undoDelete().then(showLatest);
-                      } else void session.undoDelete();
-                    }}
-                    className="rounded-lg px-3 py-1.5 font-semibold text-accent transition-colors hover:bg-accent-soft"
-                  >
-                    Undo
-                  </button>
-                  <button
-                    onClick={session.dismissDeleted}
-                    className="rounded-lg p-2 transition-colors hover:bg-hover hover:text-fg"
-                    aria-label="Dismiss"
-                  >
-                    <X className="w-4 h-4" />
-                  </button>
-                </div>
+                <ChatDeletedBar count={session.deletedCount} onUndo={undoDelete} onDismiss={session.dismissDeleted} />
               </div>
             )}
             {session.summaryError && !busy && (
@@ -875,20 +889,16 @@ function ChatView({ characterId, chatId }: { characterId: string; chatId: string
             onClose={closePanel}
           />
         )}
-        {panel === 'branches' && (
-          <ChatBranchesPanel
-            tree={tree}
-            path={path}
-            chat={session.chat}
-            names={names}
-            focusParentId={branchFocus?.parentId}
-            busy={busy}
-            onOpen={goToBranch}
-            onShowSplit={goToSplit}
-            onRename={renameBranch}
-            onDelete={removeBranch}
-            onBack={backToBranch}
-            onClose={closePanel}
+        {panel === 'branches' && branchView === 'panel' && (
+          <ChatBranchesPanel {...branchProps} onExpand={showBranchMap} />
+        )}
+        {panel === 'branches' && branchView === 'map' && (
+          <ChatBranchCanvas
+            {...branchProps}
+            deletedCount={session.deletedCount}
+            onUndo={undoDelete}
+            onDismissDeleted={session.dismissDeleted}
+            onShowPanel={showBranchPanel}
           />
         )}
         {panel === 'greetings' && openGreeting && (

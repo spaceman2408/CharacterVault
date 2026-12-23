@@ -26,7 +26,7 @@ const nodes = [
 const tree = buildChatTree(nodes);
 const props = {
   tree, path: resolveActivePath(tree, 'd1'), chat: null, busy: false, names: { user: 'You', char: 'Ava' },
-  onOpen: vi.fn(), onShowSplit: vi.fn(), onRename: vi.fn(), onDelete: vi.fn(), onBack: vi.fn(), onClose: vi.fn(),
+  onOpen: vi.fn(), onShowSplit: vi.fn(), onRename: vi.fn(), onDelete: vi.fn(), onBack: vi.fn(), onExpand: vi.fn(), onClose: vi.fn(),
 };
 const row = (text: string) => screen.getByText(text).closest('li')!;
 const open = (text: string) => screen.getByText(text).closest('button')!;
