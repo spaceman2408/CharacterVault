@@ -402,7 +402,10 @@ export function useChatSession(opening: ChatOpening, character: Character | null
             setDraft({ mode, nodeId, text: streamed, reasoning: thinking });
           }, { includeUsage: true });
         } catch (err) {
-          if (!stoppedRef.current) throw err;
+          if (!stoppedRef.current) {
+            if (!streamed.trim()) throw err;
+            if (mountedRef.current) setError(`The reply was cut off: ${errorMessage(err)}`);
+          }
         } finally {
           if (chatSettings.logToConsole) {
             const scan = prompt.worldInfo?.scan;
