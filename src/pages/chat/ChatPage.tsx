@@ -34,6 +34,7 @@ import { ChatPageHeader } from './ChatPageHeader';
 import { ChatPathMessage, type ChatMessageActions } from './ChatPathMessage';
 import { ChatSummaryBar, ChatSummaryReminder } from './ChatSummaryBar';
 import { ChatSummaryBlock, ChatSummaryDraft } from './ChatSummaryBlock';
+import { ChatSummaryOriginals } from './ChatSummaryOriginals';
 import { ChatSummaryEditor } from './ChatSummaryEditor';
 import { ChatPersonaMenu } from './ChatPersonaMenu';
 import { ChatAuthorsNotePanel } from './ChatAuthorsNotePanel';
@@ -43,7 +44,7 @@ import { showEphemeralToast } from '../../utils/ephemeralToast';
 import { loadUnsavedSummary, loadUnsentText, saveUnsavedSummary, saveUnsentText } from '../../utils/chatUnsentText';
 import { openChat, releaseOpening } from './chatOpening';
 import { useChatSession } from './useChatSession';
-import { useMessageWindow } from './useMessageWindow';
+import { DRAWN_WHOLE, useMessageWindow } from './useMessageWindow';
 import { useLiveCharacter } from './useLiveCharacter';
 import { useSharpPortrait } from './useSharpPortrait';
 
@@ -103,6 +104,15 @@ function ChatView({ characterId, chatId }: { characterId: string; chatId: string
   const [reveal, setReveal] = useState<{ id: string; n: number } | null>(null);
   const revealedRef = useRef(0);
   const [placedReveal, setPlacedReveal] = useState(reveal);
+  /** Summaries showing their originals, by the message that stores each. */
+  const [openSummaries, setOpenSummaries] = useState<ReadonlySet<string>>(() => new Set());
+  const showOriginals = (id: string, open: boolean) =>
+    setOpenSummaries((prev) => {
+      const next = new Set(prev);
+      if (open) next.add(id);
+      else next.delete(id);
+      return next;
+    });
   /** A summary just saved, to bring into view. */
   const [savedSummary, setSavedSummary] = useState<{ id: string } | null>(null);
   const [placedSummary, setPlacedSummary] = useState(savedSummary);
@@ -112,7 +122,7 @@ function ChatView({ characterId, chatId }: { characterId: string; chatId: string
   const newSummary = writingRange?.complete ? writing : null;
   /** Where a new summary is being written. */
   const writingEnd = newSummary?.endId ?? summaryDraft?.endId;
-  const messageWindow = useMessageWindow(items, scrollRef, contentRef, writingEnd);
+  const messageWindow = useMessageWindow({ items, scrollRef, contentRef, busyKey: writingEnd });
   const placeNode = (id: string) =>
     messageWindow.place(items.findIndex((item) => (isSummary(item) ? item.nodes.some((node) => node.id === id) : item.id === id)));
   if (writingEnd !== placedEnd) {
@@ -125,7 +135,11 @@ function ChatView({ characterId, chatId }: { characterId: string; chatId: string
   }
   if (reveal !== placedReveal) {
     setPlacedReveal(reveal);
-    if (reveal && items.some((item) => isSummary(item) && item.nodes.some((node) => node.id === reveal.id))) placeNode(reveal.id);
+    const holder = reveal && items.find((item) => isSummary(item) && item.nodes.some((node) => node.id === reveal.id));
+    if (holder && isSummary(holder)) {
+      placeNode(reveal.id);
+      showOriginals(holder.node.id, true);
+    }
   }
   const pickedRange = useMemo(() => resolveRange(items, range), [items, range]);
   const picked = newSummary ? writingRange : pickedRange;
@@ -424,7 +438,7 @@ function ChatView({ characterId, chatId }: { characterId: string; chatId: string
 
   const busy = session.isGenerating;
 
-  const renderMessage = (node: VaultChatNode, folded: boolean) => {
+  const renderMessage = (node: VaultChatNode, folded: boolean, scrolled = messageWindow.moved) => {
     const isCharacter = node.role === 'character';
     const siblings = childrenOf(tree, node.parentId);
     return (
@@ -447,7 +461,7 @@ function ChatView({ characterId, chatId }: { characterId: string; chatId: string
         showReasoning={showReasoning}
         busy={busy}
         editRequest={editRequest?.id === node.id ? editRequest.n : undefined}
-        quiet={messageWindow.moved}
+        quiet={scrolled}
         actions={actions}
       />
     );
@@ -546,7 +560,7 @@ function ChatView({ characterId, chatId }: { characterId: string; chatId: string
           </ChatPageHeader>
 
           <main ref={scrollRef} onScroll={handleScroll} className="flex-1 overflow-y-auto [scrollbar-gutter:stable_both-edges]"
-            style={messageWindow.partial ? { overflowAnchor: 'none' } : undefined}
+            style={path.length > DRAWN_WHOLE ? { overflowAnchor: 'none' } : undefined}
           >
             <div ref={contentRef} className={`${width} mx-auto ${LIST_CLASS[style]}`} style={roleplayVars}>
               {messageWindow.rows.map((row) => {
@@ -560,12 +574,13 @@ function ChatView({ characterId, chatId }: { characterId: string; chatId: string
                     names={names}
                     style={style}
                     busy={busy}
-                    reveal={reveal && item.nodes.some((node) => node.id === reveal.id) ? reveal.n : undefined}
+                    open={openSummaries.has(item.node.id)}
                     onEdit={(text) => void session.setSummary(item.node.id, { ...item.node.summary, startId: item.nodes[0].id, text })}
                     draft={summaryDraft?.endId === item.node.id ? summaryDraft : undefined}
                     showReasoning={showReasoning}
                     onToggle={() => {
                       stickToBottomRef.current = false;
+                      showOriginals(item.node.id, !openSummaries.has(item.node.id));
                     }}
                     onRegenerate={() => {
                       stickToBottomRef.current = false;
@@ -573,9 +588,19 @@ function ChatView({ characterId, chatId }: { characterId: string; chatId: string
                     }}
                     onRestore={() => {
                       stickToBottomRef.current = false;
+                      showOriginals(item.node.id, false);
                       void session.setSummary(item.node.id, undefined);
                     }}
-                    renderOriginals={() => item.nodes.map((node) => renderMessage(node, true))}
+                    renderOriginals={(className) => (
+                      <ChatSummaryOriginals
+                        nodes={item.nodes}
+                        scrollRef={scrollRef}
+                        className={className}
+                        reveal={reveal && item.nodes.some((node) => node.id === reveal.id) ? reveal : undefined}
+                        isPinnedToEnd={() => stickToBottomRef.current}
+                        renderMessage={(node, scrolled) => renderMessage(node, true, scrolled || messageWindow.moved)}
+                      />
+                    )}
                   />
                 ) : (
                   <React.Fragment key={row.key}>

@@ -42,22 +42,26 @@ const VIEW = 800;
 const ROW = 100;
 let scrolled = 0;
 
-/** Lays the page out as a column: jsdom has no layout of its own. */
+/** Lays the page out as columns: jsdom has no layout of its own. */
 function fakeLayout() {
   const content = () => document.querySelector('main')!.firstElementChild!;
-  const heightOf = (el: Element) => parseFloat((el as HTMLElement).style.height) || ROW;
-  const total = () => [...content().children].reduce((sum, el) => sum + heightOf(el), 0);
-  vi.spyOn(Element.prototype, 'getBoundingClientRect').mockImplementation(function (this: Element) {
-    let top = 0;
-    let height = VIEW;
-    if (this.parentElement?.parentElement?.tagName === 'MAIN') {
-      top = -scrolled;
-      for (const el of this.parentElement.children) {
-        if (el === this) break;
-        top += heightOf(el);
-      }
-      height = heightOf(this);
+  const isColumn = (el: Element | null) => !!el && (el === content() || el.matches('[data-summary], [data-originals]'));
+  const heightOf = (el: Element): number =>
+    parseFloat((el as HTMLElement).style.height) || (isColumn(el) ? [...el.children].reduce((sum, child) => sum + heightOf(child), 0) : ROW);
+  const topOf = (el: Element): number => {
+    if (el === content()) return -scrolled;
+    let top = topOf(el.parentElement!);
+    for (const sibling of el.parentElement!.children) {
+      if (sibling === el) break;
+      top += heightOf(sibling);
     }
+    return top;
+  };
+  const total = () => heightOf(content());
+  vi.spyOn(Element.prototype, 'getBoundingClientRect').mockImplementation(function (this: Element) {
+    const placed = isColumn(this) || isColumn(this.parentElement);
+    const top = placed ? topOf(this) : 0;
+    const height = placed ? heightOf(this) : VIEW;
     return { top, height, bottom: top + height, left: 0, right: 0, width: 0, x: 0, y: top, toJSON: () => null };
   });
   vi.spyOn(Element.prototype, 'scrollHeight', 'get').mockImplementation(function (this: Element) { return this.tagName === 'MAIN' ? total() : 0; });
@@ -194,4 +198,31 @@ it('reaches back to a summary opened from the Branches panel', async () => {
   await act(async () => void fireEvent.click(screen.getAllByRole('button', { name: /View messages/ })[1]));
   expect(document.querySelector('[data-summary="m140"]')).not.toBeNull();
   expect(shown()).toContain('m50');
+});
+
+it('draws an opened summary as you scroll through it, and leaves it open', async () => {
+  nodes[699] = { ...nodes[699], summary: { startId: 'm5', text: 'Nearly everything.' } };
+  await open();
+  act(() => scrollTo(0));
+  await act(async () => void fireEvent.click(screen.getByRole('button', { name: 'Show 695 messages' })));
+  expect(shown()).toContain('m5');
+  expect(shown().length).toBeLessThan(160);
+  const height = () => document.querySelector('main')!.scrollHeight;
+  act(() => scrollTo(height() / 2));
+  expect(Number(inView()!.slice(1))).toBeGreaterThan(200);
+  expect(Number(inView()!.slice(1))).toBeLessThan(700);
+  expect(shown().length).toBeLessThan(100);
+
+  const reading = inView()!;
+  const top = () => document.querySelector(`[data-message="${reading}"]`)!.getBoundingClientRect().top;
+  const before = top();
+  act(() => scrollTo(scrolled - 300));
+  expect(top()).toBe(before + 300);
+
+  act(() => scrollTo(height()));
+  expect(shown().at(-1)).toBe('m999');
+  expect(Number(inView()!.slice(1))).toBeGreaterThan(985);
+  act(() => scrollTo(0));
+  expect(shown()).toContain('m0');
+  expect(screen.getAllByRole('button', { name: 'Hide 695 messages' }).length).toBeGreaterThan(0);
 });

@@ -3,7 +3,7 @@ import { flushSync } from 'react-dom';
 import { isSummary, type ChatPathItem } from '../../services/chat';
 
 /** Chats up to this long are drawn whole. */
-const WHOLE = 200;
+export const DRAWN_WHOLE = 200;
 /** Messages drawn when a longer chat opens or returns to its end. */
 const LATEST = 100;
 /** Messages drawn on each side of one being jumped to. */
@@ -30,8 +30,6 @@ interface MessageWindow {
 
 export interface MessageWindowControls {
   rows: WindowRow[];
-  /** Whether some messages are left out. */
-  partial: boolean;
   /** Whether the newest message is drawn. */
   atEnd: boolean;
   /** True once the window has followed a scroll. */
@@ -83,18 +81,27 @@ function editedItems(drawn: ReadonlyMap<string, HTMLElement>): Set<string> {
   return new Set([...drawn].filter(([, el]) => el.querySelector('textarea')).map(([key]) => key));
 }
 
-/** Limits a long chat to the messages near the view: drawing them all makes typing, streaming and scrolling slow. */
-export function useMessageWindow(
-  items: readonly ChatPathItem[],
-  scrollRef: RefObject<HTMLElement | null>,
-  contentRef: RefObject<HTMLElement | null>,
+interface MessageWindowOptions {
+  items: readonly ChatPathItem[];
+  scrollRef: RefObject<HTMLElement | null>;
+  /** Holds the rows as its direct children. */
+  contentRef: RefObject<HTMLElement | null>;
   /** The message a summary is being written under, which stays on the page. */
-  busyKey: string | undefined,
-): MessageWindowControls {
-  const [win, setWin] = useState<MessageWindow>({ from: Infinity, to: Infinity, kept: new Set(), heights: new Map(), guess: FIRST_GUESS, count: items.length });
+  busyKey?: string;
+  /** Index to start at instead of the end. */
+  startAt?: number;
+}
+
+function around(index: number, count: number): Pick<MessageWindow, 'from' | 'to'> {
+  return { from: Math.max(0, index - AROUND), to: index + AROUND >= count ? Infinity : index + AROUND };
+}
+
+/** Limits a long chat to the messages near the view: drawing them all makes typing, streaming and scrolling slow. */
+export function useMessageWindow({ items, scrollRef, contentRef, busyKey, startAt }: MessageWindowOptions): MessageWindowControls {
+  const [win, setWin] = useState<MessageWindow>({ ...(startAt === undefined ? { from: Infinity, to: Infinity } : around(startAt, items.length)), kept: new Set(), heights: new Map(), guess: FIRST_GUESS, count: items.length });
   const [moved, setMoved] = useState(false);
   const count = items.length;
-  const partial = count > WHOLE;
+  const partial = count > DRAWN_WHOLE;
 
   // A delete or a change of branch can end the chat before the window does, or add far more than a window after it.
   if (win.from > Math.max(0, count - AROUND)) setWin({ ...win, from: Math.max(0, count - LATEST), to: Infinity, count });
@@ -144,18 +151,24 @@ export function useMessageWindow(
 
     let nextFrom = at;
     for (let above = view.top - top; nextFrom > 0 && above < view.height * 2; above += heightOf(nextFrom)) nextFrom -= 1;
-    let nextTo = at;
-    for (let bottom = top; nextTo < count && bottom < view.bottom + view.height * 2; nextTo += 1) bottom += heightOf(nextTo);
-    let sum = 0;
-    for (const height of heights.values()) sum += height;
+    let nextTo = at + 1;
+    for (let bottom = top + heightOf(at); nextTo < count && bottom < view.bottom + view.height * 2; nextTo += 1) bottom += heightOf(nextTo);
+    // An opened summary can be thousands of messages tall, which would ruin the guess for one message.
+    const single = items.slice(from, to).flatMap((item) => (isSummary(item) ? [] : (heights.get(rowKey(item)) ?? [])));
+    const guess = single.length > 0 ? single.reduce((sum, height) => sum + height, 0) / single.length : win.guess;
 
     const scroller = scrollRef.current;
     const anchor = rowKey(items[at]);
     flushSync(() => {
       setMoved(true);
-      setWin({ from: nextFrom, to: nextTo >= count ? Infinity : nextTo, kept: editedItems(drawn), heights, guess: sum / heights.size, count });
+      setWin({ from: nextFrom, to: nextTo >= count ? Infinity : nextTo, kept: editedItems(drawn), heights, guess, count });
     });
-    if (!scroller || pinnedToEnd || scroller.scrollTop <= 0) return;
+    if (!scroller) return;
+    if (pinnedToEnd) {
+      scroller.scrollTop = scroller.scrollHeight;
+      return;
+    }
+    if (scroller.scrollTop <= 0) return;
     // Guessed heights were off by this much; undo it before the browser paints.
     const shift = (drawnItems(content).get(anchor)?.getBoundingClientRect().top ?? top) - top;
     if (Math.abs(shift) >= 1) scroller.scrollTop += shift;
@@ -168,14 +181,13 @@ export function useMessageWindow(
 
   return {
     rows,
-    partial,
     atEnd: win.to === Infinity,
     moved,
     follow,
     showLatest,
     place: (index) => {
       if (index < 0 || (index >= win.from && index < win.to)) return;
-      setWin({ ...win, from: Math.max(0, index - AROUND), to: index + AROUND >= count ? Infinity : index + AROUND });
+      setWin({ ...win, ...around(index, count) });
     },
   };
 }

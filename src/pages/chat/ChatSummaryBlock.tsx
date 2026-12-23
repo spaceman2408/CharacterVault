@@ -30,17 +30,17 @@ interface ChatSummaryBlockProps {
   /** Its replacement, while the AI is writing one. */
   draft?: WrittenDraft;
   showReasoning: boolean;
-  /** Changes to a new number to open the originals. */
-  reveal?: number;
+  /** Whether the originals are shown. */
+  open: boolean;
   /** Drawn because of a scroll: an unfinished edit in it must not pull the view or the focus. */
   quiet?: boolean;
-  /** Just before the originals open or close. */
+  /** Opens or closes the originals. */
   onToggle: () => void;
   onEdit: (text: string) => void;
   onRegenerate: () => void;
   onRestore: () => void;
-  /** Draws the originals; called only while they are open. */
-  renderOriginals: () => React.ReactNode;
+  /** Draws the originals inside a container with this class; called only while they are open. */
+  renderOriginals: (className: string) => React.ReactNode;
 }
 
 export function ChatSummaryBlock({
@@ -50,7 +50,7 @@ export function ChatSummaryBlock({
   busy,
   draft,
   showReasoning,
-  reveal,
+  open,
   quiet = false,
   onToggle,
   onEdit,
@@ -60,12 +60,6 @@ export function ChatSummaryBlock({
 }: ChatSummaryBlockProps): React.ReactElement {
   const { node, nodes, text } = summary;
   const editId = `summary:${node.id}`;
-  const [open, setOpen] = useState(reveal !== undefined);
-  const [seenReveal, setSeenReveal] = useState(reveal);
-  if (reveal !== seenReveal) {
-    setSeenReveal(reveal);
-    if (reveal !== undefined) setOpen(true);
-  }
   const writing = draft !== undefined;
   const [seen, setSeen] = useState({ text, writing });
   const [replaced, setReplaced] = useState(false);
@@ -84,12 +78,8 @@ export function ChatSummaryBlock({
     setEditing(false);
   };
 
-  const toggle = () => {
-    onToggle();
-    setOpen((shown) => !shown);
-  };
   const closeFromEnd = () => {
-    toggle();
+    onToggle();
     requestAnimationFrame(() => toggleRef.current?.scrollIntoView({ block: 'center' }));
   };
   const reasoning = showReasoning ? node.summary?.reasoning : undefined;
@@ -158,11 +148,9 @@ export function ChatSummaryBlock({
             <SummaryText style={style}>{applyChatMacros(text, messageContext(node, names))}</SummaryText>
           </>
         )}
-        <OriginalsToggle ref={toggleRef} open={open} count={nodes.length} onClick={toggle} />
+        <OriginalsToggle ref={toggleRef} open={open} count={nodes.length} onClick={onToggle} />
       </section>
-      {open && (
-        <div className={`flex flex-col border-l-2 border-accent/40 opacity-60 ${ORIGINALS[style]}`}>{renderOriginals()}</div>
-      )}
+      {open && renderOriginals(`flex flex-col border-l-2 border-accent/40 opacity-60 ${ORIGINALS[style]}`)}
       {open && (
         <div className={style === 'flat' ? 'px-4 sm:px-6' : 'pl-3'}>
           <OriginalsToggle open count={nodes.length} onClick={closeFromEnd} />

@@ -18,7 +18,7 @@ type Props = React.ComponentProps<typeof ChatSummaryBlock>;
 function setup(props: Partial<Props> = {}) {
   const all: Props = {
     summary: { node: node('b'), nodes: [node('a'), node('b')], text: '{{char}} met {{user}}.' },
-    names: { char: 'Ava', user: 'Now' }, style: 'cv', busy: false, showReasoning: true, onToggle: vi.fn(),
+    names: { char: 'Ava', user: 'Now' }, style: 'cv', busy: false, showReasoning: true, onToggle: vi.fn(), open: false,
     onEdit: vi.fn(), onRestore: vi.fn(), onRegenerate: vi.fn(), renderOriginals: () => <p>the originals</p>, ...props,
   };
   const view = render(<ChatSummaryBlock {...all} />);
@@ -26,15 +26,17 @@ function setup(props: Partial<Props> = {}) {
 }
 const button = (name: string) => screen.getByRole('button', { name });
 
-it('shows the summary and opens the originals', () => {
-  setup();
+it('shows the summary and, when open, the originals', () => {
+  const { onToggle, update } = setup();
   expect(screen.getByText('Ava met Sam.')).toBeTruthy();
   expect(screen.queryByText('the originals')).toBeNull();
   fireEvent.click(button('Show 2 messages'));
+  expect(onToggle).toHaveBeenCalledOnce();
+  update({ open: true });
   expect(screen.getByText('the originals')).toBeTruthy();
   const [, atEnd] = screen.getAllByRole('button', { name: 'Hide 2 messages' });
   fireEvent.click(atEnd);
-  expect(screen.queryByText('the originals')).toBeNull();
+  expect(onToggle).toHaveBeenCalledTimes(2);
 });
 
 it('shows the thinking behind a summary, unless thinking is off', () => {
@@ -59,12 +61,6 @@ it('marks a regenerated summary, not an edited one', () => {
   update({ summary: { ...summary, text: 'Edited' }, draft: { text: 'New', reasoning: '' } });
   update({ summary: { ...summary, text: 'New' } });
   expect(card()).toContain('summary-replaced');
-});
-
-it('opens when a message inside it is revealed', () => {
-  const { update } = setup();
-  update({ reveal: 1 });
-  expect(screen.getByText('the originals')).toBeTruthy();
 });
 
 it('shows only the new text while it is written, and the old one again if it stops', () => {
