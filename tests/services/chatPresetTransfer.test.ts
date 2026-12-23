@@ -55,6 +55,15 @@ describe('chat preset sharing', () => {
     expect(replaced.chat.presets[1]).toMatchObject({ id: 'spicy', systemPrompt: 'New.' });
     expect(replaced).toMatchObject({ added: 0, replaced: 1 });
   });
+
+  it('replaces same-named presets one for one', () => {
+    const twins = ['One.', 'Two.'].map((systemPrompt, i) => ({ ...spicy, id: `twin${i}`, systemPrompt }));
+    const incoming = parseChatPresetExport(buildChatPresetExport(twins));
+    const prompts = (presets: typeof twins) =>
+      mergeImportedChatPresets({ ...chat, presets }, incoming, 'replace').chat.presets.map((p) => [p.name, p.systemPrompt]);
+    expect(prompts(twins)).toEqual([['Spicy', 'One.'], ['Spicy', 'Two.']]);
+    expect(prompts([spicy])).toEqual([['Spicy', 'One.'], ['Spicy (2)', 'Two.']]);
+  });
 });
 
 it('round-trips SillyTavern prompt roles and order without connection or sampler fields', async () => {

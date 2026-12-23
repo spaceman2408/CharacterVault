@@ -20,6 +20,7 @@ import {
   findChatPresetConflicts,
   mergeImportedChatPresets,
   parseChatPresetExport,
+  uniquePresetName,
   type ChatPresetImportStrategy,
   type PortableChatPreset,
   type SillyTavernImportReport,
@@ -260,7 +261,7 @@ export const ChatTab: React.FC<SettingsTabProps> = ({ draft, setDraft, helpers, 
     const copy: ChatPreset = {
       ...preset,
       id: uuidv4(),
-      name: `${preset.name} copy`,
+      name: uniquePresetName(`${preset.name} copy`, draft.chat.presets),
       promptOrder: preset.promptOrder.map((b) => ({ ...b })),
     };
     setDraft((prev) => ({

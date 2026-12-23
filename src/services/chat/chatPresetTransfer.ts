@@ -103,7 +103,8 @@ export function findChatPresetConflicts(existing: readonly ChatPreset[], incomin
   return incoming.filter((p) => taken.has(nameKey(p.name))).map((p) => p.name);
 }
 
-function uniqueName(base: string, taken: ReadonlySet<string>): string {
+export function uniquePresetName(base: string, presets: readonly Pick<ChatPreset, 'name'>[]): string {
+  const taken = new Set(presets.map((p) => nameKey(p.name)));
   if (!taken.has(nameKey(base))) return base;
   let n = 2;
   while (taken.has(nameKey(`${base} (${n})`))) n += 1;
@@ -117,23 +118,23 @@ export function mergeImportedChatPresets(
   strategy: ChatPresetImportStrategy,
 ): ChatPresetImportResult {
   const presets = chat.presets.map((p) => ({ ...p }));
-  const taken = new Set(presets.map((p) => nameKey(p.name)));
+  const written = new Set<string>();
   let firstId: string | null = null;
   let added = 0;
   let replaced = 0;
 
   for (const item of incoming) {
-    const match = presets.findIndex((p) => nameKey(p.name) === nameKey(item.name));
+    const match = presets.findIndex((p) => !written.has(p.id) && nameKey(p.name) === nameKey(item.name));
     if (match !== -1 && strategy === 'replace') {
       presets[match] = { ...item, id: presets[match].id, name: presets[match].name };
+      written.add(presets[match].id);
       firstId ??= presets[match].id;
       replaced += 1;
       continue;
     }
-    const name = uniqueName(item.name, taken);
-    taken.add(nameKey(name));
-    const created: ChatPreset = { ...item, id: uuidv4(), name };
+    const created: ChatPreset = { ...item, id: uuidv4(), name: uniquePresetName(item.name, presets) };
     presets.push(created);
+    written.add(created.id);
     firstId ??= created.id;
     added += 1;
   }
