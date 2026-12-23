@@ -37,6 +37,7 @@ beforeEach(() => {
   vi.spyOn(characterDb, 'getCharacter').mockResolvedValue(character);
   vi.spyOn(characterDb.characterLorebookAttachments, 'get').mockResolvedValue(undefined);
   vi.spyOn(characterDb.lorebooks, 'bulkGet').mockResolvedValue([]);
+  vi.spyOn(chatService, 'loadChanges').mockResolvedValue(null);
   vi.spyOn(chatService, 'addNode').mockImplementation(async (_chat, parentId, role, text) => node('new', parentId, role, text));
 });
 
@@ -77,4 +78,21 @@ it('sends no request when Stop is pressed before it leaves', async () => {
   expect(request).not.toHaveBeenCalled();
   expect(session.current.isGenerating).toBe(false);
   expect(session.current.error).toBeNull();
+});
+
+const changedElsewhere = { chat: { ...chat, activeLeafId: 'a' }, nodes: [nodes[0]] };
+
+it('shows what another tab changed when this one is used again', async () => {
+  vi.mocked(chatService.loadChanges).mockResolvedValue(changedElsewhere);
+  const session = open();
+  await act(async () => void window.dispatchEvent(new Event('focus')));
+  expect(session.current.path.map((n) => n.id)).toEqual(['a']);
+});
+
+it('attaches a sent message to the chat as it is now, not to a message deleted in another tab', async () => {
+  vi.mocked(chatService.loadChanges).mockResolvedValue(changedElsewhere);
+  vi.spyOn(AIService.prototype, 'chat').mockRejectedValue(new Error('offline'));
+  const session = open();
+  await act(() => session.current.send('Still there?'));
+  expect(chatService.addNode).toHaveBeenCalledWith('chat', 'a', 'user', 'Still there?', undefined);
 });

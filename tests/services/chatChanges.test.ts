@@ -1,0 +1,32 @@
+import { afterEach, expect, it, vi } from 'vitest';
+import { characterDb } from '../../src/db';
+import type { VaultChat, VaultChatNode } from '../../src/db/characterTypes';
+import { chatService } from '../../src/services/chat';
+
+afterEach(() => vi.restoreAllMocks());
+
+const chat: VaultChat = { id: 'chat', characterId: 'char', title: 'Chat 1', activeLeafId: 'b', createdAt: '', updatedAt: '' };
+const node = (id: string, parentId: string | null): VaultChatNode => ({
+  id, parentId, chatId: 'chat', role: 'user', swipes: [id], activeSwipe: 0, createdAt: id,
+});
+
+function saved(savedChat: VaultChat | undefined, nodes: VaultChatNode[]) {
+  vi.spyOn(characterDb.chats, 'get').mockResolvedValue(savedChat as never);
+  vi.spyOn(characterDb.chatNodes, 'where').mockReturnValue({ equals: () => ({ toArray: async () => nodes }) } as never);
+}
+
+it('reports nothing when only the order or the last opening differs', async () => {
+  saved({ ...chat, lastOpenedAt: '2' }, [node('b', 'a'), node('a', null)]);
+  expect(await chatService.loadChanges({ chat, nodes: [node('a', null), node('b', 'a')] })).toBeNull();
+});
+
+it('returns the saved chat once messages were deleted elsewhere', async () => {
+  const latest = { chat: { ...chat, activeLeafId: 'a' }, nodes: [node('a', null)] };
+  saved(latest.chat, latest.nodes);
+  expect(await chatService.loadChanges({ chat, nodes: [node('a', null), node('b', 'a')] })).toEqual(latest);
+});
+
+it('returns nothing for a chat deleted elsewhere', async () => {
+  saved(undefined, []);
+  expect(await chatService.loadChanges({ chat, nodes: [node('a', null)] })).toBeNull();
+});

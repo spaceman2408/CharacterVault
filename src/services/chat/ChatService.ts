@@ -131,6 +131,17 @@ export class ChatService {
     return { chat: { ...chat, lastOpenedAt }, nodes };
   }
 
+  /** The chat as saved now, or null when that is what is already shown (or it is gone). */
+  async loadChanges(shown: LoadedChat): Promise<LoadedChat | null> {
+    const [chat, nodes] = await Promise.all([
+      characterDb.chats.get(shown.chat.id),
+      characterDb.chatNodes.where('chatId').equals(shown.chat.id).toArray(),
+    ]);
+    if (!chat) return null;
+    const latest = { chat, nodes };
+    return snapshot(latest) === snapshot(shown) ? null : latest;
+  }
+
   async renameChat(chatId: string, title: string): Promise<void> {
     const trimmed = title.trim();
     if (!trimmed) return;
@@ -323,6 +334,13 @@ export interface SwipeExtras {
   reasoning?: string;
   /** Replaces the swipe's stats: a continued message shows its latest request. */
   stats?: StoredChatResponseStats;
+}
+
+function snapshot({ chat, nodes }: LoadedChat): string {
+  return JSON.stringify([
+    { ...chat, lastOpenedAt: undefined },
+    [...nodes].sort((a, b) => a.id.localeCompare(b.id)),
+  ]);
 }
 
 function withSwipeValue<T>(list: (T | null)[] | undefined, length: number, index: number, value: T | null): (T | null)[] {

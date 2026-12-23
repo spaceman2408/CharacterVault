@@ -293,6 +293,30 @@ export function useChatSession(opening: ChatOpening, character: Character | null
     [],
   );
 
+  /** Another tab may have changed this chat since it was read here. */
+  const refresh = useCallback(async () => {
+    const shown = { chat: chatRef.current, nodes: nodesRef.current };
+    if (!shown.chat || busyRef.current) return;
+    const latest = await chatService.loadChanges({ chat: shown.chat, nodes: shown.nodes });
+    if (!latest || !mountedRef.current || busyRef.current) return;
+    if (chatRef.current !== shown.chat || nodesRef.current !== shown.nodes) return;
+    chatRef.current = latest.chat;
+    setChat(latest.chat);
+    commit(latest.nodes);
+  }, [commit]);
+
+  useEffect(() => {
+    const onReturn = () => {
+      if (document.visibilityState === 'visible') void refresh();
+    };
+    window.addEventListener('focus', onReturn);
+    document.addEventListener('visibilitychange', onReturn);
+    return () => {
+      window.removeEventListener('focus', onReturn);
+      document.removeEventListener('visibilitychange', onReturn);
+    };
+  }, [refresh]);
+
   const replaceNode = useCallback(
     (node: VaultChatNode | null) => {
       if (!node || !mountedRef.current) return;
@@ -568,6 +592,8 @@ export function useChatSession(opening: ChatOpening, character: Character | null
 
   const send = useCallback(
     async (text: string) => {
+      if (busyRef.current) return;
+      await refresh();
       const currentChat = chatRef.current;
       if (!currentChat || busyRef.current) return;
       const trimmed = text.trim();
@@ -581,7 +607,7 @@ export function useChatSession(opening: ChatOpening, character: Character | null
       }
       await run('reply');
     },
-    [commit, currentPath, run, library],
+    [commit, currentPath, refresh, run, library],
   );
 
   const stop = useCallback(() => {
