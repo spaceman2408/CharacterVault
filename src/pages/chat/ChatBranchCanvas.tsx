@@ -297,7 +297,7 @@ export const ChatBranchCanvas = memo(function ChatBranchCanvas({
                         <li
                           key={branch.id}
                           data-branch={branch.id}
-                          className={`absolute overflow-hidden rounded-lg border bg-surface shadow-sm ${active.has(branch) ? 'border-accent' : 'border-border'}`}
+                          className={`absolute rounded-lg border bg-surface shadow-sm ${active.has(branch) ? 'border-accent' : 'border-border'}`}
                           style={{ left: x, top: y, width: size.width, height: size.height }}
                         >
                           <ChatBranchCard
