@@ -4,7 +4,7 @@ import type { PersonaEntry } from '../../db/characterTypes';
 import type { usePersonaVault } from '../../hooks/usePersonaVault';
 import { ChatAvatar } from '../../pages/chat/ChatAvatar';
 import { IconButton } from './IconButton';
-import { VAULT_PERSONA_SORT_STORAGE_KEY } from './types';
+import { VAULT_PERSONA_SORT_STORAGE_KEY, VAULT_PERSONA_VIEW_STORAGE_KEY } from './types';
 import { getVaultPageSize } from './utils';
 import { CardActionButton, cardActionsClass, cardBodyClass, cardFrameClass, cardMetaClass, cardNameClass } from './VaultCardParts';
 import { PortraitCover } from './PortraitCover';
@@ -24,13 +24,28 @@ const SORT_OPTIONS: SortOption<Sort>[] = [
   { mode: 'library', label: 'Library', title: 'Library order' },
 ];
 
-function readSort(): Sort {
-  try {
-    const stored = localStorage.getItem(VAULT_PERSONA_SORT_STORAGE_KEY);
-    return SORT_OPTIONS.find(option => option.mode === stored)?.mode ?? 'name';
-  } catch {
-    return 'name';
-  }
+const SORTS = SORT_OPTIONS.map(option => option.mode);
+const VIEWS: View[] = ['grid', 'list'];
+
+/** A choice remembered between visits, starting from the first option. */
+function useStoredChoice<T extends string>(key: string, choices: T[]) {
+  const [value, setValue] = useState<T>(() => {
+    try {
+      const stored = localStorage.getItem(key);
+      return choices.find(choice => choice === stored) ?? choices[0];
+    } catch {
+      return choices[0];
+    }
+  });
+  const change = (next: T) => {
+    setValue(next);
+    try {
+      localStorage.setItem(key, next);
+    } catch {
+      // ignore
+    }
+  };
+  return [value, change] as const;
 }
 
 function label(item: PersonaEntry) {
@@ -170,16 +185,8 @@ function PersonaRow({ item, vault, clash }: PersonaItemProps) {
 }
 
 export function PersonaVaultView({ vault, searchQuery }: { vault: Vault; searchQuery: string }) {
-  const [view, setView] = useState<View>('grid');
-  const [sort, setSort] = useState(readSort);
-  const changeSort = (mode: Sort) => {
-    setSort(mode);
-    try {
-      localStorage.setItem(VAULT_PERSONA_SORT_STORAGE_KEY, mode);
-    } catch {
-      // ignore
-    }
-  };
+  const [view, setView] = useStoredChoice(VAULT_PERSONA_VIEW_STORAGE_KEY, VIEWS);
+  const [sort, setSort] = useStoredChoice(VAULT_PERSONA_SORT_STORAGE_KEY, SORTS);
   const { items, activeId } = vault.library;
   const active = items.find(item => item.id === activeId);
   const query = searchQuery.trim().toLowerCase();
@@ -208,7 +215,7 @@ export function PersonaVaultView({ vault, searchQuery }: { vault: Vault; searchQ
             </button>
           ))}
         </div>
-        <VaultSortPills options={SORT_OPTIONS} value={sort} onChange={changeSort} />
+        <VaultSortPills options={SORT_OPTIONS} value={sort} onChange={setSort} />
         {active && !vault.loading && (
           <VaultItemPill
             name={label(active)}

@@ -81,6 +81,16 @@ it('sorts recently opened personas first, then the never opened ones by name, an
   expect(names()).toEqual(['New', 'Old', 'Bea', 'Zoe']);
 });
 
+it('remembers the list layout', () => {
+  const layout = () => screen.getByRole('button', { name: 'Show personas as a list' });
+  const { unmount } = render(<PersonaVaultView vault={fixture()} searchQuery="" />);
+  expect(layout().getAttribute('aria-pressed')).toBe('false');
+  fireEvent.click(layout());
+  unmount();
+  render(<PersonaVaultView vault={fixture()} searchQuery="" />);
+  expect(layout().getAttribute('aria-pressed')).toBe('true');
+});
+
 it('shows the avatar filename only for untitled linked personas that share a name', () => {
   const vault = fixture();
   const link = (key: string) => ({ profile: 'local', key, digest: key, metadata: {} });
