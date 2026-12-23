@@ -12,7 +12,7 @@ afterEach(() => {
 function setup(props: Partial<ChatMessageItemProps> = {}) {
   const all: ChatMessageItemProps = {
     node: { id: 'm', chatId: 'c', parentId: null, role: 'user', swipes: ['Hello'], activeSwipe: 0, createdAt: '' },
-    name: 'Sam', style: 'flat', text: 'Hello', rawText: 'Hello', streaming: false, busy: false,
+    number: 1, name: 'Sam', style: 'flat', text: 'Hello', rawText: 'Hello', streaming: false, busy: false,
     onEdit: vi.fn(), onDelete: vi.fn(), ...props,
   };
   const view = render(<ChatMessageItem {...all} />);
@@ -108,4 +108,9 @@ it('gives the edit box the full bubble width', () => {
   fireEvent.click(screen.getByRole('button', { name: 'Edit' }));
   expect(bubble.classList.contains('w-full')).toBe(true);
   expect(editor()!.parentElement!.parentElement!.classList.contains('flex-1')).toBe(true);
+});
+
+it.each(['cv', 'flat', 'bubbles', 'document'] as const)('shows the message number once in the %s style', (style) => {
+  setup({ style, number: 12 });
+  expect(screen.getAllByText('#12')).toHaveLength(1);
 });

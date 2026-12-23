@@ -499,6 +499,7 @@ function ChatView({ characterId, chatId }: { characterId: string; chatId: string
       <ChatPathMessage
         key={node.id}
         node={node}
+        number={path.indexOf(node) + 1}
         names={names}
         draft={draft?.nodeId === node.id ? draft : null}
         isLast={node.id === leaf?.id}
@@ -692,6 +693,7 @@ function ChatView({ characterId, chatId }: { characterId: string; chatId: string
                     activeSwipe: 0,
                     createdAt: '',
                   }}
+                  number={path.length + 1}
                   name={names.char}
                   thumbnail={portrait}
                   senderId={characterId}

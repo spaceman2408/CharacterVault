@@ -206,6 +206,8 @@ export type RangeSpot = 'start' | 'inside' | 'end';
 
 export interface ChatMessageItemProps {
   node: VaultChatNode;
+  /** Its place in the chat, counting from 1. */
+  number: number;
   name: string;
   thumbnail?: string;
   /** Character or persona id, for the drawn portrait when there is no thumbnail. */
@@ -246,6 +248,7 @@ export interface ChatMessageItemProps {
 
 export function ChatMessageItem({
   node,
+  number,
   name,
   thumbnail,
   senderId,
@@ -341,6 +344,9 @@ export function ChatMessageItem({
 
   const avatarClass = look.avatar(isUser);
   const statsButton = stats && !streaming ? <StatsInfoButton stats={stats} /> : null;
+  const numberLabel = <span className="text-[11px] leading-4 tabular-nums text-fg-muted">#{number}</span>;
+  // Without a name row there is no portrait on every message, so the number sits with the actions.
+  const actionsInfo = look.showName ? null : <>{numberLabel}{statsButton}</>;
 
   const actions =
     editing === null ? (
@@ -436,12 +442,17 @@ export function ChatMessageItem({
       className={`${look.root(isUser)} ${wideEditor ? 'w-full' : ''} ${rangeSpot ? (style === 'document' ? 'shadow-[-6px_0_0_var(--bg),-9px_0_0_var(--accent)]' : 'shadow-[-3px_0_0_var(--accent)]') : ''}`}
     >
       {floating && editing === null && (
-        <div className="absolute -top-4 right-2 z-10 flex md:hidden md:group-hover:flex md:focus-within:flex items-center rounded-lg border border-border bg-surface px-0.5 shadow-sm">
-          {statsButton}
+        <div className="absolute -top-4 right-2 z-10 flex md:hidden md:group-hover:flex md:focus-within:flex items-center rounded-lg border border-border bg-surface pl-2 pr-0.5 shadow-sm">
+          {actionsInfo}
           {actions}
         </div>
       )}
-      {avatarClass && <ChatAvatar id={senderId} name={name} src={thumbnail} tone={isUser ? 'user' : 'character'} tall={look.tallPortrait} className={avatarClass} />}
+      {avatarClass && (
+        <div className={style === 'cv' ? avatarClass : 'shrink-0 flex flex-col items-center gap-1'}>
+          <ChatAvatar id={senderId} name={name} src={thumbnail} tone={isUser ? 'user' : 'character'} tall={look.tallPortrait} className={style === 'cv' ? 'cv-picture' : avatarClass} />
+          {look.showName && numberLabel}
+        </div>
+      )}
       <div className={`${look.column(isUser)} ${wideEditor ? 'flex-1' : ''}`}>
         {showHeader && (
           <div className={`flex items-center gap-2 mb-1 min-h-7 ${mirrored ? 'flex-row-reverse' : ''} ${style === 'cv' ? 'cv-header flex-wrap gap-y-0' : ''}`}>
@@ -461,7 +472,7 @@ export function ChatMessageItem({
             )}
             {actionsInHeader && (
               <div className={`flex items-center ${mirrored ? 'mr-auto flex-row-reverse' : 'ml-auto'}`}>
-                {!look.showName && statsButton}
+                {actionsInfo}
                 {actions}
               </div>
             )}
@@ -548,7 +559,7 @@ export function ChatMessageItem({
         {floating ? null : !actionsInHeader ? (
           <div className={`mt-1 flex items-center gap-1 ${mirrored ? 'flex-row-reverse' : ''}`}>
             {swipeControls}
-            {!look.showName && statsButton}
+            {actionsInfo}
             <span className="w-px h-3.5 bg-border mx-1 hidden md:group-hover:block" />
             {actions}
           </div>

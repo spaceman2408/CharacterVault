@@ -20,6 +20,7 @@ export interface ChatMessageActions
 
 interface ChatPathMessageProps {
   node: VaultChatNode;
+  number: number;
   names: MacroNames;
   /** Set only on the message being swiped or continued. */
   draft: ChatDraft | null;
@@ -46,6 +47,7 @@ interface ChatPathMessageProps {
 /** One message of the visible path. Memoized: typing and streaming re-render the page, and a long chat can't redraw every message each time. Keep its props stable. */
 export const ChatPathMessage = memo(function ChatPathMessage({
   node,
+  number,
   names,
   draft,
   isLast,
@@ -87,6 +89,7 @@ export const ChatPathMessage = memo(function ChatPathMessage({
   return (
     <ChatMessageItem
       node={node}
+      number={number}
       name={isCharacter ? context.char : context.user}
       thumbnail={thumbnail}
       senderId={senderId}
