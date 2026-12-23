@@ -4,6 +4,7 @@ import type { PersonaEntry } from '../../db/characterTypes';
 import type { usePersonaVault } from '../../hooks/usePersonaVault';
 import { ChatAvatar } from '../../pages/chat/ChatAvatar';
 import { IconButton } from './IconButton';
+import { VAULT_PERSONA_SORT_STORAGE_KEY } from './types';
 import { getVaultPageSize } from './utils';
 import { CardActionButton, cardActionsClass, cardBodyClass, cardFrameClass, cardMetaClass, cardNameClass } from './VaultCardParts';
 import { PortraitCover } from './PortraitCover';
@@ -22,6 +23,15 @@ const SORT_OPTIONS: SortOption<Sort>[] = [
   { mode: 'linked', label: 'Linked', title: 'Linked to SillyTavern first' },
   { mode: 'library', label: 'Library', title: 'Library order' },
 ];
+
+function readSort(): Sort {
+  try {
+    const stored = localStorage.getItem(VAULT_PERSONA_SORT_STORAGE_KEY);
+    return SORT_OPTIONS.find(option => option.mode === stored)?.mode ?? 'name';
+  } catch {
+    return 'name';
+  }
+}
 
 function label(item: PersonaEntry) {
   return item.name.trim() || 'User';
@@ -161,7 +171,15 @@ function PersonaRow({ item, vault, clash }: PersonaItemProps) {
 
 export function PersonaVaultView({ vault, searchQuery }: { vault: Vault; searchQuery: string }) {
   const [view, setView] = useState<View>('grid');
-  const [sort, setSort] = useState<Sort>('name');
+  const [sort, setSort] = useState(readSort);
+  const changeSort = (mode: Sort) => {
+    setSort(mode);
+    try {
+      localStorage.setItem(VAULT_PERSONA_SORT_STORAGE_KEY, mode);
+    } catch {
+      // ignore
+    }
+  };
   const { items, activeId } = vault.library;
   const active = items.find(item => item.id === activeId);
   const query = searchQuery.trim().toLowerCase();
@@ -190,7 +208,7 @@ export function PersonaVaultView({ vault, searchQuery }: { vault: Vault; searchQ
             </button>
           ))}
         </div>
-        <VaultSortPills options={SORT_OPTIONS} value={sort} onChange={setSort} />
+        <VaultSortPills options={SORT_OPTIONS} value={sort} onChange={changeSort} />
         {active && !vault.loading && (
           <VaultItemPill
             name={label(active)}

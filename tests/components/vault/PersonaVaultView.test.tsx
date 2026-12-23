@@ -3,7 +3,10 @@ import { cleanup, fireEvent, render, screen, within } from '@testing-library/rea
 import { afterEach, expect, it, vi } from 'vitest';
 import { PersonaVaultView } from '../../../src/components/vault/PersonaVaultView';
 
-afterEach(cleanup);
+afterEach(() => {
+  cleanup();
+  localStorage.clear();
+});
 
 function fixture() {
   return {
@@ -61,7 +64,7 @@ it('sorts linked personas first and retains actions in list view', () => {
   expect(vault.remove).toHaveBeenCalledWith('b');
 });
 
-it('sorts recently opened personas first, then the never opened ones by name', () => {
+it('sorts recently opened personas first, then the never opened ones by name, and remembers it', () => {
   const vault = fixture();
   vault.library.items = [
     { id: 'a', name: 'Zoe', description: '' },
@@ -69,9 +72,13 @@ it('sorts recently opened personas first, then the never opened ones by name', (
     { id: 'c', name: 'Bea', description: '' },
     { id: 'd', name: 'New', description: '', lastOpenedAt: '2026-02-01T00:00:00.000Z' },
   ] as typeof vault.library.items;
-  render(<PersonaVaultView vault={vault} searchQuery="" />);
+  const names = () => screen.getAllByRole('article').map(item => item.getAttribute('aria-label'));
+  const { unmount } = render(<PersonaVaultView vault={vault} searchQuery="" />);
   fireEvent.click(screen.getByRole('button', { name: 'Recent' }));
-  expect(screen.getAllByRole('article').map(item => item.getAttribute('aria-label'))).toEqual(['New', 'Old', 'Bea', 'Zoe']);
+  expect(names()).toEqual(['New', 'Old', 'Bea', 'Zoe']);
+  unmount();
+  render(<PersonaVaultView vault={vault} searchQuery="" />);
+  expect(names()).toEqual(['New', 'Old', 'Bea', 'Zoe']);
 });
 
 it('shows the avatar filename only for untitled linked personas that share a name', () => {
