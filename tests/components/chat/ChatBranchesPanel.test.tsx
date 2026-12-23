@@ -26,7 +26,7 @@ const nodes = [
 const tree = buildChatTree(nodes);
 const props = {
   tree, path: resolveActivePath(tree, 'd1'), chat: null, busy: false, names: { user: 'You', char: 'Ava' },
-  onOpen: vi.fn(), onShowSplit: vi.fn(), onBack: vi.fn(), onClose: vi.fn(),
+  onOpen: vi.fn(), onShowSplit: vi.fn(), onRename: vi.fn(), onDelete: vi.fn(), onBack: vi.fn(), onClose: vi.fn(),
 };
 const row = (text: string) => screen.getByText(text).closest('li')!;
 const open = (text: string) => screen.getByText(text).closest('button')!;
@@ -70,6 +70,61 @@ describe('ChatBranchesPanel', () => {
     });
     render(<ChatBranchesPanel {...props} focusParentId="m2" />);
     expect(screen.getByRole('list').scrollTop).toBe(800);
+  });
+
+  it('renames on Enter and on leaving the box, and goes back to the first line when cleared', () => {
+    const onRename = vi.fn();
+    render(<ChatBranchesPanel {...props} onRename={onRename} />);
+    const rename = (branch: string, value: string, finish: (box: HTMLElement) => void) => {
+      fireEvent.click(screen.getByRole('button', { name: `Rename ${branch}` }));
+      const box = screen.getByRole('textbox', { name: 'Branch name' });
+      fireEvent.change(box, { target: { value } });
+      finish(box);
+      expect(screen.queryByRole('textbox')).toBeNull();
+    };
+    rename('Text d1', '  The storm ', (box) => fireEvent.keyDown(box, { key: 'Enter' }));
+    expect(document.activeElement).toBe(screen.getByRole('button', { name: 'Rename Text d1' }));
+    rename('Victory route', '', (box) => fireEvent.blur(box));
+    rename('Victory route', 'Victory route ', (box) => fireEvent.blur(box));
+    expect(onRename.mock.calls).toEqual([['d1', 'The storm'], ['v1', '']]);
+  });
+
+  it('cancels a rename on Escape without closing the panel', () => {
+    const onRename = vi.fn();
+    const onClose = vi.fn();
+    render(<ChatBranchesPanel {...props} onRename={onRename} onClose={onClose} />);
+    fireEvent.click(screen.getByRole('button', { name: 'Rename Victory route' }));
+    const box = screen.getByRole('textbox', { name: 'Branch name' });
+    fireEvent.change(box, { target: { value: 'Oops' } });
+    fireEvent.keyDown(box, { key: 'Escape' });
+    expect([onRename.mock.calls.length, onClose.mock.calls.length]).toEqual([0, 0]);
+    expect(open('Victory route')).toBeTruthy();
+    fireEvent.keyDown(document.body, { key: 'Escape' });
+    expect(onClose).toHaveBeenCalledOnce();
+  });
+
+  it('asks before deleting, counting the branches that come off it', () => {
+    const onDelete = vi.fn();
+    const { rerender } = render(<ChatBranchesPanel {...props} onDelete={onDelete} />);
+    const ask = (branch: string) => fireEvent.click(screen.getByRole('button', { name: `Delete ${branch}` }));
+    ask('Victory route');
+    expect(screen.getByRole('alertdialog').textContent).toContain(
+      'Delete Victory route?4 messages will be deleted, including 2 branches that come off it.',
+    );
+    fireEvent.click(screen.getByRole('button', { name: 'Cancel' }));
+    expect(onDelete).not.toHaveBeenCalled();
+    ask('Text l1');
+    expect(screen.getByRole('alertdialog').textContent).toContain('1 message will be deleted.');
+    fireEvent.click(screen.getByRole('button', { name: 'Delete' }));
+    expect(onDelete.mock.calls).toEqual([['l1']]);
+    rerender(<ChatBranchesPanel {...props} busy onDelete={onDelete} />);
+    ask('Text l1');
+    expect(screen.queryByRole('alertdialog')).toBeNull();
+  });
+
+  it('offers neither for the main chat', () => {
+    render(<ChatBranchesPanel {...props} />);
+    expect(screen.queryByRole('button', { name: /^(Rename|Delete) Main$/ })).toBeNull();
   });
 
   it('says so when there is nothing to show', () => {

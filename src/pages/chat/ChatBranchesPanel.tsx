@@ -1,10 +1,9 @@
 import React, { memo, useEffect, useMemo, useRef } from 'react';
 import { CornerUpLeft } from 'lucide-react';
 import type { VaultChat, VaultChatNode } from '../../db/characterTypes';
-import { chatBranches, countMessages, type ChatBranch, type ChatTree, type MacroNames } from '../../services/chat';
-import { messageSnippet } from '../../services/chat/macros';
-import { formatRelativeTime } from '../../components/vault/utils';
+import { chatBranches, type ChatTree, type MacroNames } from '../../services/chat';
 import { branchGraph, type BranchGraphRow } from './branchGraph';
+import { ChatBranchCard, type ChatBranchActions } from './ChatBranchCard';
 import { ChatSidePanel } from './ChatSidePanel';
 
 /** Distance between two lines of the graph, squeezed so a deep tree still leaves room for text. */
@@ -13,7 +12,7 @@ const GRAPH_WIDTH = 110;
 /** Where a row's dot sits, level with its name. */
 const DOT_Y = 21;
 
-interface ChatBranchesPanelProps {
+interface ChatBranchesPanelProps extends ChatBranchActions {
   tree: ChatTree;
   path: readonly VaultChatNode[];
   chat: VaultChat | null;
@@ -21,9 +20,6 @@ interface ChatBranchesPanelProps {
   /** The message whose branches to scroll to; null for the opening, undefined for none. */
   focusParentId?: string | null;
   busy: boolean;
-  onOpen: (nodeId: string) => void;
-  /** Goes to the message a branch split off after. */
-  onShowSplit: (nodeId: string) => void;
   onBack: () => void;
   onClose: () => void;
 }
@@ -74,6 +70,8 @@ export const ChatBranchesPanel = memo(function ChatBranchesPanel({
   busy,
   onOpen,
   onShowSplit,
+  onRename,
+  onDelete,
   onBack,
   onClose,
 }: ChatBranchesPanelProps): React.ReactElement {
@@ -97,9 +95,6 @@ export const ChatBranchesPanel = memo(function ChatBranchesPanel({
     const rowsAtSplit = listRef.current?.querySelector<HTMLElement>(`[data-split="${CSS.escape(focusParentId ?? '')}"]`);
     scrollWithinList(listRef.current, rowsAtSplit, 'start');
   }, [focusParentId]);
-
-  const firstLine = (branch: ChatBranch) => messageSnippet(branch.nodes[0], names) || 'Empty message';
-  const titleOf = (branch: ChatBranch) => (branch.parent ? (branch.name ?? firstLine(branch)) : 'Main');
 
   return (
     <ChatSidePanel title="Branches" onClose={onClose}>
@@ -132,38 +127,18 @@ export const ChatBranchesPanel = memo(function ChatBranchesPanel({
                 <div aria-hidden="true" className="relative mr-1 shrink-0" style={{ width: graphWidth }}>
                   <GraphLines row={row} step={step} here={here} />
                 </div>
-                <div className={`mb-1 min-w-0 flex-1 rounded-lg ${here ? 'bg-accent-soft' : ''}`}>
-                  <button
-                    type="button"
-                    aria-disabled={busy}
-                    aria-current={here ? 'true' : undefined}
-                    onClick={() => !busy && onOpen(branch.id)}
-                    className="block w-full rounded-lg px-2.5 pt-2.5 pb-1 text-left transition-colors hover:bg-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent aria-disabled:cursor-wait aria-disabled:opacity-60"
-                  >
-                    <span className="flex items-center gap-2 text-sm">
-                      <span className={`min-w-0 flex-1 truncate ${row.active ? 'font-semibold text-fg' : 'font-medium text-fg-muted'}`}>
-                        {titleOf(branch)}
-                      </span>
-                      {here && <span className="rounded-full bg-accent px-1.5 py-px text-xs font-semibold text-accent-fg">Here</span>}
-                    </span>
-                    {(branch.name || !branch.parent) && (
-                      <span className="mt-0.5 block truncate text-sm text-fg-muted">{firstLine(branch)}</span>
-                    )}
-                    <span className="mt-0.5 block text-xs text-fg-muted">
-                      {countMessages(branch.nodes.length)} · {formatRelativeTime(branch.lastUsed)}
-                    </span>
-                  </button>
-                  {branch.parent && splitId && (
-                    <button
-                      type="button"
-                      aria-disabled={busy}
-                      onClick={() => !busy && onShowSplit(splitId)}
-                      className="mx-1.5 mb-1.5 rounded px-1 py-0.5 text-xs text-fg-muted underline decoration-fg-subtle/60 underline-offset-2 hover:text-fg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent aria-disabled:cursor-wait aria-disabled:opacity-60"
-                    >
-                      Branched at message {branch.splitNumber}{' '}
-                      <span className="sr-only">of {titleOf(branch.parent)}</span>
-                    </button>
-                  )}
+                <div className="mb-1 min-w-0 flex-1">
+                  <ChatBranchCard
+                    branch={branch}
+                    names={names}
+                    active={row.active}
+                    here={here}
+                    busy={busy}
+                    onOpen={onOpen}
+                    onShowSplit={onShowSplit}
+                    onRename={onRename}
+                    onDelete={onDelete}
+                  />
                 </div>
               </li>
             );

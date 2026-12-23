@@ -114,3 +114,11 @@ describe('chatService', () => {
     expect(again.mark).not.toHaveBeenCalled();
   });
 });
+
+it('saves a branch name on its own, and clears it back to a bare mark', async () => {
+  const update = vi.spyOn(characterDb.chatNodes, 'update').mockResolvedValue(1);
+  vi.spyOn(characterDb.chatNodes, 'get').mockResolvedValue(undefined as never);
+  await chatService.renameBranch('d', ' Victory ');
+  await chatService.renameBranch('d', '  ');
+  expect(update.mock.calls).toEqual([['d', { branch: { name: 'Victory' } }], ['d', { branch: {} }]]);
+});

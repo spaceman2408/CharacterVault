@@ -138,8 +138,15 @@ export function moveLeaf(
   return { activeLeafId: leafId, leafVisits, previousLeafId };
 }
 
-/** Puts back the position a chat had before messages were deleted, keeping visits made since. */
-export function restoredLeafState(current: ChatLeafState, before: ChatLeafState): ChatLeafState {
+/** Puts back the position a chat had before messages were deleted, keeping visits made since. `stay` keeps the current one. */
+export function restoredLeafState(current: ChatLeafState, before: ChatLeafState, stay = false): ChatLeafState {
+  if (stay) {
+    return {
+      activeLeafId: current.activeLeafId,
+      previousLeafId: current.previousLeafId ?? before.previousLeafId ?? null,
+      leafVisits: { ...before.leafVisits, ...current.leafVisits },
+    };
+  }
   return {
     activeLeafId: before.activeLeafId,
     previousLeafId: before.previousLeafId ?? null,

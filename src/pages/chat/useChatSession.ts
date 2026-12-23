@@ -78,6 +78,8 @@ export interface SummaryDraft {
 interface DeletedMessages {
   nodes: VaultChatNode[];
   before: ChatLeafState;
+  /** The chat was somewhere else, so undoing must not move it. */
+  elsewhere?: boolean;
 }
 
 export interface ChatSession {
@@ -136,6 +138,8 @@ export interface ChatSession {
   deleteMessage: (nodeId: string) => Promise<void>;
   /** How many messages the last delete removed; 0 once undone, dismissed or a new reply starts. */
   deletedCount: number;
+  /** False when the last delete was on a branch that wasn't being shown. */
+  undoMoves: boolean;
   undoDelete: () => Promise<void>;
   dismissDeleted: () => void;
   deleteSwipe: (nodeId: string) => Promise<void>;
@@ -156,6 +160,10 @@ export interface ChatSession {
   resumeBranch: () => Promise<void>;
   /** Opens the branch a message belongs to, at that branch's own last message. */
   openBranch: (nodeId: string) => Promise<void>;
+  /** An empty name goes back to the first line. */
+  renameBranch: (branchId: string, name: string) => Promise<void>;
+  /** Deletes a branch and every branch that comes off it. */
+  deleteBranch: (branchId: string) => Promise<void>;
   setAuthorsNote: (note: ChatAuthorsNote) => Promise<void>;
   /** Sets this chat's persona; undefined follows the default from the Persona Vault. */
   setPersona: (personaId: string | undefined) => Promise<void>;
@@ -716,30 +724,59 @@ export function useChatSession(opening: ChatOpening, character: Character | null
     [currentPath, editMessage, isFolded, run, setLeaf],
   );
 
-  const deleteMessage = useCallback(
-    async (nodeId: string) => {
+  const removeSubtree = useCallback(
+    async (nodeId: string, nextLeafId: string | null, elsewhere = false) => {
       const currentChat = chatRef.current;
-      const node = nodesRef.current.find((n) => n.id === nodeId);
-      if (!currentChat || !node || busyRef.current) return;
+      if (!currentChat) return;
       const ids = subtreeIds(buildChatTree(nodesRef.current), nodeId);
-      await chatService.deleteNodes(currentChat.id, ids, node.parentId);
+      await chatService.deleteNodes(currentChat.id, ids, nextLeafId);
       if (!mountedRef.current) return;
       const gone = new Set(ids);
-      setDeleted({ nodes: nodesRef.current.filter((n) => gone.has(n.id)), before: currentChat });
+      setDeleted({ nodes: nodesRef.current.filter((n) => gone.has(n.id)), before: currentChat, elsewhere });
       commit(
         nodesRef.current.filter((n) => !gone.has(n.id)),
-        node.parentId,
+        nextLeafId,
         { removed: gone },
       );
     },
     [commit],
   );
 
+  const deleteMessage = useCallback(
+    async (nodeId: string) => {
+      const node = nodesRef.current.find((n) => n.id === nodeId);
+      if (node && !busyRef.current) await removeSubtree(nodeId, node.parentId);
+    },
+    [removeSubtree],
+  );
+
+  const deleteBranch = useCallback(
+    async (branchId: string) => {
+      if (busyRef.current) return;
+      await refresh();
+      const branch = chatBranches(buildChatTree(nodesRef.current)).byMessage.get(branchId);
+      if (!branch?.parent || branch.id !== branchId || busyRef.current) return;
+      const path = currentPath();
+      const elsewhere = !path.some((node) => node.id === branchId);
+      await removeSubtree(branchId, (elsewhere ? path : branch.parent.nodes).at(-1)?.id ?? null, elsewhere);
+    },
+    [currentPath, refresh, removeSubtree],
+  );
+
+  const renameBranch = useCallback(
+    async (branchId: string, name: string) => {
+      const renamed = await chatService.renameBranch(branchId, name);
+      if (renamed) replaceNode(renamed);
+      else await refresh();
+    },
+    [refresh, replaceNode],
+  );
+
   const undoDelete = useCallback(async () => {
     const currentChat = chatRef.current;
     if (!deleted || !currentChat || busyRef.current) return;
     setDeleted(null);
-    const state = await chatService.restoreNodes(currentChat.id, deleted.nodes, deleted.before);
+    const state = await chatService.restoreNodes(currentChat.id, deleted.nodes, deleted.before, deleted.elsewhere);
     if (!state || !mountedRef.current) return;
     commit([...nodesRef.current, ...deleted.nodes]);
     chatRef.current = { ...currentChat, ...state };
@@ -881,6 +918,7 @@ export function useChatSession(opening: ChatOpening, character: Character | null
     editAndRegenerate,
     deleteMessage,
     deletedCount: deleted?.nodes.length ?? 0,
+    undoMoves: !deleted?.elsewhere,
     undoDelete,
     dismissDeleted,
     deleteSwipe,
@@ -896,6 +934,8 @@ export function useChatSession(opening: ChatOpening, character: Character | null
     switchBranch,
     resumeBranch,
     openBranch,
+    renameBranch,
+    deleteBranch,
     setAuthorsNote,
     setPersona,
     renameChat,

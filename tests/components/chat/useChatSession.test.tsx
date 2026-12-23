@@ -8,6 +8,7 @@ import { useChatSession } from '../../../src/pages/chat/useChatSession';
 import { AIService } from '../../../src/services/AIService';
 import { characterSettingsService } from '../../../src/services/CharacterSettingsService';
 import { chatService, normalizeChatSettings } from '../../../src/services/chat';
+import { restoredLeafState } from '../../../src/services/chat/chatTree';
 
 vi.mock('dexie-react-hooks', () => ({ useLiveQuery: (_query: unknown, _deps: unknown, initial: unknown) => initial }));
 
@@ -150,4 +151,55 @@ it('opens a branch at its own last message, not in a branch that came off it', a
   await act(() => result.current.openBranch('a'));
   expect(result.current.path.map((n) => n.id)).toEqual(['a', 'b', 'c']);
   expect(chatService.setActiveLeaf).toHaveBeenCalledWith('chat', 'c', true);
+});
+
+const withBranches = [
+  ...nodes, node('c', 'b', 'character', 'Main ends.'),
+  { ...node('d', 'a', 'user', 'Route.'), branch: { name: 'Route' } }, node('e', 'd', 'character', 'Route ends.'),
+  { ...node('f', 'd', 'character', 'Twig.'), branch: {} },
+];
+
+function openAt(activeLeafId: string) {
+  vi.spyOn(chatService, 'deleteNodes').mockResolvedValue(null);
+  vi.spyOn(chatService, 'restoreNodes').mockImplementation(async (_id, _nodes, before, stay) => restoredLeafState({ activeLeafId: 'c' }, before, stay));
+  return renderHook(() => useChatSession({ ...opening, loaded: { chat: { ...chat, activeLeafId }, nodes: withBranches } }, character)).result;
+}
+const shown = (session: { current: { path: VaultChatNode[] } }) => session.current.path.map((n) => n.id).join('');
+
+it.each(['e', 'f'])('moves to the end of the parent branch when the one being shown is deleted (%s)', async (leaf) => {
+  const session = openAt(leaf);
+  await act(() => session.current.deleteBranch('d'));
+  expect(vi.mocked(chatService.deleteNodes).mock.calls[0][1].slice().sort()).toEqual(['d', 'e', 'f']);
+  expect([shown(session), session.current.deletedCount, session.current.undoMoves]).toEqual(['abc', 3, true]);
+  await act(() => session.current.undoDelete());
+  expect(shown(session)).toBe(leaf === 'e' ? 'ade' : 'adf');
+  expect(session.current.tree.byId.get('d')?.branch?.name).toBe('Route');
+});
+
+it('stays put when another branch is deleted, and when that is undone', async () => {
+  const session = openAt('b');
+  await act(() => session.current.deleteBranch('d'));
+  expect([shown(session), session.current.deletedCount, session.current.undoMoves]).toEqual(['ab', 3, false]);
+  expect(vi.mocked(chatService.deleteNodes).mock.calls[0][2]).toBe('b');
+  await act(() => session.current.undoDelete());
+  expect(chatService.restoreNodes).toHaveBeenCalledWith('chat', expect.anything(), expect.anything(), true);
+  expect(shown(session)).toBe('abc');
+});
+
+it('never deletes the main chat as a branch, nor part of one', async () => {
+  const session = openAt('b');
+  await act(() => session.current.deleteBranch('a'));
+  await act(() => session.current.deleteBranch('e'));
+  expect(chatService.deleteNodes).not.toHaveBeenCalled();
+});
+
+it('shows a new branch name, and catches up when the branch is gone', async () => {
+  const session = openAt('b');
+  const rename = vi.spyOn(chatService, 'renameBranch').mockResolvedValue({ ...withBranches[3], branch: { name: 'New' } });
+  await act(() => session.current.renameBranch('d', 'New'));
+  expect(session.current.tree.byId.get('d')?.branch).toEqual({ name: 'New' });
+  rename.mockResolvedValue(null);
+  vi.mocked(chatService.loadChanges).mockResolvedValue(changedElsewhere);
+  await act(() => session.current.renameBranch('d', 'Newer'));
+  expect(shown(session)).toBe('a');
 });

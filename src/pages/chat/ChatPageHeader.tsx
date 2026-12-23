@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { ArrowLeft, Book, Pencil } from 'lucide-react';
+import { ArrowLeft, Book, GitBranch, Pencil } from 'lucide-react';
 import { ChatAvatar } from './ChatAvatar';
 import { ChatPersonaEditButton } from './ChatPersonaEditButton';
 import { ChatSwitcher } from './ChatSwitcher';
@@ -11,6 +11,8 @@ interface ChatPageHeaderProps {
   chatId: string;
   /** Undefined while loading. */
   chatTitle?: string;
+  /** The branch being shown; undefined on the main chat. */
+  branchTitle?: string;
   thumbnail?: string;
   personaId?: string;
   personaName: string;
@@ -21,6 +23,7 @@ interface ChatPageHeaderProps {
   onOpenChat: (chatId: string) => void;
   onNewChat: () => void;
   onRenameChat: (title: string) => void;
+  onShowBranches: () => void;
   children?: React.ReactNode;
 }
 
@@ -32,6 +35,7 @@ export function ChatPageHeader({
   title,
   chatId,
   chatTitle,
+  branchTitle,
   thumbnail,
   personaId,
   personaName,
@@ -41,6 +45,7 @@ export function ChatPageHeader({
   onOpenChat,
   onNewChat,
   onRenameChat,
+  onShowBranches,
   children,
 }: ChatPageHeaderProps): React.ReactElement {
   const [renaming, setRenaming] = useState<string | null>(null);
@@ -106,15 +111,31 @@ export function ChatPageHeader({
             />
           ) : (
             chatTitle && (
-              <ChatSwitcher
-                characterId={characterId}
-                characterName={title}
-                chatId={chatId}
-                title={chatTitle}
-                onOpen={onOpenChat}
-                onNewChat={onNewChat}
-                onRename={() => setRenaming(chatTitle)}
-              />
+              <div className="flex items-center gap-2">
+                <div className={branchTitle ? 'max-w-1/2 shrink-0' : 'min-w-0'}>
+                  <ChatSwitcher
+                    characterId={characterId}
+                    characterName={title}
+                    chatId={chatId}
+                    title={chatTitle}
+                    onOpen={onOpenChat}
+                    onNewChat={onNewChat}
+                    onRename={() => setRenaming(chatTitle)}
+                  />
+                </div>
+                {branchTitle && (
+                  <button
+                    type="button"
+                    onClick={onShowBranches}
+                    className="-my-1 flex min-w-0 max-w-56 items-center gap-1 rounded-md py-1 text-xs text-fg-muted transition-colors hover:text-accent"
+                    title={branchTitle}
+                    aria-label={`Branch: ${branchTitle}. Show branches`}
+                  >
+                    <GitBranch aria-hidden="true" className="size-3 shrink-0" />
+                    <span className="truncate">{branchTitle}</span>
+                  </button>
+                )}
+              </div>
             )
           )}
         </div>

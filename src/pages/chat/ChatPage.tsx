@@ -14,6 +14,7 @@ import {
   X,
 } from 'lucide-react';
 import {
+  chatBranches,
   chatService,
   childrenOf,
   isSummary,
@@ -38,6 +39,7 @@ import { ChatSummaryOriginals } from './ChatSummaryOriginals';
 import { ChatSummaryEditor } from './ChatSummaryEditor';
 import { ChatPersonaMenu } from './ChatPersonaMenu';
 import { ChatAuthorsNotePanel } from './ChatAuthorsNotePanel';
+import { branchTitle } from './branchText';
 import { ChatBranchesPanel } from './ChatBranchesPanel';
 import { ChatPromptInspector, ChatTokenMeter, type InspectedMessage } from './ChatPromptInspector';
 import { showEphemeralToast } from '../../utils/ephemeralToast';
@@ -151,6 +153,8 @@ function ChatView({ characterId, chatId }: { characterId: string; chatId: string
   }, [picked]);
   const messageCounts = useMemo(() => subtreeSizes(tree), [tree]);
   const leaf = path.at(-1);
+  const branches = useMemo(() => chatBranches(tree), [tree]);
+  const currentBranch = leaf && branches.byMessage.get(leaf.id);
   const { rebuildPrompt } = session;
   const inspectedNode = panel === 'inspector' && inspecting ? path.find((n) => n.id === inspecting) : undefined;
   const inspectedMessage = useMemo<InspectedMessage | null>(
@@ -325,7 +329,7 @@ function ChatView({ characterId, chatId }: { characterId: string; chatId: string
     if (stickToBottomRef.current) showLatest();
   }, [showLatest]);
 
-  const { openBranch, resumeBranch } = session;
+  const { openBranch, resumeBranch, renameBranch, deleteBranch } = session;
   const closePanelOnPhone = useCallback(() => {
     if (!window.matchMedia('(min-width: 1024px)').matches) closePanel();
   }, [closePanel]);
@@ -341,6 +345,13 @@ function ChatView({ characterId, chatId }: { characterId: string; chatId: string
     else void openBranch(nodeId).then(show);
     closePanelOnPhone();
   }, [path, openBranch, closePanelOnPhone]);
+  const removeBranch = useCallback((branchId: string) => {
+    if (path.some((node) => node.id === branchId)) {
+      stickToBottomRef.current = true;
+      void deleteBranch(branchId).then(showLatest);
+    } else void deleteBranch(branchId);
+    closePanelOnPhone();
+  }, [path, deleteBranch, showLatest, closePanelOnPhone]);
   const backToBranch = useCallback(() => {
     stickToBottomRef.current = true;
     void resumeBranch().then(showLatest);
@@ -510,6 +521,11 @@ function ChatView({ characterId, chatId }: { characterId: string; chatId: string
             title={character?.name ?? ''}
             chatId={chatId}
             chatTitle={session.chat?.title}
+            branchTitle={currentBranch?.parent ? branchTitle(currentBranch, names) : undefined}
+            onShowBranches={() => {
+              setBranchFocus(undefined);
+              setPanel('branches');
+            }}
             onOpenChat={(id) => navigate(`/chat/${characterId}/${id}`)}
             onNewChat={() => void handleNewChat()}
             onRenameChat={(title) => void session.renameChat(title)}
@@ -715,8 +731,10 @@ function ChatView({ characterId, chatId }: { characterId: string; chatId: string
                   </span>
                   <button
                     onClick={() => {
-                      stickToBottomRef.current = true;
-                      void session.undoDelete().then(showLatest);
+                      if (session.undoMoves) {
+                        stickToBottomRef.current = true;
+                        void session.undoDelete().then(showLatest);
+                      } else void session.undoDelete();
                     }}
                     className="rounded-lg px-3 py-1.5 font-semibold text-accent transition-colors hover:bg-accent-soft"
                   >
@@ -867,6 +885,8 @@ function ChatView({ characterId, chatId }: { characterId: string; chatId: string
             busy={busy}
             onOpen={goToBranch}
             onShowSplit={goToSplit}
+            onRename={renameBranch}
+            onDelete={removeBranch}
             onBack={backToBranch}
             onClose={closePanel}
           />

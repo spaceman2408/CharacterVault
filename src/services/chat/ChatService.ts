@@ -156,6 +156,14 @@ export class ChatService {
     await characterDb.chats.update(chatId, { title: trimmed });
   }
 
+  /** An empty name goes back to the first line. Null when the branch is gone. */
+  async renameBranch(nodeId: string, name: string): Promise<VaultChatNode | null> {
+    const trimmed = name.trim();
+    const branch = trimmed ? { name: trimmed } : {};
+    await characterDb.chatNodes.update(nodeId, { branch });
+    return (await characterDb.chatNodes.get(nodeId)) ?? null;
+  }
+
   async setAuthorsNote(chatId: string, authorsNote: ChatAuthorsNote): Promise<void> {
     await characterDb.chats.update(chatId, { authorsNote, updatedAt: new Date().toISOString() });
   }
@@ -317,12 +325,12 @@ export class ChatService {
     });
   }
 
-  /** Undoes `deleteNodes`: the messages return and the chat goes back to where it was. */
-  async restoreNodes(chatId: string, nodes: VaultChatNode[], before: ChatLeafState): Promise<ChatLeafState | null> {
+  /** Undoes `deleteNodes`: the messages return and the chat goes back to where it was, unless told to stay. */
+  async restoreNodes(chatId: string, nodes: VaultChatNode[], before: ChatLeafState, stay = false): Promise<ChatLeafState | null> {
     return characterDb.transaction('rw', [characterDb.chats, characterDb.chatNodes], async () => {
       const chat = await characterDb.chats.get(chatId);
       if (!chat) return null;
-      const state = restoredLeafState(chat, before);
+      const state = restoredLeafState(chat, before, stay);
       await characterDb.chatNodes.bulkPut(nodes);
       await characterDb.chats.update(chatId, { ...state, updatedAt: new Date().toISOString() });
       return state;
