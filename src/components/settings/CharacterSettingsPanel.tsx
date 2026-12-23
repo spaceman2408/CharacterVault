@@ -5,6 +5,7 @@
 
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { AlertCircle, ChevronLeft, ChevronRight, Loader2, Search, X } from 'lucide-react';
+import { ConfirmDialog } from '../ui/ConfirmDialog';
 import { SaveStatus } from './components/SaveStatus';
 import { SettingsSearchResults } from './components/SettingsSearchResults';
 import { ToastContainer } from './components/ToastContainer';
@@ -41,6 +42,7 @@ export function CharacterSettingsPanel({
   const [pendingJump, setPendingJump] = useState<SettingEntry | null>(null);
   const [showClearConfirm, setShowClearConfirm] = useState(false);
   const [isClearing, setIsClearing] = useState(false);
+  const [heldClose, setHeldClose] = useState<{ reason: string; then?: () => void } | null>(null);
   const panelRef = useRef<HTMLDivElement>(null);
   const contentRef = useRef<HTMLDivElement>(null);
   const navRef = useRef<HTMLElement>(null);
@@ -103,16 +105,21 @@ export function CharacterSettingsPanel({
     addToast,
   });
 
-  // A draft that fails validation is dropped on close; the footer already said it was not saved.
-  const requestClose = useCallback(async () => {
+  const requestClose = useCallback(async (then?: () => void) => {
     if (closingRef.current) return;
     closingRef.current = true;
+    let reason: string | null;
     try {
-      await flush();
+      reason = await flush();
     } finally {
       closingRef.current = false;
     }
+    if (reason) {
+      setHeldClose({ reason, then });
+      return;
+    }
     onClose();
+    then?.();
   }, [flush, onClose]);
 
   // Reset toasts when panel closes
@@ -358,10 +365,10 @@ export function CharacterSettingsPanel({
     startSignIn: nanoGPT.startSignIn,
     openSection: selectTab,
     chatCharacterId,
-    openPersonaVault: async () => {
-      await requestClose();
-      window.location.hash = '/personas';
-    },
+    openPersonaVault: () =>
+      requestClose(() => {
+        window.location.hash = '/personas';
+      }),
   };
 
   const activeModule = SETTINGS_TABS.find((t) => t.id === activeTab);
@@ -370,6 +377,20 @@ export function CharacterSettingsPanel({
   return (
     <>
       <ToastContainer toasts={toasts} onRemove={removeToast} />
+      <ConfirmDialog
+        open={heldClose !== null}
+        title="Discard unsaved changes?"
+        message={heldClose?.reason ?? ''}
+        confirmLabel="Discard"
+        cancelLabel="Keep editing"
+        variant="danger"
+        onCancel={() => setHeldClose(null)}
+        onConfirm={() => {
+          setHeldClose(null);
+          onClose();
+          heldClose?.then?.();
+        }}
+      />
 
       <div
         className={`fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-overlay backdrop-blur-sm p-0 sm:p-4 transition-opacity duration-300 ${

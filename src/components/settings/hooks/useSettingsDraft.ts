@@ -274,7 +274,7 @@ export function useSettingsDraft({ isOpen, reloadSettings, addToast, panelRef }:
   const draftRef = useRef(draft);
   const savedDraftRef = useRef(savedDraft);
   const readyRef = useRef(false);
-  const saveQueueRef = useRef<Promise<void>>(Promise.resolve());
+  const saveQueueRef = useRef<Promise<string | null>>(Promise.resolve(null));
 
   useEffect(() => {
     mountedRef.current = true;
@@ -497,40 +497,42 @@ export function useSettingsDraft({ isOpen, reloadSettings, addToast, panelRef }:
     await reloadSettings();
   }, [reloadSettings]);
 
-  const runSave = useCallback(async () => {
+  /** Resolves to why the draft was not saved, or null. */
+  const runSave = useCallback(async (): Promise<string | null> => {
     const target = draftRef.current;
     const previous = savedDraftRef.current;
     // The draft is defaults or stale until a load succeeds; saving it would overwrite real settings.
-    if (!readyRef.current || !previous) return;
+    if (!readyRef.current || !previous) return null;
     const fingerprint = draftFingerprint(target);
-    if (fingerprintsMatch(fingerprint, draftFingerprint(previous))) return;
+    if (fingerprintsMatch(fingerprint, draftFingerprint(previous))) return null;
 
     const validationError = validateDraft(target);
     if (validationError) {
       if (mountedRef.current) setSaveError({ fingerprint, message: validationError });
-      return;
+      return validationError;
     }
 
     if (mountedRef.current) setIsSaving(true);
     try {
       await persist(target, previous);
       savedDraftRef.current = target;
-      if (!mountedRef.current) return;
+      if (!mountedRef.current) return null;
       setSavedDraft(target);
       setSaveError(null);
       setLastSavedAt(Date.now());
+      return null;
     } catch (err) {
       console.error('Failed to save settings:', err);
-      if (mountedRef.current) {
-        setSaveError({ fingerprint, message: 'Could not save settings. Your next change will try again.' });
-      }
+      const message = 'Could not save settings. Your next change will try again.';
+      if (mountedRef.current) setSaveError({ fingerprint, message });
+      return message;
     } finally {
       if (mountedRef.current) setIsSaving(false);
     }
   }, [persist]);
 
   /** Queued so saves never overlap; each one reads the latest draft when it starts. */
-  const saveNow = useCallback((): Promise<void> => {
+  const saveNow = useCallback((): Promise<string | null> => {
     const next = saveQueueRef.current.then(runSave);
     saveQueueRef.current = next;
     return next;
