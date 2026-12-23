@@ -7,6 +7,7 @@ import {
   buildSettingsBackup,
   downloadSettingsBackup,
   parseSettingsBackup,
+  withoutPersonas,
 } from '../../../services/SettingsBackupService';
 import { getFavoriteTags } from '../../../pages/ai-creation-studio/tags/tagData';
 import { SettingsGroup } from '../components/SettingsGroup';
@@ -35,8 +36,8 @@ export const BackupTab: React.FC<SettingsTabProps> = ({ setDraft, addToast }) =>
   const handleExport = async () => {
     setIsExporting(true);
     try {
-      const saved = await characterSettingsService.getSettings({ includePortraits: true });
-      const file = buildSettingsBackup(saved, includeKeys, getFavoriteTags());
+      const saved = await characterSettingsService.getSettings();
+      const file = withoutPersonas(buildSettingsBackup(saved, includeKeys, getFavoriteTags()));
       downloadSettingsBackup(file, buildBackupFilename());
       addToast?.(
         'success',
@@ -101,7 +102,7 @@ export const BackupTab: React.FC<SettingsTabProps> = ({ setDraft, addToast }) =>
         <SettingsRow
           id="backup-export-file"
           label="Settings file"
-          description="AI config, sampler, prompts, chat presets and persona library, studio, favorited tags, workspace and layout, as JSON."
+          description="AI config, sampler, prompts, chat presets, studio, favorited tags, workspace and layout, as JSON. Personas are in vault backups."
         >
           <button
             type="button"

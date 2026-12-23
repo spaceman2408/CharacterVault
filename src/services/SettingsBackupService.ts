@@ -74,7 +74,7 @@ export interface SettingsBackupData {
   contextSectionIds: CharacterSection[];
   /** Missing in backups made before skills existed; restoring one keeps the current skills. */
   agentSkills?: AgentSkill[];
-  /** Chat presets and persona. Missing in older backups; restoring one keeps the current chat settings. */
+  /** Missing in older backups; restoring one keeps the current chat settings. */
   chat?: ChatSettings;
 }
 
@@ -349,6 +349,22 @@ export function buildSettingsBackup(
   };
 }
 
+export type SettingsOnlyBackupFile = Omit<SettingsBackupFile, 'settings'> & {
+  settings: Omit<SettingsBackupData, 'chat'> & {
+    chat?: Omit<ChatSettings, 'persona' | 'personaLibrary'>;
+  };
+};
+
+/** Personas are vault content: vault backups carry them, the settings file does not. */
+export function withoutPersonas(file: SettingsBackupFile): SettingsOnlyBackupFile {
+  const { chat, ...settings } = file.settings;
+  if (!chat) return { ...file, settings };
+  const { persona: _persona, personaLibrary: _personaLibrary, ...chatSettings } = chat;
+  void _persona;
+  void _personaLibrary;
+  return { ...file, settings: { ...settings, chat: chatSettings } };
+}
+
 export function parseSettingsBackup(input: unknown): SettingsBackupFile {
   if (!isRecord(input)) throw new Error('That file is not a CharacterVault settings backup.');
   if (input.kind !== SETTINGS_BACKUP_KIND) {
@@ -376,7 +392,7 @@ export function buildBackupFilename(now: Date = new Date()): string {
   return `charactervault-settings-${stamp}.json`;
 }
 
-export function downloadSettingsBackup(file: SettingsBackupFile, filename: string): void {
+export function downloadSettingsBackup(file: SettingsOnlyBackupFile, filename: string): void {
   if (typeof document === 'undefined') return;
   const blob = new Blob([JSON.stringify(file, null, 2)], { type: 'application/json' });
   const url = URL.createObjectURL(blob);
@@ -474,7 +490,13 @@ export function applyBackupToDraft<T extends BackupDraftTarget>(
     hiddenSections: [...settings.hiddenSections],
     contextSectionIds: [...settings.contextSectionIds],
     studioFavorites: settings.studioFavorites.map((f) => ({ ...f })),
-    chat: settings.chat ? normalizeChatSettings(settings.chat) : prev.chat,
+    chat: settings.chat
+      ? {
+          ...normalizeChatSettings(settings.chat),
+          persona: prev.chat.persona,
+          personaLibrary: prev.chat.personaLibrary,
+        }
+      : prev.chat,
     studio: {
       enabledFields: { ...settings.studio.enabledFields },
       prompts: { ...settings.studio.prompts },
