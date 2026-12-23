@@ -23,7 +23,7 @@ export default defineConfig({
     ['link', { rel: 'apple-touch-icon', href: '/docs/apple-touch-icon.png' }],
   ],
   themeConfig: {
-    logo: { light: '/CharacterVaultLogo.svg', dark: '/CharacterVaultLogoDark.svg', alt: 'CharacterVault' },
+    logo: { light: '/CharacterVaultLogo.png', dark: '/CharacterVaultLogoDark.png', alt: 'CharacterVault' },
 nav: [
       { text: 'App', link: 'https://vault.charactervault.app' },
       { text: 'GitHub', link: 'https://github.com/spaceman2408/CharacterVault' },
