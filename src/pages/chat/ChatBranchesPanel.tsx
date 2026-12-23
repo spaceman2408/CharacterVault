@@ -1,4 +1,4 @@
-import React, { useEffect, useId, useMemo, useRef, useState } from 'react';
+import React, { memo, useEffect, useId, useMemo, useRef, useState } from 'react';
 import { flushSync } from 'react-dom';
 import { ChevronDown, ChevronRight, CornerUpLeft } from 'lucide-react';
 import type { VaultChat, VaultChatNode } from '../../db/characterTypes';
@@ -6,7 +6,7 @@ import {
   branchOutline,
   messageContext,
   resolveActivePath,
-  subtreeIds,
+  subtreeActivity,
   type BranchRun,
   type ChatTree,
   type MacroNames,
@@ -39,7 +39,8 @@ function scrollWithinList(list: HTMLElement | null, target: HTMLElement | null, 
   list.scrollTop += rect.top - viewport.top - inset;
 }
 
-export function ChatBranchesPanel({
+/** Memoized: typing and streaming re-render the page. Keep its props stable. */
+export const ChatBranchesPanel = memo(function ChatBranchesPanel({
   tree,
   path,
   chat,
@@ -51,6 +52,7 @@ export function ChatBranchesPanel({
   onClose,
 }: ChatBranchesPanelProps): React.ReactElement {
   const outline = useMemo(() => branchOutline(tree), [tree]);
+  const lastActive = useMemo(() => subtreeActivity(tree, chat?.leafVisits), [tree, chat?.leafVisits]);
   const onPath = useMemo(() => new Set(path.map((n) => n.id)), [path]);
   const currentId = path.at(-1)?.id;
   const prefix = useId();
@@ -105,15 +107,6 @@ export function ChatBranchesPanel({
     scrollWithinList(listRef.current, split, 'start');
   }, [focusParentId, prefix]);
 
-  const lastActive = (run: BranchRun): string | undefined => {
-    let latest: string | undefined;
-    for (const id of subtreeIds(tree, run.startId)) {
-      const at = chat?.leafVisits?.[id] ?? tree.byId.get(id)?.createdAt;
-      if (at && (!latest || at > latest)) latest = at;
-    }
-    return latest;
-  };
-
   const nameOf = (node: VaultChatNode | undefined) => (node?.role === 'user' ? messageContext(node, names).user : names.char);
 
   const renderRuns = (runs: BranchRun[], depth: number, parent?: BranchRun): React.ReactNode => (
@@ -129,7 +122,7 @@ export function ChatBranchesPanel({
         const here = run.startId === currentRun;
         const number = numbers.get(run.startId);
         const folded = collapsed.has(run.endId);
-        const when = lastActive(run);
+        const when = lastActive.get(run.startId);
         return (
           <div key={run.startId} className="space-y-2">
             {parent && depth > maxIndent && (
@@ -246,4 +239,4 @@ export function ChatBranchesPanel({
       </div>
     </ChatSidePanel>
   );
-}
+});

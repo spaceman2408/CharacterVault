@@ -18,6 +18,7 @@ import {
   normalizePromptOrder,
   parseExampleBlocks,
   resolveActivePath,
+  subtreeActivity,
   subtreeIds,
 } from '../../src/services/chat';
 import { EMPTY_WORLD_INFO } from '../../src/services/chat/worldInfo';
@@ -80,6 +81,15 @@ describe('chat tree', () => {
   it('collects a node and every branch below it', () => {
     expect(subtreeIds(tree, 'root').sort()).toEqual(['a1', 'a2', 'root', 'u1', 'u2']);
     expect(subtreeIds(tree, 'u1').sort()).toEqual(['a1', 'u1']);
+  });
+
+  it('dates each branch by its latest visit, or by when it was written', () => {
+    const written = subtreeActivity(tree, undefined);
+    expect(written.get('u1')).toBe(tree.byId.get('a1')?.createdAt);
+    expect(written.get('root')).toBe([...tree.byId.values()].map((n) => n.createdAt).sort().at(-1));
+    const visited = subtreeActivity(tree, { a1: '9999' });
+    expect([visited.get('root'), visited.get('u1')]).toEqual(['9999', '9999']);
+    expect(visited.get('u2')).toBe(written.get('u2'));
   });
 
   it('finds the newest leaf below a node', () => {

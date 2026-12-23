@@ -68,26 +68,44 @@ export function childrenOf(tree: ChatTree, id: string | null): VaultChatNode[] {
 
 /** The node and everything below it, on every branch. */
 export function subtreeIds(tree: ChatTree, id: string): string[] {
-  const ids: string[] = [];
+  const ids = new Set<string>();
   const stack = [id];
   while (stack.length > 0) {
     const current = stack.pop() as string;
-    if (!tree.byId.has(current) || ids.includes(current)) continue;
-    ids.push(current);
+    if (!tree.byId.has(current) || ids.has(current)) continue;
+    ids.add(current);
     for (const child of childrenOf(tree, current)) stack.push(child.id);
   }
-  return ids;
+  return [...ids];
+}
+
+function childrenFirst(tree: ChatTree): VaultChatNode[] {
+  const order = childrenOf(tree, null).slice();
+  for (let i = 0; i < order.length; i += 1) order.push(...childrenOf(tree, order[i].id));
+  return order.reverse();
 }
 
 /** How many messages each node's subtree holds, itself included. */
 export function subtreeSizes(tree: ChatTree): Map<string, number> {
-  const order = childrenOf(tree, null).slice();
-  for (let i = 0; i < order.length; i += 1) order.push(...childrenOf(tree, order[i].id));
   const sizes = new Map<string, number>();
-  for (const node of order.reverse()) {
+  for (const node of childrenFirst(tree)) {
     sizes.set(node.id, childrenOf(tree, node.id).reduce((sum, child) => sum + (sizes.get(child.id) ?? 0), 1));
   }
   return sizes;
+}
+
+/** When anything in each node's subtree was last visited or, if never visited, written. */
+export function subtreeActivity(tree: ChatTree, visits: Record<string, string> | undefined): Map<string, string> {
+  const latest = new Map<string, string>();
+  for (const node of childrenFirst(tree)) {
+    let at = visits?.[node.id] ?? node.createdAt;
+    for (const child of childrenOf(tree, node.id)) {
+      const below = latest.get(child.id);
+      if (below && below > at) at = below;
+    }
+    latest.set(node.id, at);
+  }
+  return latest;
 }
 
 /** Adds text after an existing message the way a continuation reads, with a space only where needed. */

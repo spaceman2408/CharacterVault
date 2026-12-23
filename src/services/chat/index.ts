@@ -8,6 +8,7 @@ export {
   greetingsFromSpec,
   greetingForPersona,
   joinContinuation,
+  subtreeActivity,
   subtreeIds,
   subtreeSizes,
   rememberedLeaf,
