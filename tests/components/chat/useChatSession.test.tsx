@@ -65,3 +65,16 @@ it('saves nothing when a request fails before any text arrives', async () => {
   expect(chatService.addNode).not.toHaveBeenCalled();
   expect(session.current.error).toBe('Rate limit exceeded');
 });
+
+it('sends no request when Stop is pressed before it leaves', async () => {
+  const request = vi.spyOn(AIService.prototype, 'chat');
+  const session = open();
+  await act(async () => {
+    const reply = session.current.generate();
+    session.current.stop();
+    await reply;
+  });
+  expect(request).not.toHaveBeenCalled();
+  expect(session.current.isGenerating).toBe(false);
+  expect(session.current.error).toBeNull();
+});

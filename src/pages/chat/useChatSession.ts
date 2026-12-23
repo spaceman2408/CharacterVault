@@ -358,6 +358,7 @@ export function useChatSession(opening: ChatOpening, character: Character | null
           characterDb.getCharacter(characterId),
           loadAttachedBooks(characterId),
         ]);
+        if (stoppedRef.current) return null;
         if (!currentCharacter) throw new Error('This character no longer exists.');
         const runPreset = activeChatPreset(chatSettings);
         const runPersona = chatPersona(chatSettings.personaLibrary, currentChat.personaId);
