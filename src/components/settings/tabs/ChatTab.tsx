@@ -147,6 +147,32 @@ function PromptControls({ id, prompt, onChange, onDelete }: {
   );
 }
 
+function WorldInfoNumber({ id, value, min, max, className, onChange }: {
+  id: string;
+  value: number;
+  min: number;
+  max: number;
+  className: string;
+  onChange: (value: number) => void;
+}) {
+  const [text, setText] = useState<string>();
+  return (
+    <input
+      id={id}
+      type="number"
+      min={min}
+      max={max}
+      value={text ?? value}
+      onChange={(event) => {
+        setText(event.target.value);
+        if (event.target.value) onChange(Number(event.target.value));
+      }}
+      onBlur={() => setText(undefined)}
+      className={className}
+    />
+  );
+}
+
 function ImportSummary({ details }: { details: SillyTavernImportReport }) {
   const groups = [
     ['Enabled', details.enabled],
@@ -592,13 +618,12 @@ export const ChatTab: React.FC<SettingsTabProps> = ({ draft, setDraft, helpers, 
                       onChange={(v) => updateWorldInfo(key, v, min, max)}
                     />
                   </div>
-                  <input
+                  <WorldInfoNumber
                     id={`chat-wi-${key}`}
-                    type="number"
                     min={min}
                     max={max}
                     value={preset.worldInfo[key]}
-                    onChange={(e) => updateWorldInfo(key, Number(e.target.value), min, max)}
+                    onChange={(v) => updateWorldInfo(key, v, min, max)}
                     className={`${selectClass} ${key === 'budgetCap' ? 'w-22' : 'w-16'} @min-[28rem]:w-24 px-1! text-right tabular-nums md:min-h-8!`}
                   />
                 </div>

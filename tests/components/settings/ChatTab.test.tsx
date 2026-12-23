@@ -31,3 +31,22 @@ it('gives every duplicated preset its own name', () => {
   fireEvent.click(screen.getByRole('button', { name: 'Duplicate preset' }));
   expect(seen.draft.chat.presets.map((p) => p.name)).toEqual(['Default', 'Default copy', 'Default copy (2)']);
 });
+
+it('lets a world info number be cleared and retyped', () => {
+  const seen = setup();
+  const box = screen.getByRole<HTMLInputElement>('spinbutton', { name: 'Context budget (%)' });
+  const budget = () => seen.draft.chat.presets[0].worldInfo.budgetPercent;
+  fireEvent.change(box, { target: { value: '' } });
+  expect(box.value).toBe('');
+  expect(budget()).toBe(25);
+  fireEvent.change(box, { target: { value: '5' } });
+  fireEvent.change(box, { target: { value: '50' } });
+  expect(budget()).toBe(50);
+
+  fireEvent.change(box, { target: { value: '500' } });
+  fireEvent.blur(box);
+  expect(box.value).toBe('100');
+  fireEvent.change(box, { target: { value: '' } });
+  fireEvent.blur(box);
+  expect(box.value).toBe('100');
+});
