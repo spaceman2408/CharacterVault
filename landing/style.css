@@ -111,8 +111,7 @@ code { font-family: var(--mono); font-size: .88em; }
 }
 .places img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; opacity: 0; transition: opacity 1s; }
 .places img.on { opacity: 1; }
-/* Lifts the painted moon out of the way of the text. */
-.places [data-place="knight"], .places [data-place="saltmere"], .lore-scene .backdrop { top: -20%; height: 120%; }
+.places [data-place="knight"], .places [data-place="saltmere"], .lore-scene .backdrop { object-position: left top; }
 
 .hero-copy { display: flex; flex-direction: column; align-items: center; }
 .hero-note {
