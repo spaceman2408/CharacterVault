@@ -1,7 +1,9 @@
 import React, { use, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import { flushSync } from 'react-dom';
 import { useNavigate, useParams } from 'react-router-dom';
 import {
   ArrowDown,
+  ArrowUp,
   GitBranch,
   NotebookPen,
   RotateCcw,
@@ -57,6 +59,9 @@ const LIST_CLASS: Record<ChatStyle, string> = {
   document: 'px-4 sm:px-6 py-8 flex flex-col gap-4',
 };
 
+/** Drawing every message of a long chat makes each keystroke and streamed word slow. */
+const MESSAGES_SHOWN = 100;
+
 function ChatView({ characterId, chatId }: { characterId: string; chatId: string }): React.ReactElement {
   const navigate = useNavigate();
   const [loading] = useState(() => openChat(characterId, chatId));
@@ -100,9 +105,21 @@ function ChatView({ characterId, chatId }: { characterId: string; chatId: string
   const [writing, setWriting] = useState(() => loadUnsavedSummary(chatId));
   const [reveal, setReveal] = useState<{ id: string; n: number } | null>(null);
   const revealedRef = useRef(0);
+  /** Index of the first item drawn. Infinity asks for just the latest ones. */
+  const [firstShown, setFirstShown] = useState(Infinity);
+  const [placedReveal, setPlacedReveal] = useState(reveal);
   const writingRange = useMemo(() => resolveRange(items, writing), [items, writing]);
   /** Set while its range is on the branch being shown. */
   const newSummary = writingRange?.complete ? writing : null;
+  let first = Math.min(firstShown, Math.max(0, items.length - MESSAGES_SHOWN));
+  const editorAt = newSummary ? items.findIndex((item) => !isSummary(item) && item.id === newSummary.endId) : -1;
+  if (editorAt >= 0) first = Math.min(first, editorAt);
+  if (reveal !== placedReveal) {
+    setPlacedReveal(reveal);
+    const at = items.findIndex((item) => isSummary(item) && item.nodes.some((node) => node.id === reveal?.id));
+    if (at >= 0) first = Math.min(first, at);
+  }
+  if (first !== firstShown) setFirstShown(first);
   const pickedRange = useMemo(() => resolveRange(items, range), [items, range]);
   const picked = newSummary ? writingRange : pickedRange;
   const spots = useMemo(() => {
@@ -188,6 +205,20 @@ function ChatView({ characterId, chatId }: { characterId: string; chatId: string
     el.style.height = `${Math.min(el.scrollHeight, 240)}px`;
   }, [composerText, session.textSize]);
 
+  const showLatest = useCallback(() => {
+    stickToBottomRef.current = true;
+    setFirstShown(Infinity);
+  }, []);
+
+  const showEarlier = () => {
+    const el = scrollRef.current;
+    if (!el) return;
+    const fromEnd = el.scrollHeight - el.scrollTop;
+    stickToBottomRef.current = false;
+    flushSync(() => setFirstShown(Math.max(0, first - Math.max(MESSAGES_SHOWN, items.length - first))));
+    el.scrollTop = el.scrollHeight - fromEnd;
+  };
+
   const handleScroll = () => {
     const el = scrollRef.current;
     if (!el) return;
@@ -210,11 +241,11 @@ function ChatView({ characterId, chatId }: { characterId: string; chatId: string
 
   const sendNow = useCallback((text: string) => {
     setInput('');
-    stickToBottomRef.current = true;
+    showLatest();
     void session.send(text).then((sent) => {
       if (!sent) setInput((current) => current || text);
     });
-  }, [session]);
+  }, [session, showLatest]);
 
   const handleSend = useCallback(() => {
     if (session.isGenerating) return;
@@ -264,13 +295,33 @@ function ChatView({ characterId, chatId }: { characterId: string; chatId: string
     void action();
   }, []);
 
+  /** After a change of branch: a pinned view lands at the end, so it needs only the latest messages. */
+  const trimIfPinned = useCallback(() => {
+    if (stickToBottomRef.current) showLatest();
+  }, [showLatest]);
+
+  const { jumpTo, resumeBranch } = session;
+  const jumpToBranch = useCallback((nodeId: string) => {
+    stickToBottomRef.current = true;
+    void jumpTo(nodeId).then(() => {
+      showLatest();
+      setReveal((prev) => ({ id: nodeId, n: (prev?.n ?? 0) + 1 }));
+    });
+    if (!window.matchMedia('(min-width: 1024px)').matches) closePanel();
+  }, [jumpTo, showLatest, closePanel]);
+  const backToBranch = useCallback(() => {
+    stickToBottomRef.current = true;
+    void resumeBranch().then(showLatest);
+  }, [resumeBranch, showLatest]);
+
   const {
     setSwipe, swipeNext, switchBranch, editMessage, editAndRegenerate, deleteMessage, deleteSwipe, setHidden, branchFrom, regenerate, continueLast,
   } = session;
   const actions = useMemo<ChatMessageActions>(
     () => ({
-      setSwipe, swipeNext, switchBranch, editMessage, editAndRegenerate, deleteMessage, deleteSwipe, setHidden, branchFrom, regenerate, continueLast,
+      setSwipe, swipeNext, editMessage, editAndRegenerate, deleteMessage, deleteSwipe, setHidden, branchFrom, regenerate, continueLast,
       runAtBottom,
+      switchBranch: (nodeId, delta) => switchBranch(nodeId, delta).then(trimIfPinned),
       openBranches: (parentId) => {
         setBranchFocus({ parentId });
         setPanel('branches');
@@ -283,7 +334,7 @@ function ChatView({ characterId, chatId }: { characterId: string; chatId: string
       summarizeFrom: (startId) => setRange((prev) => ({ startId, endId: prev?.endId ?? null })),
       summarizeTo: (endId) => setRange((prev) => prev && { ...prev, endId }),
     }),
-    [setSwipe, swipeNext, switchBranch, editMessage, editAndRegenerate, deleteMessage, deleteSwipe, setHidden, branchFrom, regenerate, continueLast, runAtBottom],
+    [setSwipe, swipeNext, switchBranch, editMessage, editAndRegenerate, deleteMessage, deleteSwipe, setHidden, branchFrom, regenerate, continueLast, runAtBottom, trimIfPinned],
   );
 
   const closeNewSummary = () => {
@@ -490,7 +541,17 @@ function ChatView({ characterId, chatId }: { characterId: string; chatId: string
 
           <main ref={scrollRef} onScroll={handleScroll} className="flex-1 overflow-y-auto [scrollbar-gutter:stable_both-edges]">
             <div ref={contentRef} className={`${width} mx-auto ${LIST_CLASS[style]}`} style={roleplayVars}>
-              {items.map((item) =>
+              {first > 0 && (
+                <button
+                  type="button"
+                  onClick={showEarlier}
+                  className="mx-auto flex items-center gap-1.5 rounded-full border border-border bg-surface px-3 py-1.5 text-xs font-medium text-fg-muted transition-colors hover:text-accent"
+                >
+                  <ArrowUp className="w-3.5 h-3.5" />
+                  Show earlier messages
+                </button>
+              )}
+              {items.slice(first).map((item) =>
                 isSummary(item) ? (
                   <ChatSummaryBlock
                     key={`${item.node.id}:summary`}
@@ -564,7 +625,7 @@ function ChatView({ characterId, chatId }: { characterId: string; chatId: string
                 <div className={`flex items-center gap-2 rounded-xl border border-dashed border-border px-4 py-2.5 text-sm text-fg-muted ${inset}`}>
                   <GitBranch className="w-4 h-4 shrink-0" />
                   <span className="flex-1">New branch from here</span>
-                  <button onClick={() => void session.resumeBranch()} className="font-medium text-accent hover:underline">
+                  <button onClick={() => void resumeBranch().then(trimIfPinned)} className="font-medium text-accent hover:underline">
                     Back to previous branch
                   </button>
                 </div>
@@ -622,7 +683,7 @@ function ChatView({ characterId, chatId }: { characterId: string; chatId: string
                   <button
                     onClick={() => {
                       stickToBottomRef.current = true;
-                      void session.undoDelete();
+                      void session.undoDelete().then(showLatest);
                     }}
                     className="rounded-lg px-3 py-1.5 font-semibold text-accent transition-colors hover:bg-accent-soft"
                   >
@@ -707,7 +768,7 @@ function ChatView({ characterId, chatId }: { characterId: string; chatId: string
                 onChange={(e) => setInput(e.target.value)}
                 onKeyDown={(e) => {
                   if (e.key === 'ArrowUp' && input === '' && !busy) {
-                    const mine = [...items].reverse().find((n) => !isSummary(n) && n.role === 'user');
+                    const mine = items.slice(first).reverse().find((n) => !isSummary(n) && n.role === 'user');
                     if (mine && !isSummary(mine)) {
                       e.preventDefault();
                       setEditRequest((prev) => ({ id: mine.id, n: (prev?.n ?? 0) + 1 }));
@@ -770,15 +831,8 @@ function ChatView({ characterId, chatId }: { characterId: string; chatId: string
             names={names}
             focusParentId={branchFocus?.parentId}
             busy={busy}
-            onJump={(nodeId) => {
-              stickToBottomRef.current = true;
-              void session.jumpTo(nodeId).then(() => setReveal((prev) => ({ id: nodeId, n: (prev?.n ?? 0) + 1 })));
-              if (!window.matchMedia('(min-width: 1024px)').matches) closePanel();
-            }}
-            onBack={() => {
-              stickToBottomRef.current = true;
-              void session.resumeBranch();
-            }}
+            onJump={jumpToBranch}
+            onBack={backToBranch}
             onClose={closePanel}
           />
         )}
