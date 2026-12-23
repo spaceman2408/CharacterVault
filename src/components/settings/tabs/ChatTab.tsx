@@ -26,7 +26,6 @@ import {
   type SillyTavernImportReport,
 } from '../../../services/chat/chatPresetTransfer';
 import { ConfirmDialog } from '../../ui/ConfirmDialog';
-import { ActivePersona } from '../components/ActivePersona';
 import { CharacterNoteEditor } from '../components/CharacterNoteEditor';
 import { PromptOrder } from '../components/PromptOrder';
 import { SettingsGroup } from '../components/SettingsGroup';
@@ -437,8 +436,6 @@ export const ChatTab: React.FC<SettingsTabProps> = ({ draft, setDraft, helpers, 
           </SettingsRow>
         )}
       </SettingsGroup>
-
-      <ActivePersona draft={draft} setDraft={setDraft} helpers={helpers} />
 
       <SettingsGroup id="chat-display" title="Display" scope="All presets">
         <SettingsRow id="chat-style-row" label="Message style" htmlFor="chat-style">

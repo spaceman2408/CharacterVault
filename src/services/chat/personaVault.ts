@@ -3,7 +3,7 @@ import { characterDb } from '../../db/CharacterDatabase';
 import type { PersonaEntry, PersonaLibrary } from '../../db/characterTypes';
 import { characterSettingsService } from '../CharacterSettingsService';
 import { normalizeChatSettings } from './chatPresets';
-import { normalizePersonaLibrary, withPersonaLibrary } from './personaLibrary';
+import { fallbackPersona, normalizePersonaLibrary, withPersonaLibrary } from './personaLibrary';
 import { generatePortraitThumbnail } from '../../utils/thumbnail';
 
 export async function readPersonaVault(portraits: boolean): Promise<PersonaLibrary> {
@@ -47,7 +47,7 @@ export function deletePersona(current: PersonaLibrary, original: PersonaEntry): 
   checkPersona(current, original);
   if (current.items.length < 2) throw new Error('Keep at least one persona.');
   const items = current.items.filter(item => item.id !== original.id);
-  return { ...current, items, activeId: current.activeId === original.id ? items[0].id : current.activeId };
+  return { ...current, items, activeId: current.activeId === original.id ? fallbackPersona(items).id : current.activeId };
 }
 
 export function copyPersona(source?: PersonaEntry): PersonaEntry {

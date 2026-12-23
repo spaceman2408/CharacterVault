@@ -459,20 +459,12 @@ export function useSettingsDraft({ isOpen, reloadSettings, addToast, panelRef }:
       chat: normalizeChatSettings(target.chat),
       agentSkills: storableAgentSkills(target.agentSkills),
     };
-    const library = target.chat.personaLibrary;
-    if (library.items === previous.chat.personaLibrary.items) {
-      // The Vault may have edited the library since settings opened. Only apply the selection.
+    if (target.chat.personaLibrary.items === previous.chat.personaLibrary.items) {
+      // The Vault may have edited the library since settings opened, so keep the stored one.
       const current = normalizeChatSettings(currentSettings.chat);
-      const changing = library.activeId !== previous.chat.personaLibrary.activeId;
-      if (changing && !current.personaLibrary.items.some(item => item.id === library.activeId)) {
-        throw new Error('The selected persona no longer exists.');
-      }
       await characterSettingsService.saveSettings({
         ...nextSettings,
-        chat: withPersonaLibrary(nextSettings.chat, {
-          ...current.personaLibrary,
-          activeId: changing ? library.activeId : current.personaLibrary.activeId,
-        }),
+        chat: withPersonaLibrary(nextSettings.chat, current.personaLibrary),
       });
     } else {
       await characterSettingsService.saveSettings(nextSettings, previous.chat.personaLibrary);

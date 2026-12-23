@@ -116,7 +116,6 @@ export interface SettingsPanelHelpers {
   /** Opens another settings section. */
   openSection: (id: SettingsTabId) => void;
   chatCharacterId?: string;
-  openPersonaVault: () => Promise<void>;
 }
 
 export interface SettingsTabProps {

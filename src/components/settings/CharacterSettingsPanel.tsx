@@ -42,7 +42,7 @@ export function CharacterSettingsPanel({
   const [pendingJump, setPendingJump] = useState<SettingEntry | null>(null);
   const [showClearConfirm, setShowClearConfirm] = useState(false);
   const [isClearing, setIsClearing] = useState(false);
-  const [heldClose, setHeldClose] = useState<{ reason: string; then?: () => void } | null>(null);
+  const [heldClose, setHeldClose] = useState<string | null>(null);
   const panelRef = useRef<HTMLDivElement>(null);
   const contentRef = useRef<HTMLDivElement>(null);
   const navRef = useRef<HTMLElement>(null);
@@ -105,7 +105,7 @@ export function CharacterSettingsPanel({
     addToast,
   });
 
-  const requestClose = useCallback(async (then?: () => void) => {
+  const requestClose = useCallback(async () => {
     if (closingRef.current) return;
     closingRef.current = true;
     let reason: string | null;
@@ -115,11 +115,10 @@ export function CharacterSettingsPanel({
       closingRef.current = false;
     }
     if (reason) {
-      setHeldClose({ reason, then });
+      setHeldClose(reason);
       return;
     }
     onClose();
-    then?.();
   }, [flush, onClose]);
 
   // Reset toasts when panel closes
@@ -365,10 +364,6 @@ export function CharacterSettingsPanel({
     startSignIn: nanoGPT.startSignIn,
     openSection: selectTab,
     chatCharacterId,
-    openPersonaVault: () =>
-      requestClose(() => {
-        window.location.hash = '/personas';
-      }),
   };
 
   const activeModule = SETTINGS_TABS.find((t) => t.id === activeTab);
@@ -380,7 +375,7 @@ export function CharacterSettingsPanel({
       <ConfirmDialog
         open={heldClose !== null}
         title="Discard unsaved changes?"
-        message={heldClose?.reason ?? ''}
+        message={heldClose ?? ''}
         confirmLabel="Discard"
         cancelLabel="Keep editing"
         variant="danger"
@@ -388,7 +383,6 @@ export function CharacterSettingsPanel({
         onConfirm={() => {
           setHeldClose(null);
           onClose();
-          heldClose?.then?.();
         }}
       />
 

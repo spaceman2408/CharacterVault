@@ -133,7 +133,7 @@ describe('useSettingsDraft', () => {
       return hook;
     }
 
-    it('switches personas without reverting changes made in the Vault since opening settings', async () => {
+    it('keeps persona changes made in the Vault since opening settings', async () => {
       mockStorage();
       const items = [...DEFAULT_CHAT_SETTINGS.personaLibrary.items, { id: 'pilot', name: 'Sam', description: 'Pilot' }];
       const settings = {
@@ -145,10 +145,10 @@ describe('useSettingsDraft', () => {
       await waitFor(() => expect(hook.result.current.isLoading).toBe(false));
       const updated = [...items, { id: 'extra', name: 'New', description: '' }];
       vi.mocked(characterSettingsService.getSettings).mockResolvedValue({
-        ...settings, chat: { ...settings.chat, personaLibrary: { ...settings.chat.personaLibrary, items: updated } },
+        ...settings, chat: { ...settings.chat, personaLibrary: { ...settings.chat.personaLibrary, items: updated, activeId: 'pilot' } },
       });
       act(() => hook.result.current.setDraft(prev => ({
-        ...prev, chat: { ...prev.chat, personaLibrary: { ...prev.chat.personaLibrary, activeId: 'pilot' } },
+        ...prev, chat: { ...prev.chat, personaWarning: !prev.chat.personaWarning },
       })));
       await act(async () => { await hook.result.current.flush(); });
       const saved = vi.mocked(characterSettingsService.saveSettings).mock.calls[0][0];

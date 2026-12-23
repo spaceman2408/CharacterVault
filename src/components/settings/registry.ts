@@ -77,11 +77,10 @@ export const SETTINGS_TABS: SettingsTabModule[] = [
     icon: MessageCircleMore,
     summary: ({ chat }) => {
       const preset = chat.presets.find((p) => p.id === chat.activePresetId) ?? chat.presets[0];
-      return joinOr([chat.persona.name.trim(), preset?.name.trim() ?? ''], 'Defaults');
+      return preset?.name.trim() || 'Defaults';
     },
     groups: [
       { id: 'chat-ai', label: 'AI' },
-      { id: 'chat-persona', label: 'Personas' },
       { id: 'chat-display', label: 'Display' },
       { id: 'chat-preset', label: 'Preset' },
       { id: 'chat-world-info', label: 'World info' },

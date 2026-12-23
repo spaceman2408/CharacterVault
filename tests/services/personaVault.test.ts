@@ -34,6 +34,11 @@ describe('Persona Vault', () => {
     expect(() => deletePersona(next, other)).toThrow(/at least one/);
   });
 
+  it('hands over to the first persona by name when the active one is deleted', () => {
+    const items = [original, { ...other, name: 'Zoe' }, { id: 'c', name: 'alex', description: '' }, { id: 'd', name: '', description: '' }];
+    expect(deletePersona({ ...library, items }, original).activeId).toBe('c');
+  });
+
   it('discards embedded links and identifiers when importing a portable copy', async () => {
     const encoded = { kind: 'charactervault-persona', version: 1, persona: { ...original, avatar: undefined } };
     const file = new File([JSON.stringify(encoded)], 'copy.persona.json');

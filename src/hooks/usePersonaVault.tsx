@@ -5,6 +5,7 @@ import { PersonaEditor } from '../components/personas/PersonaEditor';
 import { PersonaTransfers } from '../components/companion/PersonaTransfers';
 import { ConfirmDialog } from '../components/ui/ConfirmDialog';
 import { commitPersonas, copyPersona, deletePersona, markPersonaOpened, readPersonaEntry, readPersonaVault, savePersona } from '../services/chat/personaVault';
+import { fallbackPersona } from '../services/chat/personaLibrary';
 import { useCompanion } from '../services/companion/connection';
 import { previewPersonas, sendPersona, type PersonaPreview } from '../services/companion/personas';
 import { showEphemeralToast } from '../utils/ephemeralToast';
@@ -71,8 +72,8 @@ export function usePersonaVault(visible: boolean) {
     );
   } else if (action?.type === 'delete') {
     const { initial } = action;
-    const fallback = library.items.find(item => item.id !== initial.id);
-    const notice = library.activeId === initial.id ? ` “${fallback?.name || 'User'}” will become active in all chats.` : '';
+    const others = library.items.filter(item => item.id !== initial.id);
+    const notice = library.activeId === initial.id && others.length ? ` “${fallbackPersona(others).name.trim() || 'User'}” will become active in all chats.` : '';
     dialogs = (
       <ConfirmDialog
         open title="Delete persona?" variant="danger" confirmLabel="Delete" onCancel={close}

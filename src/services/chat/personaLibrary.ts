@@ -12,6 +12,12 @@ function validLink(link: PersonaLink | undefined): link is PersonaLink {
     && !!link.metadata && typeof link.metadata === 'object' && !Array.isArray(link.metadata);
 }
 
+/** Takes over when no persona is active: the first by name, as the Persona Vault sorts them. */
+export function fallbackPersona(items: PersonaEntry[]): PersonaEntry {
+  const label = (item: PersonaEntry) => item.name.trim() || 'User';
+  return items.reduce((first, item) => (label(item).localeCompare(label(first), undefined, { numeric: true }) < 0 ? item : first));
+}
+
 export function normalizePersonaLibrary(raw: PersonaLibrary | undefined, legacy?: ChatPersona): PersonaLibrary {
   if (raw == null) {
     return { version: 1, activeId: 'legacy', items: [{ id: 'legacy', ...readPersona(legacy) }] };
@@ -46,11 +52,11 @@ export function normalizePersonaLibrary(raw: PersonaLibrary | undefined, legacy?
     }
     return entry;
   });
-  return { version: 1, activeId: ids.has(raw.activeId) ? raw.activeId : items[0].id, items };
+  return { version: 1, activeId: ids.has(raw.activeId) ? raw.activeId : fallbackPersona(items).id, items };
 }
 
 export function activePersona(library: PersonaLibrary): PersonaEntry {
-  return library.items.find(item => item.id === library.activeId) ?? library.items[0];
+  return library.items.find(item => item.id === library.activeId) ?? fallbackPersona(library.items);
 }
 
 export function chatPersona(library: PersonaLibrary, personaId?: string): PersonaEntry {

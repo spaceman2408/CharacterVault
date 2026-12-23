@@ -2,28 +2,21 @@
 import { useState } from 'react';
 import { cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { afterEach, expect, it } from 'vitest';
-import { ActivePersona } from '../../../src/components/settings/components/ActivePersona';
-import { createDefaultDraft } from '../../../src/components/settings/hooks/useSettingsDraft';
-import { withPersonaLibrary } from '../../../src/services/chat/personaLibrary';
+import { PersonaPicker } from '../../../src/components/personas/PersonaPicker';
 
 afterEach(cleanup);
 
+const items = [
+  { id: 'a', name: 'Sam', description: 'Pilot' },
+  { id: 'b', name: 'Sam', description: 'Astronaut' },
+];
+
 function Harness() {
-  const [draft, setDraft] = useState(() => {
-    const initial = createDefaultDraft();
-    initial.chat = withPersonaLibrary(initial.chat, {
-      version: 1, activeId: 'a',
-      items: [
-        { id: 'a', name: 'Sam', description: 'Pilot' },
-        { id: 'b', name: 'Sam', description: 'Astronaut' },
-      ],
-    });
-    return initial;
-  });
+  const [value, setValue] = useState(items[0]);
   return (
     <>
-      <ActivePersona draft={draft} setDraft={setDraft} />
-      <output>{draft.chat.persona.description}</output>
+      <PersonaPicker label="Switch persona" items={items} value={value} onChange={item => setValue(item)} />
+      <output>{value.description}</output>
     </>
   );
 }
