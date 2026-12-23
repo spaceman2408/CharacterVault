@@ -1,5 +1,8 @@
 <p align="center">
-  <img src="public/CharacterVaultLogo.svg" alt="Character Vault Logo" width="400" height="200">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="public/CharacterVaultLogoDark.svg">
+    <img src="public/CharacterVaultLogo.svg" alt="CharacterVault" width="400">
+  </picture>
 </p>
 
 <p align="center">

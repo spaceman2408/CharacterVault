@@ -4,7 +4,6 @@
   --fg-inverse: var(--accent-fg);
   --accent-soft: color-mix(in srgb, var(--accent) 13%, transparent);
   --ring: var(--accent);
-  --logo-filter: none;
 
   --success-soft: color-mix(in srgb, var(--success) 16%, var(--surface));
   --success-soft-fg: color-mix(in srgb, var(--success) 45%, var(--fg));

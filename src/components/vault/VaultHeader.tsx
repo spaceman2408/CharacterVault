@@ -16,7 +16,7 @@ import {
 } from 'lucide-react';
 import { StagingPromoBanner } from '../StagingPromoBanner';
 import { IconButton } from './IconButton';
-import { logoSrc } from './utils';
+import { VaultLogo } from './VaultLogo';
 
 export interface VaultHeaderProps {
   searchQuery: string;
@@ -169,11 +169,7 @@ export function VaultHeader({
         <header className="w-full backdrop-blur-xl bg-surface/85 border-b border-border">
           <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center gap-2 sm:gap-3">
             <div className="flex items-center gap-2 shrink-0 min-w-0">
-              <img
-                src={logoSrc}
-                alt="Character Vault Logo"
-                className="shrink-0 h-8 w-auto sm:h-9 lg:h-10 transition-[filter] [filter:var(--logo-filter)]"
-              />
+              <VaultLogo label="CharacterVault" className="shrink-0 h-6 w-auto lg:h-7" />
             </div>
 
             <div className="flex-1 min-w-0 max-w-md hidden sm:block">

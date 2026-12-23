@@ -18,10 +18,12 @@ export default defineConfig({
     },
   },
   head: [
+    ['link', { rel: 'icon', type: 'image/png', sizes: '48x48', href: '/docs/favicon-48.png' }],
     ['link', { rel: 'icon', type: 'image/svg+xml', href: '/docs/CharacterVaultFavicon.svg' }],
+    ['link', { rel: 'apple-touch-icon', href: '/docs/apple-touch-icon.png' }],
   ],
   themeConfig: {
-    logo: '/CharacterVaultLogo.svg',
+    logo: { light: '/CharacterVaultLogo.svg', dark: '/CharacterVaultLogoDark.svg', alt: 'CharacterVault' },
 nav: [
       { text: 'App', link: 'https://vault.charactervault.app' },
       { text: 'GitHub', link: 'https://github.com/spaceman2408/CharacterVault' },

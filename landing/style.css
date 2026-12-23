@@ -86,6 +86,8 @@ code { font-family: var(--mono); font-size: .88em; }
 .site-header.scrolled, .site-header.menu-open { background: var(--night); }
 .header-row { display: flex; align-items: center; gap: 2rem; height: var(--header); }
 .brand { display: flex; align-items: center; gap: .65rem; font: 700 1.3rem var(--display); letter-spacing: -.02em; text-decoration: none; }
+.mark { width: 2rem; height: 2rem; fill: currentColor; stroke: none; }
+.mark-v { fill: var(--gold); }
 .site-nav { display: flex; gap: .25rem; margin-inline: auto; }
 .site-nav a { padding: .5rem .85rem; border-radius: 10px; font-size: 1.03rem; font-weight: 600; text-decoration: none; }
 .site-nav a:hover { background: rgb(255 255 255 / .12); }

@@ -10,7 +10,7 @@ import { CompanionIntro } from '../components/companion/CompanionIntro';
 import { CompanionGuide, CompanionSendGuide } from '../components/companion/CompanionGuide';
 import { isCompanionIntroHidden } from '../components/companion/introPreference';
 import { VAULT_TAB_KEY } from '../components/vault/types';
-import { logoSrc } from '../components/vault/utils';
+import { VaultLogo } from '../components/vault/VaultLogo';
 import { ChatAvatar } from './chat/ChatAvatar';
 import { importTavernCard, sendCharacter } from '../services/companion/characters';
 import { usePersonaVault } from '../hooks/usePersonaVault';
@@ -246,7 +246,7 @@ export function CompanionPage() {
       <header className="shrink-0 border-b border-border bg-surface">
         <div className="flex h-14 items-center gap-3 px-4">
           <Link to="/" aria-label="Back to Vault" className="flex items-center gap-2 rounded-lg text-fg-muted hover:text-accent">
-            <ArrowLeft className="size-4" /><img src={logoSrc} alt="" className="h-7 w-auto [filter:var(--logo-filter)]" />
+            <ArrowLeft className="size-4" /><VaultLogo className="h-6 w-auto" />
           </Link>
           <h1 className="truncate text-base font-semibold">SillyTavern Companion</h1>
           {!showIntro && !invitation && (
