@@ -3,7 +3,7 @@ import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/re
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { PersonaEditor } from '../../../src/components/personas/PersonaEditor';
 import { readPersonaFile } from '../../../src/services/chat/personaVault';
-import type { PersonaLibrary } from '../../../src/db/characterTypes';
+import type { PersonaEntry, PersonaLibrary } from '../../../src/db/characterTypes';
 
 beforeEach(() => {
   Object.assign(HTMLDialogElement.prototype, {
@@ -39,7 +39,7 @@ describe('PersonaEditor', () => {
   });
 
   it('copies selected fields once, resolves the preview and keeps identity and links separate', () => {
-    const onSave = vi.fn();
+    const onSave = vi.fn(async (entry: PersonaEntry) => entry);
     render(<PersonaEditor initial={library.items[1]} library={library} isNew={false} onSave={onSave} onClose={vi.fn()} />);
     click('Inherit from another persona');
     click('Choose a source persona');
@@ -97,7 +97,7 @@ describe('PersonaEditor', () => {
   });
 
   it('saves and updates SillyTavern only when offered, keeping errors in the editor', async () => {
-    const onSave = vi.fn();
+    const onSave = vi.fn(async (entry: PersonaEntry) => entry);
     const toTavern = vi.fn().mockRejectedValue(new Error('Connect to the linked profile first.'));
     const { rerender } = render(<PersonaEditor initial={library.items[0]} library={library} isNew={false} onSave={onSave} onClose={vi.fn()} />);
     expect(screen.queryByRole('button', { name: 'Save & update SillyTavern' })).toBeNull();
@@ -112,8 +112,28 @@ describe('PersonaEditor', () => {
     expect(onSave).not.toHaveBeenCalled();
   });
 
+  it('stays open after saving, continuing from the stored entry', async () => {
+    const close = vi.fn();
+    const relinked = { ...link, digest: 'def' };
+    const onSave = vi.fn(async (entry: PersonaEntry) => entry);
+    const toTavern = vi.fn(async (entry: PersonaEntry) => ({ ...entry, link: relinked }));
+    render(<PersonaEditor initial={library.items[0]} library={library} isNew={false} onSave={onSave} onSaveToTavern={toTavern} onClose={close} />);
+    fireEvent.change(screen.getByLabelText('Name'), { target: { value: 'Sammy' } });
+    click('Save & update SillyTavern');
+    await waitFor(() => expect(screen.getByRole('status').textContent).toBe('Saved and updated in SillyTavern'));
+    expect(screen.getByRole<HTMLButtonElement>('button', { name: 'Save changes' }).disabled).toBe(true);
+    fireEvent.change(screen.getByLabelText('Name'), { target: { value: 'Samuel' } });
+    expect(screen.getByRole('status').textContent).toBe('');
+    click('Save changes');
+    await waitFor(() => expect(screen.getByRole('status').textContent).toBe('Saved'));
+    expect(onSave).toHaveBeenCalledWith({ ...library.items[0], name: 'Samuel', link: relinked }, true);
+    expect(close).not.toHaveBeenCalled();
+    click('Close');
+    expect(close).toHaveBeenCalledOnce();
+  });
+
   it('copies the full source portrait, not the thumbnail shown in the picker', async () => {
-    const onSave = vi.fn();
+    const onSave = vi.fn(async (entry: PersonaEntry) => entry);
     const loadPortrait = vi.fn(async () => 'data:image/png;base64,FULL');
     render(<PersonaEditor initial={library.items[1]} library={library} isNew={false} onSave={onSave} loadPortrait={loadPortrait} onClose={vi.fn()} />);
     click('Inherit from another persona');

@@ -34,6 +34,13 @@ export function usePersonaVault(visible: boolean) {
     if (find(id)) void readPersonaEntry(id).then(entry => entry && then(entry)).catch(fail);
   };
 
+  async function persist(entry: PersonaEntry, makeActive: boolean, original?: PersonaEntry) {
+    await commitPersonas(current => savePersona(current, entry, makeActive, original));
+    const saved = await readPersonaEntry(entry.id) ?? entry;
+    start(saved, false);
+    return saved;
+  }
+
   function activate(id: string) {
     const item = find(id);
     if (!item) return;
@@ -50,20 +57,14 @@ export function usePersonaVault(visible: boolean) {
         library={{ ...library, items: library.items.map(item => ({ ...item, avatar: thumbnails.get(item.id) ?? item.avatar })) }}
         loadPortrait={async id => (await readPersonaEntry(id))?.avatar}
         initial={action.initial} isNew={action.isNew} onClose={close}
-        onSave={async (entry, makeActive) => {
-          await commitPersonas(current => savePersona(current, entry, makeActive, action.isNew ? undefined : action.initial));
-          close();
-          showEphemeralToast({ title: makeActive ? 'Persona saved and active in all chats' : 'Persona saved' });
-        }}
+        onSave={(entry, makeActive) => persist(entry, makeActive, action.isNew ? undefined : action.initial)}
         onSaveToTavern={connection && !connection.reconnecting && sameTavernProfile(action.initial.link?.profile, connection.profile) ? async (entry, makeActive) => {
           const saved = await sendPersona(connection, entry, true);
           try {
-            await commitPersonas(current => savePersona(current, { ...entry, link: saved.link }, makeActive, action.initial));
+            return await persist({ ...entry, link: saved.link }, makeActive, action.initial);
           } catch {
             throw new Error('Updated in SillyTavern, but Vault could not save. Reopen the persona and save again.');
           }
-          close();
-          showEphemeralToast({ title: 'Saved and updated in SillyTavern' });
         } : undefined}
       />
     );

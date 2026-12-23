@@ -15,8 +15,9 @@ interface PersonaEditorProps {
   library: PersonaLibrary;
   initial: PersonaEntry;
   isNew: boolean;
-  onSave: (entry: PersonaEntry, makeActive: boolean) => Promise<void>;
-  onSaveToTavern?: (entry: PersonaEntry, makeActive: boolean) => Promise<void>;
+  /** Resolves to the stored entry, which the still-open editor continues from. */
+  onSave: (entry: PersonaEntry, makeActive: boolean) => Promise<PersonaEntry>;
+  onSaveToTavern?: (entry: PersonaEntry, makeActive: boolean) => Promise<PersonaEntry>;
   /** Full portrait for a library item whose `avatar` is only a thumbnail. */
   loadPortrait?: (id: string) => Promise<string | undefined>;
   onClose: () => void;
@@ -98,8 +99,10 @@ export function PersonaEditor({ library, initial, isNew, onSave, onSaveToTavern,
   const [portalTarget, setPortalTarget] = useState<HTMLDivElement | null>(null);
   const expanded = agent === 'open';
   const [draft, setDraft] = useState(initial);
-  const [active] = useState(library.activeId === initial.id);
+  const [baseline, setBaseline] = useState({ draft: initial, makeActive: library.activeId === initial.id });
+  const active = baseline.makeActive;
   const [makeActive, setMakeActive] = useState(active);
+  const [notice, setNotice] = useState('');
   const [preview, setPreview] = useState(false);
   const [inherit, setInherit] = useState(false);
   const [discard, setDiscard] = useState(false);
@@ -114,14 +117,15 @@ export function PersonaEditor({ library, initial, isNew, onSave, onSaveToTavern,
     return () => modal.close();
   }, []);
 
-  const [baseline, setBaseline] = useState({ draft: initial, makeActive: active });
   const dirty = fields.some(([key]) => draft[key] !== baseline.draft[key]) ||
     (draft.title ?? '') !== (baseline.draft.title ?? '') || draft.link !== baseline.draft.link ||
     makeActive !== baseline.makeActive;
   const canSave = !busy && !agentBusy && (isNew ? !!draft.name.trim() : dirty);
-  const save = (persist: PersonaEditorProps['onSave']) => run(async () => {
-    await persist(isNew ? { ...draft, link: undefined } : draft, makeActive);
-    setBaseline({ draft, makeActive });
+  const save = (persist: PersonaEditorProps['onSave'], message: string) => run(async () => {
+    const saved = await persist(isNew ? { ...draft, link: undefined } : draft, makeActive);
+    setDraft(latest => latest === draft ? saved : { ...latest, link: saved.link });
+    setBaseline({ draft: saved, makeActive });
+    setNotice(message);
   });
 
   const abandon = () => {
@@ -141,6 +145,7 @@ export function PersonaEditor({ library, initial, isNew, onSave, onSaveToTavern,
   const run = async (action: () => Promise<void>) => {
     setBusy(true);
     setError('');
+    setNotice('');
     try {
       await action();
     } catch (err) {
@@ -276,13 +281,14 @@ export function PersonaEditor({ library, initial, isNew, onSave, onSaveToTavern,
                     onChange={e => setMakeActive(e.target.checked)} /> Use in all chats
                 </label>
               )}
-              <button type="button" className={button} disabled={busy} onClick={close}>Cancel</button>
+              <span role="status" className="text-sm text-fg-muted">{!dirty && notice}</span>
+              <button type="button" className={button} disabled={busy} onClick={close}>{isNew || dirty ? 'Cancel' : 'Close'}</button>
               <button type="button" className={onSaveToTavern && !isNew ? `${button} border border-border-strong` : primary} disabled={!canSave}
-                onClick={() => void save(onSave)}>
+                onClick={() => void save(onSave, 'Saved')}>
                 {isNew ? 'Create persona' : 'Save changes'}
               </button>
               {onSaveToTavern && !isNew && (
-                <button type="button" className={primary} disabled={!canSave} onClick={() => void save(onSaveToTavern)}>
+                <button type="button" className={primary} disabled={!canSave} onClick={() => void save(onSaveToTavern, 'Saved and updated in SillyTavern')}>
                   Save &amp; update SillyTavern
                 </button>
               )}
