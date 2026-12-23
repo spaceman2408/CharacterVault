@@ -99,7 +99,7 @@ export function importPersonas(library: PersonaLibrary, items: PersonaEntry[], r
     const match = linkedEntry(next, incoming);
     if (!match) next.items.push(incoming);
     else if (replace && match.link?.key === incoming.link?.key) {
-      next.items[next.items.indexOf(match)] = { ...incoming, id: match.id, avatar: incoming.avatar ?? match.avatar };
+      next.items[next.items.indexOf(match)] = { ...incoming, id: match.id, avatar: incoming.avatar ?? match.avatar, lastOpenedAt: match.lastOpenedAt };
     }
   }
   return next;
@@ -136,8 +136,8 @@ export async function mergePersona(match: PersonaEntry, incoming: PersonaEntry, 
   const link = { ...next, ...(base.sentPortraitDigest ? { sentPortraitDigest: base.sentPortraitDigest } : {}) };
   if (!changes.some(change => change.tavern)) return { status: 'unchanged', entry: { ...match, link } };
   if (!replace && changes.some(change => change.vault)) return { status: 'conflict', entry: match };
-  if (!portrait.vault && !portrait.tavern) return { status: 'updated', entry: { ...incoming, id: match.id, avatar: match.avatar, link } };
-  return { status: 'updated', entry: { ...incoming, id: match.id } };
+  if (!portrait.vault && !portrait.tavern) return { status: 'updated', entry: { ...incoming, id: match.id, avatar: match.avatar, link, lastOpenedAt: match.lastOpenedAt } };
+  return { status: 'updated', entry: { ...incoming, id: match.id, lastOpenedAt: match.lastOpenedAt } };
 }
 
 export async function receiveTavernPersona(payload: unknown, profile: string): Promise<{ status: PersonaStatus }> {

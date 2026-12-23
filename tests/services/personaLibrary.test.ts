@@ -32,6 +32,13 @@ describe('persona library', () => {
     expect(restored?.persona).toEqual({ name: 'Alex', description: 'local' });
   });
 
+  it('keeps the last opened time through normalization and a SillyTavern replace', () => {
+    const lastOpenedAt = '2026-01-01T00:00:00.000Z';
+    const opened = { ...library, items: [{ ...person, lastOpenedAt }] };
+    expect(normalizeChatSettings({ personaLibrary: opened }).personaLibrary.items[0].lastOpenedAt).toBe(lastOpenedAt);
+    expect(importPersonas(opened, [{ ...person, id: 'x' }], true).items[0].lastOpenedAt).toBe(lastOpenedAt);
+  });
+
   it('rejects unsupported library versions and duplicate ids before a restore', () => {
     expect(() => normalizeChatSettings({ personaLibrary: { ...library, version: 2 } })).toThrow();
     expect(() => normalizeChatSettings({ personaLibrary: { ...library, items: [person, person] } })).toThrow();

@@ -1044,6 +1044,8 @@ export interface PersonaEntry extends ChatPersona {
   title?: string;
   avatar?: string;
   link?: PersonaLink;
+  /** Last opened in the editor or saved there. */
+  lastOpenedAt?: Timestamp;
 }
 
 export interface PersonaLibrary {

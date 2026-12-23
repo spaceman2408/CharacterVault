@@ -4,7 +4,7 @@ import { DEFAULT_CHAT_SETTINGS, type PersonaEntry } from '../db/characterTypes';
 import { PersonaEditor } from '../components/personas/PersonaEditor';
 import { PersonaTransfers } from '../components/companion/PersonaTransfers';
 import { ConfirmDialog } from '../components/ui/ConfirmDialog';
-import { commitPersonas, copyPersona, deletePersona, readPersonaEntry, readPersonaVault, savePersona } from '../services/chat/personaVault';
+import { commitPersonas, copyPersona, deletePersona, markPersonaOpened, readPersonaEntry, readPersonaVault, savePersona } from '../services/chat/personaVault';
 import { useCompanion } from '../services/companion/connection';
 import { previewPersonas, sendPersona, type PersonaPreview } from '../services/companion/personas';
 import { showEphemeralToast } from '../utils/ephemeralToast';
@@ -34,7 +34,8 @@ export function usePersonaVault(visible: boolean) {
     if (find(id)) void readPersonaEntry(id).then(entry => entry && then(entry)).catch(fail);
   };
 
-  async function persist(entry: PersonaEntry, makeActive: boolean, original?: PersonaEntry) {
+  async function persist(draft: PersonaEntry, makeActive: boolean, original?: PersonaEntry) {
+    const entry = { ...draft, lastOpenedAt: new Date().toISOString() };
     await commitPersonas(current => savePersona(current, entry, makeActive, original));
     const saved = await readPersonaEntry(entry.id) ?? entry;
     start(saved, false);
@@ -88,7 +89,10 @@ export function usePersonaVault(visible: boolean) {
   return {
     library, thumbnails, loading, connected: !!connection && !connection.reconnecting, dialogs,
     create: () => start(copyPersona()),
-    edit: (id: string) => withEntry(id, entry => start(entry, false)),
+    edit: (id: string) => withEntry(id, entry => {
+      start(entry, false);
+      void markPersonaOpened(id).catch(() => undefined);
+    }),
     duplicate: (id: string) => withEntry(id, entry => start(copyPersona(entry))),
     remove: (id: string) => { if (library.items.length > 1) withEntry(id, initial => setAction({ type: 'delete', initial })); },
     activate,

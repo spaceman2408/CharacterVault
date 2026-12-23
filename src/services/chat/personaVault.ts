@@ -86,6 +86,13 @@ export async function readPersonaEntry(id: string): Promise<PersonaEntry | undef
   return entry && (avatar ? { ...entry, avatar } : entry);
 }
 
+export async function markPersonaOpened(id: string) {
+  await characterDb.settings.update('app-settings', row => {
+    const entry = row.chat?.personaLibrary?.items.find(item => item.id === id);
+    if (entry) entry.lastOpenedAt = new Date().toISOString();
+  });
+}
+
 const generating = new Set<string>();
 
 export async function ensurePersonaThumbnails(ids: string[]) {

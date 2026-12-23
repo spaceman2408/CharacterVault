@@ -14,10 +14,11 @@ import { VaultItemPill, VaultSortPills, VaultToolbarFrame, type SortOption } fro
 
 type Vault = ReturnType<typeof usePersonaVault>;
 type View = 'grid' | 'list';
-type Sort = 'name' | 'linked' | 'library';
+type Sort = 'name' | 'recent' | 'linked' | 'library';
 
 const SORT_OPTIONS: SortOption<Sort>[] = [
   { mode: 'name', label: 'Name', title: 'Sort A–Z by name' },
+  { mode: 'recent', label: 'Recent', title: 'Recently opened first' },
   { mode: 'linked', label: 'Linked', title: 'Linked to SillyTavern first' },
   { mode: 'library', label: 'Library', title: 'Library order' },
 ];
@@ -169,6 +170,7 @@ export function PersonaVaultView({ vault, searchQuery }: { vault: Vault; searchQ
       .some(value => typeof value === 'string' && value.toLowerCase().includes(query)));
   if (sort !== 'library') {
     sorted.sort((a, b) => {
+      if (sort === 'recent' && a.lastOpenedAt !== b.lastOpenedAt) return (b.lastOpenedAt ?? '') > (a.lastOpenedAt ?? '') ? 1 : -1;
       if (sort === 'linked' && !!a.link !== !!b.link) return a.link ? -1 : 1;
       return label(a).localeCompare(label(b), undefined, { numeric: true });
     });
