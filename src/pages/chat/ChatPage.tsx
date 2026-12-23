@@ -335,6 +335,7 @@ function ChatView({ characterId, chatId }: { characterId: string; chatId: string
       if (session.isGenerating) return;
       const tip = path.at(-1);
       if (!tip || leafFolded || tip.role !== 'character' || childrenOf(tree, tip.id).length > 0) return;
+      if (scrollRef.current?.querySelector(`[data-message="${CSS.escape(tip.id)}"] textarea`)) return;
       if (event.key === 'ArrowLeft') {
         if (tip.activeSwipe === 0) return;
         event.preventDefault();

@@ -55,7 +55,7 @@ it('keeps an open edit when a reply is being written or editing is requested aga
   update({ editRequest: 1 });
   expect(editor()?.value).toBe('Hello there');
   fireEvent.keyDown(editor()!, { key: 'Enter', ctrlKey: true });
-  expect(onEdit).toHaveBeenCalledWith('Hello there');
+  expect(onEdit).toHaveBeenCalledWith('Hello there', 0);
 });
 
 it('says how many messages a delete removes before it happens', () => {
@@ -75,7 +75,7 @@ it('reopens an edit left unfinished, until it is saved or discarded', () => {
   expect(editor()?.value).toBe('Hello there');
   expect(document.activeElement).toBe(editor());
   fireEvent.keyDown(editor()!, { key: 'Enter', ctrlKey: true });
-  expect(onEdit).toHaveBeenCalledWith('Hello there');
+  expect(onEdit).toHaveBeenCalledWith('Hello there', 0);
   cleanup();
   setup();
   expect(editor()).toBeNull();
@@ -89,4 +89,14 @@ it('marks a hidden message and offers to show it again', () => {
   update({ node: { ...node, hidden: true } });
   expect(screen.getByText('Hidden from AI')).toBeTruthy();
   expect(screen.getByRole('button', { name: 'Show to AI' })).toBeTruthy();
+});
+
+it('saves an edit to the swipe it was opened on after the message moves to another', () => {
+  const node = { id: 'm', chatId: 'c', parentId: 'p', role: 'character' as const, swipes: ['One', 'Two'], activeSwipe: 1, createdAt: '' };
+  const { onEdit, update } = setup({ node, text: 'Two', rawText: 'Two' });
+  fireEvent.click(screen.getByRole('button', { name: 'Edit' }));
+  type('Two, edited');
+  update({ node: { ...node, activeSwipe: 0 }, text: 'One', rawText: 'One' });
+  fireEvent.click(screen.getByRole('button', { name: 'Save edit' }));
+  expect(onEdit).toHaveBeenCalledWith('Two, edited', 1);
 });

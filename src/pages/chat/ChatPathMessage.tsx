@@ -120,7 +120,7 @@ export const ChatPathMessage = memo(function ChatPathMessage({
             }
           : undefined
       }
-      onEdit={(text) => void actions.editMessage(node.id, text)}
+      onEdit={(text, swipe) => void actions.editMessage(node.id, text, swipe)}
       onEditAndRegenerate={
         node.role === 'user' ? (text) => actions.runAtBottom(() => actions.editAndRegenerate(node.id, text)) : undefined
       }

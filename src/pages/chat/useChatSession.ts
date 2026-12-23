@@ -127,7 +127,8 @@ export interface ChatSession {
   regenerate: () => Promise<void>;
   continueLast: () => Promise<void>;
   impersonate: () => Promise<string | null>;
-  editMessage: (nodeId: string, text: string) => Promise<void>;
+  /** Edits the given swipe, else the active one. */
+  editMessage: (nodeId: string, text: string, swipe?: number) => Promise<void>;
   /** Saves an edit to your message, then rewrites the reply: a swipe on the latest reply, else a new branch. */
   editAndRegenerate: (nodeId: string, text: string) => Promise<void>;
   deleteMessage: (nodeId: string) => Promise<void>;
@@ -621,10 +622,10 @@ export function useChatSession(opening: ChatOpening, character: Character | null
   const impersonate = useCallback(() => run('impersonate'), [run]);
 
   const editMessage = useCallback(
-    async (nodeId: string, text: string) => {
+    async (nodeId: string, text: string, swipe?: number) => {
       const node = nodesRef.current.find((n) => n.id === nodeId);
       if (!node || busyRef.current) return;
-      replaceNode(await chatService.setSwipeText(nodeId, node.activeSwipe, text));
+      replaceNode(await chatService.setSwipeText(nodeId, swipe ?? node.activeSwipe, text));
     },
     [replaceNode],
   );

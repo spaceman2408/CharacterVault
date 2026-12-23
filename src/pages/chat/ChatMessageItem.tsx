@@ -219,7 +219,8 @@ export interface ChatMessageItemProps {
   busy: boolean;
   swipes?: Stepper;
   branches?: Stepper;
-  onEdit: (text: string) => void;
+  /** `swipe` is the one the edit was opened on. */
+  onEdit: (text: string, swipe: number) => void;
   /** Saves the edit, then writes a new reply to it. */
   onEditAndRegenerate?: (text: string) => void;
   onDelete: () => void;
@@ -274,13 +275,19 @@ export function ChatMessageItem({
   const look = LOOKS[style];
   const mirrored = isUser && !!look.mirrorsUser;
   const [editing, setEditing] = useState<string | null>(() => loadUnsavedEdit(node.chatId, node.id, rawText));
+  /** What the open edit started from: the message can move to another swipe meanwhile. */
+  const [source, setSource] = useState({ swipe: node.activeSwipe, text: rawText });
   /** Opened with an edit left unfinished earlier. */
   const [restored, setRestored] = useState(editing !== null);
   const [confirmDiscard, setConfirmDiscard] = useState(false);
   const [seenEditRequest, setSeenEditRequest] = useState(editRequest);
+  const openEditor = () => {
+    setSource({ swipe: node.activeSwipe, text: rawText });
+    setEditing(rawText);
+  };
   if (editRequest !== seenEditRequest) {
     setSeenEditRequest(editRequest);
-    if (editRequest !== undefined && !busy && !streaming) setEditing((current) => current ?? rawText);
+    if (editRequest !== undefined && !busy && !streaming && editing === null) openEditor();
   }
   const editorRef = useRef<HTMLTextAreaElement>(null);
 
@@ -298,14 +305,14 @@ export function ChatMessageItem({
   }, [restored]);
 
   const closeEditor = () => {
-    saveUnsavedEdit(node.chatId, node.id, rawText, null);
+    saveUnsavedEdit(node.chatId, node.id, source.text, null);
     setEditing(null);
     setRestored(false);
     setConfirmDiscard(false);
   };
 
   const cancelEdit = () => {
-    if (editing !== rawText) setConfirmDiscard(true);
+    if (editing !== source.text) setConfirmDiscard(true);
     else closeEditor();
   };
 
@@ -318,7 +325,7 @@ export function ChatMessageItem({
     if (editing === null || busy) return;
     const next = editing.trim();
     closeEditor();
-    if (next && next !== rawText) onEdit(next);
+    if (next && next !== source.text) onEdit(next, source.swipe);
   };
 
   const saveAndRegenerate = () => {
@@ -353,7 +360,7 @@ export function ChatMessageItem({
         <CopyMessageButton text={text} disabled={busy || streaming || !text} />
         <button
           className={actionBtn}
-          onClick={() => setEditing(rawText)}
+          onClick={openEditor}
           disabled={busy || streaming}
           title="Edit"
           aria-label="Edit"
@@ -479,7 +486,7 @@ export function ChatMessageItem({
               value={editing}
               onChange={(e) => {
                 setEditing(e.target.value);
-                saveUnsavedEdit(node.chatId, node.id, rawText, e.target.value);
+                saveUnsavedEdit(node.chatId, node.id, source.text, e.target.value);
                 setConfirmDiscard(false);
               }}
               onKeyDown={(e) => {
