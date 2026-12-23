@@ -82,6 +82,16 @@ describe('world info scan', () => {
     expect(fired(scan([entry({ keys: ['/dra?gon/'], content: 're' })], chat('dragon')))).toEqual(['re']);
   });
 
+  it('applies the preset case setting unless the entry turns it on', () => {
+    const run = (case_sensitive: boolean | null | undefined, caseSensitive: boolean) =>
+      fired(scan([entry({ keys: ['Rex'], case_sensitive, content: 'hit' })], chat('rex'), { settings: settings({ caseSensitive }) }));
+    for (const unset of [false, null, undefined]) {
+      expect(run(unset, true)).toEqual([]);
+      expect(run(unset, false)).toEqual(['hit']);
+    }
+    expect(run(true, false)).toEqual([]);
+  });
+
   it('scans only the last scanDepth messages, with per-entry and per-book depth', () => {
     const messages = chat('dragon', 'nothing', 'still nothing');
     expect(fired(scan([entry({ keys: ['dragon'], content: 'd' })], messages))).toEqual([]);

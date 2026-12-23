@@ -137,7 +137,8 @@ export function toWorldInfoEntry(source: WorldInfoBookSource, entry: LorebookEnt
     position: positionOf(entry, ext),
     depth: Math.max(0, Math.floor(asNumber(entry.depth ?? ext.depth) ?? 4)),
     role: role === 1 || role === 2 ? role : 0,
-    caseSensitive: entry.case_sensitive ?? asBool(extValue(ext, 'caseSensitive', 'case_sensitive')),
+    // Importing and creating entries both store false when nothing was chosen, so only true overrides the preset.
+    caseSensitive: (entry.case_sensitive ?? extValue(ext, 'caseSensitive', 'case_sensitive')) === true || null,
     matchWholeWords: entry.matchWholeWords ?? asBool(extValue(ext, 'matchWholeWords', 'match_whole_words')),
     useGroupScoring: asBool(extValue(ext, 'useGroupScoring', 'use_group_scoring')),
     scanDepth: asNumber(extValue(ext, 'scanDepth', 'scan_depth')),
