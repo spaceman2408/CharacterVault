@@ -503,7 +503,7 @@ export const AIConfigTab: React.FC<SettingsTabProps> = (props) => {
       </SettingsGroup>
 
       {isOpenRouter && (
-        <SettingsGroup id="ai-openrouter" title="OpenRouter" collapsible summary={orSummary}>
+        <SettingsGroup id="ai-openrouter" title="OpenRouter" collapsible storageKey="cv-settings-openrouter-open" summary={orSummary}>
           <SettingsRow
             id="ai-or-sort"
             label="Host priority"
@@ -560,7 +560,7 @@ export const AIConfigTab: React.FC<SettingsTabProps> = (props) => {
       )}
 
       {isNano && (
-        <SettingsGroup id="ai-nanogpt" title="NanoGPT" collapsible summary={nanoSummary}>
+        <SettingsGroup id="ai-nanogpt" title="NanoGPT" collapsible storageKey="cv-settings-nanogpt-open" summary={nanoSummary}>
           <SettingsToggle
             trailing
             id="ai-nano-sub-only"
@@ -611,6 +611,8 @@ export const AIConfigTab: React.FC<SettingsTabProps> = (props) => {
           id="ai-account"
           title="Account"
           collapsible
+          defaultOpen
+          storageKey="cv-settings-account-open"
           plain
           summary="Balance and usage"
         >

@@ -1,6 +1,24 @@
 import React, { useId, useState } from 'react';
 import { ChevronDown, ChevronRight } from 'lucide-react';
 
+function loadOpen(key: string | undefined, fallback: boolean): boolean {
+  if (!key) return fallback;
+  try {
+    const stored = localStorage.getItem(key);
+    return stored === null ? fallback : stored === 'true';
+  } catch {
+    return fallback;
+  }
+}
+
+function saveOpen(key: string, open: boolean): void {
+  try {
+    localStorage.setItem(key, String(open));
+  } catch {
+    // Storage full or blocked: the group still toggles, it just isn't remembered.
+  }
+}
+
 interface SettingsGroupProps {
   title: React.ReactNode;
   children: React.ReactNode;
@@ -12,6 +30,8 @@ interface SettingsGroupProps {
   summary?: React.ReactNode;
   collapsible?: boolean;
   defaultOpen?: boolean;
+  /** localStorage key that remembers whether the group was left open on this device. */
+  storageKey?: string;
   /** Controlled open state for collapsible groups. */
   open?: boolean;
   onOpenChange?: (open: boolean) => void;
@@ -27,17 +47,19 @@ export const SettingsGroup: React.FC<SettingsGroupProps> = ({
   summary,
   collapsible = false,
   defaultOpen = false,
+  storageKey,
   open: openProp,
   onOpenChange,
   plain = false,
 }) => {
   const bodyId = useId();
-  const [openState, setOpenState] = useState(defaultOpen);
+  const [openState, setOpenState] = useState(() => loadOpen(storageKey, defaultOpen));
   const open = !collapsible || (openProp ?? openState);
 
   const toggle = () => {
     const next = !open;
     if (openProp === undefined) setOpenState(next);
+    if (storageKey) saveOpen(storageKey, next);
     onOpenChange?.(next);
   };
 
