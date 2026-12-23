@@ -9,7 +9,7 @@
   places.append(canvas);
 
   const scenes = {
-    nadia: { color: '#c9edff', count: 145, speed: 0, wind: 0, size: 1.6 },
+    nadia: { color: '#dbf5ff', count: 145, speed: 0, wind: -7, size: 1.9 },
     fen: { color: '#dcff78', count: 52, speed: -12, wind: 6, size: 2.6 },
     knight: { color: '#effaff', count: 135, speed: 65, wind: 24, size: 2.5 },
     orrin: { color: '#ff9b41', count: 64, speed: -48, wind: 22, size: 2, beacon: [.938, .225, -1] },
@@ -84,25 +84,73 @@
     ctx.restore();
   }
 
-  function meteor() {
-    const progress = ((time + 7) % 10) / 1.1;
-    if (progress >= 1) return;
+  function starlight(x, y, radius) {
+    glow(x, y, radius, '#519bff');
+    ctx.save();
+    ctx.translate(x, y);
+    ctx.scale(1, .09);
+    glow(0, 0, radius * 1.5, '#d7fcff');
+    ctx.restore();
+    ctx.fillStyle = '#ffffff';
+    ctx.fillRect(x - .55, y - radius * .55, 1.1, radius * 1.1);
+  }
+
+  function orbit() {
+    const w = Math.max(width, height * 1920 / 1098);
+    const h = w * 1098 / 1920;
+    const left = (width - w) * .44;
+    const top = (height - h) / 2;
+    ctx.save();
+    ctx.globalCompositeOperation = 'lighter';
+    ctx.translate(left, top);
+
+    // Trace the painted planet's lower limb in normalized image coordinates.
+    const offset = Math.min(.06 + .045 * Math.sin(time * .38), Math.max(0, (width * .94 - left) / w - .71));
+    const x = w * (.71 + offset);
+    const y = h * (.306 - 2.47 * offset ** 2);
+    ctx.save();
+    ctx.translate(x, y);
+    ctx.rotate(-2.8 * offset);
+    ctx.globalAlpha *= .76 + .2 * Math.sin(time * 1.2);
+    const radius = Math.min(135, width * .16);
+    glow(0, 0, radius, '#174fbd');
+    glow(0, 0, radius * .4, '#50beff');
+    glow(0, 0, radius * .13, '#fff5ce');
+    ctx.scale(1, .055);
+    glow(0, 0, radius * 1.45, '#81cfff');
+    ctx.restore();
+
+    ctx.globalAlpha *= .75 + .13 * Math.sin(time * 10) + .09 * Math.sin(time * 17);
+    ctx.translate(w * .163, h * .431);
+    ctx.rotate(.31);
+    glow(0, 0, 32, '#ff6426');
+    ctx.scale(1, .08);
+    glow(-54, 0, 93, '#ff7724');
+    ctx.restore();
+  }
+
+  function meteor(delay, scale) {
+    const elapsed = time - delay;
+    const progress = (elapsed % 6.5) / 1.25;
+    if (progress < 0 || progress >= 1) return;
     ctx.save();
     ctx.globalAlpha *= Math.sin(progress * Math.PI);
-    const side = Math.floor((time + 7) / 10) % 2;
-    ctx.translate(width * (side ? .06 : .94), height * .08);
-    ctx.scale(side ? 1 : -1, 1);
-    ctx.translate(progress * width * .26, progress * height * .19);
+    const side = Math.floor(elapsed / 6.5) % 2;
+    ctx.translate(width * (side ? .96 : .04), height * (.1 + delay * .18));
+    ctx.scale(side ? -1 : 1, 1);
+    ctx.translate(progress * width * .32, progress * height * .17);
+    ctx.rotate(Math.atan2(height * .17, width * .32));
+    ctx.scale(scale, scale);
     const trail = ctx.createLinearGradient(-110, 0, 0, 0);
     trail.addColorStop(0, '#83caff00');
     trail.addColorStop(1, '#e2faff');
     ctx.strokeStyle = trail;
     ctx.lineWidth = 1.6;
     ctx.beginPath();
-    ctx.moveTo(-110, -110 * height * .19 / (width * .26));
+    ctx.moveTo(-110, 0);
     ctx.lineTo(0, 0);
     ctx.stroke();
-    glow(0, 0, 7, '#d6faff');
+    starlight(0, 0, 9);
     ctx.restore();
   }
 
@@ -111,7 +159,11 @@
     const scene = scenes[name];
     ctx.globalAlpha = opacity;
     landscape(name, scene);
-    if (name === 'nadia') meteor();
+    if (name === 'nadia') {
+      orbit();
+      meteor(.25, 1);
+      meteor(.57, .58);
+    }
     if (name !== 'queen') {
       ctx.save();
       ctx.scale(1, .23);
@@ -122,7 +174,7 @@
       }
       ctx.restore();
     }
-    const count = Math.round(scene.count * Math.min(1, width / 1000));
+    const count = Math.round(scene.count * Math.min(1, width / (name === 'nadia' ? 720 : 1000)));
     for (let i = 0; i < count; i++) {
       const { x, y, phase, depth } = particles[i];
       const pulse = .55 + .45 * Math.sin(phase + time * (1 + depth * 2));
@@ -131,6 +183,7 @@
       const py = wrap(y * height + time * scene.speed * depth, height);
       const radius = scene.size * depth;
       ctx.globalAlpha = opacity * (name === 'knight' ? depth : pulse);
+      if (name === 'nadia' && i % 5 === 0) starlight(px, py, radius * (4 + pulse * 4));
       if (scene.speed && name !== 'knight') glow(px, py, radius * 5, scene.color);
       ctx.fillStyle = scene.color;
       ctx.beginPath();
