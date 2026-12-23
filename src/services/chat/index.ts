@@ -18,6 +18,7 @@ export {
   type ChatLeafState,
   type ChatTree,
 } from './chatTree';
+export { chatBranches, startsBranch, unmarkedBranches, type ChatBranch, type ChatBranches } from './chatBranches';
 export { applyChatMacros, DEFAULT_USER_NAME, messageContext, personaName, type MacroContext, type MacroNames } from './macros';
 export {
   buildChatPrompt,

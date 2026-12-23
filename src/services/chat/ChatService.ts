@@ -9,7 +9,8 @@ import type {
   VaultChatRole,
 } from '../../db/characterTypes';
 import { clearUnsentText } from '../../utils/chatUnsentText';
-import { greetingsFromSpec, moveLeaf, restoredLeafState, type ChatLeafState } from './chatTree';
+import { startsBranch, unmarkedBranches } from './chatBranches';
+import { buildChatTree, greetingsFromSpec, moveLeaf, restoredLeafState, type ChatLeafState } from './chatTree';
 import { normalizeChatSettings } from './chatPresets';
 import { DEFAULT_USER_NAME, messageSnippet, personaName } from './macros';
 
@@ -127,8 +128,15 @@ export class ChatService {
     if (!chat) return null;
     const lastOpenedAt = new Date().toISOString();
     const nodes = await characterDb.chatNodes.where('chatId').equals(chatId).toArray();
+    const unmarked = new Set(unmarkedBranches(buildChatTree(nodes)));
+    if (unmarked.size > 0) {
+      await characterDb.chatNodes.bulkUpdate([...unmarked].map((key) => ({ key, changes: { branch: {} } })));
+    }
     await characterDb.chats.update(chatId, { lastOpenedAt });
-    return { chat: { ...chat, lastOpenedAt }, nodes };
+    return {
+      chat: { ...chat, lastOpenedAt },
+      nodes: unmarked.size > 0 ? nodes.map((node) => (unmarked.has(node.id) ? { ...node, branch: {} } : node)) : nodes,
+    };
   }
 
   /** The chat as saved now, or null when that is what is already shown (or it is gone). */
@@ -204,6 +212,8 @@ export class ChatService {
     return characterDb.transaction('rw', [characterDb.chats, characterDb.chatNodes], async () => {
       if (parentId !== null && !(await characterDb.chatNodes.get(parentId))) return null;
       if (!(await this.updateLeaf(chatId, node.id, { now }, { updatedAt: now }))) return null;
+      const others = await characterDb.chatNodes.where('chatId').equals(chatId).toArray();
+      if (others.some((other) => other.parentId === parentId && !startsBranch(other))) node.branch = {};
       await characterDb.chatNodes.add(node);
       return node;
     });

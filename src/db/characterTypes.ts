@@ -393,7 +393,7 @@ export const DEFAULT_CHAT_AUTHORS_NOTE: ChatAuthorsNote = { text: '', position: 
 
 export type VaultChatRole = 'user' | 'character';
 
-/** One message in a chat tree. Branches are siblings that share a parentId. */
+/** One message in a chat tree. Replies to the same message share a parentId. */
 export interface VaultChatNode {
   id: string;
   userName?: string;
@@ -405,6 +405,8 @@ export interface VaultChatNode {
   activeSwipe: number;
   /** Set once the user edits or continues it, so the opening message stops following the card. */
   edited?: boolean;
+  /** Set on the first message of a branch. Without it, a message continues the line it follows. */
+  branch?: { name?: string };
   /** Stays in the chat but is left out of prompts and world info scans. */
   hidden?: boolean;
   /** Stands in for the messages from `startId` through this one. */

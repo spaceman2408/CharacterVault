@@ -36,6 +36,7 @@ it('saves no message after one that was deleted, or in a deleted chat', async ()
     .mockImplementation((async (...args: unknown[]) => (args.at(-1) as () => Promise<unknown>)()) as never);
   const add = vi.spyOn(characterDb.chatNodes, 'add').mockResolvedValue('new' as never);
   vi.spyOn(characterDb.chats, 'update').mockResolvedValue(1);
+  vi.spyOn(characterDb.chatNodes, 'where').mockReturnValue({ equals: () => ({ toArray: async () => [] }) } as never);
   const getChat = vi.spyOn(characterDb.chats, 'get').mockResolvedValue(chat);
   const getNode = vi.spyOn(characterDb.chatNodes, 'get').mockResolvedValue(undefined as never);
   const send = () => chatService.addNode('chat', 'b', 'user', 'Hi', { userName: 'User' });

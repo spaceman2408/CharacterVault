@@ -30,7 +30,7 @@ it('remaps chat owners, restores whole branches and skips missing owners, cycles
     chatId: 'ok', id: 'a', parentId: null, role: 'character', swipes: ['first', 'next'],
     activeSwipe: 1, reasoning: [null, 'thought'], createdAt: 'today',
   };
-  const nodes = [node, { ...node, id: 'b', parentId: 'a', summary: { startId: 'a', text: 'They met.' } }, { ...node, id: 'c', parentId: 'a' }];
+  const nodes = [node, { ...node, id: 'b', parentId: 'a', summary: { startId: 'a', text: 'They met.' } }, { ...node, id: 'c', parentId: 'a', branch: { name: 'Victory route' } }];
   zip.file('manifest.json', JSON.stringify({ kind: 'charactervault-full-backup', version: 1, counts: { chats: 5 } }));
   zip.file('chats.json', JSON.stringify({
     characterPaths: { old: path },
