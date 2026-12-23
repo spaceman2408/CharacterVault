@@ -6,7 +6,7 @@
 </p>
 
 <p align="center">
-  <strong>Create, edit, and organize roleplay character cards and lorebooks in your browser</strong>
+  <strong>Write roleplay character cards, build their worlds, and chat with them, all in your browser</strong>
 </p>
 
 <p align="center">
@@ -28,7 +28,7 @@
 </p>
 
 <p align="center">
-  <img src="landing/assets/screenshots/showcase-image.png" alt="The CharacterVault card editor with a first message open, the AI Context panel, and the Orion chat" width="900">
+  <img src="landing/assets/screenshots/library.webp" alt="The CharacterVault library with character cards, tags, and tabs for lorebooks and personas" width="900">
 </p>
 
 ---
@@ -42,6 +42,14 @@
 - **Recursion map**: a fullscreen map of which entries unlock which. Inspect entries, edit keys in place, and bulk-edit flags
 - **Creator Notes**: HTML and CSS with a live preview that blocks scripts and warns when the notes load content from other sites
 
+### Chat
+
+- **Talk to your characters**: chat with a card right where you write it. Fix the card and the next reply uses the change
+- **Swipes and branches**: ask for another reply, or branch from any message and come back to either path later
+- **Personas**: a library of who you are, with a portrait and description. Lock one to a chat, or switch whenever you like
+- **Summaries**: fold older messages into a summary so long stories still fit. The originals can always be restored
+- **Full control of the prompt**: lorebooks, author's notes, and prompt presets, plus an inspector that shows what the AI reads
+
 ### Write with AI (optional)
 
 - **Orion**: a chat assistant for brainstorming and writing help on the card or book you have open
@@ -51,27 +59,41 @@
 
 ### Organize
 
-- **Library**: all your characters in one grid, with search, sorting, and token counts
-- **Lorebook vault**: a library of standalone lorebooks you can link to several characters
+- **Library**: characters, lorebooks, and personas in one place, all searchable. Characters and lorebooks also have tags, favorites, bulk actions, and token counts
+- **Shared lorebooks**: link one standalone book to several characters. Edit it once and they all get the change
 - **Import & export**: PNG cards with embedded data, JSON cards, and standalone lorebook JSON. Works with SillyTavern and any frontend that reads the same formats
-- **SillyTavern extension**: send cards straight from SillyTavern with the [companion extension](https://github.com/spaceman2408/SillyTavern-CharacterVaultExport)
+- **SillyTavern Companion**: pair your vault with SillyTavern, then send characters, personas, and lorebooks both ways with the [Companion extension](https://github.com/spaceman2408/SillyTavern-CharacterVaultCompanion)
 
 ### Keep it safe
 
 - **Snapshots**: save points you can compare side by side and restore as a whole card or one section at a time
-- **Vault backup**: one ZIP with your cards, lorebooks, and settings. Import the ZIP to restore
-- **Local storage**: your library is stored only in your browser's IndexedDB. Nothing is uploaded unless you use optional AI features, which talk to the provider you configure
+- **Vault backup**: one ZIP with your cards, lorebooks, personas, and settings, plus your chats if you want them. Import the ZIP to restore
+- **Local storage**: your library is stored only in your browser's IndexedDB. Nothing leaves it unless you use AI features, which talk to the provider you configure, or send something to SillyTavern
 
 <table>
   <tr>
-    <td><img src="landing/assets/screenshots/lorebook-vault.png" alt="Lorebook vault"></td>
-    <td><img src="landing/assets/screenshots/recursion-map.png" alt="Recursion map"></td>
-    <td><img src="landing/assets/screenshots/ai-studio.png" alt="AI Creation Studio"></td>
+    <td width="50%"><img src="landing/assets/screenshots/editor.webp" alt="The card editor with a first message open, the AI Context panel, and Orion"></td>
+    <td width="50%"><img src="landing/assets/screenshots/chat.webp" alt="A chat with a character, with the Branches panel open"></td>
   </tr>
   <tr>
-    <td align="center">Lorebook vault</td>
-    <td align="center">Recursion map</td>
+    <td align="center">Card editor and Orion</td>
+    <td align="center">Chat and branches</td>
+  </tr>
+  <tr>
+    <td><img src="landing/assets/screenshots/agent-review.webp" alt="Reviewing the Agent's edits before they are applied"></td>
+    <td><img src="landing/assets/screenshots/ai-studio.webp" alt="A finished character in AI Creation Studio"></td>
+  </tr>
+  <tr>
+    <td align="center">Reviewing the Agent's edits</td>
     <td align="center">AI Creation Studio</td>
+  </tr>
+  <tr>
+    <td><img src="landing/assets/screenshots/lorebooks.webp" alt="The lorebook library with linked characters"></td>
+    <td><img src="landing/assets/screenshots/recursion-map.webp" alt="The recursion map with one entry selected"></td>
+  </tr>
+  <tr>
+    <td align="center">Lorebook library</td>
+    <td align="center">Recursion map</td>
   </tr>
 </table>
 
@@ -79,9 +101,9 @@
 
 ## AI is bring-your-own-key
 
-Every AI feature is optional. The editor, lorebooks, import, export, and snapshots all work without it.
+Every AI feature is optional. The editor, lorebooks, import, export, and snapshots all work without it. Chatting with characters needs a provider or a local model.
 
-To turn AI on, add any OpenAI-compatible endpoint in **Settings → AI Config**. Presets are included for NanoGPT (with sign-in), OpenRouter, Synthetic, and local servers like LM Studio. Requests go straight from your browser to your provider. CharacterVault has no AI server of its own. See [Privacy](https://vault.charactervault.app/docs/privacy). See [AI Setup](https://vault.charactervault.app/docs/configuration/ai-setup).
+To turn AI on, add any OpenAI-compatible endpoint in **Settings → AI**. Presets are included for NanoGPT (with sign-in), OpenRouter, OpenAI, Gemini, DeepSeek, Synthetic, and local servers like LM Studio. Requests go straight from your browser to your provider. CharacterVault has no AI server of its own. See [Privacy](https://vault.charactervault.app/docs/privacy). See [AI Setup](https://vault.charactervault.app/docs/configuration/ai-setup).
 
 ---
 
@@ -118,7 +140,7 @@ Then open `http://localhost:8484`. The first start builds the image, which takes
 - **Update:** `git pull`, then `docker compose up -d --build`.
 - **Stop:** `docker compose down`. Your cards are not in the container, so stopping or rebuilding it loses nothing.
 
-It only listens on this computer. Your data lives in your browser for that exact address, so cards from the hosted site or another port won't show up there. To move them, click **Backup** in the library header on the old address, then **Import** the ZIP on the new one (chats and snapshots stay behind).
+It only listens on this computer. Your data lives in your browser for that exact address, so cards from the hosted site or another port won't show up there. To move them, click **Backup** in the library header on the old address, then **Import** the ZIP on the new one. Tick **Include chats** to bring your character chats along. Snapshots and your chats with Orion and the Agent stay behind.
 
 ---
 
@@ -139,7 +161,7 @@ The full docs are at **[vault.charactervault.app/docs](https://vault.characterva
 
 **AI buttons are disabled?** Select some text first. Every button except **Custom** stays dimmed until you do.
 
-**Still dimmed?** The toolbar says why. If the selection is too long, select less text or raise **Context Length** in **Settings → Sampler**. If Max Tokens is not below Context Length, fix that in **Settings → Sampler**.
+**Still dimmed?** The toolbar says why. If the selection is too long, select less text or raise **Context length** in **Settings → AI → Sampler**. If Max tokens is not below Context length, fix that in the same place.
 
 **Something else?** Check the [FAQ](https://vault.charactervault.app/docs/faq), ask on [Discord](https://discord.gg/T9jbbArPrF), or [open an issue](https://github.com/spaceman2408/CharacterVault/issues).
 
@@ -153,7 +175,7 @@ Bug reports and ideas are welcome on [GitHub Issues](https://github.com/spaceman
 
 ## Privacy
 
-Your cards and lorebooks stay in your browser. See the [Privacy](https://vault.charactervault.app/docs/privacy) notice for hosting and optional AI details.
+Your cards, lorebooks, personas, and chats stay in your browser. See the [Privacy](https://vault.charactervault.app/docs/privacy) notice for hosting and optional AI details.
 
 ## Support
 
