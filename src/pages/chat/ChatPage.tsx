@@ -135,11 +135,9 @@ function ChatView({ characterId, chatId }: { characterId: string; chatId: string
   }
   if (reveal !== placedReveal) {
     setPlacedReveal(reveal);
+    if (reveal) placeNode(reveal.id);
     const holder = reveal && items.find((item) => isSummary(item) && item.nodes.some((node) => node.id === reveal.id));
-    if (holder && isSummary(holder)) {
-      placeNode(reveal.id);
-      showOriginals(holder.node.id, true);
-    }
+    if (holder && isSummary(holder)) showOriginals(holder.node.id, true);
   }
   const pickedRange = useMemo(() => resolveRange(items, range), [items, range]);
   const picked = newSummary ? writingRange : pickedRange;
@@ -201,10 +199,12 @@ function ChatView({ characterId, chatId }: { characterId: string; chatId: string
   useLayoutEffect(() => {
     if (!reveal || reveal.n === revealedRef.current) return;
     revealedRef.current = reveal.n;
-    if (!items.some((item) => isSummary(item) && item.nodes.some((node) => node.id === reveal.id))) return;
+    const view = scrollRef.current;
+    const message = view?.querySelector<HTMLElement>(`[data-message="${CSS.escape(reveal.id)}"]`);
+    if (!view || !message) return;
     stickToBottomRef.current = false;
-    scrollRef.current?.querySelector(`[data-message="${CSS.escape(reveal.id)}"]`)?.scrollIntoView({ block: 'center' });
-  }, [items, reveal]);
+    message.scrollIntoView({ block: message.offsetHeight > view.clientHeight ? 'start' : 'center' });
+  }, [reveal]);
 
   useLayoutEffect(() => {
     if (savedSummary) scrollRef.current?.querySelector(`[data-summary="${CSS.escape(savedSummary.id)}"]`)?.scrollIntoView({ block: 'nearest' });
@@ -325,15 +325,22 @@ function ChatView({ characterId, chatId }: { characterId: string; chatId: string
     if (stickToBottomRef.current) showLatest();
   }, [showLatest]);
 
-  const { jumpTo, resumeBranch } = session;
-  const jumpToBranch = useCallback((nodeId: string) => {
-    stickToBottomRef.current = true;
-    void jumpTo(nodeId).then(() => {
-      showLatest();
-      setReveal((prev) => ({ id: nodeId, n: (prev?.n ?? 0) + 1 }));
-    });
+  const { openBranch, resumeBranch } = session;
+  const closePanelOnPhone = useCallback(() => {
     if (!window.matchMedia('(min-width: 1024px)').matches) closePanel();
-  }, [jumpTo, showLatest, closePanel]);
+  }, [closePanel]);
+  const goToBranch = useCallback((nodeId: string) => {
+    stickToBottomRef.current = true;
+    void openBranch(nodeId).then(showLatest);
+    closePanelOnPhone();
+  }, [openBranch, showLatest, closePanelOnPhone]);
+  const goToSplit = useCallback((nodeId: string) => {
+    stickToBottomRef.current = false;
+    const show = () => setReveal((prev) => ({ id: nodeId, n: (prev?.n ?? 0) + 1 }));
+    if (path.some((node) => node.id === nodeId)) show();
+    else void openBranch(nodeId).then(show);
+    closePanelOnPhone();
+  }, [path, openBranch, closePanelOnPhone]);
   const backToBranch = useCallback(() => {
     stickToBottomRef.current = true;
     void resumeBranch().then(showLatest);
@@ -858,7 +865,8 @@ function ChatView({ characterId, chatId }: { characterId: string; chatId: string
             names={names}
             focusParentId={branchFocus?.parentId}
             busy={busy}
-            onJump={jumpToBranch}
+            onOpen={goToBranch}
+            onShowSplit={goToSplit}
             onBack={backToBranch}
             onClose={closePanel}
           />

@@ -8,13 +8,10 @@ export {
   greetingsFromSpec,
   greetingForPersona,
   joinContinuation,
-  subtreeActivity,
   subtreeIds,
   subtreeSizes,
   rememberedLeaf,
   moveLeaf,
-  branchOutline,
-  type BranchRun,
   type ChatLeafState,
   type ChatTree,
 } from './chatTree';

@@ -1,8 +1,9 @@
 // @vitest-environment jsdom
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { cleanup, fireEvent, render, screen, within } from '@testing-library/react';
+import { cleanup, fireEvent, render, screen } from '@testing-library/react';
 import type { VaultChatNode } from '../../../src/db/characterTypes';
-import { buildChatTree, resolveActivePath } from '../../../src/services/chat';
+import { buildChatTree, chatBranches, resolveActivePath } from '../../../src/services/chat';
+import { branchGraph } from '../../../src/pages/chat/branchGraph';
 import { ChatBranchesPanel } from '../../../src/pages/chat/ChatBranchesPanel';
 
 afterEach(() => {
@@ -10,128 +11,86 @@ afterEach(() => {
   vi.restoreAllMocks();
 });
 
-function deepTree() {
-  const nodes: VaultChatNode[] = [];
-  function add(id: string, parentId: string | null) {
-    nodes.push({
-      id, parentId, chatId: 'chat', role: 'character', activeSwipe: 0,
-      swipes: [id], createdAt: new Date(nodes.length * 1000).toISOString(),
-    });
-  }
-  add('root', null);
-  let parent = 'root';
-  for (let i = 1; i <= 10; i++) {
-    add(`main-${i}`, parent);
-    add(`side-${i}`, parent);
-    parent = `main-${i}`;
-  }
-  add('ending', parent);
-  return buildChatTree(nodes);
-}
-
-const tree = deepTree();
-const numberedTree = buildChatTree([null, '1', '1', '3', '3', '5', '5', '7', '7'].map((parentId, index) => ({
-  id: String(index + 1),
-  parentId,
-  chatId: 'chat', role: 'character' as const, activeSwipe: 0,
-  swipes: [`Card ${index + 1}`], createdAt: new Date(index * 1000).toISOString(),
-})));
+let clock = 0;
+const node = (id: string, parentId: string | null, extra: Partial<VaultChatNode> = {}): VaultChatNode => ({
+  id, parentId, chatId: 'chat', role: 'character', activeSwipe: 0, swipes: [`Text ${id}`],
+  createdAt: new Date(++clock * 1000).toISOString(), ...extra,
+});
+const nodes = [
+  node('m1', null), node('m2', 'm1'), node('m3', 'm2'),
+  node('v1', 'm1', { branch: { name: 'Victory route' } }), node('v2', 'v1'),
+  node('d1', 'v1', { branch: {} }),
+  node('e1', 'd1', { branch: {}, role: 'user', userName: 'Lee', swipes: ['I am {{user}}'] }),
+  node('l1', 'm2', { branch: {} }),
+];
+const tree = buildChatTree(nodes);
 const props = {
-  tree, path: resolveActivePath(tree, 'ending'), chat: null, busy: false,
-  names: { user: 'You', char: 'Ava' }, onClose: vi.fn(), onBack: vi.fn(),
+  tree, path: resolveActivePath(tree, 'd1'), chat: null, busy: false, names: { user: 'You', char: 'Ava' },
+  onOpen: vi.fn(), onShowSplit: vi.fn(), onBack: vi.fn(), onClose: vi.fn(),
 };
-const card = (text: string) => screen.getByText(text).closest('button')!;
-const trail = () => within(screen.getByRole('navigation', { name: 'Current path' }));
+const row = (text: string) => screen.getByText(text).closest('li')!;
+const open = (text: string) => screen.getByText(text).closest('button')!;
 
 describe('ChatBranchesPanel', () => {
-  it('keeps the original author and user macros on older branches', () => {
-    const saved = buildChatTree(Array.from(numberedTree.byId.values(), node =>
-      node.id === '5' ? { ...node, role: 'user', userName: 'Lee', swipes: ['I am {{user}}'] } : node));
-    render(<ChatBranchesPanel {...props} tree={saved} path={resolveActivePath(saved, '5')} onJump={vi.fn()} />);
-    expect(within(card('I am Lee')).getByText('Lee')).toBeTruthy();
-    expect(trail().getByRole('button', { current: 'location', name: /I am Lee/ })).toBeTruthy();
+  it('lists whole branches with their own messages, and marks the current one', () => {
+    render(<ChatBranchesPanel {...props} />);
+    expect(screen.getAllByRole('listitem').map((item) => item.textContent)).toEqual([
+      expect.stringMatching(/^MainText m13 messages/),
+      expect.stringMatching(/^Victory routeText v12 messages.*Branched at message 1 of Main$/),
+      expect.stringMatching(/^Text d1Here1 message ·.*Branched at message 2 of Victory route$/),
+      expect.stringMatching(/^I am Lee1 message ·.*Branched at message 3 of Text d1$/),
+      expect.stringMatching(/^Text l11 message ·.*Branched at message 2 of Main$/),
+    ]);
+    expect(open('Text d1').getAttribute('aria-current')).toBe('true');
+    expect(document.querySelectorAll('[aria-current]')).toHaveLength(1);
   });
 
-  it('scrolls only the branch list when #5 is revealed after collapsing #1', () => {
-    const onJump = vi.fn();
-    render(<ChatBranchesPanel {...props} tree={numberedTree} path={resolveActivePath(numberedTree, '5')} onJump={onJump} />);
-    const list = card('Card 1').closest<HTMLElement>('.overflow-y-auto')!;
-    fireEvent.click(screen.getByRole('button', { name: 'Hide 2 replies to branch #1' }));
-    expect(screen.queryByText('Card 5')).toBeNull();
-    vi.spyOn(list, 'getBoundingClientRect').mockReturnValue(new DOMRect(0, 100, 400, 500));
-    vi.spyOn(HTMLButtonElement.prototype, 'getBoundingClientRect').mockReturnValue(new DOMRect(0, 900, 350, 100));
-    fireEvent.click(trail().getByRole('button', { name: /Locate branch #5:/ }));
-    expect(list.scrollTop).toBe(600);
-    expect(document.activeElement).toBe(card('Card 5'));
-    expect(card('Card 5').getAttribute('aria-current')).toBe('true');
-    expect(onJump).not.toHaveBeenCalled();
+  it('opens a branch, and goes to its split separately', () => {
+    const onOpen = vi.fn();
+    const onShowSplit = vi.fn();
+    const { rerender } = render(<ChatBranchesPanel {...props} onOpen={onOpen} onShowSplit={onShowSplit} />);
+    fireEvent.click(open('Main'));
+    fireEvent.click(screen.getByRole('button', { name: 'Branched at message 2 of Victory route' }));
+    expect(onOpen.mock.calls).toEqual([['m1']]);
+    expect(onShowSplit.mock.calls).toEqual([['v1']]);
+    rerender(<ChatBranchesPanel {...props} busy onOpen={onOpen} onShowSplit={onShowSplit} />);
+    fireEvent.click(open('Main'));
+    fireEvent.click(screen.getByRole('button', { name: 'Branched at message 2 of Victory route' }));
+    expect([onOpen.mock.calls.length, onShowSplit.mock.calls.length]).toEqual([1, 1]);
   });
 
-  it('focuses an already visible Parent #7 without scrolling or leaving #9', () => {
-    const onJump = vi.fn();
-    render(<ChatBranchesPanel {...props} tree={numberedTree} path={resolveActivePath(numberedTree, '9')} onJump={onJump} />);
-    const parent = card('Card 7');
-    const list = parent.closest<HTMLElement>('.overflow-y-auto')!;
-    list.scrollTop = 450;
-    vi.spyOn(list, 'getBoundingClientRect').mockReturnValue(new DOMRect(0, 100, 400, 500));
-    vi.spyOn(parent, 'getBoundingClientRect').mockReturnValue(new DOMRect(0, 150, 350, 100));
-    parent.scrollIntoView = vi.fn();
-    fireEvent.click(within(card('Card 9').parentElement!).getByRole('button', { name: 'Parent #7' }));
-    expect(parent.scrollIntoView).not.toHaveBeenCalled();
-    expect(list.scrollTop).toBe(450);
-    expect(document.activeElement).toBe(parent);
-    expect(trail().getByRole('button', { current: 'location' }).textContent).toBe('#9');
-    expect(onJump).not.toHaveBeenCalled();
+  it('counts a spot in the middle of a branch as that branch', () => {
+    render(<ChatBranchesPanel {...props} path={resolveActivePath(tree, 'm2')} />);
+    expect(row('Main').textContent).toContain('Here');
   });
 
-  it('caps indentation and focuses the correct parent without jumping', () => {
-    const onJump = vi.fn();
-    render(<ChatBranchesPanel {...props} onJump={onJump} />);
-    let indents = 0;
-    for (let el = card('main-10').parentElement; el; el = el.parentElement) {
-      if (el.classList.contains('border-l-2')) indents++;
-    }
-    expect(indents).toBe(3);
-    fireEvent.click(within(card('main-10').parentElement!).getByRole('button', { name: 'Parent #10' }));
-    expect(document.activeElement).toBe(card('main-9'));
-    expect(onJump).not.toHaveBeenCalled();
-    fireEvent.click(card('main-9'));
-    fireEvent.click(card('main-10'));
-    expect(onJump.mock.calls).toEqual([['main-9'], ['ending']]);
+  it('scrolls the list, not the page, to the branches of a message', () => {
+    vi.spyOn(HTMLElement.prototype, 'getBoundingClientRect').mockImplementation(function (this: HTMLElement) {
+      return this.dataset.split === 'm2' ? new DOMRect(0, 900, 350, 100) : new DOMRect(0, 100, 400, 500);
+    });
+    render(<ChatBranchesPanel {...props} focusParentId="m2" />);
+    expect(screen.getByRole('list').scrollTop).toBe(800);
   });
 
-  it('preserves nested folds and reveals the hidden current card from the breadcrumb', () => {
-    const onJump = vi.fn();
-    render(<ChatBranchesPanel {...props} onJump={onJump} />);
-    const toggle = (n: number) => screen.getByRole('button', { name: new RegExp(`replies to branch #${n}\\b`) });
-    fireEvent.click(toggle(6));
-    fireEvent.click(toggle(3));
-    expect(toggle(3).getAttribute('aria-expanded')).toBe('false');
-    expect(toggle(3).textContent).toContain('Current path');
-    expect(screen.queryByText('main-3')).toBeNull();
-    expect(card('side-2')).toBeTruthy();
-    fireEvent.click(toggle(3));
-    expect(toggle(3).getAttribute('aria-expanded')).toBe('true');
-    expect(toggle(6).getAttribute('aria-expanded')).toBe('false');
-    expect(screen.queryByText('main-10')).toBeNull();
-    expect(trail().getAllByRole('button')).toHaveLength(11);
-    fireEvent.click(trail().getByRole('button', { current: 'location', name: /main-10/ }));
-    expect(card('main-10').getAttribute('aria-current')).toBe('true');
-    expect(document.activeElement).toBe(card('main-10'));
-    expect(onJump).not.toHaveBeenCalled();
+  it('says so when there is nothing to show', () => {
+    const plain = buildChatTree(nodes.slice(0, 3));
+    render(<ChatBranchesPanel {...props} tree={plain} path={resolveActivePath(plain, 'm3')} />);
+    expect(screen.queryByRole('list')).toBeNull();
+    expect(screen.getByText(/No branches yet/)).toBeTruthy();
   });
+});
 
-  it('updates the path after switching and prevents busy jumps', () => {
-    const onJump = vi.fn();
-    const { rerender } = render(<ChatBranchesPanel {...props} onJump={onJump} />);
-    fireEvent.click(card('side-4'));
-    expect(onJump).toHaveBeenCalledWith('side-4');
-    rerender(<ChatBranchesPanel {...props} path={resolveActivePath(tree, 'side-4')} busy onJump={onJump} />);
-    expect(trail().getAllByRole('button')).toHaveLength(5);
-    expect(trail().getByRole('button', { current: 'location' }).getAttribute('aria-label')).toContain('side-4');
-    expect(screen.getByText('Here').closest('button')).toBe(card('side-4'));
-    expect(card('main-10').hasAttribute('aria-current')).toBe(false);
-    fireEvent.click(card('main-10'));
-    expect(onJump).toHaveBeenCalledTimes(1);
-  });
+it('draws a line past every branch that has more to come, lit up to the current one', () => {
+  const { list, byMessage } = chatBranches(tree);
+  const lines = (current: string) => branchGraph(list, byMessage.get(current)).map(({ branch, lane, active, through, below }) => [
+    branch.id, lane, active ? 'on' : 'off', through.map((l) => `${l.lane}${l.active ? '*' : ''}`).join(' '), below ? `${below.lane}${below.active ? '*' : ''}` : '',
+  ]);
+  expect(lines('d1')).toEqual([
+    ['m1', 0, 'on', '', '0*'],
+    ['v1', 1, 'on', '0', '1*'],
+    ['d1', 2, 'on', '0', '2'],
+    ['e1', 3, 'off', '0', ''],
+    ['l1', 1, 'off', '', ''],
+  ]);
+  expect(lines('l1').map((line) => line[3])).toEqual(['', '0*', '0*', '0*', '']);
 });

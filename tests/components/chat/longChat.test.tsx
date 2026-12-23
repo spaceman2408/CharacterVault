@@ -188,16 +188,19 @@ it('opens at an unsaved summary and keeps it on the page', async () => {
   expect(screen.getByDisplayValue('More of it')).toBe(box);
 });
 
-it('reaches back to a summary opened from the Branches panel', async () => {
+it('reaches back to where a branch split off, inside a summary or not', async () => {
   nodes[140] = { ...nodes[140], summary: { startId: 'm5', text: 'Early on.' } };
-  nodes.push(node(50, 49, 'twig'), node(100, 99, 'a-twig'));
+  nodes.push({ ...node(50, 49, 'twig'), branch: {} }, { ...node(300, 299, 'later-twig'), branch: {} });
   vi.spyOn(chatService, 'setActiveLeaf').mockResolvedValue(undefined as never);
   await open();
   expect(document.querySelector('[data-summary="m140"]')).toBeNull();
   fireEvent.click(screen.getByRole('button', { name: 'Branches' }));
-  await act(async () => void fireEvent.click(screen.getAllByRole('button', { name: /View messages/ })[1]));
+  expect(shown()).not.toContain('m299');
+  await act(async () => void fireEvent.click(screen.getByRole('button', { name: 'Branched at message 300 of Main' })));
+  expect(shown()).toContain('m299');
+  await act(async () => void fireEvent.click(screen.getByRole('button', { name: 'Branched at message 50 of Main' })));
   expect(document.querySelector('[data-summary="m140"]')).not.toBeNull();
-  expect(shown()).toContain('m50');
+  expect(shown()).toContain('m49');
 });
 
 it('draws an opened summary as you scroll through it, and leaves it open', async () => {

@@ -141,3 +141,13 @@ it('asks for no reply in a chat deleted in another tab', async () => {
   expect(request).not.toHaveBeenCalled();
   expect(session.current.error).toBe('This was deleted in another tab, so nothing was sent.');
 });
+
+it('opens a branch at its own last message, not in a branch that came off it', async () => {
+  vi.spyOn(chatService, 'setActiveLeaf').mockResolvedValue(null);
+  const branched = [...nodes, node('c', 'b', 'character', 'Main ends.'), { ...node('d', 'b', 'character', 'Twig.'), branch: {} }];
+  const { result } = renderHook(() => useChatSession(
+    { ...opening, loaded: { chat: { ...chat, activeLeafId: 'd', leafVisits: { b: '8', d: '9' } }, nodes: branched } }, character));
+  await act(() => result.current.openBranch('a'));
+  expect(result.current.path.map((n) => n.id)).toEqual(['a', 'b', 'c']);
+  expect(chatService.setActiveLeaf).toHaveBeenCalledWith('chat', 'c', true);
+});

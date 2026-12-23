@@ -94,20 +94,6 @@ export function subtreeSizes(tree: ChatTree): Map<string, number> {
   return sizes;
 }
 
-/** When anything in each node's subtree was last visited or, if never visited, written. */
-export function subtreeActivity(tree: ChatTree, visits: Record<string, string> | undefined): Map<string, string> {
-  const latest = new Map<string, string>();
-  for (const node of childrenFirst(tree)) {
-    let at = visits?.[node.id] ?? node.createdAt;
-    for (const child of childrenOf(tree, node.id)) {
-      const below = latest.get(child.id);
-      if (below && below > at) at = below;
-    }
-    latest.set(node.id, at);
-  }
-  return latest;
-}
-
 /** Adds text after an existing message the way a continuation reads, with a space only where needed. */
 export function joinContinuation(original: string, addition: string): string {
   if (!original || !addition) return original + addition;
@@ -159,26 +145,4 @@ export function restoredLeafState(current: ChatLeafState, before: ChatLeafState)
     previousLeafId: before.previousLeafId ?? null,
     leafVisits: { ...before.leafVisits, ...current.leafVisits },
   };
-}
-
-/** A stretch of messages from a split (or the start) to the next split or the end. */
-export interface BranchRun {
-  startId: string;
-  endId: string;
-  length: number;
-  children: BranchRun[];
-}
-
-export function branchOutline(tree: ChatTree): BranchRun[] {
-  const run = (startId: string): BranchRun => {
-    let endId = startId;
-    let length = 1;
-    for (;;) {
-      const kids = childrenOf(tree, endId);
-      if (kids.length !== 1) return { startId, endId, length, children: kids.map((kid) => run(kid.id)) };
-      endId = kids[0].id;
-      length += 1;
-    }
-  };
-  return childrenOf(tree, null).map((root) => run(root.id));
 }

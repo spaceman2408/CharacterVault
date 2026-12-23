@@ -29,6 +29,7 @@ import {
   assembleChatPrompt,
   buildChatTree,
   buildSummaryRequest,
+  chatBranches,
   chatService,
   childrenOf,
   foldSummaries,
@@ -153,8 +154,8 @@ export interface ChatSession {
   switchBranch: (nodeId: string, delta: number) => Promise<void>;
   /** Back to where the chat was before the last jump between branches. */
   resumeBranch: () => Promise<void>;
-  /** Opens a branch: an ending goes there, a split point reopens where its branch was left. */
-  jumpTo: (nodeId: string) => Promise<void>;
+  /** Opens the branch a message belongs to, at that branch's own last message. */
+  openBranch: (nodeId: string) => Promise<void>;
   setAuthorsNote: (note: ChatAuthorsNote) => Promise<void>;
   /** Sets this chat's persona; undefined follows the default from the Persona Vault. */
   setPersona: (personaId: string | undefined) => Promise<void>;
@@ -831,12 +832,10 @@ export function useChatSession(opening: ChatOpening, character: Character | null
     if (leaf) await setLeaf(rememberedLeaf(tree, chatRef.current?.leafVisits, leaf.id), true);
   }, [currentPath, setLeaf]);
 
-  const jumpTo = useCallback(
+  const openBranch = useCallback(
     async (nodeId: string) => {
-      const tree = buildChatTree(nodesRef.current);
-      if (!tree.byId.has(nodeId)) return;
-      const target = childrenOf(tree, nodeId).length > 0 ? rememberedLeaf(tree, chatRef.current?.leafVisits, nodeId) : nodeId;
-      await setLeaf(target, true);
+      const last = chatBranches(buildChatTree(nodesRef.current)).byMessage.get(nodeId)?.nodes.at(-1);
+      if (last) await setLeaf(last.id, true);
     },
     [setLeaf],
   );
@@ -896,7 +895,7 @@ export function useChatSession(opening: ChatOpening, character: Character | null
     branchFrom,
     switchBranch,
     resumeBranch,
-    jumpTo,
+    openBranch,
     setAuthorsNote,
     setPersona,
     renameChat,
