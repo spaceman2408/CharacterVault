@@ -126,14 +126,7 @@ export function diffBookChanges(
   for (const entry of proposed.entries ?? []) {
     const before = beforeById.get(entry.id);
     if (!before) {
-      changes.push({
-        id: `entry-added:${entry.id}`,
-        kind: 'entry-added',
-        entryId: entry.id,
-        title: entryTitle(entry),
-        keys: [...(entry.keys ?? [])],
-        content: entry.content ?? '',
-      });
+      changes.push(entryAdded(entry));
     } else if (JSON.stringify(before) !== JSON.stringify(entry)) {
       changes.push(entryUpdate(before, entry));
     }
@@ -156,6 +149,17 @@ export function diffBookChanges(
     changes.push({ id: 'book-settings', kind: 'book-settings', summary });
   }
   return changes;
+}
+
+function entryAdded(entry: LorebookEntry): AgentReviewChange {
+  return {
+    id: `entry-added:${entry.id}`,
+    kind: 'entry-added',
+    entryId: entry.id,
+    title: entryTitle(entry),
+    keys: [...(entry.keys ?? [])],
+    content: entry.content ?? '',
+  };
 }
 
 function entryUpdate(before: LorebookEntry, after: LorebookEntry): AgentReviewChange {
@@ -300,7 +304,9 @@ function rebaseBookChanges(
       const before = find(original, change.entryId);
       const after = find(proposed, change.entryId);
       const current = find(latest, change.entryId);
-      if (!before || !after || !current) return [];
+      if (!before || !after) return [];
+      // You deleted what the run was editing: it stays deleted unless you approve.
+      if (!current) return [{ ...entryAdded(after), conflict: true }];
       const { merged, changed, conflict } = mergeEntry(before, after, current);
       return changed ? [{ ...entryUpdate(current, merged), ...(conflict && { conflict }) }] : [];
     }

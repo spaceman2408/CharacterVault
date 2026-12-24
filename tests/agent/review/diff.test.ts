@@ -326,6 +326,18 @@ describe('live-base merging', () => {
     expect(merged).toBeUndefined();
   });
 
+  it('offers an entry back when you deleted what the run edited, denied until you approve', () => {
+    const payload = {
+      originalBook: book([entry({ id: 1, content: 'Old.' })]),
+      proposedBook: book([entry({ id: 1, content: 'New.' })]),
+    };
+    const changes = reviewLorebookChanges(payload, book());
+    expect(changes).toMatchObject([{ id: 'entry-added:1', content: 'New.', conflict: true }]);
+    expect(applyLorebookReview(payload, defaultDecisions(changes), book())).toBeNull();
+    const approved = applyLorebookReview(payload, { 'entry-added:1': { approved: true } }, book());
+    expect(approved?.entries).toMatchObject([{ id: 1, content: 'New.' }]);
+  });
+
   it('writes a character run onto the latest card so edits made during the run survive', () => {
     const payload = {
       originalSpec: spec(),

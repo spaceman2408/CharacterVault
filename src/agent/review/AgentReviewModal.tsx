@@ -40,7 +40,13 @@ interface AgentReviewModalProps {
 
 function changeTitle(change: AgentReviewChange): { label: string; detail: string } {
   const title = describeChange(change);
-  return change.conflict ? { ...title, detail: 'You changed this too. Approve to replace yours.' } : title;
+  if (!change.conflict) return title;
+  return {
+    ...title,
+    detail: change.kind === 'entry-added'
+      ? 'You deleted this. Approve to bring it back.'
+      : 'You changed this too. Approve to replace yours.',
+  };
 }
 
 function describeChange(change: AgentReviewChange): { label: string; detail: string } {
