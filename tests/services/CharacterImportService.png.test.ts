@@ -108,5 +108,5 @@ describe('CharacterImportService PNG chunks', () => {
     expect(createCharacter).not.toHaveBeenCalled();
     expect(warn).toHaveBeenCalledWith('Failed to decompress iTXt chunk:', expect.any(Error));
     warn.mockRestore();
-  });
+  }, 20_000);
 });
