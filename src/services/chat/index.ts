@@ -45,6 +45,7 @@ export {
   type AssembleChatPromptInput,
   type AssembledChatPrompt,
   type ChatGenerationMode,
+  type ChatGuide,
 } from './assembleChatPrompt';
 export {
   activationEvents,

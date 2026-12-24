@@ -526,3 +526,42 @@ describe('branch navigation', () => {
     expect(pruned).toEqual({ activeLeafId: 'u1', leafVisits: { a2: 'T2', u1: 'T3' }, previousLeafId: null });
   });
 });
+
+describe('guides', () => {
+  const characterBook = { entries: [{ id: 1, keys: ['dragon'], content: 'Dragon lore', enabled: true, insertion_order: 0, extensions: {} }], extensions: {} };
+  const assemble = (template: string, text: string, mode: 'reply' | 'impersonate' = 'reply') => assembleChatPrompt({
+    mode, path: [node('root', null, 0, 'Hi')], names: { char: 'Ava', user: 'Sam' }, preset: cloneDefaultChatPreset(),
+    sampler: DEFAULT_SETTINGS.sampler, character: { data: { spec, characterBook } } as never, guide: { template, text },
+  });
+  const last = (prompt: ReturnType<typeof assemble>) => prompt.messages.at(-1)?.content;
+
+  it('fills the text in last, macros and dollar signs included', () => {
+    expect(last(assemble('[Do: {{input}}]', '{{char}} pays $& now'))).toBe('[Do: Ava pays $& now]');
+  });
+
+  it('still sends the text when the prompt has no place for it', () => {
+    expect(last(assemble('Follow this:', 'She lies'))).toBe('Follow this:\nShe lies');
+  });
+
+  it('goes after the impersonate prompt', () => {
+    const prompt = assemble('In first person. {{input}}', '', 'impersonate');
+    expect(prompt.parts.slice(-2).map((p) => p.section)).toEqual(['nudge', 'guide']);
+    expect(last(prompt)).toBe('In first person.');
+    expect(prompt.tokens).toBe(prompt.parts.reduce((sum, p) => sum + p.tokens, 0));
+  });
+
+  it('triggers lorebook entries', () => {
+    expect(assemble('{{input}}', 'A dragon lands').worldInfo?.scan.activated[0]).toMatchObject({ source: 'Guide' });
+    expect(assemble('{{input}}', 'Rain').worldInfo?.scan.activated).toHaveLength(0);
+  });
+
+  it('saves only prompts that were changed', () => {
+    expect(normalizeChatSettings({})).toMatchObject({ guides: true, impersonatePerson: 'first' });
+    const saved = normalizeChatSettings({
+      guides: false, impersonatePerson: 'nobody', guidePrompt: '  ', personPrompts: { second: 'You: {{input}}', third: ' ' },
+    });
+    expect(saved).toMatchObject({ guides: false, impersonatePerson: 'first', personPrompts: { second: 'You: {{input}}' } });
+    expect(saved).not.toHaveProperty('guidePrompt');
+    expect(Object.keys(saved.personPrompts ?? {})).toEqual(['second']);
+  });
+});

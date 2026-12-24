@@ -1087,6 +1087,10 @@ export type ChatWidth = 'narrow' | 'default' | 'wide';
 
 export const CHAT_WIDTHS: readonly ChatWidth[] = ['narrow', 'default', 'wide'];
 
+export type ChatPerson = 'first' | 'second' | 'third';
+
+export const CHAT_PERSONS: readonly ChatPerson[] = ['first', 'second', 'third'];
+
 export interface ChatSettings {
   presets: ChatPreset[];
   activePresetId: UUID;
@@ -1100,6 +1104,13 @@ export interface ChatSettings {
   enterToSend: boolean;
   /** Ask before sending as a different persona than the chat's last message, unless the chat is locked. */
   personaWarning: boolean;
+  /** Off: no guide buttons, and Impersonate only writes from an empty box. */
+  guides: boolean;
+  /** Missing = DEFAULT_GUIDE_PROMPT. */
+  guidePrompt?: string;
+  impersonatePerson: ChatPerson;
+  /** A missing one = DEFAULT_PERSON_PROMPTS. */
+  personPrompts?: Partial<Record<ChatPerson, string>>;
   /** Missing = DEFAULT_SUMMARY_PROMPT. */
   summaryPrompt?: string;
   /** Missing = the chat's own AI. */
@@ -1172,6 +1183,16 @@ export const DEFAULT_CHAT_PRESET: ChatPreset = {
   promptOrder: DEFAULT_CHAT_PROMPT_ORDER.map(defaultChatBlock),
 };
 
+/** Adapted from Guided Generations by Samueras (GPL-3.0): https://github.com/Samueras/GuidedGenerations-Extension */
+export const DEFAULT_GUIDE_PROMPT = '[Take the following into special consideration for your next message: {{input}}]';
+
+/** Naming the text as this reply's action matters: added bare, models read it as already done and write someone else's turn. */
+export const DEFAULT_PERSON_PROMPTS: Record<ChatPerson, string> = {
+  first: 'Write only as {{user}}, in first person perspective from {{user}}. What {{user}} does in this reply: {{input}}',
+  second: 'Write only as {{user}}, in second person perspective from {{user}}, using you/yours for {{user}}. What {{user}} does in this reply: {{input}}',
+  third: 'Write only as {{user}}, in third person perspective from {{user}}, using third-person pronouns for {{user}}. What {{user}} does in this reply: {{input}}',
+};
+
 export const DEFAULT_SUMMARY_PROMPT = `You are keeping the record of an ongoing roleplay between {{char}} and {{user}}. Your summary will replace the messages below, so anything you leave out is forgotten.
 
 Write what happened, in order, in past tense and third person, as plain paragraphs without headings. Aim for about a tenth of the length of the messages. Keep:
@@ -1199,6 +1220,8 @@ export const DEFAULT_CHAT_SETTINGS: ChatSettings = {
   logToConsole: false,
   enterToSend: true,
   personaWarning: true,
+  guides: true,
+  impersonatePerson: 'first',
   summaryReminder: false,
   summaryInterval: SUMMARY_INTERVAL.default,
 };

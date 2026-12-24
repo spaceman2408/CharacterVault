@@ -29,6 +29,8 @@ export interface ChatWorldInfoInput {
   contextLength: number;
   persona?: string;
   trigger: WorldInfoTrigger;
+  /** Text typed to steer this generation; it can activate entries too. */
+  guide?: string;
   random?: () => number;
 }
 
@@ -89,6 +91,7 @@ export function resolveChatWorldInfo(input: ChatWorldInfoInput): ChatWorldInfoRe
     settings: input.preset.worldInfo,
     contextLength: input.contextLength,
     trigger: input.trigger,
+    guide: macro(input.guide ?? ''),
     timed,
     macro,
     random: input.random,

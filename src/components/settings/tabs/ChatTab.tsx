@@ -27,6 +27,7 @@ import {
 } from '../../../services/chat/chatPresetTransfer';
 import { ConfirmDialog } from '../../ui/ConfirmDialog';
 import { CharacterNoteEditor } from '../components/CharacterNoteEditor';
+import { GuideSettings } from '../components/GuideSettings';
 import { PromptOrder } from '../components/PromptOrder';
 import { SettingsGroup } from '../components/SettingsGroup';
 import { SummarySettings } from '../components/SummarySettings';
@@ -744,6 +745,7 @@ export const ChatTab: React.FC<SettingsTabProps> = ({ draft, setDraft, helpers, 
         />
       </SettingsGroup>
 
+      <GuideSettings draft={draft} setDraft={setDraft} />
       <SummarySettings draft={draft} setDraft={setDraft} helpers={helpers} />
     </div>
   );

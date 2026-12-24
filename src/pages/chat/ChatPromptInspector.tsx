@@ -20,6 +20,7 @@ const SECTION_LABELS: Record<ChatPromptSection, string> = {
   characterNote: "Character's note",
   summary: 'Summaries',
   nudge: 'Continue / impersonate prompt',
+  guide: 'Guide',
 };
 
 const MODE_LABELS: Record<ChatGenerationMode, string> = {
@@ -37,7 +38,7 @@ interface Group {
 }
 
 const GROUPS: Group[] = [
-  { label: 'System & instructions', dot: 'bg-slate-400', edge: 'border-l-slate-400', sections: ['main', 'postHistory', 'nudge'] },
+  { label: 'System & instructions', dot: 'bg-slate-400', edge: 'border-l-slate-400', sections: ['main', 'postHistory', 'nudge', 'guide'] },
   { label: 'Character card', dot: 'bg-rose-500', edge: 'border-l-rose-500', sections: ['description', 'personality', 'scenario', 'characterNote'] },
   { label: 'Example messages', dot: 'bg-orange-400', edge: 'border-l-orange-400', sections: ['examples'] },
   { label: 'Persona', dot: 'bg-fuchsia-500', edge: 'border-l-fuchsia-500', sections: ['persona'] },
@@ -399,10 +400,12 @@ export function ChatPromptInspector({ preview, lastSent, message, onClose }: Cha
 interface ChatTokenMeterProps {
   prompt: AssembledChatPrompt | null;
   active: boolean;
+  /** On phones, show only the tokens used. */
+  compact?: boolean;
   onClick: () => void;
 }
 
-export function ChatTokenMeter({ prompt, active, onClick }: ChatTokenMeterProps): React.ReactElement | null {
+export function ChatTokenMeter({ prompt, active, compact, onClick }: ChatTokenMeterProps): React.ReactElement | null {
   if (!prompt) return null;
   const share = Math.min(100, (prompt.tokens / Math.max(1, prompt.inputBudget)) * 100);
   const olderMessages = prompt.history.total - prompt.history.included;
@@ -420,10 +423,13 @@ export function ChatTokenMeter({ prompt, active, onClick }: ChatTokenMeterProps)
         active ? 'bg-accent-soft text-accent' : 'text-fg-subtle hover:text-fg-muted hover:bg-hover'
       }`}
     >
-      <span className="h-1 w-16 rounded-full bg-muted overflow-hidden">
+      <span className={`h-1 w-16 rounded-full bg-muted overflow-hidden ${compact ? 'max-sm:hidden' : ''}`}>
         <span className={`block h-full ${usageTone(prompt.tokens, prompt.inputBudget)}`} style={{ width: `${share}%` }} />
       </span>
-      ~{number.format(prompt.tokens)} / {number.format(prompt.inputBudget)}
+      <span>
+        ~{number.format(prompt.tokens)}
+        <span className={compact ? 'max-sm:hidden' : undefined}> / {number.format(prompt.inputBudget)}</span>
+      </span>
       {leftOut && <span className="text-warning">· trimmed</span>}
     </button>
   );

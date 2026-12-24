@@ -276,6 +276,25 @@ export class ChatService {
     }));
   }
 
+  /**
+   * Writes a swipe over with another, extras included, and shows it. Null when the message is gone
+   * or, given `expected`, when the swipe no longer reads that.
+   */
+  replaceSwipe(nodeId: string, index: number, text: string, extras: SwipeExtras = {}, expected?: string): Promise<VaultChatNode | null> {
+    let found = false;
+    return this.patchNode(nodeId, (node) => {
+      if (index < 0 || index >= node.swipes.length || (expected !== undefined && node.swipes[index] !== expected)) return null;
+      found = true;
+      return {
+        swipes: node.swipes.map((swipe, i) => (i === index ? text : swipe)),
+        activeSwipe: index,
+        activations: withActivations(node, index, extras.activations ?? []),
+        reasoning: withReasoning(node, index, extras.reasoning ?? ''),
+        stats: withSwipeValue(node.stats, node.swipes.length, index, extras.stats ?? null),
+      };
+    }).then((node) => (found ? node : null));
+  }
+
   /** Extras are added to what the swipe already recorded (a continued message). */
   setSwipeText(nodeId: string, index: number, text: string, extras: SwipeExtras = {}): Promise<VaultChatNode | null> {
     return this.patchNode(nodeId, (node) => {

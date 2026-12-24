@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { act, cleanup, renderHook } from '@testing-library/react';
-import { afterEach, beforeEach, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { characterDb } from '../../../src/db/CharacterDatabase';
 import { DEFAULT_SETTINGS, type Character, type VaultChatNode } from '../../../src/db/characterTypes';
 import type { ChatOpening } from '../../../src/pages/chat/chatOpening';
@@ -202,4 +202,92 @@ it('shows a new branch name, and catches up when the branch is gone', async () =
   vi.mocked(chatService.loadChanges).mockResolvedValue(changedElsewhere);
   await act(() => session.current.renameBranch('d', 'Newer'));
   expect(shown(session)).toBe('a');
+});
+
+describe('guides', () => {
+  const reply = { ...node('c', 'b', 'character', 'First.'), swipes: ['First.', 'Second.'], activeSwipe: 1, reasoning: [null, 'Because.'] };
+  const openReply = () => renderHook(() => useChatSession(
+    { ...opening, loaded: { chat: { ...chat, activeLeafId: 'c' }, nodes: [...nodes, reply] } }, character)).result;
+  const answer = (content: string) => vi.spyOn(AIService.prototype, 'chat').mockResolvedValue({ content } as never);
+  const lastMessage = (request: { mock: { calls: unknown[][] } }) => (request.mock.calls[0][0] as { content: string }[]).at(-1)?.content;
+
+  beforeEach(() => {
+    vi.spyOn(chatService, 'addSwipe').mockImplementation(async (_id, text) => ({ ...reply, swipes: [...reply.swipes, text], activeSwipe: 2 }));
+    vi.spyOn(chatService, 'replaceSwipe').mockImplementation(async (_id, index, text) => ({
+      ...reply, swipes: reply.swipes.map((swipe, i) => (i === index ? text : swipe)), activeSwipe: index,
+    }));
+  });
+
+  it('sends the text as an instruction and never as a message', async () => {
+    const request = answer('Guided.');
+    const session = open();
+    await act(() => session.current.guide('reply', 'She lies'));
+    expect(lastMessage(request)).toBe('[Take the following into special consideration for your next message: She lies]');
+    expect(chatService.addNode).toHaveBeenCalledOnce();
+    expect(chatService.addNode).toHaveBeenCalledWith('chat', 'b', 'character', 'Guided.', expect.anything());
+  });
+
+  it('impersonates in the chosen person, with or without text', async () => {
+    vi.mocked(characterSettingsService.getChatSettings).mockResolvedValue(normalizeChatSettings({ impersonatePerson: 'third' }));
+    const request = answer('User waves.');
+    const session = open();
+    await act(() => session.current.impersonate(''));
+    expect(lastMessage(request)).toBe('Write only as User, in third person perspective from User, using third-person pronouns for User. What User does in this reply:');
+  });
+
+  it('leaves impersonate as it was while guides are off', async () => {
+    vi.mocked(characterSettingsService.getChatSettings).mockResolvedValue(normalizeChatSettings({ guides: false }));
+    const request = answer('I wave.');
+    const session = open();
+    await act(() => session.current.impersonate(''));
+    expect(lastMessage(request)).toMatch(/^\[Write your next reply from the point of view of User/);
+  });
+
+  it('replaces the reply being shown, and brings it back on undo', async () => {
+    answer('Third.');
+    const session = openReply();
+    await act(() => session.current.guide('regenerate', 'She lies'));
+    expect(session.current.path.at(-1)?.swipes).toEqual(['First.', 'Third.']);
+    expect(session.current.canUndoReplace).toBe(true);
+    await act(() => session.current.undoReplace());
+    expect(chatService.replaceSwipe).toHaveBeenLastCalledWith('c', 1, 'Second.', expect.objectContaining({ reasoning: 'Because.' }), 'Third.');
+    expect(session.current.path.at(-1)?.swipes).toEqual(['First.', 'Second.']);
+    expect(session.current.canUndoReplace).toBe(false);
+  });
+
+  it.each(['stopped', 'cut off'])('keeps the old reply when the new one is %s', async (end) => {
+    const session = openReply();
+    vi.spyOn(AIService.prototype, 'chat').mockImplementation(async (_messages, _tools, onChunk?: OnChunk) => {
+      onChunk?.({ content: 'Half a' });
+      if (end === 'stopped') session.current.stop();
+      throw new Error('gone');
+    });
+    await act(() => session.current.guide('regenerate', 'She lies'));
+    expect(chatService.replaceSwipe).not.toHaveBeenCalled();
+    expect(session.current.path.at(-1)?.swipes).toEqual(['First.', 'Second.', 'Half a']);
+  });
+
+  it('keeps the old reply when the chat was left before the new one arrived', async () => {
+    let leave = () => {};
+    vi.spyOn(AIService.prototype, 'chat').mockImplementation(async (_messages, _tools, onChunk?: OnChunk) => {
+      onChunk?.({ content: 'Half a' });
+      leave();
+      return { content: 'Half a reply.' } as never;
+    });
+    const { result, unmount } = renderHook(() => useChatSession(
+      { ...opening, loaded: { chat: { ...chat, activeLeafId: 'c' }, nodes: [...nodes, reply] } }, character));
+    leave = unmount;
+    await result.current.guide('regenerate', 'She lies');
+    expect(chatService.replaceSwipe).not.toHaveBeenCalled();
+    expect(chatService.addSwipe).toHaveBeenCalledWith('c', 'Half a', expect.anything());
+  });
+
+  it('never rewrites the greeting', async () => {
+    const request = answer('No.');
+    const { result } = renderHook(() => useChatSession(
+      { ...opening, loaded: { chat: { ...chat, activeLeafId: 'a' }, nodes: [nodes[0]] } }, character));
+    await act(() => result.current.guide('regenerate', 'Shorter'));
+    await act(() => result.current.guide('swipe', 'Shorter'));
+    expect(request).not.toHaveBeenCalled();
+  });
 });

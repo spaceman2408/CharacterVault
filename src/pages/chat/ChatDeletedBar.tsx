@@ -1,17 +1,16 @@
 import React from 'react';
 import { X } from 'lucide-react';
-import { countMessages } from '../../services/chat';
 
 interface ChatDeletedBarProps {
-  count: number;
+  label: string;
   onUndo: () => void;
   onDismiss: () => void;
 }
 
-export function ChatDeletedBar({ count, onUndo, onDismiss }: ChatDeletedBarProps): React.ReactElement {
+export function ChatDeletedBar({ label, onUndo, onDismiss }: ChatDeletedBarProps): React.ReactElement {
   return (
     <div role="status" className="flex items-center gap-1 rounded-xl border border-border bg-surface py-1 pl-4 pr-1 text-sm text-fg-muted">
-      <span className="flex-1">Deleted {countMessages(count)}</span>
+      <span className="flex-1">{label}</span>
       <button onClick={onUndo} className="rounded-lg px-3 py-1.5 font-semibold text-accent transition-colors hover:bg-accent-soft">
         Undo
       </button>

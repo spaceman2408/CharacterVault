@@ -70,3 +70,19 @@ it('keeps the typed message when it could not be sent', async () => {
   await act(async () => void fireEvent.click(screen.getByRole('button', { name: 'Send' })));
   expect(box.value).toBe('Do not lose me');
 });
+
+it('keeps the guide in the box, and recovers text that was cleared', async () => {
+  const box = screen.getByRole<HTMLTextAreaElement>('textbox', { name: 'Message' });
+  expect(screen.queryByRole('button', { name: 'Guide reply' })).toBeNull();
+  fireEvent.change(box, { target: { value: 'She lies' } });
+  await act(async () => void fireEvent.click(screen.getByRole('button', { name: 'Guide regenerate' })));
+  expect(box.value).toBe('She lies');
+  fireEvent.click(screen.getByRole('button', { name: 'Clear' }));
+  expect(box.value).toBe('');
+  fireEvent.change(box, { target: { value: 'Half a thought' } });
+  fireEvent.click(screen.getByRole('button', { name: 'Recover text' }));
+  fireEvent.click(screen.getByRole('button', { name: 'She lies' }));
+  expect(box.value).toBe('She lies');
+  fireEvent.click(screen.getByRole('button', { name: 'Recover text' }));
+  expect(screen.getByRole('button', { name: 'Half a thought' })).toBeTruthy();
+});

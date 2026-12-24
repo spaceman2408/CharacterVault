@@ -2,7 +2,7 @@ import React, { memo, useCallback, useEffect, useLayoutEffect, useMemo, useRef, 
 import { CornerUpLeft, LocateFixed, Maximize, Minus, PanelRight, Plus, X } from 'lucide-react';
 import { PortalTarget } from '../../components/ui/PortalTarget';
 import type { VaultChat, VaultChatNode } from '../../db/characterTypes';
-import type { ChatBranch, ChatTree, MacroNames } from '../../services/chat';
+import { countMessages, type ChatBranch, type ChatTree, type MacroNames } from '../../services/chat';
 import { branchLayout, branchLine, type BoxSize, type BranchLayout } from './branchLayout';
 import { centerOn, fitAll, keepOnScreen, showArea, zoomAt, type Area, type CanvasView, type Size } from './canvasView';
 import { ChatBranchCard, type ChatBranchActions } from './ChatBranchCard';
@@ -317,7 +317,7 @@ export const ChatBranchCanvas = memo(function ChatBranchCanvas({
               <div className="pointer-events-none absolute inset-x-0 bottom-0 flex flex-col items-center gap-2 p-4 pb-[max(1rem,env(safe-area-inset-bottom))] *:pointer-events-auto">
                 {deletedCount > 0 && !busy && (
                   <div className="w-full max-w-md">
-                    <ChatDeletedBar count={deletedCount} onUndo={onUndo} onDismiss={onDismissDeleted} />
+                    <ChatDeletedBar label={`Deleted ${countMessages(deletedCount)}`} onUndo={onUndo} onDismiss={onDismissDeleted} />
                   </div>
                 )}
                 <div className="flex overflow-hidden rounded-xl border border-border bg-surface shadow-lg">

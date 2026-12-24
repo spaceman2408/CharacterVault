@@ -46,6 +46,7 @@
 
 - **Talk to your characters**: chat with a card right where you write it. Fix the card and the next reply uses the change
 - **Swipes and branches**: ask for another reply, or branch from any message and come back to either path later
+- **Guides**: type what should happen and have the next reply, a new swipe, a rewrite, or your own turn follow it
 - **Personas**: a library of who you are, with a portrait and description. Lock one to a chat, or switch whenever you like
 - **Summaries**: fold older messages into a summary so long stories still fit. The originals can always be restored
 - **Full control of the prompt**: lorebooks, author's notes, and prompt presets, plus an inspector that shows what the AI reads
@@ -187,6 +188,10 @@ New to NanoGPT or Synthetic? Signing up with a referral link also helps the proj
 
 - [NanoGPT](https://nano-gpt.com/r/6YU364c4): 5% off your usage.
 - [Synthetic](https://synthetic.new/?referral=eZOSi642hhtJQM7): $10 in subscription credit when you subscribe (doesn't stack with other offers).
+
+## Credits
+
+Chat guides are inspired by [Guided Generations](https://github.com/Samueras/GuidedGenerations-Extension) by Samueras (GPL-3.0). The default guide prompts are adapted from it.
 
 ## License
 

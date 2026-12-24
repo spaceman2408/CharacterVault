@@ -9,10 +9,13 @@ import type {
 } from '../../db/characterTypes';
 import {
   DEFAULT_CHAT_PRESET,
+  CHAT_PERSONS,
   CHAT_STYLES,
   CHAT_TEXT_SCALE,
   CHAT_WIDTHS,
   DEFAULT_CHAT_WORLD_INFO,
+  DEFAULT_GUIDE_PROMPT,
+  DEFAULT_PERSON_PROMPTS,
   DEFAULT_SUMMARY_PROMPT,
   SUMMARY_INTERVAL,
   DEFAULT_CHAT_PROMPT_ORDER,
@@ -146,6 +149,12 @@ export function cloneDefaultChatPreset(): ChatPreset {
   };
 }
 
+/** Undefined when blank or unchanged, so the default applies. */
+function editedPrompt(raw: unknown, fallback: string): string | undefined {
+  const text = typeof raw === 'string' ? raw.trim() : '';
+  return text && text !== fallback ? text : undefined;
+}
+
 export function normalizeChatSettings(raw: unknown): ChatSettings {
   const s = (raw && typeof raw === 'object' ? raw : {}) as Partial<ChatSettings>;
   const ids = new Set<string>();
@@ -161,7 +170,12 @@ export function normalizeChatSettings(raw: unknown): ChatSettings {
     typeof s.activePresetId === 'string' && ids.has(s.activePresetId) ? s.activePresetId : presets[0].id;
   const personaLibrary = normalizePersonaLibrary(s.personaLibrary, s.persona);
   const { name, description } = activePersona(personaLibrary);
-  const summaryPrompt = typeof s.summaryPrompt === 'string' ? s.summaryPrompt.trim() : '';
+  const summaryPrompt = editedPrompt(s.summaryPrompt, DEFAULT_SUMMARY_PROMPT);
+  const guidePrompt = editedPrompt(s.guidePrompt, DEFAULT_GUIDE_PROMPT);
+  const personPrompts = Object.fromEntries(CHAT_PERSONS.flatMap((person) => {
+    const text = editedPrompt(s.personPrompts?.[person], DEFAULT_PERSON_PROMPTS[person]);
+    return text ? [[person, text]] : [];
+  }));
   const summaryModel = normalizeModelBinding(s.summaryModel);
   return {
     presets,
@@ -174,7 +188,11 @@ export function normalizeChatSettings(raw: unknown): ChatSettings {
     logToConsole: s.logToConsole === true,
     enterToSend: s.enterToSend !== false,
     personaWarning: s.personaWarning !== false,
-    ...(summaryPrompt && summaryPrompt !== DEFAULT_SUMMARY_PROMPT ? { summaryPrompt } : {}),
+    guides: s.guides !== false,
+    ...(guidePrompt ? { guidePrompt } : {}),
+    impersonatePerson: CHAT_PERSONS.find((person) => person === s.impersonatePerson) ?? 'first',
+    ...(Object.keys(personPrompts).length ? { personPrompts } : {}),
+    ...(summaryPrompt ? { summaryPrompt } : {}),
     ...(summaryModel ? { summaryModel } : {}),
     summaryReminder: s.summaryReminder === true,
     summaryInterval: intIn(s.summaryInterval, SUMMARY_INTERVAL.default, SUMMARY_INTERVAL.min, SUMMARY_INTERVAL.max),

@@ -81,7 +81,7 @@ export const ChatPathMessage = memo(function ChatPathMessage({
     if (draft.reasoning) reasoning = reasoning ? `${reasoning}\n\n${draft.reasoning}` : draft.reasoning;
   }
 
-  const swipeCount = node.swipes.length + (draft?.mode === 'swipe' ? 1 : 0);
+  const swipeCount = node.swipes.length + (draft?.mode === 'swipe' && !draft.replaces ? 1 : 0);
   const showSwipes = isCharacter && isTip && (isGreeting ? node.swipes.length > 1 : true);
 
   return (
@@ -103,7 +103,7 @@ export const ChatPathMessage = memo(function ChatPathMessage({
       swipes={
         showSwipes
           ? {
-              index: draft?.mode === 'swipe' ? swipeCount - 1 : node.activeSwipe,
+              index: draft?.mode === 'swipe' && !draft.replaces ? swipeCount - 1 : node.activeSwipe,
               count: swipeCount,
               onPrev: () => void actions.setSwipe(node.id, node.activeSwipe - 1),
               onNext: () => actions.runAtBottom(() => actions.swipeNext(node.id)),

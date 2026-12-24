@@ -16,6 +16,8 @@ export interface WorldInfoScanInput {
   settings: ChatWorldInfoSettings;
   contextLength: number;
   trigger: WorldInfoTrigger;
+  /** Scanned for every entry, whatever its scan depth. */
+  guide?: string;
   timed?: ReadonlyMap<string, TimedStatus>;
   matchTexts?: Partial<Record<MatchSource, string>>;
   /** Fills macros in keys and content. */
@@ -119,6 +121,7 @@ export function scanWorldInfo(input: WorldInfoScanInput): WorldInfoScanResult {
   const textFor = (entry: WorldInfoEntry): ScanText[] => {
     const text = chatText(entry.scanDepth ?? (settings.scanDepth + extraDepth));
     const parts = text ? [{ text, source: 'Chat' }] : [];
+    if (input.guide) parts.push({ text: input.guide, source: 'Guide' });
     if (recursing) parts.push(...recursionBuffer);
     for (const sourceName of entry.matchSources) {
       const extra = matchTexts[sourceName];

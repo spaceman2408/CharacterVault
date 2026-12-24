@@ -87,6 +87,7 @@ export const SETTINGS_TABS: SettingsTabModule[] = [
       { id: 'chat-world-info', label: 'World info' },
       { id: 'chat-prompts', label: 'Prompts' },
       { id: 'chat-prompt-order', label: 'Prompt order' },
+      { id: 'chat-guides', label: 'Guides' },
       { id: 'chat-summaries', label: 'Summaries' },
     ],
     Component: ChatTab,

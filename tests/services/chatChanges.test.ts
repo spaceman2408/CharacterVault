@@ -50,3 +50,19 @@ it('saves no message after one that was deleted, or in a deleted chat', async ()
   expect((await send())?.parentId).toBe('b');
   expect(add).toHaveBeenCalledOnce();
 });
+
+it('writes over one swipe with its details, only while it still reads as expected', async () => {
+  vi.spyOn(characterDb, 'transaction')
+    .mockImplementation((async (...args: unknown[]) => (args.at(-1) as () => Promise<unknown>)()) as never);
+  vi.spyOn(characterDb.chats, 'update').mockResolvedValue(1);
+  const update = vi.spyOn(characterDb.chatNodes, 'update').mockResolvedValue(1);
+  const saved = { ...node('b', 'a'), swipes: ['one', 'two'], activeSwipe: 1, reasoning: ['why one', 'why two'], activations: [['x'], ['y']] };
+  vi.spyOn(characterDb.chatNodes, 'get').mockResolvedValue(saved);
+
+  expect(await chatService.replaceSwipe('b', 0, 'new', {}, 'edited since')).toBeNull();
+  expect(await chatService.replaceSwipe('b', 2, 'new')).toBeNull();
+  expect(update).not.toHaveBeenCalled();
+  expect(await chatService.replaceSwipe('b', 0, 'new', { activations: ['z'] }, 'one')).toMatchObject({
+    swipes: ['new', 'two'], activeSwipe: 0, reasoning: [null, 'why two'], activations: [['z'], ['y']],
+  });
+});

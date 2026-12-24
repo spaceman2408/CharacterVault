@@ -1,5 +1,7 @@
 const PREFIX = 'cv-chat-unsent:';
 const EDIT_PREFIX = 'cv-chat-edit:';
+const GUIDES_PREFIX = 'cv-chat-guides:';
+const GUIDES_KEPT = 10;
 
 /** Text typed in a chat's message box but not sent, kept in this browser only. */
 export function loadUnsentText(chatId: string): string {
@@ -60,9 +62,32 @@ export function saveUnsavedSummary(chatId: string, startId: string, endId: strin
   saveUnsavedEdit(chatId, NEW_SUMMARY, `${startId}|${endId}`, text.trim() ? text : null);
 }
 
+/** Text used as a guide, or taken out of the box, newest first. */
+export function loadRecentGuides(chatId: string): string[] {
+  try {
+    const saved: unknown = JSON.parse(localStorage.getItem(GUIDES_PREFIX + chatId) ?? '[]');
+    return Array.isArray(saved) ? saved.filter((text) => typeof text === 'string') : [];
+  } catch {
+    return [];
+  }
+}
+
+export function addRecentGuide(chatId: string, recent: readonly string[], text: string): string[] {
+  const added = text.trim();
+  if (!added) return [...recent];
+  const next = [added, ...recent.filter((item) => item !== added)].slice(0, GUIDES_KEPT);
+  try {
+    localStorage.setItem(GUIDES_PREFIX + chatId, JSON.stringify(next));
+  } catch {
+    // Storage full or blocked: the list still lives in the page until it closes.
+  }
+  return next;
+}
+
 export function clearUnsentText(chatIds: readonly string[]): void {
   for (const id of chatIds) saveUnsentText(id, '');
   try {
+    for (const id of chatIds) localStorage.removeItem(GUIDES_PREFIX + id);
     for (const key of Object.keys(localStorage)) {
       if (chatIds.some((id) => key.startsWith(`${EDIT_PREFIX}${id}:`))) localStorage.removeItem(key);
     }

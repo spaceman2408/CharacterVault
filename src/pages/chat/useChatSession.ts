@@ -16,7 +16,13 @@ import type {
   VaultChat,
   VaultChatNode,
 } from '../../db/characterTypes';
-import { DEFAULT_SETTINGS, DEFAULT_SUMMARY_PROMPT, normalizeRoleplayHighlight } from '../../db/characterTypes';
+import {
+  DEFAULT_GUIDE_PROMPT,
+  DEFAULT_PERSON_PROMPTS,
+  DEFAULT_SETTINGS,
+  DEFAULT_SUMMARY_PROMPT,
+  normalizeRoleplayHighlight,
+} from '../../db/characterTypes';
 import { computeResponseStats } from '../../components/ai/utils';
 import { AIService } from '../../services/AIService';
 import { applyModelBinding } from '../../services/resolveOperationConfig';
@@ -56,6 +62,9 @@ import {
 
 export type GenerationMode = ChatGenerationMode;
 
+/** Regenerate writes over the swipe being shown; swipe adds one. */
+export type GuideMode = 'reply' | 'swipe' | 'regenerate';
+
 export interface SentPrompt extends AssembledChatPrompt {
   sentAt: string;
 }
@@ -66,6 +75,8 @@ export interface ChatDraft {
   nodeId: string | null;
   text: string;
   reasoning: string;
+  /** A swipe that takes the place of the one being shown. */
+  replaces?: boolean;
 }
 
 export interface SummaryDraft {
@@ -80,6 +91,12 @@ interface DeletedMessages {
   before: ChatLeafState;
   /** The chat was somewhere else, so undoing must not move it. */
   elsewhere?: boolean;
+}
+
+interface ReplacedSwipe {
+  /** The message before it changed. */
+  node: VaultChatNode;
+  text: string;
 }
 
 export interface ChatSession {
@@ -106,6 +123,8 @@ export interface ChatSession {
   width: ChatWidth;
   enterToSend: boolean;
   personaWarning: boolean;
+  /** The Guide buttons setting. */
+  guides: boolean;
   /** The editor's roleplay colors, reused for chat text. */
   roleplay: RoleplayHighlightSettings;
   /** The app's AI settings; null while loading. */
@@ -130,7 +149,14 @@ export interface ChatSession {
   swipeNext: (nodeId: string) => Promise<void>;
   regenerate: () => Promise<void>;
   continueLast: () => Promise<void>;
-  impersonate: () => Promise<string | null>;
+  /** Text to steer it is only used while guides are on. */
+  impersonate: (text: string) => Promise<string | null>;
+  /** Writes the character's next message, or the latest one again, following the text. */
+  guide: (mode: GuideMode, text: string) => Promise<void>;
+  /** True while the reply a guided regenerate wrote over can be brought back. */
+  canUndoReplace: boolean;
+  undoReplace: () => Promise<void>;
+  dismissReplaced: () => void;
   /** Edits the given swipe, else the active one. */
   editMessage: (nodeId: string, text: string, swipe?: number) => Promise<void>;
   /** Saves an edit to your message, then rewrites the reply: a swipe on the latest reply, else a new branch. */
@@ -186,6 +212,7 @@ export function useChatSession(opening: ChatOpening, character: Character | null
   const [summaryDraft, setSummaryDraft] = useState<SummaryDraft | null>(null);
   const [summaryError, setSummaryError] = useState<string | null>(null);
   const [deleted, setDeleted] = useState<DeletedMessages | null>(null);
+  const [replaced, setReplaced] = useState<ReplacedSwipe | null>(null);
   const [overflow, setOverflow] = useState(0);
   const characterId = character?.id;
   const attached = useLiveQuery(async () => characterId ? loadAttachedBooks(characterId) : [], [characterId], opening.attached);
@@ -372,7 +399,7 @@ export function useChatSession(opening: ChatOpening, character: Character | null
   );
 
   const run = useCallback(
-    async (mode: GenerationMode): Promise<string | null> => {
+    async (mode: GenerationMode, guideText?: string, replaces = false): Promise<string | null> => {
       const currentChat = chatRef.current;
       if (!currentChat || !characterId || currentChat.characterId !== characterId || busyRef.current) return null;
 
@@ -386,9 +413,11 @@ export function useChatSession(opening: ChatOpening, character: Character | null
       setOverflow(0);
       setNeedsSetup(false);
       setDeleted(null);
+      setReplaced(null);
       setIsGenerating(true);
       stoppedRef.current = false;
       let streamed = '';
+      let cutOff = false;
       const save = <T,>(saved: T | null): T => {
         if (saved) return saved;
         staleRef.current = true;
@@ -424,6 +453,12 @@ export function useChatSession(opening: ChatOpening, character: Character | null
           sampler: runSampler,
           persona: runPersona.description,
           authorsNote: currentChat.authorsNote,
+          guide: guideText === undefined || !chatSettings.guides ? undefined : {
+            text: guideText,
+            template: mode === 'impersonate'
+              ? chatSettings.personPrompts?.[chatSettings.impersonatePerson] ?? DEFAULT_PERSON_PROMPTS[chatSettings.impersonatePerson]
+              : chatSettings.guidePrompt ?? DEFAULT_GUIDE_PROMPT,
+          },
         });
         setOverflow(runPreset.worldInfo.alertOnOverflow ? prompt.worldInfo?.scan.dropped ?? 0 : 0);
         const messages = prompt.messages;
@@ -438,7 +473,7 @@ export function useChatSession(opening: ChatOpening, character: Character | null
         let thinking = '';
         const requestStartTime = Date.now();
         let firstTokenTime: number | null = null;
-        setDraft({ mode, nodeId, text: '', reasoning: '' });
+        setDraft({ mode, nodeId, text: '', reasoning: '', replaces });
 
         let result: Awaited<ReturnType<AIService['chat']>> | null = null;
         try {
@@ -447,11 +482,12 @@ export function useChatSession(opening: ChatOpening, character: Character | null
             firstTokenTime ??= Date.now();
             streamed += chunk.content ?? '';
             thinking += chunk.reasoning ?? '';
-            setDraft({ mode, nodeId, text: streamed, reasoning: thinking });
+            setDraft({ mode, nodeId, text: streamed, reasoning: thinking, replaces });
           }, { includeUsage: true });
         } catch (err) {
           if (!stoppedRef.current) {
             if (!streamed.trim()) throw err;
+            cutOff = true;
             if (mountedRef.current) setError(`The reply was cut off: ${errorMessage(err)}`);
           }
         } finally {
@@ -523,6 +559,10 @@ export function useChatSession(opening: ChatOpening, character: Character | null
             ...extras, userName: personaName(runPersona),
           }));
           if (mountedRef.current) commit([...nodesRef.current, node], node.id);
+        } else if (mode === 'swipe' && target && replaces && !cutOff && !stoppedRef.current && mountedRef.current) {
+          // Unfinished, or with no one there to undo it, the reply falls through and becomes its own swipe.
+          replaceNode(save(await chatService.replaceSwipe(target.id, target.activeSwipe, text, extras)));
+          setReplaced({ node: target, text });
         } else if (mode === 'swipe' && target) {
           replaceNode(save(await chatService.addSwipe(target.id, text, extras)));
         } else if (mode === 'continue' && target) {
@@ -690,7 +730,35 @@ export function useChatSession(opening: ChatOpening, character: Character | null
     await run('continue');
   }, [run]);
 
-  const impersonate = useCallback(() => run('impersonate'), [run]);
+  const impersonate = useCallback((text: string) => run('impersonate', text), [run]);
+
+  const guide = useCallback(
+    async (mode: GuideMode, text: string) => {
+      if (!text.trim()) return;
+      if (mode === 'reply') await run('reply', text);
+      else if (currentPath().at(-1)?.parentId) await run('swipe', text, mode === 'regenerate');
+    },
+    [currentPath, run],
+  );
+
+  const undoReplace = useCallback(async () => {
+    if (!replaced || busyRef.current) return;
+    setReplaced(null);
+    const { node, text } = replaced;
+    const index = node.activeSwipe;
+    replaceNode(await chatService.replaceSwipe(node.id, index, activeText(node), {
+      activations: node.activations?.[index] ?? undefined,
+      reasoning: node.reasoning?.[index] ?? undefined,
+      stats: node.stats?.[index] ?? undefined,
+    }, text));
+  }, [replaceNode, replaced]);
+
+  const dismissReplaced = useCallback(() => setReplaced(null), []);
+
+  /** Editing, deleting or leaving the new reply takes the offer away. */
+  const canUndoReplace = !!replaced && path.some(
+    (node) => node.id === replaced.node.id && node.swipes[replaced.node.activeSwipe] === replaced.text,
+  );
 
   const editMessage = useCallback(
     async (nodeId: string, text: string, swipe?: number) => {
@@ -885,6 +953,7 @@ export function useChatSession(opening: ChatOpening, character: Character | null
     width: chatSettings?.width ?? 'default',
     enterToSend: chatSettings?.enterToSend ?? true,
     personaWarning: chatSettings?.personaWarning ?? true,
+    guides: chatSettings?.guides ?? true,
     roleplay,
     ai,
     sampler,
@@ -901,6 +970,10 @@ export function useChatSession(opening: ChatOpening, character: Character | null
     regenerate,
     continueLast,
     impersonate,
+    guide,
+    canUndoReplace,
+    undoReplace,
+    dismissReplaced,
     editMessage,
     editAndRegenerate,
     deleteMessage,

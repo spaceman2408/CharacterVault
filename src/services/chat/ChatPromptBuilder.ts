@@ -28,6 +28,8 @@ export interface ChatPromptInput {
   worldInfo?: WorldInfoInsertions;
   /** Sent last, after everything else (continue and impersonate instructions). */
   nudge?: string;
+  /** Sent after the nudge. */
+  guide?: string;
   authorsNote?: ChatAuthorsNote;
   characterNote?: CharacterNote;
 }
@@ -64,7 +66,8 @@ export type ChatPromptSection =
   | 'worldInfoDepth'
   | 'authorsNote'
   | 'characterNote'
-  | 'nudge';
+  | 'nudge'
+  | 'guide';
 
 export interface ChatPromptPart {
   label?: string;
@@ -99,6 +102,7 @@ export function buildChatPromptParts({
   persona = '',
   worldInfo,
   nudge,
+  guide,
   authorsNote = DEFAULT_CHAT_AUTHORS_NOTE,
   characterNote,
 }: ChatPromptInput): ChatPromptResult {
@@ -147,7 +151,7 @@ export function buildChatPromptParts({
   const enabled = new Set(preset.promptOrder.filter((b) => b.enabled).map((b) => b.id));
   enabled.add('history');
 
-  const tail = system('nudge', macro(nudge ?? ''));
+  const tail = [system('nudge', macro(nudge ?? '')), system('guide', macro(guide ?? ''))].filter((item) => item !== null);
 
   const inputBudget = AIService.inputTokenBudget(sampler);
   // World info placed at the author's note wraps the note, as in SillyTavern, even when the note is empty.
@@ -158,7 +162,7 @@ export function buildChatPromptParts({
   const noteRole = DEPTH_ROLES[authorsNote.position === 'chat' ? authorsNote.role : 0];
   const note = noteText ? part('authorsNote', { role: noteRole, content: noteText }) : null;
 
-  let budget = inputBudget - (tail?.tokens ?? 0) - (note?.tokens ?? 0);
+  let budget = inputBudget - tail.reduce((sum, item) => sum + item.tokens, 0) - (note?.tokens ?? 0);
   for (const [id, item] of Object.entries(fixed)) {
     if (item && enabled.has(id as ChatPromptBlockId)) budget -= item.tokens;
   }
@@ -240,7 +244,7 @@ export function buildChatPromptParts({
     const main = parts.findIndex((p) => p.section === 'main');
     parts.splice(main + 1, 0, note);
   }
-  if (tail) parts.push(tail);
+  parts.push(...tail);
 
   return {
     parts,

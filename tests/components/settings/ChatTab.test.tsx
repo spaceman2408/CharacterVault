@@ -50,3 +50,16 @@ it('lets a world info number be cleared and retyped', () => {
   fireEvent.blur(box);
   expect(box.value).toBe('100');
 });
+
+it('keeps a separate prompt for each person', () => {
+  const seen = setup();
+  const person = screen.getByLabelText('Impersonate in');
+  fireEvent.change(screen.getByLabelText('1st person prompt'), { target: { value: 'As I: {{input}}' } });
+  fireEvent.change(person, { target: { value: 'third' } });
+  expect(screen.getByLabelText<HTMLTextAreaElement>('3rd person prompt').value).toMatch(/in third person/);
+  fireEvent.change(person, { target: { value: 'first' } });
+  expect(screen.getByLabelText<HTMLTextAreaElement>('1st person prompt').value).toBe('As I: {{input}}');
+  expect(seen.draft.chat.personPrompts).toEqual({ first: 'As I: {{input}}' });
+  fireEvent.click(screen.getByRole('checkbox', { name: /Guide buttons/ }));
+  expect(screen.queryByLabelText('Guide prompt')).toBeNull();
+});

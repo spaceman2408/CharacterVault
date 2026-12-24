@@ -7,6 +7,18 @@ import type { MacroNames } from './macros';
 
 export type ChatGenerationMode = 'reply' | 'swipe' | 'continue' | 'impersonate';
 
+export interface ChatGuide {
+  /** `{{input}}` in it stands for the text. */
+  template: string;
+  text: string;
+}
+
+function fillGuide({ template, text }: ChatGuide): string {
+  const input = text.trim();
+  if (!/\{\{input\}\}/i.test(template)) return `${template}\n${input}`;
+  return template.replace(/\{\{input\}\}/gi, () => input);
+}
+
 export interface AssembledChatPrompt extends ChatPromptResult {
   mode: ChatGenerationMode;
   worldInfo: ChatWorldInfoResult | null;
@@ -27,6 +39,8 @@ export interface AssembleChatPromptInput {
   /** Persona description; the persona name is `names.user`. */
   persona?: string;
   authorsNote?: ChatAuthorsNote;
+  /** A one-time instruction sent last. */
+  guide?: ChatGuide;
   random?: () => number;
 }
 
@@ -40,6 +54,7 @@ export function assembleChatPrompt({
   sampler,
   persona = '',
   authorsNote,
+  guide,
   random,
 }: AssembleChatPromptInput): AssembledChatPrompt {
   const promptPath = mode === 'swipe' ? path.slice(0, -1) : path;
@@ -57,6 +72,7 @@ export function assembleChatPrompt({
     contextLength: sampler.contextLength,
     persona,
     trigger: mode === 'reply' ? 'normal' : mode,
+    guide: guide?.text,
     random,
   });
   const nudge =
@@ -72,6 +88,7 @@ export function assembleChatPrompt({
     persona,
     worldInfo: worldInfo?.insertions,
     nudge,
+    guide: guide && fillGuide(guide),
     authorsNote,
     characterNote: characterNote(character),
   });

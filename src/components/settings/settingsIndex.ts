@@ -250,6 +250,11 @@ export const SETTINGS_INDEX: SettingEntry[] = [
   ...group('chat', 'chat-prompt-order', 'Prompt order', [
     { id: 'chat-prompt-order-list', target: 'chat-prompt-order', label: 'Prompt order', keywords: 'blocks reorder chat' },
   ]),
+  ...group('chat', 'chat-guides', 'Guides', [
+    { id: 'chat-guides-on', label: 'Guide buttons', keywords: 'guided generations reply swipe regenerate steer recover' },
+    { id: 'chat-guide-prompt-row', target: 'chat-guides', label: 'Guide prompt', keywords: 'guided generations steer' },
+    { id: 'chat-person-row', target: 'chat-guides', label: 'Impersonate in 1st, 2nd or 3rd person', keywords: 'guided perspective first second third pov' },
+  ]),
   ...group('chat', 'chat-summaries', 'Summaries', [
     { id: 'chat-summary-prompt-row', label: 'Summary prompt', keywords: 'summarize memory recap' },
     { id: 'chat-summary-model-row', label: 'Model for summaries', keywords: 'summarize ai endpoint' },

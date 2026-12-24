@@ -17,6 +17,7 @@ import {
   chatBranches,
   chatService,
   childrenOf,
+  countMessages,
   isSummary,
   resolveRange,
   subtreeSizes,
@@ -31,6 +32,7 @@ import { CHAT_TEXT_SCALE, customRoleplayColor, type ChatStyle, type ChatWidth, t
 import { ChatAIMenu } from './ChatAIMenu';
 import { CHAT_TEXT, ChatMessageItem, type RangeSpot } from './ChatMessageItem';
 import { ChatDeletedBar } from './ChatDeletedBar';
+import { ChatGuideBar } from './ChatGuideBar';
 import { ChatGreetingsPanel } from './ChatGreetingsPanel';
 import { ChatPageHeader } from './ChatPageHeader';
 import { ChatPathMessage, type ChatMessageActions } from './ChatPathMessage';
@@ -46,9 +48,9 @@ import { ChatBranchCanvas } from './ChatBranchCanvas';
 import { ChatBranchesPanel } from './ChatBranchesPanel';
 import { ChatPromptInspector, ChatTokenMeter, type InspectedMessage } from './ChatPromptInspector';
 import { showEphemeralToast } from '../../utils/ephemeralToast';
-import { loadUnsavedSummary, loadUnsentText, saveUnsavedSummary, saveUnsentText } from '../../utils/chatUnsentText';
+import { addRecentGuide, loadRecentGuides, loadUnsavedSummary, loadUnsentText, saveUnsavedSummary, saveUnsentText } from '../../utils/chatUnsentText';
 import { openChat, releaseOpening } from './chatOpening';
-import { useChatSession } from './useChatSession';
+import { useChatSession, type GuideMode } from './useChatSession';
 import { DRAWN_WHOLE, useMessageWindow } from './useMessageWindow';
 import { useLiveCharacter } from './useLiveCharacter';
 import { useSharpPortrait } from './useSharpPortrait';
@@ -74,6 +76,7 @@ function ChatView({ characterId, chatId }: { characterId: string; chatId: string
   const session = useChatSession(opening, character);
   const [input, setInput] = useState(() => loadUnsentText(chatId));
   useEffect(() => saveUnsentText(chatId, input), [chatId, input]);
+  const [recentGuides, setRecentGuides] = useState(() => loadRecentGuides(chatId));
   const [settingsOpen, setSettingsOpen] = useState(false);
   const [settingsTab, setSettingsTab] = useState<'ai' | 'chat'>('chat');
   const [panel, setPanel] = useState<'inspector' | 'note' | 'branches' | 'greetings' | null>(null);
@@ -308,13 +311,25 @@ function ChatView({ characterId, chatId }: { characterId: string; chatId: string
     sendNow(input);
   };
 
-  const handleImpersonate = useCallback(async () => {
-    const text = await session.impersonate();
-    if (text) {
-      setInput(text);
-      inputRef.current?.focus();
-    }
-  }, [session]);
+  const keepGuide = () => setRecentGuides((recent) => addRecentGuide(chatId, recent, input));
+
+  /** Swaps the text in the box, keeping the old text recoverable. */
+  const replaceInput = (text: string) => {
+    keepGuide();
+    setInput(text);
+    inputRef.current?.focus();
+  };
+
+  const handleImpersonate = async () => {
+    const text = await session.impersonate(input);
+    if (text) replaceInput(text);
+  };
+
+  const handleGuide = (mode: GuideMode) => {
+    keepGuide();
+    showLatest();
+    void session.guide(mode, input);
+  };
 
   const handleNewChat = async () => {
     if (!character) return;
@@ -760,7 +775,12 @@ function ChatView({ characterId, chatId }: { characterId: string; chatId: string
           <footer className="shrink-0 border-t border-border bg-surface/80 backdrop-blur-xl">
             {session.deletedCount > 0 && !busy && (
               <div className={`${width} mx-auto px-4 sm:px-6 pt-2`}>
-                <ChatDeletedBar count={session.deletedCount} onUndo={undoDelete} onDismiss={session.dismissDeleted} />
+                <ChatDeletedBar label={`Deleted ${countMessages(session.deletedCount)}`} onUndo={undoDelete} onDismiss={session.dismissDeleted} />
+              </div>
+            )}
+            {session.canUndoReplace && !busy && (
+              <div className={`${width} mx-auto px-4 sm:px-6 pt-2`}>
+                <ChatDeletedBar label="Reply replaced" onUndo={() => void session.undoReplace()} onDismiss={session.dismissReplaced} />
               </div>
             )}
             {session.summaryError && !busy && (
@@ -799,10 +819,21 @@ function ChatView({ characterId, chatId }: { characterId: string; chatId: string
                 />
               </div>
             )}
-            <div className={`${width} mx-auto px-4 sm:px-6 pt-1.5 flex justify-end`}>
+            <div className={`${width} mx-auto px-4 sm:px-6 pt-1.5 flex items-center justify-end`}>
+              {session.guides && (
+                <ChatGuideBar
+                  hasText={input.trim() !== ''}
+                  busy={busy || !session.chat}
+                  canRewrite={lastRole === 'character' && !!leaf?.parentId && !leafHasChildren && !leafFolded}
+                  recent={recentGuides}
+                  onRecover={replaceInput}
+                  onGuide={handleGuide}
+                />
+              )}
               <ChatTokenMeter
                 prompt={session.preview}
                 active={panel === 'inspector'}
+                compact={session.guides}
                 onClick={() => togglePanel('inspector')}
               />
             </div>
@@ -818,7 +849,7 @@ function ChatView({ characterId, chatId }: { characterId: string; chatId: string
               />
               <button
                 onClick={() => void handleImpersonate()}
-                disabled={busy || !session.chat || input.trim() !== ''}
+                disabled={busy || !session.chat || (!session.guides && input.trim() !== '')}
                 className="p-2.5 rounded-xl text-fg-muted hover:text-accent hover:bg-accent-soft disabled:opacity-40 disabled:hover:bg-transparent disabled:hover:text-fg-muted transition-colors"
                 title="Impersonate"
                 aria-label="Impersonate"
@@ -856,6 +887,16 @@ function ChatView({ characterId, chatId }: { characterId: string; chatId: string
                 className={`flex-1 resize-none bg-transparent px-2 py-2 ${CHAT_TEXT} leading-relaxed outline-none! ${impersonating && !draft.text ? 'animate-pulse' : ''}`}
                 aria-label="Message"
               />
+              {session.guides && !busy && input.trim() !== '' && (
+                <button
+                  onClick={() => replaceInput('')}
+                  className="p-2.5 rounded-xl text-fg-muted hover:text-accent hover:bg-accent-soft transition-colors"
+                  title="Clear"
+                  aria-label="Clear"
+                >
+                  <X className="w-4 h-4" />
+                </button>
+              )}
               {busy ? (
                 <button
                   onClick={session.stop}
