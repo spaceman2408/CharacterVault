@@ -18,13 +18,18 @@ const ACTIVATION_PROPERTIES = {
   secondary_keys: { type: 'string', description: 'Comma-separated filter keys; sets selective' },
   selective: { type: 'boolean' },
   probability: { type: 'integer', description: '0–100 chance to insert once activated' },
-  excludeRecursion: { type: 'boolean', description: 'Other entries cannot unlock this one' },
+  excludeRecursion: { type: 'boolean', description: 'Non-recursable: other entries cannot unlock this one' },
   preventRecursion: { type: 'boolean', description: 'This entry does not unlock others' },
   delayUntilRecursion: { type: 'boolean', description: 'Activates only on recursive passes' },
   sticky: { type: 'integer', description: 'Messages it stays active after triggering; 0 = off' },
   cooldown: { type: 'integer', description: 'Messages before it can trigger again once it ends; 0 = off' },
   delay: { type: 'integer', description: 'Chat messages needed before it can trigger; 0 = off' },
 };
+
+/** `add_entry` explains these, and is always sent too. */
+const ACTIVATION_TYPES = Object.fromEntries(
+  Object.entries(ACTIVATION_PROPERTIES).map(([name, { type }]) => [name, { type }]),
+);
 
 const REPLACE_PROPERTIES = {
   new: { type: 'string', description: 'Replacement; empty deletes' },
@@ -53,10 +58,10 @@ export const LOREBOOK_TOOL_SPECS: readonly AgentToolSpec[] = [
   },
   {
     name: 'update_entry',
-    description: 'Change an entry. Omitted fields stay as they are; content replaces the whole body.',
+    description: 'Change an entry, with the same fields as add_entry. Omitted fields stay as they are; content replaces the whole body.',
     parameters: {
       type: 'object',
-      properties: { id: ENTRY_ID, ...ACTIVATION_PROPERTIES, content: { type: 'string', description: 'Full new body' } },
+      properties: { id: ENTRY_ID, ...ACTIVATION_TYPES, content: { type: 'string', description: 'Full new body' } },
       required: ['id'],
     },
   },

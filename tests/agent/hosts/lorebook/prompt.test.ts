@@ -6,7 +6,6 @@ import { LOREBOOK_TOOL_NAMES } from '../../../../src/agent/hosts/lorebook/tools'
 const TOOL_NAMES = [
   'list_entries',
   'read_entry',
-  'add_entry',
   'update_entry',
   'replace_in_entry',
   'delete_entry',
@@ -15,9 +14,7 @@ const TOOL_NAMES = [
   'audit_book',
   'read_recursion',
   'test_keys',
-  'excludeRecursion',
   'update_book_settings',
-  'insertion_order',
   'suggest_names',
   'suggest_places',
 ] as const;

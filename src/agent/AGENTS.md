@@ -20,6 +20,10 @@ Browser-side tool loop. The rest of the app imports **only** `src/agent/index.ts
 | `ui/` | `AgentChat`, the one chat for every item type, and what it is made of. `useAgentSession` passes settings to the session and shows it. `PersonaAgentChat` only adds the character picker around it. |
 | `items/` | What `AgentChat` needs to know about each item type: `characterItem`, `lorebookItem`, `personaItem` (host, suggestions, mentions, save rules). `saves.ts` holds the shared merge, conflict and deleted-item handling. A new item type starts here. |
 
+## Prompt size
+
+Instructions and tools go out with every request, so they stay under 5,000 tokens for each item type (`tests/agent/items/promptSize.test.ts`, app's own estimate, default skills on, empty item). Say each thing once: how a tool or its fields work goes in the tool spec, and the prompt only covers when to use it.
+
 ## Public API
 
 - `AgentChat` with `characterItem` or `lorebookItem` — the workspaces. Build the item in a `useMemo`; it reads settings itself.
