@@ -111,7 +111,10 @@ export function VegaBubble({ look, mascotRef, leaving, fadeMs, label, onClose, t
             <div className="min-w-0 flex-1 font-medium wrap-break-word">{title}</div>
             <button
               type="button"
-              onClick={onClose}
+              onClick={() => {
+                onClose();
+                mascotRef.current?.focus();
+              }}
               aria-label={`Close ${AGENT_NAME}'s message`}
               className="-mt-0.5 -mr-1.5 flex size-6 shrink-0 items-center justify-center rounded-full text-fg-muted hover:bg-accent-soft hover:text-fg pointer-coarse:-my-1.5 pointer-coarse:size-8"
             >

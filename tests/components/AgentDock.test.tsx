@@ -190,6 +190,7 @@ it('goes away by itself, but not while you type or after you have typed', () => 
   pass(20000);
   fireEvent.click(screen.getByRole('button', { name: `Close ${AGENT_NAME}'s message` }));
   expect(bubble()).toBeNull();
+  expect(document.activeElement).toBe(button());
   tap();
   expect(box().value).toBe('a blacksmith');
 });
@@ -254,6 +255,16 @@ it('speaks up once when a run ends, and stays quiet in a roleplay chat unless he
   expect(says('/', row('b', 'review'), row('a', 'review'))).toBeUndefined();
   expect(says('/chat/a/1', row('a', 'working'), row('a', 'finished'))).toBeUndefined();
   expect(says('/chat/a/1', row('a', 'working'), row('a', 'review'))).toBe('I have changes for you to check.');
+});
+
+it('does not claim to know which step a run is on', () => {
+  vi.useFakeTimers();
+  state.rows = [row('a', 'working')];
+  const { container } = show();
+  for (const ms of [2500, 6800, 7200]) {
+    pass(ms);
+    expect(container.querySelector('.vega-bubble')?.textContent).toBe('Working…');
+  }
 });
 
 it('giggles when poked over and over', () => {

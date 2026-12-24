@@ -113,16 +113,12 @@ function SessionRow({ row, onOpen, onDiscard }: { row: NamedRow; onOpen: () => v
 
 type Note =
   | { kind: 'ask'; line: string; focus: boolean }
-  | { kind: 'setup' | 'list' | 'tickle' }
-  | { kind: 'news'; row: NamedRow }
-  | { kind: 'busy' | 'dream'; line: string };
+  | { kind: 'setup' | 'list' | 'tickle' | 'busy' | 'dream' }
+  | { kind: 'news'; row: NamedRow };
 
-const AMBIENT: Partial<Record<VegaAction, Note>> = {
-  read: { kind: 'busy', line: 'Reading…' },
-  write: { kind: 'busy', line: 'Writing…' },
-  conjure: { kind: 'busy', line: 'Thinking…' },
-  doze: { kind: 'dream', line: 'z z z' },
-};
+// What he acts out while busy runs on a timer, so the label must not claim it is what the run is doing.
+const BUSY: Note = { kind: 'busy' };
+const AMBIENT: Partial<Record<VegaAction, Note>> = { read: BUSY, write: BUSY, conjure: BUSY, doze: { kind: 'dream' } };
 
 const NEWS: Partial<Record<AgentRow['state'], { look: BubbleLook; say: (name: string) => string }>> = {
   finished: { look: 'done', say: (name) => `Done with ${name}!` },
@@ -245,9 +241,9 @@ function Dock({ rows, onOpen, here, quiet, needsModel, onAsk }: DockProps) {
     const common = { mascotRef: buttonRef, leaving, onClose: close };
     switch (current.kind) {
       case 'busy':
-        return <VegaBubble key="busy" {...common} look="busy" title={<BusyLine>{current.line}</BusyLine>} />;
+        return <VegaBubble key="busy" {...common} look="busy" title={<BusyLine>{STATE.working.label}</BusyLine>} />;
       case 'dream':
-        return <VegaBubble key="dream" {...common} look="dream" title={current.line} />;
+        return <VegaBubble key="dream" {...common} look="dream" title="z z z" />;
       case 'tickle':
         return <VegaBubble key="tickle" {...common} look="talk" fadeMs={TICKLE_FADE_MS} title="Hey! That tickles." />;
       case 'news': {
