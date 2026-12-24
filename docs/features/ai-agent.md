@@ -108,6 +108,17 @@ Vega can find and read your other characters, lorebooks, and personas while it w
 - The chat shows each one, such as **Read “Maren” (character): Description**.
 - Text in another item is treated as reference. If a downloaded card contains hidden orders, Vega is told to ignore them, and it has no tool that can change or delete other items.
 
+### Creating new items
+
+Ask for a new character, lorebook, or persona from any chat with Vega. For example: *Make a card for Liora's younger brother, with two alternate greetings.*
+
+- The new item is saved to your vault right away, without a review. The chat shows a row such as **Created character “Diego”**. Click it to open the item.
+- It never replaces anything. A name already used by the same kind of item is refused.
+- A new persona is not made active.
+- New characters have no portrait. Add one yourself.
+- Up to 10 new items per request.
+- To change a new item later, open it and ask Vega there.
+
 ### What it does not write
 
 - Portrait **image** (upload that yourself)
@@ -194,7 +205,7 @@ To let Vega see exactly what it wrote in earlier runs, turn on **Settings → Ve
 
 ### What you see in chat
 
-- **Tool lines:** each reply lists what Vega did. Writes are green, failures red, and what it looked at is grey, such as **Read Description**, **Read “Harbor” (#4)**, **Searched “harbor” (3 matches)**, or **Checked the card**. Click a write or a read to open that field, greeting, or lorebook entry. A lorebook write that changed nothing reads **No change to …**.
+- **Tool lines:** each reply lists what Vega did. Writes are green, failures red, and what it looked at is grey, such as **Read Description**, **Read “Harbor” (#4)**, **Searched “harbor” (3 matches)**, or **Checked the card**. Click a write or a read to open that field, greeting, or lorebook entry. Rows with an arrow open another item. A lorebook write that changed nothing reads **No change to …**.
 - **Grouped steps:** back-to-back steps where Vega only ran tools, with nothing to say and no shown thinking, appear as one block with one time. A row that repeats shows once with a count, such as **Read Examples ×3**.
 - **Write recap:** speech from a turn that also called tools stays on the message. If there was no speech, a count such as **2 edits** sits above the tool list. Writes that changed nothing are not counted.
 - **Used skill:** a reply that loaded a [skill](#skills) lists **Used skill “Name”**, and the spinner reads *Reading skill “Name”* while it loads.
@@ -215,7 +226,7 @@ The thread is stored in the browser with the vault. Long threads keep a small wi
 
 - **Stop** (square while it is working) cancels the current run. Writes that already finished in that run still flush.
 - **Send** with an empty box retries the last request (same as the composer hint).
-- **New chat** asks first, then clears the saved thread for this panel only. The card stays as last written. If Vega is working, it stops and nothing from that run is saved. Closing the panel or leaving the card keeps the conversation. It is hidden while a review is pending.
+- **New chat** asks first, then clears the saved thread for this panel only. The card stays as last written. If Vega is working, it stops and none of its edits are saved; items it already created stay in your vault. Closing the panel or leaving the card keeps the conversation. It is hidden while a review is pending.
 - While a review is pending, the composer is disabled. Apply or discard the proposal first.
 - **Edit** (the pencil on your last message) puts its text back in the box. Nothing is removed until you send; then that message and the replies after it are replaced. The **×** cancels and keeps the chat as it was.
 - Delete a message to trim from that point; you cannot edit or delete while a run is in progress.

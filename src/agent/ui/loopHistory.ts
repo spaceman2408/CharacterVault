@@ -5,6 +5,7 @@ import { stripFences } from '../core/stripFences';
 import type { AgentMessage, NativeToolCall } from '../core/types';
 import { formatToolEvent } from './formatToolEvent';
 import {
+  isCreatedItem,
   REVIEW_NOTE_TOOL,
   RUN_INTERRUPTED_NOTE,
   RUN_INTERRUPTED_TOOL,
@@ -119,6 +120,7 @@ export function toLoopHistory(
   const messages: AgentMessage[] = [];
   let speech: string[] = [];
   let edits: string[] = [];
+  let created: string[] = [];
   let writes: AgentToolEvent[] = [];
   let reasoning: string[] = [];
   let review: string[] = [];
@@ -130,6 +132,7 @@ export function toLoopHistory(
   const reset = () => {
     speech = [];
     edits = [];
+    created = [];
     writes = [];
     reasoning = [];
     review = [];
@@ -162,6 +165,7 @@ export function toLoopHistory(
     const parts = [...speech];
     if (interrupted) parts.push(`[App note: ${RUN_INTERRUPTED_NOTE}]`);
     else if (edits.length > 0) parts.push(`[App note: edits this run: ${edits.join('; ')}]`);
+    if (created.length > 0) parts.push(`[App note: already saved in the vault, whatever happened to the edits: ${created.join('; ')}]`);
     parts.push(...notes);
     if (parts.length > 0) messages.push({ role: 'assistant', content: parts.join('\n\n') });
     reset();
@@ -182,7 +186,7 @@ export function toLoopHistory(
       if (event.toolName === RUN_INTERRUPTED_TOOL) interrupted = true;
     }
     for (const event of visibleToolEvents(events, lookupToolNames)) {
-      if (event.ok) edits.push(formatToolEvent(event));
+      if (event.ok) (isCreatedItem(event) ? created : edits).push(formatToolEvent(event));
     }
     const turnWrites = keptWriteEvents(events, lookupToolNames);
     writes.push(...turnWrites);

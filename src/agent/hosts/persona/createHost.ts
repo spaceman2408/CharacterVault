@@ -7,7 +7,7 @@ import { suggestNames } from '../names/suggestNames';
 import { formatSkillsSection, readSkill, READ_SKILL_TOOL_SPEC, usableSkills } from '../skills';
 import { VAULT_GUIDE, VAULT_TOOL_SPECS } from '../vault/schemas';
 import { vaultSource, type VaultSource } from '../vault/source';
-import { executeVaultTool } from '../vault/tools';
+import { createVaultTools } from '../vault/tools';
 import { PERSONA_TOOL_SPECS } from './schemas';
 
 export interface PersonaReview {
@@ -47,7 +47,7 @@ export function createPersonaHost(options: PersonaHostOptions): AgentHost {
     NATIVE_TOOL_INTRO,
     HISTORY_NOTES_GUIDE,
     'Help the user write their own playable persona. {{user}} is the player and {{char}} is their chat partner. Title is display only.',
-    'For requested changes, call create_persona for a blank new draft or update_persona for edits. Only a successful tool call opens review. Never present prose as a staged change. Change only the fields requested, then briefly summarize.',
+    'For requested changes, call create_persona for a blank new draft or update_persona for edits. create_item adds a separate item, never this draft. Only a successful tool call opens review. Never present prose as a staged change. Change only the fields requested, then briefly summarize.',
     'The user reviews changes to the open draft and saves manually. The current draft supersedes earlier messages.',
     VAULT_GUIDE,
     'For @ mentions, look up the named character or persona.',
@@ -59,6 +59,9 @@ export function createPersonaHost(options: PersonaHostOptions): AgentHost {
     'Explicit user requests override length and skill preferences.',
     skills.length ? formatSkillsSection(skills) : '',
   ];
+  const vaultTools = createVaultTools(options.vault ?? vaultSource, () => ({
+    type: 'persona', id: draft.id, name: proposed.name, title: proposed.title ?? '', description: proposed.description,
+  }));
   return {
     tools,
     toolNames: tools.map(tool => tool.name),
@@ -67,9 +70,7 @@ export function createPersonaHost(options: PersonaHostOptions): AgentHost {
     async execute(action) {
       const { name, headers } = action;
       const result = (message: string, ok = true) => ({ toolName: name, message, ok });
-      const fromVault = executeVaultTool(options.vault ?? vaultSource, action, () => ({
-        type: 'persona', id: draft.id, name: proposed.name, title: proposed.title ?? '', description: proposed.description,
-      }));
+      const fromVault = vaultTools(action);
       if (fromVault) return fromVault;
       if (name === 'read_skill') return readSkill(enabled, action);
       if (name === 'suggest_names') return suggestNames(action, library.map(item => item.name));

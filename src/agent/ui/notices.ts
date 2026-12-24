@@ -1,4 +1,4 @@
-import { VAULT_TOOL_NAMES } from '../hosts/vault/schemas';
+import { CREATE_ITEM_TOOL, VAULT_LOOKUP_TOOLS } from '../hosts/vault/schemas';
 import { DEFAULT_MAX_TURNS } from '../core/runLoop';
 import type { ActionResult, ParsedAction } from '../core/types';
 import { stripFences } from '../core/stripFences';
@@ -28,7 +28,7 @@ export const LOREBOOK_LOOKUP_TOOLS = new Set([
   'suggest_names',
   'suggest_places',
   'read_skill',
-  ...VAULT_TOOL_NAMES,
+  ...VAULT_LOOKUP_TOOLS,
 ]);
 export const LOREBOOK_WRITE_TOOLS = new Set([
   'add_entry',
@@ -47,7 +47,13 @@ export const RUN_INTERRUPTED_TOOL = 'run_interrupted';
 export const RUN_INTERRUPTED_NOTE =
   'this run was interrupted by leaving or refreshing the page; none of its edits were saved.';
 
-export function interruptedRunNotice(wrote: boolean, reviewWaiting: boolean): string {
+/** New items are saved as they are made, so a stop, a lost run or a discarded review never undoes them. */
+export function isCreatedItem(event: AgentToolEvent): boolean {
+  return event.ok && event.toolName === CREATE_ITEM_TOOL;
+}
+
+export function interruptedRunNotice(wrote: boolean, reviewWaiting: boolean, created = false): string {
+  if (!wrote && created) return 'Interrupted before it finished.';
   if (!wrote) return 'Interrupted before it finished. Nothing was changed.';
   return reviewWaiting
     ? 'Interrupted by leaving or refreshing the page before review. These edits were not saved.'
@@ -68,7 +74,7 @@ export const CHARACTER_LOOKUP_TOOLS = new Set([
   'suggest_names',
   'suggest_places',
   'read_skill',
-  ...VAULT_TOOL_NAMES,
+  ...VAULT_LOOKUP_TOOLS,
 ]);
 
 /** The first six no longer exist. Saved chats still show them. */
@@ -81,7 +87,7 @@ export const PERSONA_LOOKUP_TOOLS = new Set([
   'read_lorebook',
   'suggest_names',
   'read_skill',
-  ...VAULT_TOOL_NAMES,
+  ...VAULT_LOOKUP_TOOLS,
 ]);
 
 function writeEntryId(
@@ -291,7 +297,7 @@ export function toAgentToolEvent(
 }
 
 export function writeRecapLine(events: AgentToolEvent[], lost = false): string | null {
-  const n = events.filter((event) => event.ok && !isNoChangeWrite(event)).length;
+  const n = events.filter((event) => event.ok && !isNoChangeWrite(event) && !isCreatedItem(event)).length;
   if (n === 0) return null;
   if (lost) return 'Not saved';
   return n === 1 ? '1 edit' : `${n} edits`;

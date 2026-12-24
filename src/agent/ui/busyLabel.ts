@@ -20,6 +20,7 @@ const BUSY_LABELS: Record<string, string> = {
   update_book_settings: 'Updating book settings',
   find_items: 'Searching the vault',
   read_item: 'Reading from the vault',
+  create_item: 'Creating a new item',
 };
 
 const FIELD_VERBS: Record<string, string> = {
@@ -93,6 +94,9 @@ export function formatAgentBusyLabel(action: AgentBusyAction, entries: LorebookE
   }
   if (toolName === 'find_items' && headers.query?.trim()) {
     return `Searching the vault for ${quoted(headers.query)}`;
+  }
+  if (toolName === 'create_item' && headers.name?.trim()) {
+    return `Creating ${quoted(headers.name)}`;
   }
   if (toolName === 'read_skill') {
     return headers.name?.trim() ? `Reading skill ${quoted(headers.name)}` : 'Reading skill';

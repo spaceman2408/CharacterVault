@@ -1,8 +1,8 @@
 import React from 'react';
-import { Check, Eye, ScrollText, X } from 'lucide-react';
+import { ArrowUpRight, Check, Eye, ScrollText, X } from 'lucide-react';
 import { formatToolEvent } from './formatToolEvent';
-import { foldToolRows, isLookupEvent } from './notices';
-import type { AgentToolEvent, AgentToolTarget } from './types';
+import { foldToolRows, isCreatedItem, isLookupEvent } from './notices';
+import type { AgentToolEvent } from './types';
 
 export function ToolEventList({
   events,
@@ -12,7 +12,7 @@ export function ToolEventList({
   events: AgentToolEvent[];
   /** Writes that never landed: shown struck through and not clickable. Lookups are unaffected. */
   lost?: boolean;
-  onOpenTarget?: (target: AgentToolTarget) => void;
+  onOpenTarget?: (target: NonNullable<AgentToolEvent['target']>) => void;
 }): React.ReactElement | null {
   if (events.length === 0) return null;
   return (
@@ -20,7 +20,7 @@ export function ToolEventList({
       {foldToolRows(events).map(({ event, count }, index) => {
         const ok = event.ok;
         const lookup = isLookupEvent(event);
-        const notSaved = ok && lost && !lookup;
+        const notSaved = ok && lost && !lookup && !isCreatedItem(event);
         const clickable = Boolean(ok && !notSaved && event.target && onOpenTarget);
         const Icon = !ok ? X : lookup ? (event.toolName === 'read_skill' ? ScrollText : Eye) : Check;
         const className = `flex w-full items-start gap-1.5 rounded-md px-2 py-1 text-left text-xs leading-5 ${
@@ -41,6 +41,9 @@ export function ToolEventList({
             <Icon className="mt-0.5 h-3 w-3 shrink-0" aria-hidden />
             <span>{formatToolEvent(event)}</span>
             {times}
+            {clickable && event.target?.type === 'item' && (
+              <ArrowUpRight className={`mt-1 h-3 w-3 shrink-0 ${times ? '' : 'ml-auto'}`} aria-hidden />
+            )}
           </>
         );
         return (

@@ -11,7 +11,7 @@ import { FoldedText } from '../../components/ai/components/FoldedText';
 import { StatsInfoButton } from '../../components/ai/components/StatsInfoButton';
 import { TURN_LIMIT_NOTICE } from './notices';
 import { ToolEventList } from './ToolEventList';
-import type { AgentToolEvent, AgentToolTarget } from './types';
+import type { AgentToolEvent } from './types';
 
 export const AgentChatMessage = memo(function AgentChatMessage({
   message,
@@ -44,7 +44,7 @@ export const AgentChatMessage = memo(function AgentChatMessage({
   recapLine?: string | null;
   onRegenerate: () => void;
   onDelete: (messageId: string) => void;
-  onOpenTarget?: (target: AgentToolTarget) => void;
+  onOpenTarget?: (target: NonNullable<AgentToolEvent['target']>) => void;
   /** Shown on the turn-limit notice; pass only for the latest message. */
   onContinue?: () => void;
   /** Pass only for the last user message. */

@@ -15,6 +15,7 @@ const card = {
 
 const vault: VaultSource = {
   list: async () => [],
+  create: async () => 'new',
   read: async id => id === card.id
     ? { type: 'character', id, name: card.name, spec: card.data.spec, book: card.data.characterBook! }
     : undefined,

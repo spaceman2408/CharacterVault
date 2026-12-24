@@ -23,7 +23,7 @@ import {
   visibleToolEvents,
   writeRecapLine,
 } from './notices';
-import type { AgentToolTarget } from './types';
+import type { AgentToolEvent } from './types';
 import { AGENT_NAME } from '../../utils/agentName';
 
 interface AgentChatPanelProps {
@@ -37,7 +37,7 @@ interface AgentChatPanelProps {
   headerLeading?: ReactNode;
   headerActions?: ReactNode;
   onClose?: () => void;
-  onOpenTarget?: (target: AgentToolTarget) => void;
+  onOpenTarget?: (target: NonNullable<AgentToolEvent['target']>) => void;
   showReasoning: boolean;
   requireReview: boolean;
   pendingCount: number;

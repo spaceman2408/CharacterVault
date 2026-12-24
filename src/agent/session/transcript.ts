@@ -16,6 +16,7 @@ import {
 } from '../../services/ChatHistoryService';
 import {
   interruptedRunNotice,
+  isCreatedItem,
   REVIEW_NOTE_TOOL,
   RUN_INTERRUPTED_TOOL,
   visibleToolEvents,
@@ -339,9 +340,10 @@ export class AgentTranscript {
     const lastUser = lastUserMessageIndex(history);
     if (lastUser < 0) return;
     const run = history.slice(lastUser + 1);
-    const wrote = run.some((message) =>
-      visibleToolEvents(toolEvents[message.id] ?? [], lookupToolNames).some((event) => event.ok),
-    );
+    const writes = run.flatMap((message) =>
+      visibleToolEvents(toolEvents[message.id] ?? [], lookupToolNames).filter((event) => event.ok));
+    const created = writes.some(isCreatedItem);
+    const wrote = writes.some((event) => !isCreatedItem(event));
     let targetId = run.at(-1)?.id;
     if (!targetId) {
       targetId = generateMessageId();
@@ -356,7 +358,7 @@ export class AgentTranscript {
     this.appendToolEvent(targetId, {
       toolName: RUN_INTERRUPTED_TOOL,
       ok: false,
-      message: interruptedRunNotice(wrote, reviewWaiting),
+      message: interruptedRunNotice(wrote, reviewWaiting, created),
     });
   }
 }

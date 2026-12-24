@@ -31,6 +31,7 @@ const NOTES: Record<
   update_persona: { group: 'Personas', summary: 'Propose changes to the open draft.' },
   find_items: { group: 'Vault', summary: 'Find characters, lorebooks, and personas by name, tag, or description.' },
   read_item: { group: 'Vault', summary: 'Read another item, whole or in parts. It never changes it.' },
+  create_item: { group: 'Vault', summary: 'Create a new character, lorebook, or persona. It never replaces one.' },
   list_fields: { group: 'Card fields', summary: 'List the card fields and their token sizes.' },
   read_field: { group: 'Card fields', summary: 'Read one field in full, e.g. description or first_mes.' },
   update_field: { group: 'Card fields', summary: "Replace a field's whole text." },

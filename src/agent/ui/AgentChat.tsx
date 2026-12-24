@@ -12,7 +12,9 @@ import { AgentChatPanel } from './AgentChatPanel';
 import { agentSamplerSettings } from './agentSampler';
 import { formatAgentBusyLabel } from './busyLabel';
 import { contextMeterHistory, keptEditsOptions } from './loopHistory';
-import type { AgentToolTarget } from './types';
+import type { AgentToolEvent, AgentToolTarget } from './types';
+import { showEphemeralToast } from '../../utils/ephemeralToast';
+import { useOpenVaultItem } from '../../hooks/useOpenVaultItem';
 import { useAgentSession } from './useAgentSession';
 import { useWorkingInAnotherTab } from './useAgentWorking';
 import { useLeaveWarning } from './useLeaveWarning';
@@ -32,7 +34,10 @@ export interface AgentChatProps<P> {
   headerLeading?: ReactNode;
   headerActions?: (chat: AgentChatControls) => ReactNode;
   onClose?: () => void;
+  /** A part of the open item. */
   onOpenTarget?: (target: AgentToolTarget) => void;
+  /** Asked before another item opens. Call `leave` to go on. */
+  onLeave?: (leave: () => void) => void;
   /** Return true to handle a suggestion yourself. Others are sent. */
   onSuggestion?: (text: string) => boolean;
   onWorking?: (working: boolean) => void;
@@ -45,7 +50,7 @@ export interface AgentChatProps<P> {
 
 /** The one agent chat. What it may touch and how that is saved comes from `item`. */
 export function AgentChat<P>({
-  item, headerLeading, headerActions, onClose, onOpenTarget, onSuggestion, onWorking, onReviewWaiting, hidden = false, children,
+  item, headerLeading, headerActions, onClose, onOpenTarget, onLeave, onSuggestion, onWorking, onReviewWaiting, hidden = false, children,
 }: AgentChatProps<P>) {
   const { settings } = useCharacterContext();
   const aiConfig = applyModelBinding(settings?.ai ?? DEFAULT_SETTINGS.ai, settings?.agentModel);
@@ -117,6 +122,19 @@ export function AgentChat<P>({
     sampler.contextLength,
   ), [aiConfig.modelId, chatHistory, errorByMessageId, item, keepEdits, livePromptTokens, sampler, skills, toolEventsByMessageId]);
 
+  const openItem = useOpenVaultItem();
+  const openTarget = (target: NonNullable<AgentToolEvent['target']>) => {
+    if (target.type !== 'item') {
+      onOpenTarget?.(target);
+      return;
+    }
+    const leave = () => void openItem(target.itemType, target.id, {
+      onMissing: () => showEphemeralToast({ type: 'error', title: `This ${target.itemType} was deleted` }),
+    });
+    if (onLeave) onLeave(leave);
+    else leave();
+  };
+
   const busy = session.isProcessing || !!review;
   const controls: AgentChatControls = { ready: !busy && !elsewhere && !session.isHydrating, busy, ask: session.handleAsk };
 
@@ -133,7 +151,7 @@ export function AgentChat<P>({
         headerLeading={headerLeading}
         headerActions={headerActions?.(controls)}
         onClose={onClose}
-        onOpenTarget={onOpenTarget}
+        onOpenTarget={openTarget}
         showReasoning={aiConfig.showReasoning ?? true}
         requireReview={requireReview}
         pendingCount={changes.length}

@@ -11,7 +11,7 @@ import { collectBookTargets, MAX_REPLACE_ACROSS_PER_RUN } from '../search';
 import { READ_SKILL_TOOL, READ_SKILL_TOOL_SPEC, readSkill, usableSkills } from '../skills';
 import { VAULT_TOOL_NAMES, VAULT_TOOL_SPECS } from '../vault/schemas';
 import { vaultSource, type VaultSource } from '../vault/source';
-import { executeVaultTool } from '../vault/tools';
+import { createVaultTools } from '../vault/tools';
 import { formatFieldCatalog, formatFieldRead, formatGreetingRead } from './catalog';
 import { cloneSpec, isCharacterAgentFieldId, parseGreetingIndex } from './fields';
 import { buildCharacterAgentSystemPrompt } from './prompt';
@@ -118,6 +118,9 @@ export function createCharacterHost(io: CharacterHostIO): AgentHost {
     }
   };
 
+  const vaultTools = createVaultTools(io.vault ?? vaultSource, () =>
+    io.id == null ? undefined : { type: 'character', id: io.id, name: spec.name, spec, book: loreHost.peekBook() });
+
   return {
     toolNames: [
       ...CHARACTER_TOOL_NAMES,
@@ -144,8 +147,7 @@ export function createCharacterHost(io: CharacterHostIO): AgentHost {
     },
 
     async execute(action: ParsedAction): Promise<ActionResult> {
-      const fromVault = executeVaultTool(io.vault ?? vaultSource, action, () =>
-        io.id == null ? undefined : { type: 'character', id: io.id, name: spec.name, spec, book: loreHost.peekBook() });
+      const fromVault = vaultTools(action);
       if (fromVault) return fromVault;
       if (action.name === 'search') {
         return searchCard(spec, loreHost.peekBook(), action);

@@ -287,7 +287,8 @@ export interface StoredChatToolEvent {
   target?:
     | { type: 'field'; id: string }
     | { type: 'greeting'; index: number }
-    | { type: 'entry'; id: number };
+    | { type: 'entry'; id: number }
+    | { type: 'item'; itemType: ChatOwnerType; id: string };
   call?: { headers: Record<string, string>; body: string };
 }
 

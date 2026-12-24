@@ -162,19 +162,30 @@ export function PersonaEditor({ library, initial, isNew, kept, showAgent = false
   // Also covers leaving with the browser's Back button.
   useEffect(() => () => keepRef.current(), []);
 
+  /** Where to go once the editor has closed. */
+  const next = useRef<() => void>(undefined);
+  const finish = () => {
+    onClose();
+    next.current?.();
+  };
+
   const abandon = () => {
     discarded.current = true;
     if (isNew && (kept || agent !== 'closed')) void discardPersonaDraft(initial.id);
-    onClose();
+    finish();
   };
 
-  const close = () => {
+  const close = (then?: () => void) => {
     if (busy) return;
-    if (discard) setDiscard(false);
+    next.current = then;
+    if (discard && !then) setDiscard(false);
     else if (keepsDraft()) {
       showEphemeralToast({ title: 'Draft kept', message: `Click ${AGENT_NAME} in the corner to open it again.` });
-      onClose();
-    } else if (dirty) setDiscard(true);
+      finish();
+    } else if (dirty) {
+      setDiscard(true);
+      if (then && window.innerWidth < 1024) setAgent('hidden');
+    }
     else abandon();
   };
 
@@ -217,7 +228,7 @@ export function PersonaEditor({ library, initial, isNew, kept, showAgent = false
             <Bot className="size-5" aria-hidden="true" />
             {(agentBusy || reviewWaiting) && <span className={`size-2 rounded-full ${agentBusy ? 'bg-accent' : 'bg-warning'}`} />}
           </button>
-          <button type="button" aria-label="Close persona editor" className={button} disabled={busy} onClick={close}>
+          <button type="button" aria-label="Close persona editor" className={button} disabled={busy} onClick={() => close()}>
             <X aria-hidden="true" className="size-5" />
           </button>
         </header>
@@ -321,7 +332,7 @@ export function PersonaEditor({ library, initial, isNew, kept, showAgent = false
                 {dirty && <><CircleAlert className="size-4 shrink-0" aria-hidden="true" />Unsaved changes</>}
                 {!dirty && notice && <><CircleCheck className="size-4 shrink-0" aria-hidden="true" />{notice}</>}
               </span>
-              <button type="button" className={button} disabled={busy} onClick={close}>{isNew || dirty ? 'Cancel' : 'Close'}</button>
+              <button type="button" className={button} disabled={busy} onClick={() => close()}>{isNew || dirty ? 'Cancel' : 'Close'}</button>
               <button type="button" className={onSaveToTavern && !isNew ? `${button} border border-border-strong` : primary} disabled={!canSave}
                 onClick={() => void save(onSave, 'Saved')}>
                 {isNew ? 'Create persona' : 'Save changes'}
@@ -341,7 +352,7 @@ export function PersonaEditor({ library, initial, isNew, kept, showAgent = false
           <div className="h-full">
             <PortalTarget value={portalTarget}>
               <PersonaAgentChat draft={draft} library={library} isNew={isNew} visible={expanded}
-                onSettings={() => setSettingsOpen(true)} onApply={setDraft} onBusy={setAgentBusy} onReviewWaiting={setReviewWaiting} onClose={() => setAgent('hidden')} />
+                onSettings={() => setSettingsOpen(true)} onApply={setDraft} onBusy={setAgentBusy} onReviewWaiting={setReviewWaiting} onLeave={close} onClose={() => setAgent('hidden')} />
             </PortalTarget>
           </div>
         )}

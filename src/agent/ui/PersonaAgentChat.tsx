@@ -18,13 +18,14 @@ interface Props {
   visible: boolean;
   onSettings: () => void;
   onClose: () => void;
+  onLeave: (leave: () => void) => void;
   onBusy: (busy: boolean) => void;
   onReviewWaiting: (waiting: boolean) => void;
   onApply: (update: (latest: PersonaEntry) => PersonaEntry) => void;
 }
 
 /** The agent chat for a persona, with a picker to start from a character. */
-export function PersonaAgentChat({ draft, isNew, library, visible, onSettings, onClose, onBusy, onReviewWaiting, onApply }: Props) {
+export function PersonaAgentChat({ draft, isNew, library, visible, onSettings, onClose, onLeave, onBusy, onReviewWaiting, onApply }: Props) {
   const { settings, characterListItems: characters } = useCharacterContext();
   const preferences = settings?.ui?.personaAgent;
   const [mode, setMode] = useState('');
@@ -52,6 +53,7 @@ export function PersonaAgentChat({ draft, isNew, library, visible, onSettings, o
         onWorking={onBusy}
         onReviewWaiting={onReviewWaiting}
         onClose={onClose}
+        onLeave={onLeave}
         headerLeading={<Bot className="size-4 shrink-0 text-accent lg:h-9" />}
         headerActions={chat => <>
           <button type="button" title={`${AGENT_NAME} settings`} aria-label={`${AGENT_NAME} settings`}

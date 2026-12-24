@@ -2,7 +2,10 @@ import { characterDb } from '../../../db/CharacterDatabase';
 import type { CharacterBook, CharacterSpec } from '../../../db/characterTypes';
 import { createEmptyCharacterBook } from '../../../db/characterTypes';
 import { estimateTokens } from '../../../services/AIService';
-import { readPersonaVault } from '../../../services/chat/personaVault';
+import { v4 as uuid } from 'uuid';
+import { commitPersonas, readPersonaVault, savePersona } from '../../../services/chat/personaVault';
+import { CHARACTERS_CHANGED } from '../../../services/companion/characters';
+import { LOREBOOKS_CHANGED } from '../../../services/companion/lorebooks';
 
 export const VAULT_ITEM_TYPES = ['character', 'lorebook', 'persona'] as const;
 export type VaultItemType = (typeof VAULT_ITEM_TYPES)[number];
@@ -18,16 +21,20 @@ export interface VaultRow {
   usedAt: string;
 }
 
-export type VaultItem = { id: string; name: string } & (
+export type VaultDraft = { name: string } & (
   | { type: 'character'; spec: CharacterSpec; book: CharacterBook }
   | { type: 'lorebook'; description: string; book: CharacterBook }
   | { type: 'persona'; title: string; description: string }
 );
 
-/** Read-only view of everything saved in the vault. */
+export type VaultItem = VaultDraft & { id: string };
+
+/** The vault as the agent sees it. Nothing here changes an item that already exists. */
 export interface VaultSource {
   list(): Promise<VaultRow[]>;
   read(id: string): Promise<VaultItem | undefined>;
+  /** Resolves to the new item's id. */
+  create(draft: VaultDraft): Promise<string>;
 }
 
 export const vaultSource: VaultSource = {
@@ -67,5 +74,25 @@ export const vaultSource: VaultSource = {
     }
     const persona = (await readPersonaVault(false)).items.find((item) => item.id === id);
     return persona && { type: 'persona', id, name: persona.name, title: persona.title ?? '', description: persona.description };
+  },
+
+  async create(draft) {
+    if (draft.type === 'persona') {
+      const { name, title, description } = draft;
+      const id = uuid();
+      await commitPersonas((current) => savePersona(current, { id, name, description, ...(title && { title }) }, false));
+      return id;
+    }
+    if (draft.type === 'lorebook') {
+      const { id } = await characterDb.createLorebook({ name: draft.name, description: draft.description, book: draft.book });
+      window.dispatchEvent(new Event(LOREBOOKS_CHANGED));
+      return id;
+    }
+    const { id } = await characterDb.createCharacter({
+      name: draft.name,
+      data: { spec: draft.spec, ...(draft.book.entries.length > 0 && { characterBook: draft.book }) },
+    });
+    window.dispatchEvent(new Event(CHARACTERS_CHANGED));
+    return id;
   },
 };

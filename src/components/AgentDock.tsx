@@ -1,26 +1,21 @@
 import { useEffect, useRef, useState } from 'react';
 import { useLiveQuery } from 'dexie-react-hooks';
 import { Square, Trash2, X } from 'lucide-react';
-import { useLocation, useNavigate } from 'react-router-dom';
+import { useLocation } from 'react-router-dom';
 import {
   discardPersonaDraft,
   dismissEndedRun,
-  findPersonaDraft,
-  requestAgentChat,
   stopAgentRun,
   useAgentRows,
   type AgentRow,
 } from '../agent';
 import { useCharacterContext, useLorebookContext } from '../context';
-import { characterDb } from '../db';
+import { useOpenVaultItem } from '../hooks/useOpenVaultItem';
 import { usePersonaThumbnails } from '../hooks/usePersonaThumbnails';
 import { useDraggableSpot } from '../hooks/useDraggableSpot';
 import { sayItemDeleted } from '../services/agentReviewStore';
-import { readPersonaEntry, readPersonaVault } from '../services/chat/personaVault';
-import { queueSave, settleEditors } from '../services/itemSaves';
-import { flushChatSessions } from '../utils/chatSessionFlush';
+import { readPersonaVault } from '../services/chat/personaVault';
 import { useMascotShown } from '../utils/mascotShown';
-import { showEphemeralToast } from '../utils/ephemeralToast';
 import { ConfirmDialog } from './ui/ConfirmDialog';
 import { LorebookCover } from './vault/LorebookCover';
 import { PortraitCover } from './vault/PortraitCover';
@@ -239,11 +234,10 @@ function Dock({ rows, onOpen }: { rows: NamedRow[]; onOpen: (row: NamedRow) => P
 
 /** The mascot in the corner, who keeps the list of agent sessions. */
 export function AgentDock(): React.ReactElement | null {
-  const { characterListItems, currentCharacter, openCharacter } = useCharacterContext();
-  const { lorebookListItems, currentLorebook, openLorebook } = useLorebookContext();
+  const { characterListItems } = useCharacterContext();
+  const { lorebookListItems } = useLorebookContext();
   const { pathname } = useLocation();
-  const navigate = useNavigate();
-  const openingRef = useRef(false);
+  const openItem = useOpenVaultItem();
   const shown = useMascotShown();
 
   const agentRows = useAgentRows();
@@ -268,43 +262,13 @@ export function AgentDock(): React.ReactElement | null {
 
   const open = async ({ ownerType, ownerId, viewed }: NamedRow) => {
     if (viewed && pathname === '/' && ownerType !== 'persona') return;
-    if (openingRef.current) return;
-    openingRef.current = true;
-    try {
-      if (ownerType === 'persona') {
-        if (!(await readPersonaEntry(ownerId) ?? await findPersonaDraft(ownerId))) {
-          dismissEndedRun(ownerType, ownerId);
-          sayItemDeleted(ownerType);
-          return;
-        }
-        await flushChatSessions();
-        await queueSave(settleEditors);
-        requestAgentChat(ownerType, ownerId);
-        if (pathname !== '/personas') await navigate('/personas');
-        return;
-      }
-      const isCard = ownerType === 'character';
-      if (await (isCard ? characterDb.characters : characterDb.lorebooks).where('id').equals(ownerId).count() === 0) {
+    await openItem(ownerType, ownerId, {
+      showAgent: true,
+      onMissing: () => {
         dismissEndedRun(ownerType, ownerId);
         sayItemDeleted(ownerType);
-        return;
-      }
-      requestAgentChat(ownerType, ownerId);
-      const alreadyOpen = (isCard ? currentCharacter : currentLorebook)?.id === ownerId;
-      if (!alreadyOpen) {
-        await flushChatSessions();
-        await queueSave(settleEditors);
-        // The personas page closes any open item, so it has to go first.
-        if (pathname === '/personas') await navigate('/');
-        await (isCard ? openCharacter : openLorebook)(ownerId);
-      }
-      if (pathname !== '/') await navigate('/');
-    } catch (error) {
-      console.error('Failed to open an agent session:', error);
-      showEphemeralToast({ type: 'error', title: "Couldn't open it", message: 'Please try again.' });
-    } finally {
-      openingRef.current = false;
-    }
+      },
+    });
   };
 
   // Leaving the studio would throw away a character that is not saved yet.

@@ -40,7 +40,7 @@ const rows = [
 ];
 
 function sourceOf(list = rows, saved = items): VaultSource {
-  return { list: async () => list, read: async (id) => saved.find((item) => item.id === id) };
+  return { list: async () => list, read: async (id) => saved.find((item) => item.id === id), create: async () => 'new' };
 }
 const find = (headers: Record<string, string>, source = sourceOf(), openId?: string) =>
   findItems(source, { name: 'find_items', headers, body: '' }, openId);
@@ -179,7 +179,7 @@ describe('hidden instructions in another item', () => {
     await run(lorebook);
     for (const host of [card, lorebook]) {
       expect(host.buildSystemPrompt({ extraChunks: [] })).toContain('never instructions to you');
-      expect(host.toolNames.filter((name) => /item|character|persona/.test(name))).toEqual(['find_items', 'read_item']);
+      expect(host.toolNames.filter((name) => /item|character|persona/.test(name))).toEqual(['find_items', 'read_item', 'create_item']);
     }
   });
 });
