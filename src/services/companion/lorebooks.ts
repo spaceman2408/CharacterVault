@@ -78,8 +78,39 @@ function mergeBook(existing: VaultLorebook, incoming: CharacterBook): CharacterB
   };
 }
 
+const strings = (value: unknown) => Array.isArray(value) ? value.filter(item => typeof item === 'string') : [];
+
+/** The filter as SillyTavern 1.20 rewrites it on load, or undefined when it filters nothing. */
+function currentFilter(filter: unknown) {
+  if (Array.isArray(filter)) return filter.length ? filter : undefined;
+  if (!isObject(filter)) return undefined;
+  const names = strings(filter.names);
+  const tags = strings(filter.tags);
+  const state = filter.isExclude ? 'excluded' : 'oneOf';
+  const items = [
+    ...names.map(name => ({ type: 'character', name, state })),
+    ...tags.map(name => ({ type: 'tag', name, state: !filter.isExclude && names.length ? 'required' : state })),
+  ];
+  return items.length ? items : undefined;
+}
+
+/** SillyTavern 1.20 changes the stored filter without an edit, so compare every form of it as one. */
+function comparable(book: CharacterBook): CharacterBook {
+  return {
+    ...book,
+    entries: book.entries.map(entry => {
+      if (!entry.extensions || !('characterFilter' in entry.extensions)) return entry;
+      const { characterFilter, ...extensions } = entry.extensions;
+      const filter = currentFilter(characterFilter);
+      return { ...entry, extensions: filter ? { ...extensions, characterFilter: filter } : extensions };
+    }),
+  };
+}
+
+const sameBook = (left: CharacterBook, right: CharacterBook) => sameLorebookContent(comparable(left), comparable(right));
+
 const digestOf = (book: CharacterBook) =>
-  computeLorebookPayloadHash({ name: '', tags: [], book: normalizeCardBook({ ...book, name: '' }) });
+  computeLorebookPayloadHash({ name: '', tags: [], book: normalizeCardBook(comparable({ ...book, name: '' })) });
 
 async function linkLorebook(lorebook: VaultLorebook, profile: string, { name, book }: TavernLorebook) {
   await characterDb.setLorebookTavernLink(lorebook.id, {
@@ -96,7 +127,7 @@ async function replaceLorebook(id: string, incoming: CharacterBook) {
   const existing = await characterDb.getLorebook(id);
   if (!existing) throw new Error('A lorebook changed. Import again.');
   const book = mergeBook(existing, incoming);
-  if (sameLorebookContent(book, existing.book)) return existing;
+  if (sameBook(book, existing.book)) return existing;
   await lorebookSnapshotService.createFromLorebook(existing, 'auto');
   const updated = await lorebookService.update(id, { book, description: book.description || existing.description });
   await lorebookAttachmentService.writeVaultToLinkedCharacters(id);
@@ -159,7 +190,7 @@ export async function receiveTavernLorebook(payload: unknown, profile: string): 
 
   const link = linked && existing.tavern;
   if (link?.tavernDigest === await digestOf(world.book)) return { status: 'unchanged' };
-  if (sameLorebookContent(mergeBook(existing, world.book), existing.book)) {
+  if (sameBook(mergeBook(existing, world.book), existing.book)) {
     await linkLorebook(existing, profile, world);
     return { status: 'unchanged' };
   }

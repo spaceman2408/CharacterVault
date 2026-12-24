@@ -155,6 +155,32 @@ describe('sent from SillyTavern', () => {
     expect(await contents()).toEqual([['Realm', 'two']]);
   });
 
+  it('ignores the character filter SillyTavern 1.20 rewrites on load, but not a changed one', async () => {
+    const old = (isExclude: boolean, names: string[], tags: string[]) => ({ isExclude, names, tags });
+    const item = (type: string, name: string, state: string) => ({ type, name, state });
+    const forms: [unknown, unknown][] = [
+      [undefined, []],
+      [old(false, [], []), []],
+      [old(false, ['a'], []), [item('character', 'a', 'oneOf')]],
+      [old(false, ['a'], ['t']), [item('character', 'a', 'oneOf'), item('tag', 't', 'required')]],
+      [old(true, ['a'], ['t']), [item('character', 'a', 'excluded'), item('tag', 't', 'excluded')]],
+    ];
+    const send = (characterFilter: unknown) => {
+      const data = world('one');
+      Object.assign(data.entries[0], characterFilter === undefined ? {} : { characterFilter });
+      return receiveTavernLorebook({ name: 'Realm', data }, profile);
+    };
+    for (const [before, after] of forms) {
+      db.books.clear();
+      await send(before);
+      expect(await send(after)).toEqual({ status: 'unchanged' });
+      await edit('mine');
+      expect(await send(after)).toEqual({ status: 'unchanged' });
+      expect(await send([item('persona', 'me.png', 'required')])).toEqual({ status: 'conflict' });
+    }
+    expect(db.snapshots).toHaveLength(0);
+  });
+
   it('keeps an unrelated lorebook of the same name and updates the copy from then on', async () => {
     await characterDb.createLorebook({ name: 'Realm', book: book('other') });
     expect(await push('one')).toEqual({ status: 'conflict' });
