@@ -279,5 +279,5 @@ export function writeRecapLine(events: AgentToolEvent[], lost = false): string |
   const n = events.filter((event) => event.ok && !isNoChangeWrite(event)).length;
   if (n === 0) return null;
   if (lost) return 'Not saved';
-  return n === 1 ? 'Applied 1 write' : `Applied ${n} writes`;
+  return n === 1 ? '1 edit' : `${n} edits`;
 }

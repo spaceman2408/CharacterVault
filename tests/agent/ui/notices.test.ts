@@ -257,8 +257,8 @@ describe('writeRecapLine', () => {
   });
 
   it('counts successful writes only', () => {
-    expect(writeRecapLine([okAdd])).toBe('Applied 1 write');
-    expect(writeRecapLine([okAdd, okUpdate])).toBe('Applied 2 writes');
+    expect(writeRecapLine([okAdd])).toBe('1 edit');
+    expect(writeRecapLine([okAdd, okUpdate])).toBe('2 edits');
     expect(writeRecapLine([failed])).toBeNull();
     expect(writeRecapLine([])).toBeNull();
   });
@@ -275,7 +275,7 @@ describe('writeRecapLine', () => {
       message: 'ok Book settings: recursive_scanning: on — no change',
     };
     expect(writeRecapLine([noChange, settingsNoChange])).toBeNull();
-    expect(writeRecapLine([okAdd, noChange])).toBe('Applied 1 write');
+    expect(writeRecapLine([okAdd, noChange])).toBe('1 edit');
   });
 });
 
