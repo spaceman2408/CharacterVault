@@ -11,10 +11,11 @@ import type { AgentItem } from '../items/types';
 import { AgentReviewModal, type GroupDecisions, type ReviewGroup } from '../review/AgentReviewModal';
 import { formatReviewOutcome } from '../review/diff';
 import { AgentChatPanel } from './AgentChatPanel';
+import { DeleteItemDialog } from './DeleteItemDialog';
 import { agentSamplerSettings } from './agentSampler';
 import { formatAgentBusyLabel } from './busyLabel';
 import { contextMeterHistory, keptEditsOptions } from './loopHistory';
-import type { AgentToolEvent, AgentToolTarget } from './types';
+import type { AgentToolEvent, AgentToolTarget, VaultItemTarget } from './types';
 import { showEphemeralToast } from '../../utils/ephemeralToast';
 import { useOpenVaultItem } from '../../hooks/useOpenVaultItem';
 import { useAgentSession } from './useAgentSession';
@@ -181,6 +182,7 @@ export function AgentChat<P>({
     sampler.contextLength,
   ), [aiConfig.modelId, chatHistory, errorByMessageId, item, keepEdits, livePromptTokens, sampler, skills, toolEventsByMessageId]);
 
+  const [deleting, setDeleting] = useState<VaultItemTarget | null>(null);
   const openItem = useOpenVaultItem();
   const openTarget = (target: NonNullable<AgentToolEvent['target']>) => {
     if (target.type !== 'item') {
@@ -211,6 +213,7 @@ export function AgentChat<P>({
         headerActions={headerActions?.(controls)}
         onClose={onClose}
         onOpenTarget={openTarget}
+        onDeleteItem={setDeleting}
         showReasoning={aiConfig.showReasoning ?? true}
         requireReview={requireReview}
         pendingCount={pendingCount}
@@ -224,6 +227,7 @@ export function AgentChat<P>({
         busyLabel={session.busyAction ? formatAgentBusyLabel(session.busyAction, item.entries) : ''}
       />
       {children?.(controls)}
+      {!hidden && deleting && <DeleteItemDialog target={deleting} onClose={() => setDeleting(null)} />}
       {!hidden && review && open && others && (
         <AgentReviewModal
           groups={groups}

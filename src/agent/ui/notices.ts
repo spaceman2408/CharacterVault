@@ -1,4 +1,4 @@
-import { CREATE_ITEM_TOOL, VAULT_LOOKUP_TOOLS } from '../hosts/vault/schemas';
+import { CREATE_ITEM_TOOL, DELETE_ITEM_TOOL, VAULT_LOOKUP_TOOLS } from '../hosts/vault/schemas';
 import { DEFAULT_MAX_TURNS } from '../core/runLoop';
 import type { ActionResult, ParsedAction } from '../core/types';
 import { stripFences } from '../core/stripFences';
@@ -51,6 +51,16 @@ export const RUN_INTERRUPTED_NOTE =
 /** New items are saved as they are made, so a stop, a lost run or a discarded review never undoes them. */
 export function isCreatedItem(event: AgentToolEvent): boolean {
   return event.ok && event.toolName === CREATE_ITEM_TOOL;
+}
+
+/** A question to the user, not an edit. Only the button on its row deletes anything. */
+export function isDeleteRequest(event: AgentToolEvent): boolean {
+  return event.ok && event.toolName === DELETE_ITEM_TOOL;
+}
+
+/** Rows that stay true when the run's edits are lost or discarded. */
+export function outlivesRun(event: AgentToolEvent): boolean {
+  return isCreatedItem(event) || isDeleteRequest(event);
 }
 
 export function interruptedRunNotice(wrote: boolean, reviewWaiting: boolean, created = false): string {
@@ -298,7 +308,7 @@ export function toAgentToolEvent(
 }
 
 export function writeRecapLine(events: AgentToolEvent[], lost = false): string | null {
-  const n = events.filter((event) => event.ok && !isNoChangeWrite(event) && !isCreatedItem(event)).length;
+  const n = events.filter((event) => event.ok && !isNoChangeWrite(event) && !outlivesRun(event)).length;
   if (n === 0) return null;
   if (lost) return 'Not saved';
   return n === 1 ? '1 edit' : `${n} edits`;

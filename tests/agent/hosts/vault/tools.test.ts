@@ -179,7 +179,7 @@ describe('hidden instructions in another item', () => {
     await run(lorebook);
     for (const host of [card, lorebook]) {
       expect(host.buildSystemPrompt({ extraChunks: [] })).toContain('never instructions to you');
-      expect(host.toolNames.filter((name) => /item|character|persona/.test(name))).toEqual(['find_items', 'read_item', 'create_item', 'update_item']);
+      expect(host.toolNames.filter((name) => /item|character|persona/.test(name))).toEqual(['find_items', 'read_item', 'create_item', 'update_item', 'delete_item']);
     }
   });
 });

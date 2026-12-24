@@ -1,18 +1,16 @@
 import { useEffect, useState } from 'react';
-import { discardAgentRun, findPersonaDraft, onPersonaRequest, useAgentDeleteNote } from '../agent';
+import { findPersonaDraft, onPersonaRequest, useAgentDeleteNote } from '../agent';
 import { useLiveQuery } from 'dexie-react-hooks';
 import { DEFAULT_CHAT_SETTINGS, type PersonaEntry } from '../db/characterTypes';
 import { PersonaEditor } from '../components/personas/PersonaEditor';
 import { PersonaTransfers } from '../components/companion/PersonaTransfers';
 import { ConfirmDialog } from '../components/ui/ConfirmDialog';
-import { commitPersonas, copyPersona, deletePersona, markPersonaOpened, readPersonaEntry, readPersonaVault, savePersona } from '../services/chat/personaVault';
-import { reviewStore } from '../services/agentReviewStore';
-import { chatHistoryService } from '../services/ChatHistoryService';
-import { fallbackPersona } from '../services/chat/personaLibrary';
+import { commitPersonas, copyPersona, markPersonaOpened, readPersonaEntry, readPersonaVault, savePersona } from '../services/chat/personaVault';
 import { useCompanion } from '../services/companion/connection';
 import { previewPersonas, sendPersona, type PersonaPreview } from '../services/companion/personas';
 import { showEphemeralToast } from '../utils/ephemeralToast';
 import { sameTavernProfile } from '../utils/tavernProfile';
+import { personaDeleteMessage, removePersona } from './useDeleteVaultItem';
 import { usePersonaThumbnails } from './usePersonaThumbnails';
 
 type Action =
@@ -94,24 +92,14 @@ export function usePersonaVault(visible: boolean) {
     );
   } else if (action?.type === 'delete') {
     const { initial } = action;
-    const others = library.items.filter(item => item.id !== initial.id);
-    const notice = library.activeId === initial.id && others.length ? ` “${fallbackPersona(others).name.trim() || 'User'}” will become active in all chats.` : '';
     dialogs = (
       <ConfirmDialog
         open title="Delete persona?" variant="danger" confirmLabel={agentNote.working ? 'Stop and delete' : 'Delete'} onCancel={close}
         warning={agentNote.warning}
-        message={`Remove “${initial.name || 'User'}” from this Vault?${notice} Past message names and SillyTavern stay unchanged.`}
+        message={`Remove “${initial.name || 'User'}” from this Vault? ${personaDeleteMessage(library, initial)}`}
         onConfirm={() => {
           close();
-          void (async () => {
-            const agentRunGone = await discardAgentRun('persona', initial.id);
-            await commitPersonas(current => deletePersona(current, initial));
-            agentRunGone();
-            await Promise.all([
-              reviewStore.clear({ ownerType: 'persona', ownerId: initial.id }),
-              chatHistoryService.clear({ ownerType: 'persona', ownerId: initial.id, panel: 'agent' }),
-            ]);
-          })().catch(fail);
+          void removePersona(initial).catch(fail);
         }}
       />
     );

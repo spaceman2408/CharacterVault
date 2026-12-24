@@ -7,11 +7,12 @@ import { findEntryById, findEntryByName, formatEntryRead } from '../lorebook/too
 import { createItem, MAX_CREATES_PER_RUN } from './create';
 import { flat, fold, itemName, sameName } from './names';
 import { createVaultEdits, type VaultEdits } from './edits';
-import { CREATE_ITEM_TOOL, FIND_ITEMS_TOOL, READ_ITEM_TOOL, UPDATE_ITEM_TOOL } from './schemas';
+import { CREATE_ITEM_TOOL, DELETE_ITEM_TOOL, FIND_ITEMS_TOOL, READ_ITEM_TOOL, UPDATE_ITEM_TOOL } from './schemas';
 import { VAULT_ITEM_TYPES, type VaultItem, type VaultRow, type VaultSource } from './source';
 
 export const FIND_PAGE_SIZE = 25;
 export const MAX_READ_CHARS = 24_000;
+export const MAX_DELETES_PER_RUN = 10;
 const SNIPPET_MAX = 100;
 const TAGS_MAX = 8;
 
@@ -202,6 +203,29 @@ async function updateItem(
   return edits.update(item, action);
 }
 
+/** Deletes nothing. The chat turns the result into a button that asks the user. */
+async function requestDelete(
+  source: VaultSource, asked: Set<string>, action: ParsedAction, open: VaultItem | undefined,
+): Promise<ActionResult> {
+  const fail = (message: string): ActionResult => ({ ok: false, toolName: DELETE_ITEM_TOOL, message });
+  const item = await resolveItem(source, action.headers.id ?? '', open);
+  if (typeof item === 'string') return fail(item);
+  const name = `“${itemName(item)}”`;
+  if (item.id === open?.id) return fail(`error: ${name} is the open item\nThe user can delete it from the library.`);
+  if (!asked.has(item.id)) {
+    if (asked.size >= MAX_DELETES_PER_RUN) return fail(`limit: max ${MAX_DELETES_PER_RUN} deletes per run`);
+    if (item.type === 'persona' && !(await source.list()).some((row) => row.type === 'persona' && row.id !== item.id && !asked.has(row.id))) {
+      return fail(`error: ${name} is the last persona\nThe vault keeps at least one.`);
+    }
+    asked.add(item.id);
+  }
+  return {
+    ok: true,
+    toolName: DELETE_ITEM_TOOL,
+    message: `Asked to delete ${name} (${item.type})\nid ${item.id}\nNot deleted yet: the user has to press Delete in the chat.`,
+  };
+}
+
 /** Reads give this run's changes. A deleted item stays gone. */
 function withEdits(source: VaultSource, edits: VaultEdits): VaultSource {
   return {
@@ -222,10 +246,12 @@ export function createVaultTools(
   edits: VaultEdits = createVaultEdits(),
 ): VaultTools {
   let created = 0;
+  const deletes = new Set<string>();
   return (action) => {
     if (action.name === FIND_ITEMS_TOOL) return findItems(source, action, open()?.id);
     if (action.name === READ_ITEM_TOOL) return readItem(withEdits(source, edits), action, open());
     if (action.name === UPDATE_ITEM_TOOL) return updateItem(source, edits, action, open());
+    if (action.name === DELETE_ITEM_TOOL) return requestDelete(source, deletes, action, open());
     if (action.name !== CREATE_ITEM_TOOL) return undefined;
     if (created >= MAX_CREATES_PER_RUN) {
       return Promise.resolve({

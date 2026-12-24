@@ -22,7 +22,7 @@ import {
   visibleToolEvents,
   writeRecapLine,
 } from './notices';
-import type { AgentToolEvent } from './types';
+import type { AgentToolEvent, VaultItemTarget } from './types';
 import { AGENT_NAME } from '../../utils/agentName';
 
 interface AgentChatPanelProps {
@@ -37,6 +37,7 @@ interface AgentChatPanelProps {
   headerActions?: ReactNode;
   onClose?: () => void;
   onOpenTarget?: (target: NonNullable<AgentToolEvent['target']>) => void;
+  onDeleteItem?: (target: VaultItemTarget) => void;
   showReasoning: boolean;
   requireReview: boolean;
   pendingCount: number;
@@ -47,14 +48,13 @@ interface AgentChatPanelProps {
   mentionOptions: () => ComposerMention[];
   busyLabel: string;
   onSuggestion?: (text: string) => void;
-  /** Another tab is working on this item. */
   /** Why the chat cannot be used right now. */
   elsewhere?: string;
 }
 
 export function AgentChatPanel({
   session, title, emptyBody, contextLabels, contextEmptyHint, composerHint, contextUsage,
-  headerLeading, headerActions, onClose, onOpenTarget, showReasoning, requireReview,
+  headerLeading, headerActions, onClose, onOpenTarget, onDeleteItem, showReasoning, requireReview,
   pendingCount, reviewOpen, openReview, lookupTools, emptySuggestions, mentionOptions, busyLabel, onSuggestion, elsewhere,
 }: AgentChatPanelProps) {
   const review = pendingCount > 0;
@@ -172,6 +172,7 @@ export function AgentChatPanel({
           onRegenerate={handleRegenerateGuarded}
           onDelete={handleDeleteGuarded}
           onOpenTarget={onOpenTarget}
+          onDeleteItem={session.isProcessing ? undefined : onDeleteItem}
           onContinue={
             lastIndex === session.chatHistory.length - 1 && !session.isProcessing
               ? handleContinue
@@ -190,6 +191,7 @@ export function AgentChatPanel({
     },
     [
       cancelEdit,
+      onDeleteItem,
       editingId,
       handleContinue,
       handleDeleteGuarded,

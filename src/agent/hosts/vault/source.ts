@@ -29,7 +29,7 @@ export type VaultDraft = { name: string } & (
 
 export type VaultItem = VaultDraft & { id: string };
 
-/** The vault as the agent sees it. Nothing here changes an item that already exists. */
+/** The vault as the agent sees it. Nothing here changes or deletes an item that already exists. */
 export interface VaultSource {
   list(): Promise<VaultRow[]>;
   read(id: string): Promise<VaultItem | undefined>;
@@ -96,3 +96,8 @@ export const vaultSource: VaultSource = {
     return id;
   },
 };
+
+export async function vaultItemExists(type: VaultItemType, id: string): Promise<boolean> {
+  if (type === 'persona') return (await readPersonaVault(false)).items.some((item) => item.id === id);
+  return await (type === 'character' ? characterDb.characters : characterDb.lorebooks).where('id').equals(id).count() > 0;
+}

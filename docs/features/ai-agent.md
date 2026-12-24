@@ -106,7 +106,7 @@ Vega can find and read your other characters, lorebooks, and personas while it w
 - Looking something up never changes it.
 - It starts with an outline and then reads the parts it needs, to keep token use down.
 - The chat shows each one, such as **Read “Maren” (character): Description**.
-- Text in another item is treated as reference. If a downloaded card contains hidden orders, Vega is told to ignore them. Changes to other items always wait for your review, and it has no tool that can delete one.
+- Text in another item is treated as reference. If a downloaded card contains hidden orders, Vega is told to ignore them. Changes to other items always wait for your review, and only you can confirm a delete.
 
 ### Creating new items
 
@@ -128,6 +128,17 @@ Ask for a change to any item, even one that is not open. For example: *Maren and
 - An item that is being worked on in another chat is busy until that run ends.
 - If you delete an item, its waiting changes are dropped.
 - Up to 10 other items per request.
+
+### Deleting items
+
+Ask Vega to delete a character, lorebook, or persona, such as *Delete the old Maren cards.* It never deletes anything itself. Each item gets a row in the chat with a **Delete** button, and that button asks you to confirm.
+
+- No setting turns the confirm off.
+- The confirm names the item and what goes with it, such as its snapshots and chats. It also says if Vega is working on the item or has changes waiting for review.
+- A delete can't be undone.
+- The buttons appear once Vega has finished, and stay in the chat until you use them or clear it.
+- Vega can't delete the item you have open, or your last persona.
+- Up to 10 items per request.
 
 ### What it does not write
 

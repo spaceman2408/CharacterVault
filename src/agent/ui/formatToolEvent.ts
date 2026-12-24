@@ -63,7 +63,7 @@ function escapeRegExp(text: string): string {
 }
 
 function failedToolDetail(message: string, toolName: string): string {
-  let detail = (toolName === 'create_item' || toolName === 'update_item' ? message.split('\n', 1)[0] : message).trim();
+  let detail = (['create_item', 'update_item', 'delete_item'].includes(toolName) ? message.split('\n', 1)[0] : message).trim();
   detail = detail.replace(/^(error|limit|exists):\s*/i, '');
   detail = detail.replace(new RegExp(`^${escapeRegExp(toolName)}:\\s*`, 'i'), '');
   return detail.trim();
@@ -78,7 +78,7 @@ export function formatToolEvent(event: AgentToolEvent): string {
   }
 
   if (['list_personas', 'read_persona', 'search_personas', 'search_characters', 'read_character', 'read_lorebook',
-    'create_persona', 'update_persona', 'find_items', 'read_item', 'create_item', 'update_item'].includes(event.toolName)) return event.message.split('\n', 1)[0];
+    'create_persona', 'update_persona', 'find_items', 'read_item', 'create_item', 'update_item', 'delete_item'].includes(event.toolName)) return event.message.split('\n', 1)[0];
 
   if (event.toolName === 'replace_in_field') {
     const parsed = parseOkField(event.message);

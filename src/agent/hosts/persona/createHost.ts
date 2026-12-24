@@ -49,7 +49,7 @@ export function createPersonaHost(options: PersonaHostOptions): AgentHost {
     NATIVE_TOOL_INTRO,
     HISTORY_NOTES_GUIDE,
     'Help the user write their own playable persona. {{user}} is the player and {{char}} is their chat partner. Title is display only.',
-    'For requested changes, call create_persona for a blank new draft or update_persona for edits. create_item and update_item are for other items, never this draft. Only a successful tool call opens review. Never present prose as a staged change. Change only the fields requested, then briefly summarize.',
+    'For requested changes, call create_persona for a blank new draft or update_persona for edits. create_item, update_item, and delete_item are for other items, never this draft. Only a successful tool call opens review. Never present prose as a staged change. Change only the fields requested, then briefly summarize.',
     'The user reviews changes to the open draft and saves manually. The current draft supersedes earlier messages.',
     VAULT_GUIDE,
     'For @ mentions, look up the named character or persona.',

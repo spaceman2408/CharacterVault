@@ -22,6 +22,7 @@ const BUSY_LABELS: Record<string, string> = {
   read_item: 'Reading from the vault',
   create_item: 'Creating a new item',
   update_item: 'Changing another item',
+  delete_item: 'Asking to delete an item',
 };
 
 const FIELD_VERBS: Record<string, string> = {

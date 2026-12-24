@@ -16,7 +16,7 @@ import {
 } from '../../services/ChatHistoryService';
 import {
   interruptedRunNotice,
-  isCreatedItem,
+  outlivesRun,
   REVIEW_NOTE_TOOL,
   RUN_INTERRUPTED_TOOL,
   visibleToolEvents,
@@ -342,8 +342,8 @@ export class AgentTranscript {
     const run = history.slice(lastUser + 1);
     const writes = run.flatMap((message) =>
       visibleToolEvents(toolEvents[message.id] ?? [], lookupToolNames).filter((event) => event.ok));
-    const created = writes.some(isCreatedItem);
-    const wrote = writes.some((event) => !isCreatedItem(event));
+    const created = writes.some(outlivesRun);
+    const wrote = writes.some((event) => !outlivesRun(event));
     let targetId = run.at(-1)?.id;
     if (!targetId) {
       targetId = generateMessageId();
