@@ -47,7 +47,7 @@ Opening a book shows a full workspace:
 
 - **Header** – Back to vault, editable title, entry/token summary, **Find**, **Snapshots**, **Linked**, **Settings**, export, optional chat panel
 - **Main** – Shared [Lorebook Editor](/features/lorebook-editor) (entry list + detail)
-- **Chat** – Optional side panel: **Orion** to talk about the book, or **Agent** to add and revise entries in this book ([AI Agent](/features/ai-agent))
+- **Chat** – Optional side panel: **Orion** to talk about the book, or **Vega** to add and revise entries in this book ([Vega](/features/ai-agent))
 
 Data stays in **IndexedDB** on this device. No account is required. Library header **Backup** includes standalone lorebooks in the vault ZIP. Restore by importing that ZIP; books are added as copies. See [Import & Export → Vault backup](/features/import-export#vault-backup).
 
@@ -67,7 +67,7 @@ Standalone books have their own snapshot history (similar to character snapshots
 | :--- | :--- |
 | **Opened** | Baseline when the book is first opened. You can update it in place; you cannot delete it. It stays last in the list. |
 | **Manual** | **Save snapshot** in the Snapshots modal (only if something changed) |
-| **Auto** | Taken before an Agent run, and before **Open in vault** on a character replaces the book's contents |
+| **Auto** | Taken before a Vega run, and before **Open in vault** on a character replaces the book's contents |
 | **Find & Replace** | Taken just before a [Find & Replace](#find-replace) changes the book |
 | **Rollback** | After restoring a previous snapshot |
 
@@ -99,7 +99,7 @@ Once linked, the library book and the lorebook on the character are kept togethe
 
 | You do this | What happens |
 | :--- | :--- |
-| Edit the lorebook on the character (by hand or with the Agent) | The library book and every other linked character update as the edit saves |
+| Edit the lorebook on the character (by hand or with Vega) | The library book and every other linked character update as the edit saves |
 | Restore a snapshot of the character | The restored lorebook goes to the library book and every other linked character |
 | Click **Open in vault** on the character | The library book updates to match the character, then opens |
 | Edit the book in the Lorebooks workspace | Every linked character’s lorebook updates |
@@ -108,7 +108,7 @@ Once linked, the library book and the lorebook on the character are kept togethe
 Leaving a character or the lorebook workspace (back to the library, **Open in vault**, or opening a linked character) finishes any pending update first.
 
 ::: warning A character that does not match the library book
-Edits on the character sync only while its lorebook matches the library book. If you linked a book but skipped the copy, edits stay on that character, and later library edits still replace them. To make this character's lorebook the shared one, click **Open in vault**: it puts the character's lorebook over the library book and every other linked character. An **Auto** snapshot of the library book is saved first, so you can restore it from **Snapshots**. Agent edits on the character always sync.
+Edits on the character sync only while its lorebook matches the library book. If you linked a book but skipped the copy, edits stay on that character, and later library edits still replace them. To make this character's lorebook the shared one, click **Open in vault**: it puts the character's lorebook over the library book and every other linked character. An **Auto** snapshot of the library book is saved first, so you can restore it from **Snapshots**. Vega edits on the character always sync.
 :::
 
 ### Export, detach, and sharing
@@ -132,6 +132,6 @@ See [Import & Export](/features/import-export#lorebook-import-export) and [Loreb
 
 - [Lorebook Editor](/features/lorebook-editor) (fields, recursion map, AI keys)
 - [AI Context](/features/ai-context)
-- [AI Agent](/features/ai-agent)
+- [Vega](/features/ai-agent)
 - [Vault Organization](/features/vault-organization)
 - [Snapshots & Rollback](/features/snapshots-history)

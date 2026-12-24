@@ -14,7 +14,7 @@ CharacterVault is open source under the [GNU General Public License v3.0](https:
 
 ## Local data
 
-When you create or edit characters and **standalone lorebooks**, data such as card fields, images, lorebook entries, snapshots, attachment links, app settings, optional **custom AI context** notes, and **Orion/Agent chat transcripts** is kept locally in your browser. It is not uploaded to a CharacterVault server, because the core app has no such server.
+When you create or edit characters and **standalone lorebooks**, data such as card fields, images, lorebook entries, snapshots, attachment links, app settings, optional **custom AI context** notes, and **Orion/Vega chat transcripts** is kept locally in your browser. It is not uploaded to a CharacterVault server, because the core app has no such server.
 
 Chat transcripts and snapshots stay in this browser only: they are not written into PNG/JSON and are not included in vault ZIP backups. Custom context and lorebook **links** (which library book a character uses) are not in single card or lorebook exports, but a vault ZIP backup keeps them. The lorebook **text on the character** is what card export includes — and after you link a book, that text stays matched with the library book. Clearing site data, using a different browser or device, or uninstalling browser storage for this origin can remove local data. Export cards, lorebook JSON, or a vault backup for portable copies; keep a separate copy of chat history if you need it elsewhere.
 
@@ -32,9 +32,9 @@ If you run CharacterVault yourself (local build or your own host), only that hos
 
 ## AI features (optional)
 
-AI tools (Orion chat, the Agent, the AI toolbar, AI Creation Studio, and similar) only work after you configure a provider (API base URL, key, and model, or a sign-in flow such as NanoGPT where offered).
+AI tools (Orion chat, Vega, the AI toolbar, AI Creation Studio, and similar) only work after you configure a provider (API base URL, key, and model, or a sign-in flow such as NanoGPT where offered).
 
-When you use those features, text and context you send (for example selected sections of a card, enabled custom context notes, chat messages, Agent catalogs and field or entry bodies it reads, or generation prompts) are transmitted to **that provider** so a model can respond. These requests go straight from your browser to the provider. CharacterVault does not run an AI backend in between.
+When you use those features, text and context you send (for example selected sections of a card, enabled custom context notes, chat messages, Vega catalogs and field or entry bodies it reads, or generation prompts) are transmitted to **that provider** so a model can respond. These requests go straight from your browser to the provider. CharacterVault does not run an AI backend in between.
 
 - Your provider’s privacy policy and terms apply to that traffic.
 - API keys and related credentials are stored **locally** in your browser settings, not on CharacterVault servers.

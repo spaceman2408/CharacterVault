@@ -14,6 +14,7 @@ import { characterSnapshotService, shouldComputePayloadHash, type CharacterHashe
 import type { Character, SnapshotMetadata, SnapshotDiffEntry } from '../../db/characterTypes';
 import { SnapshotChangeList } from './SnapshotChangeList';
 import { buildSnapshotChangeGroups } from './snapshotChanges';
+import { AGENT_NAME } from '../../utils/agentName';
 
 interface CharacterHistoryModalProps {
   isOpen: boolean;
@@ -35,7 +36,7 @@ function formatSnapshotLabel(source: SnapshotMetadata['source']): string {
     case 'open':
       return 'Opened card';
     case 'auto':
-      return 'Agentic auto save point';
+      return `${AGENT_NAME} auto save point`;
     case 'manual':
       return 'Manual save point';
     case 'rollback':
@@ -52,7 +53,7 @@ function formatSnapshotDescription(source: SnapshotMetadata['source']): string {
     case 'open':
       return 'Saved when this card was opened.';
     case 'auto':
-      return 'Saved automatically by the agentic system.';
+      return `Saved automatically for ${AGENT_NAME}.`;
     case 'manual':
       return 'Saved on demand from the revisions panel.';
     case 'rollback':

@@ -20,7 +20,6 @@ export type ReviewResult = 'saved' | 'deleted' | 'stale';
 export interface AgentItem<P> {
   type: ChatOwnerType;
   id: string;
-  title: string;
   emptyBody: string;
   contextLabels: string[];
   contextEmptyHint: string;

@@ -29,7 +29,7 @@ The **[SillyTavern CharacterVault Export Extension](https://github.com/spaceman2
 ## Vault backup {#vault-backup}
 
 ::: tip What is not in a vault ZIP
-Orion/Agent **chats** and **snapshots** stay in this browser only. They are not written into PNG/JSON cards and are not included in vault Backup ZIPs. Notes under **AI Context → Custom**, lorebook **links**, and library lorebook **tags** are not in single card or lorebook exports, but vault Backup ZIPs keep them. See [Custom Context](/features/ai-context#custom-context) and [Privacy](/privacy).
+Orion/Vega **chats** and **snapshots** stay in this browser only. They are not written into PNG/JSON cards and are not included in vault Backup ZIPs. Notes under **AI Context → Custom**, lorebook **links**, and library lorebook **tags** are not in single card or lorebook exports, but vault Backup ZIPs keep them. See [Custom Context](/features/ai-context#custom-context) and [Privacy](/privacy).
 :::
 
 From the library header, click **Backup** to download a ZIP of the whole vault:

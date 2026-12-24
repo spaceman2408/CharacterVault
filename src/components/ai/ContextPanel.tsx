@@ -20,6 +20,7 @@ import type { CharacterSection, SectionMeta } from '../../db/characterTypes';
 import { estimateTokens, BYTES_PER_TOKEN } from '../../services/AIService';
 import { estimateCustomContextTokensFromCharLength } from '../../services/CustomContextService';
 import { CustomContextBlock } from './CustomContextBlock';
+import { AGENT_NAME } from '../../utils/agentName';
 
 const EXCLUDED_CONTEXT_SECTIONS = new Set([
   'image',
@@ -324,8 +325,8 @@ export function ContextPanel({
         <div className="flex-1 min-h-0 overflow-y-auto p-4">
           <div className="rounded-xl border border-border bg-muted/40 px-3 py-3 text-xs leading-relaxed text-fg-muted space-y-2">
             <p>
-              The agent reads this card itself. Section pins are for Orion and the
-              AI toolbar. They come back when you switch off Agent.
+              {AGENT_NAME} reads this card itself. Section pins are for Orion and the
+              AI toolbar. They come back when you switch off {AGENT_NAME}.
             </p>
             <p className="flex items-start gap-1.5 text-fg-subtle">
               <Info className="w-3.5 h-3.5 mt-0.5 shrink-0" />

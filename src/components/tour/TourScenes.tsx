@@ -6,6 +6,7 @@ import {
 import { CompanionPortrait } from '../vault/CompanionCard';
 import { LorebookCover } from '../vault/LorebookCover';
 import { PortraitCover } from '../vault/PortraitCover';
+import { AGENT_NAME } from '../../utils/agentName';
 
 // Covers are picked from the id, so these ids decide which drawing each one gets.
 const ORRIN = 'tour-orrin-23';
@@ -174,8 +175,8 @@ export function AssistantsScene() {
         </div>
         <p className="tour-foot"><MessageCircle />Never changes your card</p>
       </section>
-      <section className="tour-panel tour-assistant tour-rise" aria-label="Agent">
-        <h3><Bot />Agent</h3>
+      <section className="tour-panel tour-assistant tour-rise" aria-label={AGENT_NAME}>
+        <h3><Bot />{AGENT_NAME}</h3>
         <div className="tour-log">
           <span className="tour-me">Make him grumpier.</span>
           <div className="tour-edit" data-denied={review === 'denied' || undefined}>

@@ -11,6 +11,7 @@ import { applyChatMacros, personaName } from '../../services/chat/macros';
 import { PortraitCover } from '../vault/PortraitCover';
 import { PersonaPicker } from './PersonaPicker';
 import './PersonaEditor.css';
+import { AGENT_NAME } from '../../utils/agentName';
 
 interface PersonaEditorProps {
   library: PersonaLibrary;
@@ -171,7 +172,7 @@ export function PersonaEditor({ library, initial, isNew, kept, showAgent = false
     if (busy) return;
     if (discard) setDiscard(false);
     else if (keepsDraft()) {
-      showEphemeralToast({ title: 'Draft kept', message: 'Click the mascot to open it again.' });
+      showEphemeralToast({ title: 'Draft kept', message: `Click ${AGENT_NAME} in the corner to open it again.` });
       onClose();
     } else if (dirty) setDiscard(true);
     else abandon();
@@ -210,7 +211,7 @@ export function PersonaEditor({ library, initial, isNew, kept, showAgent = false
             title="Export persona as JSON" onClick={() => downloadPersona(draft)}>
             <Download className="size-4" aria-hidden="true" /> <span className="hidden sm:inline">Export JSON</span>
           </button>
-          <button type="button" aria-label="Persona agent" aria-expanded={expanded} title={expanded ? 'Hide persona agent' : reviewWaiting ? 'Review waiting' : 'Open persona agent'}
+          <button type="button" aria-label={AGENT_NAME} aria-expanded={expanded} title={expanded ? `Hide ${AGENT_NAME}` : reviewWaiting ? 'Review waiting' : `Open ${AGENT_NAME}`}
             className={`${button} ${expanded || agentBusy ? 'bg-accent-soft text-accent' : ''}`} disabled={busy || discard}
             onClick={() => setAgent(expanded ? 'hidden' : 'open')}>
             <Bot className="size-5" aria-hidden="true" />
@@ -304,7 +305,7 @@ export function PersonaEditor({ library, initial, isNew, kept, showAgent = false
         <footer className={`flex flex-wrap items-center justify-end gap-2 border-t border-border px-4 py-3 sm:px-6 ${expanded ? 'min-h-[5.5rem]' : ''}`}>
           {discard ? (
             <>
-              <p role="alert" className="mr-auto text-sm">Discard unsaved changes?{agentBusy ? ' The agent keeps working.' : ''}</p>
+              <p role="alert" className="mr-auto text-sm">Discard unsaved changes?{agentBusy ? ` ${AGENT_NAME} keeps working.` : ''}</p>
               <button type="button" className={button} autoFocus onClick={() => setDiscard(false)}>Keep editing</button>
               <button type="button" className={`${button} bg-danger text-danger-fg hover:bg-danger`} onClick={abandon}>Discard</button>
             </>
@@ -334,7 +335,7 @@ export function PersonaEditor({ library, initial, isNew, kept, showAgent = false
           )}
         </footer>
       </div>
-      <aside aria-label="Persona agent" inert={!expanded}
+      <aside aria-label={AGENT_NAME} inert={!expanded}
         className={`persona-agent-drawer min-w-0 ${expanded ? 'max-lg:flex-1' : 'max-lg:hidden'}`}>
         {agent !== 'closed' && portalTarget && (
           <div className="h-full">

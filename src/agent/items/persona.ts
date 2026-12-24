@@ -5,6 +5,7 @@ import { PERSONA_LOOKUP_TOOLS } from '../hosts/persona/schemas';
 import { applyPersonaReview, personaChanges } from '../review/persona';
 import { skillMentions } from '../ui/mentions';
 import type { AgentItem } from './types';
+import { AGENT_NAME } from '../../utils/agentName';
 
 interface SourceCharacter {
   id: string;
@@ -39,10 +40,9 @@ export function personaItem(options: PersonaItemOptions): AgentItem<PersonaRevie
   return {
     type: 'persona',
     id: draft.id,
-    title: 'Persona agent',
     emptyBody: 'Describe who you want to play, or start from a character in your vault.',
     contextLabels: ['Persona draft'],
-    contextEmptyHint: 'The agent can look up personas and cards.',
+    contextEmptyHint: `${AGENT_NAME} can look up personas and cards.`,
     composerHint: 'Review changes, then save in the editor',
     suggestions,
     mentions: (skills) => [

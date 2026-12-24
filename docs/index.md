@@ -17,8 +17,8 @@ CharacterVault is a browser-based tool for building character cards with the V2/
 - **Find & Replace** across a whole character or lorebook, with a preview of every change, a snapshot before it lands, and Undo
 - **Manage standalone lorebooks** in a second vault library (SillyTavern World Info), with snapshots and optional linking to characters (linked books stay in sync)
 - **Map recursion** between lorebook entries and bulk-edit recursion flags without leaving the editor
-- **Use AI to help you write** with Orion (chat that does not change the card), an **Agent** that can fill and revise the open character or lorebook (optional review diff before writes land), and an AI toolbar that can enhance, rephrase, shorten, and fix text with an in-editor ghost preview, plus search, resize text, and normalize HTML entities
-- **Give the Agent skills** — named instructions it loads on demand when your request matches, so asks like writing greetings or tightening prose follow your own rules
+- **Use AI to help you write** with Orion (chat that does not change the card), **Vega**, an agent that can fill and revise the open character or lorebook (optional review diff before writes land), and an AI toolbar that can enhance, rephrase, shorten, and fix text with an in-editor ghost preview, plus search, resize text, and normalize HTML entities
+- **Give Vega skills** — named instructions it loads on demand when your request matches, so asks like writing greetings or tightening prose follow your own rules
 - **Save snapshots** at any point and roll back to them later, section by section
 - **Import and export** PNG cards with embedded data and JSON files, compatible with SillyTavern, TavernAI, and other tools
 - **Organize in bulk**: select many characters or lorebooks to favorite, tag, export, or delete at once, and filter either library by tags
@@ -32,6 +32,6 @@ CharacterVault is a browser-based tool for building character cards with the V2/
 - [Lorebook Vault](/features/lorebook-vault)
 - [Import & Export](/features/import-export)
 - [Configure the AI assistant](/configuration/ai-setup)
-- [AI Agent](/features/ai-agent)
+- [Vega](/features/ai-agent)
 - [FAQ](/faq)
 - [Privacy](/privacy)

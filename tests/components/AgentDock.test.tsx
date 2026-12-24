@@ -56,11 +56,12 @@ vi.mock('../../src/utils/chatSessionFlush', () => ({ flushChatSessions: async ()
 
 import { AgentDock } from '../../src/components/AgentDock';
 import { setMascotShown } from '../../src/utils/mascotShown';
+import { AGENT_NAME } from '../../src/utils/agentName';
 
 const row = (ownerId: string, is: AgentRow['state'], viewed = false): AgentRow =>
   ({ ownerType: 'character', ownerId, state: is, viewed });
 const show = (path = '/') => render(<MemoryRouter initialEntries={[path]}><AgentDock /></MemoryRouter>);
-const button = () => screen.queryByRole('button', { name: /^Agent sessions/ });
+const button = () => screen.queryByRole('button', { name: new RegExp(`^${AGENT_NAME} sessions`) });
 
 beforeEach(() => {
   state.rows = [];
@@ -75,7 +76,7 @@ afterEach(() => {
 
 it('stays in the corner with nothing running, except in the studio', () => {
   show();
-  expect(button()?.getAttribute('aria-label')).toBe('Agent sessions: Nothing running');
+  expect(button()?.getAttribute('aria-label')).toBe(`${AGENT_NAME} sessions: Nothing running`);
   cleanup();
   state.rows = [row('a', 'working')];
   show('/ai-create');
@@ -93,7 +94,7 @@ it('when switched off, only shows for a session you are not looking at', () => {
   cleanup();
   state.rows = [row('a', 'working', true), row('b', 'review')];
   show();
-  expect(button()?.getAttribute('aria-label')).toBe('Agent sessions: 1 working · 1 to review');
+  expect(button()?.getAttribute('aria-label')).toBe(`${AGENT_NAME} sessions: 1 working · 1 to review`);
 });
 
 it('acts out what needs you first', () => {
@@ -114,7 +115,7 @@ it('saves typed text before it opens an item, and stops or dismisses in place', 
   state.rows = [row('a', 'working'), row('b', 'finished')];
   show();
   fireEvent.click(button()!);
-  fireEvent.click(screen.getByRole('button', { name: 'Stop the agent on Ada' }));
+  fireEvent.click(screen.getByRole('button', { name: `Stop ${AGENT_NAME} on Ada` }));
   fireEvent.click(screen.getByRole('button', { name: 'Dismiss Bo' }));
   expect(state.log).toEqual(['stop character a', 'dismiss character b']);
   state.log = [];

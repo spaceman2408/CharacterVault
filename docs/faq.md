@@ -39,7 +39,7 @@ You can:
 
 - **Edit every field** of a V2/V3 character card: description, personality, greetings, lorebook, creator notes, and extensions
 - **Keep standalone lorebooks** in a second vault library (World Info), with import/export, snapshots, and optional linking to characters (linked books stay in sync)
-- **Use AI to help you write** through Orion (chat), the **Agent** (writes the open card or lorebook, with an optional review diff), **AI Creation Studio** (generate a card from a concept or tags), and an AI toolbar with enhance, rephrase, shorten, fix, and other operations
+- **Use AI to help you write** through Orion (chat), **Vega** (writes the open card or lorebook, with an optional review diff), **AI Creation Studio** (generate a card from a concept or tags), and an AI toolbar with enhance, rephrase, shorten, fix, and other operations
 - **Save snapshots** at any point and roll back to previous versions, either the entire card or individual sections
 - **Import and export** PNG cards with embedded data and JSON files, compatible with SillyTavern, TavernAI, and other tools
 - **Back up the vault** as a ZIP of cards, lorebooks, and settings, and restore it later
@@ -63,7 +63,7 @@ In the lorebook editor, **Options → Map** (or book settings **Map**) shows whi
 ## AI Features
 
 ::: details How do I enable AI features?
-To use the AI toolbar, Orion, or the Agent, you must configure an AI provider:
+To use the AI toolbar, Orion, or Vega, you must configure an AI provider:
 
 1. Click the gear icon (**Settings**) in the library header or the workspace header
 2. Go to the **AI Config** tab
@@ -121,23 +121,23 @@ To use Orion:
 Orion uses your configured AI provider and understands Character Vault's features and the V2/V3 specification. See [AI Assistant Orion](/features/ai-assistant).
 :::
 
-::: details What is the Agent?
-The **Agent** is a chat that **writes** the character or lorebook you have open. You ask for a fill or a revision; when the run finishes, those fields and entries update. Orion does not do that.
+::: details What is Vega?
+**Vega** is an AI agent that **writes** the character or lorebook you have open. You ask for a fill or a revision; when the run finishes, those fields and entries update. Orion does not do that.
 
-1. Open **Ask AI** and click the robot icon (**Agent**) at the left of the chat header
+1. Open **Ask AI** and click the robot icon (**Vega**) at the left of the chat header
 2. Optionally enable [custom context](/features/ai-context#custom-context) as source notes
 3. Send a request. Changes appear when the run finishes (or after you apply a review, if that setting is on)
 4. Use **Snapshots** if you need to roll back
 
-It can use a separate model on **Settings → Prompts → Agent**. Set **Settings → Character Workspace → Chat panel** to **Agent** if you want Ask AI to open there.
+It can use a separate model on **Settings → Vega → Model**. Set **Settings → Editor → Chat panel** to **Vega** if you want Ask AI to open there.
 
-Optional: enable **Settings → Character Workspace → Review agent edits before applying**. Writes then open in a word-level diff so you can approve, edit, or deny them before they land. See [AI Agent](/features/ai-agent).
+Optional: enable **Settings → Vega → Review Vega's edits before applying**. Writes then open in a word-level diff so you can approve, edit, or deny them before they land. See [Vega](/features/ai-agent).
 :::
 
-::: details What are Agent skills?
-Skills are instructions the Agent loads for one kind of task, such as writing greetings or tightening prose. It picks one when your request matches the skill's **when to use** line and shows **Used skill** on its reply. Type `@` in the Agent chat to pick one yourself.
+::: details What are Vega skills?
+Skills are instructions Vega loads for one kind of task, such as writing greetings or tightening prose. It picks one when your request matches the skill's **when to use** line and shows **Used skill** on its reply. Type `@` in Vega chat to pick one yourself.
 
-Three ship with the app. Add your own, edit them, or switch them off on **Settings → Agent Skills**. See [AI Agent → Skills](/features/ai-agent#skills).
+Three ship with the app. Add your own, edit them, or switch them off on **Settings → Vega → Skills**. See [Vega → Skills](/features/ai-agent#skills).
 :::
 
 ::: details What is AI Creation Studio?
@@ -147,7 +147,7 @@ See [AI Creation Studio](/features/ai-creation-studio).
 :::
 
 ::: details What is custom context?
-**Custom context** is free-text notes you paste for one character in the **AI Context** panel. When enabled, those notes are sent to Orion, the Agent, and the AI toolbar. Orion and the toolbar also use any pinned card sections; the Agent reads the card with tools and does not use section pins.
+**Custom context** is free-text notes you paste for one character in the **AI Context** panel. When enabled, those notes are sent to Orion, Vega, and the AI toolbar. Orion and the toolbar also use any pinned card sections; Vega reads the card with tools and does not use section pins.
 
 - Stored only in this browser, per character (IndexedDB)
 - Not part of PNG/JSON export or SillyTavern card data
@@ -252,7 +252,7 @@ You can restore the entire card or restore individual sections. Each restore aut
 | **Opened card** | Automatically the first time you open a character card. Only one baseline exists per character; it is protected from deletion. It stays last in the list. |
 | **Manual save point** | When you click **Save snapshot** in the Snapshots modal. |
 | **Pre-restore save point** | Automatically just before a restore (full card or section) replaces your draft, so you can undo the restore. |
-| **Agentic auto save point** | Automatically before the Agent writes to the card, or when you apply an Agent review. |
+| **Vega auto save point** | Automatically before Vega writes to the card, or when you apply a Vega review. |
 :::
 
 ::: details How many snapshots can I keep?
@@ -292,17 +292,17 @@ Use the library **Backup** ZIP before clearing browser data. See [Import & Expor
 ::: details Can I use Character Vault offline?
 Partly. The app has no offline install, so you need a connection to load it. Once it is open, it keeps working without a connection: you can create, edit, organize, import, and export characters. For full offline use, [run it locally](/getting-started/installation#option-2-run-locally).
 
-AI features (Orion, Agent, and AI toolbar) require an internet connection to reach your configured API endpoint.
+AI features (Orion, Vega, and AI toolbar) require an internet connection to reach your configured API endpoint.
 :::
 
 ## Troubleshooting
 
-::: details The Agent’s tool calls fail or it never writes the card
-The Agent needs a **current tool-calling / agentic** model. A small chat model, a roleplay finetune, or last year’s instruct weights will invent broken calls or dump prose instead of editing. That is the model, not a CharacterVault setting.
+::: details Vega’s tool calls fail or it never writes the card
+Vega needs a **current tool-calling / agentic** model. A small chat model, a roleplay finetune, or last year’s instruct weights will invent broken calls or dump prose instead of editing. That is the model, not a CharacterVault setting.
 
-As of August 2026, use something in the **Qwen3.8 / DeepSeek V4 / GLM-5.3 / Kimi K3** class (or current GPT / Claude via a gateway). **Qwen3.8-27B** is a compact hosted example that handles this Agent well. Local works too if the model was trained for tools. **Gemma 4** (including **E2B** / **E4B**) is a real option. Bigger parameters with tool-call training are still more reliable on large jobs. Map Agent on **Settings → Prompts → Agent** so Orion can stay on a cheaper chat model.
+As of August 2026, use something in the **Qwen3.8 / DeepSeek V4 / GLM-5.3 / Kimi K3** class (or current GPT / Claude via a gateway). **Qwen3.8-27B** is a compact hosted example that handles this well. Local works too if the model was trained for tools. **Gemma 4** (including **E2B** / **E4B**) is a real option. Bigger parameters with tool-call training are still more reliable on large jobs. Map Vega on **Settings → Vega → Model** so Orion can stay on a cheaper chat model.
 
-[AI Agent → Troubleshooting](/features/ai-agent#troubleshooting)
+[Vega → Troubleshooting](/features/ai-agent#troubleshooting)
 :::
 
 ::: details The AI toolbar buttons are disabled
@@ -352,7 +352,7 @@ On **Settings → Prompts**, the **Toolbar Buttons** card has a **New custom but
 ::: details Can each toolbar button use a different model?
 Yes. On **Settings → Prompts**, expand any operation and set **Model for this prompt**. You can keep **Default (AI Config)** or point that op at another endpoint (any provider preset, LM Studio, a saved custom endpoint, or a custom URL) and model. Keys are configured on the **AI Config** tab first. Custom buttons you create get the same picker inside their button editor.
 
-Orion chat and AI Creation Studio always use the global AI Config model. The **Agent** uses the **Agent** mapping at the top of the Prompts tab (Default follows AI Config). Lorebook ✨ key generation follows the **Custom** prompt mapping when set.
+Orion chat and AI Creation Studio always use the global AI Config model. **Vega** uses the **Vega** mapping at the top of the Prompts tab (Default follows AI Config). Lorebook ✨ key generation follows the **Custom** prompt mapping when set.
 
 See [AI Setup → Per-prompt model routing](/configuration/ai-setup#per-prompt-model-routing) and [Editor → Per-operation model routing](/features/editor#per-operation-model-routing).
 :::

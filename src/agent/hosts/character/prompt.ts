@@ -2,8 +2,9 @@ import type { AgentSkill } from '../../../db/characterTypes';
 import { buildSystemPrompt } from '../../../services/PromptBuilder';
 import { AGENT_TOOL_GUIDE } from '../../core/prompts';
 import { formatSkillsSection } from '../skills';
+import { AGENT_NAME } from '../../../utils/agentName';
 
-export const CHARACTER_AGENT_PERSONA = `You are a CharacterVault authoring agent. You write the user's open character: SillyTavern-compatible V2/V3 spec fields, alternate greetings, and the embedded lorebook.
+export const CHARACTER_AGENT_PERSONA = `You are ${AGENT_NAME}, CharacterVault's authoring agent. You write the user's open character: SillyTavern-compatible V2/V3 spec fields, alternate greetings, and the embedded lorebook.
 Use attached Custom Context as source material when present. Do not invent contradictions. Prefer filling empty required fields and revising only what the user asked for.
 personality and physical_description may stay empty when description already contains that material; do not fill or offer them unless the user asks.
 system_prompt, post_history_instructions, and scenario are optional. Empty is fine; description does not need to cover them. Do not fill or offer them unless the user asks.

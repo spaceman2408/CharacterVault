@@ -153,9 +153,9 @@ describe('SkillsTab', () => {
     expect(screen.getByRole('button', { name: `Add back ${DEFAULT_AGENT_SKILLS.length} default skills` })).toBeTruthy();
   });
 
-  it('starts with the agent tools glossary open', () => {
+  it('starts with the tools glossary open', () => {
     render(<Harness />);
-    const toggle = screen.getByRole('button', { name: 'Agent tools glossary' });
+    const toggle = screen.getByRole('button', { name: 'Tools glossary' });
     expect(toggle.getAttribute('aria-expanded')).toBe('true');
     const fields = screen.getByRole('region', { name: 'Card fields' });
     expect(within(fields).getByText('read_field')).toBeTruthy();
@@ -266,7 +266,7 @@ describe('SkillsTab', () => {
         content: 'Read description.',
       },
     ]);
-    const input = screen.getByLabelText('Import agent skills') as HTMLInputElement;
+    const input = screen.getByLabelText('Import skills') as HTMLInputElement;
     fireEvent.change(input, {
       target: { files: [makeFile('c2i.json', JSON.stringify(payload))] },
     });
@@ -290,7 +290,7 @@ describe('SkillsTab', () => {
         content: 'Updated body.',
       },
     ]);
-    const input = screen.getByLabelText('Import agent skills') as HTMLInputElement;
+    const input = screen.getByLabelText('Import skills') as HTMLInputElement;
 
     fireEvent.change(input, {
       target: { files: [makeFile('greeting.json', JSON.stringify(incoming))] },
@@ -319,7 +319,7 @@ describe('SkillsTab', () => {
     const addToast = vi.fn();
     render(<Harness addToast={addToast} />);
 
-    const input = screen.getByLabelText('Import agent skills') as HTMLInputElement;
+    const input = screen.getByLabelText('Import skills') as HTMLInputElement;
     fireEvent.change(input, {
       target: { files: [makeFile('broken.json', '{not valid')] },
     });

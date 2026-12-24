@@ -2,7 +2,7 @@
 
 The **Greetings** tab provides a dedicated two-panel editor for managing alternate greetings — the first messages your character sends during roleplay.
 
-The **First Message** tab holds the primary greeting. The Greetings tab holds the alternates that give players a choice of opening messages. The [Agent](/features/ai-agent) uses the same numbering: Greeting 1 is the first alternate.
+The **First Message** tab holds the primary greeting. The Greetings tab holds the alternates that give players a choice of opening messages. [Vega](/features/ai-agent) uses the same numbering: Greeting 1 is the first alternate.
 
 ## Two-Panel Layout
 
@@ -56,13 +56,13 @@ Selecting a greeting opens the full CodeMirror editor on the right. The editor i
 
 ## Tips
 
-- **Agent.** Ask the character Agent to add or rewrite alternates. Changes show when the run finishes.
+- **Vega.** Ask Vega to add or rewrite alternates. Changes show when the run finishes.
 - **Use the AI toolbar** — Select a greeting and use Enhance or Custom to quickly rewrite or improve it.
 - **Keep greetings distinct** — Each greeting should offer a noticeably different opening scenario or tone so players have meaningful choices.
 
 ## Next Steps
 
 - [Text Editor features](/features/editor)
-- [AI Agent](/features/ai-agent)
+- [Vega](/features/ai-agent)
 - [Lorebook Editor](/features/lorebook-editor)
 - [Configure AI provider](/configuration/ai-setup)

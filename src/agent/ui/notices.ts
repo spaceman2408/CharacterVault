@@ -5,13 +5,14 @@ import { stripFences } from '../core/stripFences';
 import { formatToolEvent, isNoChangeWrite } from './formatToolEvent';
 import { parseToolTarget } from './toolTarget';
 import type { AgentToolEvent } from './types';
+import { AGENT_NAME } from '../../utils/agentName';
 
 export const TURN_LIMIT_NOTICE = `Stopped at the ${DEFAULT_MAX_TURNS}-turn limit for one run.`;
 export const WORKING_ELSEWHERE_HINT = 'Working in another tab';
 
 export function agentNewChatWarning(isProcessing: boolean): string | undefined {
   return isProcessing
-    ? 'The agent is still working. It will stop, and its changes will not be saved.'
+    ? `${AGENT_NAME} is still working. It will stop, and its changes will not be saved.`
     : undefined;
 }
 

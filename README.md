@@ -53,7 +53,7 @@
 ### Write with AI (optional)
 
 - **Orion**: a chat assistant for brainstorming and writing help on the card or book you have open
-- **AI Agent**: a chat that writes the open card or lorebook for you. You can review a diff before anything lands
+- **Vega**: an AI agent that writes the open card or lorebook for you. You can review a diff before anything lands
 - **AI toolbar**: enhance, rephrase, shorten, lengthen, or fix selected text in place, or add your own buttons
 - **AI Creation Studio**: generate a full card from a concept or a set of tags
 
@@ -80,11 +80,11 @@
     <td align="center">Chat and branches</td>
   </tr>
   <tr>
-    <td><img src="landing/assets/screenshots/agent-review.webp" alt="Reviewing the Agent's edits before they are applied"></td>
+    <td><img src="landing/assets/screenshots/agent-review.webp" alt="Reviewing Vega's edits before they are applied"></td>
     <td><img src="landing/assets/screenshots/ai-studio.webp" alt="A finished character in AI Creation Studio"></td>
   </tr>
   <tr>
-    <td align="center">Reviewing the Agent's edits</td>
+    <td align="center">Reviewing Vega's edits</td>
     <td align="center">AI Creation Studio</td>
   </tr>
   <tr>
@@ -140,7 +140,7 @@ Then open `http://localhost:8484`. The first start builds the image, which takes
 - **Update:** `git pull`, then `docker compose up -d --build`.
 - **Stop:** `docker compose down`. Your cards are not in the container, so stopping or rebuilding it loses nothing.
 
-It only listens on this computer. Your data lives in your browser for that exact address, so cards from the hosted site or another port won't show up there. To move them, click **Backup** in the library header on the old address, then **Import** the ZIP on the new one. Tick **Include chats** to bring your character chats along. Snapshots and your chats with Orion and the Agent stay behind.
+It only listens on this computer. Your data lives in your browser for that exact address, so cards from the hosted site or another port won't show up there. To move them, click **Backup** in the library header on the old address, then **Import** the ZIP on the new one. Tick **Include chats** to bring your character chats along. Snapshots and your chats with Orion and Vega stay behind.
 
 ---
 
@@ -150,7 +150,7 @@ The full docs are at **[vault.charactervault.app/docs](https://vault.characterva
 
 - [Getting started](https://vault.charactervault.app/docs/)
 - [Lorebook editor](https://vault.charactervault.app/docs/features/lorebook-editor) and recursion map
-- [AI Agent](https://vault.charactervault.app/docs/features/ai-agent) and [AI setup](https://vault.charactervault.app/docs/configuration/ai-setup)
+- [Vega](https://vault.charactervault.app/docs/features/ai-agent) and [AI setup](https://vault.charactervault.app/docs/configuration/ai-setup)
 - [Import & export](https://vault.charactervault.app/docs/features/import-export)
 - [Snapshots & history](https://vault.charactervault.app/docs/features/snapshots-history)
 - [FAQ](https://vault.charactervault.app/docs/faq) · [Changelog](https://vault.charactervault.app/docs/changelog)

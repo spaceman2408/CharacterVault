@@ -29,6 +29,7 @@ import {
 import { SettingList } from '../../components/history/SnapshotChangeList';
 import { countApproved, defaultDecisions, formatGreetingsForEdit, greetingsEditSeparator } from './diff';
 import type { AgentReviewChange, ReviewDecision, ReviewDecisions } from './types';
+import { AGENT_NAME } from '../../utils/agentName';
 
 interface AgentReviewModalProps {
   changes: AgentReviewChange[];
@@ -130,8 +131,8 @@ function changeTextPair(change: AgentReviewChange): TextPair | null {
   }
 }
 
-const REVIEW_LABELS: DiffLabels = { before: 'Original', after: 'Agent' };
-const CONFLICT_LABELS: DiffLabels = { before: 'Yours', after: 'Agent' };
+const REVIEW_LABELS: DiffLabels = { before: 'Original', after: AGENT_NAME };
+const CONFLICT_LABELS: DiffLabels = { before: 'Yours', after: AGENT_NAME };
 
 function GreetingsStat({ before, after }: { before: string[]; after: string[] }): React.ReactElement | null {
   const added = Math.max(0, after.length - before.length);
@@ -227,7 +228,7 @@ function GreetingsListView({ before, after }: { before: string[]; after: string[
       <div className="min-w-0 space-y-2">
         <p className="flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-wider text-fg-subtle">
           <span aria-hidden="true" className="inline-block h-2 w-2 rounded-full bg-accent" />
-          Agent · {after.length} greeting{after.length === 1 ? '' : 's'}
+          {AGENT_NAME} · {after.length} greeting{after.length === 1 ? '' : 's'}
         </p>
         {after.length === 0 && (
           <p className="rounded-lg border border-border bg-bg p-2.5 text-xs italic text-fg-subtle">
@@ -377,7 +378,7 @@ function ChangeRow({
                 Keys: {(change.kind === 'entry-added' ? change.keys : change.beforeKeys).join(', ') || '—'}
               </p>
               <p className="truncate text-[11px] text-fg-subtle">
-                <span className="font-semibold text-accent">Agent keys: </span>
+                <span className="font-semibold text-accent">{AGENT_NAME}'s keys: </span>
                 {(decision.editedKeys ?? entryProposedKeys(change)).join(', ') || '—'}
               </p>
             </div>
@@ -580,7 +581,7 @@ export function AgentReviewModal({
           </span>
           <div className="min-w-0 flex-1">
             <h2 id="agent-review-title" className="truncate text-base font-bold text-fg">
-              Review agent edits
+              Review {AGENT_NAME}'s edits
             </h2>
             <p className="text-xs text-fg-muted">
               {approvedCount} of {changes.length} approved · nothing is applied until you confirm

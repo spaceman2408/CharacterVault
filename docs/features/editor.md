@@ -104,7 +104,7 @@ When text is selected (before you run an operation), the right side of the toolb
 
 **Reasoning**
 
-If the AI model produces reasoning (thinking) output, a collapsible **Thinking** fold appears in the compact result strip (same control as Orion and the Agent). It stays **collapsed by default** — expand it only if you want to read the thinking.
+If the AI model produces reasoning (thinking) output, a collapsible **Thinking** fold appears in the compact result strip (same control as Orion and Vega). It stays **collapsed by default** — expand it only if you want to read the thinking.
 
 If the operation **errors**, a **✕** appears on the result strip to dismiss it (`Escape` also dismisses).
 
@@ -384,6 +384,6 @@ Full setup notes: [AI Setup → Prompts Tab](/configuration/ai-setup#prompts-tab
 - [Lorebook Vault](/features/lorebook-vault)
 - [Creator Notes preview](/features/creator-notes)
 - [AI Assistant Orion](/features/ai-assistant)
-- [AI Agent](/features/ai-agent)
+- [Vega](/features/ai-agent)
 - [Configure AI provider](/configuration/ai-setup)
 - [Customize section tab layout](/configuration/section-layout)

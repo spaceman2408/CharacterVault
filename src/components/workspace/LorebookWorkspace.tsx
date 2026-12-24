@@ -67,6 +67,7 @@ import { carryIntoBookSave, queueSave, registerEditor } from '../../services/ite
 import { lorebookSnapshotService } from '../../services/LorebookSnapshotService';
 import { showEphemeralToast } from '../../utils/ephemeralToast';
 import { LorebookCover } from '../vault/LorebookCover';
+import { AGENT_NAME } from '../../utils/agentName';
 
 const LINKED_CHARACTER_SYNC_MS = 400;
 
@@ -678,7 +679,7 @@ export function LorebookWorkspace(): React.ReactElement {
                     title="New entries appear when the run finishes. Use Snapshots to roll back."
                     className="text-accent animate-pulse sm:ml-2"
                   >
-                    Agent writing
+                    {AGENT_NAME} writing
                   </span>
                 ) : null}
               </p>

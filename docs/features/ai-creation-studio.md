@@ -3,7 +3,7 @@
 The **AI Creation Studio** is a dedicated workspace for generating complete character cards from scratch. Describe a concept or pick tags, and the AI writes the fields you enabled — name and description always, first message and examples if you leave them on.
 
 ::: tip
-AI Creation Studio requires an AI provider. See [AI Setup](/configuration/ai-setup). It uses the model set on **Settings → AI Config**; the Agent and toolbar model mappings on the Prompts tab do not apply.
+AI Creation Studio requires an AI provider. See [AI Setup](/configuration/ai-setup). It uses the model set on **Settings → AI Config**; Vega and toolbar model mappings on the Prompts tab do not apply.
 :::
 
 ## Opening the Studio
@@ -229,7 +229,7 @@ Generation can consume significant tokens depending on your model and sampler. M
 **After Generation:**
 - Edit fields in the preview
 - Regenerate individual fields
-- Save early and continue in the editor, or ask the [Agent](/features/ai-agent) to fill the rest
+- Save early and continue in the editor, or ask [Vega](/features/ai-agent) to fill the rest
 
 ## Troubleshooting
 
@@ -264,4 +264,4 @@ Generation can consume significant tokens depending on your model and sampler. M
 - [Adjust sampler settings](/configuration/sampler-settings)
 - [Learn about the character editor](/features/editor)
 - [Use the AI Assistant for refinement](/features/ai-assistant)
-- [Ask the Agent to write the saved card](/features/ai-agent)
+- [Ask Vega to write the saved card](/features/ai-agent)

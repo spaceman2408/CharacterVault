@@ -13,6 +13,7 @@ vi.mock('../../../src/services/agentReviewStore', () => ({
 }));
 
 import { useAgentDeleteNote } from '../../../src/agent/ui/useAgentWorking';
+import { AGENT_NAME } from '../../../src/utils/agentName';
 
 function Note({ ids }: { ids: string[] }) {
   const { warning, working } = useAgentDeleteNote('character', ids);
@@ -41,7 +42,7 @@ describe('what a delete confirm says about the agent', () => {
   it('names a run and a waiting review on one item', async () => {
     state.working.add('a');
     state.reviews.add('a');
-    expect(await note('a')).toBe('The agent is still working on it and will stop. It has agent changes waiting for review.');
+    expect(await note('a')).toBe(`${AGENT_NAME} is still working on it and will stop. It has changes from ${AGENT_NAME} waiting for review.`);
   });
 
   it('tells a run apart from a review that is only waiting', async () => {
@@ -58,7 +59,7 @@ describe('what a delete confirm says about the agent', () => {
     state.working.add('a').add('b');
     state.reviews.add('c');
     expect(await note('a', 'b', 'c')).toBe(
-      'The agent is still working on 2 of them and will stop. Agent changes are waiting for review in 1 of them.',
+      `${AGENT_NAME} is still working on 2 of them and will stop. Changes from ${AGENT_NAME} are waiting for review in 1 of them.`,
     );
   });
 });

@@ -1,4 +1,5 @@
 // @vitest-environment jsdom
+import { AGENT_NAME } from '../../../src/utils/agentName';
 import { act, cleanup, renderHook, waitFor } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import {
@@ -361,7 +362,7 @@ describe('model routing validation', () => {
 
   it('names the agent', () => {
     expect(validateAgentModel({ baseUrl: endpoint, modelId: ' ' })).toBe(
-      'Agent: choose a model, or set the endpoint back to Default'
+      `${AGENT_NAME}: choose a model, or set the endpoint back to Default`
     );
   });
 });

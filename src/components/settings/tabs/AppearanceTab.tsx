@@ -4,6 +4,7 @@ import { setMascotShown, useMascotShown } from '../../../utils/mascotShown';
 import { setTheme, THEMES, useTheme, type AppTheme, type ThemeMode } from '../../../utils/theme';
 import { SettingsGroup } from '../components/SettingsGroup';
 import { SettingsToggle } from '../components/SettingsToggle';
+import { AGENT_NAME } from '../../../utils/agentName';
 
 const MODES: Array<{ mode: ThemeMode; title: string }> = [
   { mode: 'light', title: 'Light themes' },
@@ -68,7 +69,7 @@ export const AppearanceTab: React.FC = () => {
           checked={mascotShown}
           onChange={setMascotShown}
           label="Show the mascot in the corner"
-          description="When off, he still appears while an agent is busy or waiting somewhere else."
+          description={`When off, he still appears while ${AGENT_NAME} is busy or waiting somewhere else.`}
         />
       </SettingsGroup>
     </div>

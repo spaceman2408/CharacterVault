@@ -26,7 +26,7 @@ Wrapping works with several cursors at once and is a single undo step.
 | Undo the last cursor or selection change | `Ctrl+U` | `⌘+U` |
 | Save now | `Ctrl+S` | `⌘+S` |
 
-Undo only covers edits you made in that editor. Changes made elsewhere, such as by the [AI Agent](/features/ai-agent), Orion, or a [snapshot](/features/snapshots-history) rollback, are not undone by `Ctrl+Z`. Use Snapshots to roll those back.
+Undo only covers edits you made in that editor. Changes made elsewhere, such as by [Vega](/features/ai-agent), Orion, or a [snapshot](/features/snapshots-history) rollback, are not undone by `Ctrl+Z`. Use Snapshots to roll those back.
 
 The card saves as you type. `Ctrl+S` just saves right away.
 

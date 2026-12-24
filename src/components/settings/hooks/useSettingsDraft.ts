@@ -66,6 +66,7 @@ import {
 } from '../../../pages/ai-creation-studio/tags/tagData';
 import { normalizeBaseUrl, rememberModelForUrl } from '../config/aiBaseUrlPresets';
 import type { AddToast, SettingsDraft } from '../types';
+import { AGENT_NAME } from '../../../utils/agentName';
 
 export function createDefaultDraft(): SettingsDraft {
   return {
@@ -230,7 +231,7 @@ export function validatePromptModels(
 }
 
 export function validateAgentModel(agentModel: PromptModelBinding | undefined): string | null {
-  return agentModel ? bindingError('Agent', agentModel) : null;
+  return agentModel ? bindingError(AGENT_NAME, agentModel) : null;
 }
 
 export function validateDraft(draft: SettingsDraft): string | null {

@@ -36,6 +36,7 @@ import { liveAgentSpeech } from '../ui/speechDraft';
 import type { AgentBusyAction } from '../ui/types';
 import { claimRun } from './runLock';
 import { AgentTranscript, emptyTranscript, type TranscriptView } from './transcript';
+import { AGENT_NAME } from '../../utils/agentName';
 
 export interface AgentSessionOptions {
   aiConfig: AIConfig;
@@ -498,7 +499,7 @@ export class AgentSession {
       if (!isCurrent()) return;
       if (err instanceof AIError && err.message === 'Request was cancelled') return;
       failed = true;
-      chat.attachError(err instanceof Error ? err.message : 'Agent request failed', this.lastAssistantId);
+      chat.attachError(err instanceof Error ? err.message : `${AGENT_NAME} request failed`, this.lastAssistantId);
     } finally {
       if (isCurrent() || !this.view.run.isProcessing) clearRunMarker(thread, { keepReview: true });
       if (isCurrent()) {

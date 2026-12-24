@@ -3,6 +3,7 @@ import type { ChatOwnerType } from '../../db/characterTypes';
 import { reviewStore } from '../../services/agentReviewStore';
 import { watchOtherTabs, workingInAnotherTab } from '../session/runLock';
 import { isAgentWorking, subscribeSessions } from '../session/sessions';
+import { AGENT_NAME } from '../../utils/agentName';
 
 /** Only while another tab works, in case it is closed without saying so. */
 const OTHER_TAB_CHECK_MS = 2000;
@@ -70,10 +71,10 @@ export function useAgentDeleteNote(
     return () => { left = true; };
   }, [key, ownerType, working]);
   const warning = [
-    working > 0 && `The agent is still working on ${count(working, ids.length)} and will stop.`,
+    working > 0 && `${AGENT_NAME} is still working on ${count(working, ids.length)} and will stop.`,
     waiting > 0 && (ids.length === 1
-      ? 'It has agent changes waiting for review.'
-      : `Agent changes are waiting for review in ${count(waiting, ids.length)}.`),
+      ? `It has changes from ${AGENT_NAME} waiting for review.`
+      : `Changes from ${AGENT_NAME} are waiting for review in ${count(waiting, ids.length)}.`),
   ].filter(Boolean).join(' ');
   return { warning, working: working > 0 };
 }

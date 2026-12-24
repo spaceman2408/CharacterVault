@@ -11,6 +11,7 @@ import { LOREBOOK_LOOKUP_TOOLS } from '../ui/notices';
 import { lorebookSuggestions } from '../ui/suggestions';
 import { saveReview, saveRun } from './saves';
 import type { AgentItem } from './types';
+import { AGENT_NAME } from '../../utils/agentName';
 
 /** Receives the latest saved book and returns the book to write, or null to skip. Resolves false when the lorebook is gone. */
 export type SetAgentBook = (build: (latest: CharacterBook) => CharacterBook | null) => Promise<boolean>;
@@ -41,10 +42,9 @@ export function lorebookItem(options: LorebookItemOptions): AgentItem<LorebookRe
   return {
     type: 'lorebook',
     id,
-    title: 'Lorebook agent',
     emptyBody: 'Ask it to build or extend this book from custom context. It can add entries directly. Use Snapshots if you need to roll back.',
     contextLabels: [...(customContextChars > 0 ? ['Custom context'] : []), 'Entry catalog'],
-    contextEmptyHint: 'Custom context is optional. Enable it in the lorebook sidebar to give the agent source notes.',
+    contextEmptyHint: `Custom context is optional. Enable it in the lorebook sidebar to give ${AGENT_NAME} source notes.`,
     composerHint: 'Stop, then Send to retry · Writes go into this book',
     suggestions: lorebookSuggestions(book, customContextChars > 0),
     mentions: (skills) => [...lorebookMentions(book), ...skillMentions(skills)],

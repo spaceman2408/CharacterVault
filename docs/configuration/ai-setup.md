@@ -1,6 +1,6 @@
 # AI Setup
 
-Character Vault's AI features (Orion, the Agent, the AI toolbar, and AI Creation Studio) require an AI provider endpoint. This guide covers every option in the settings panel.
+Character Vault's AI features (Orion, Vega, the AI toolbar, and AI Creation Studio) require an AI provider endpoint. This guide covers every option in the settings panel.
 
 ## Quick start
 
@@ -10,7 +10,7 @@ Character Vault's AI features (Orion, the Agent, the AI toolbar, and AI Creation
 4. Click **Fetch models** and pick a model. The model can't be typed in on this tab; if Fetch models fails, fix the URL, key, or [CORS](#local-backends) first.
 5. Close the panel. Settings save automatically as you change them.
 
-Orion and the Agent won't run until a model is set.
+Orion and Vega won't run until a model is set.
 
 ## Local backends (LM Studio, KoboldCpp, Ollama) {#local-backends}
 
@@ -25,7 +25,7 @@ CharacterVault calls your AI server directly from the browser, so a local server
 ## Opening Settings
 
 1. Click the gear (**Settings**) in the library header, or **Settings** in the character workspace header (icon only on small screens; on phones in the library it is under **More**).
-3. The settings modal opens with eight tabs: **AI Config**, **Sampler**, **Prompts**, **Character Workspace**, **Agent Skills**, **Creation Studio**, **Sections**, and **Backup**.
+3. The settings modal opens with eight tabs: **AI Config**, **Sampler**, **Prompts**, **Character Workspace**, **Vega skills**, **Creation Studio**, **Sections**, and **Backup**.
 4. Changes save automatically, a moment after you make them. Prompt text saves when you click out of the box. The footer shows **Saving…**, **Saved**, or **Not saved** with the reason, for example a prompt missing `${text}`.
 
 Close the panel with **Close** or `Escape`. Anything still waiting is saved first. A change that can't be saved (the footer says why) is dropped when you close. If settings fail to load, saving stays off and **Try again** reloads them, so nothing is overwritten.
@@ -36,7 +36,7 @@ To undo a change, change it back. In a prompt box, `Ctrl+Z` / `⌘+Z` also undoe
 
 ### Security Notice
 
-At the top of the AI Config tab, a security banner reminds you that your API key is stored locally in your browser. Click **Clear AI Settings** to reset all AI configuration to defaults — your characters are not affected. A confirmation step prevents accidental clears. The clear happens immediately and removes saved keys for **every** provider, not just the current one, along with remembered models, the NanoGPT and OpenRouter options, and the streaming/reasoning toggles. [Saved presets](#saved-presets) stay in the dropdown, but without their keys. Prompt templates, **per-prompt model mappings**, and the **Agent** model mapping on the Prompts tab are kept (they do not store secrets).
+At the top of the AI Config tab, a security banner reminds you that your API key is stored locally in your browser. Click **Clear AI Settings** to reset all AI configuration to defaults — your characters are not affected. A confirmation step prevents accidental clears. The clear happens immediately and removes saved keys for **every** provider, not just the current one, along with remembered models, the NanoGPT and OpenRouter options, and the streaming/reasoning toggles. [Saved presets](#saved-presets) stay in the dropdown, but without their keys. Prompt templates, **per-prompt model mappings**, and **Vega** model mapping on the Prompts tab are kept (they do not store secrets).
 
 ### API Base URL
 
@@ -69,7 +69,7 @@ A saved preset remembers an endpoint and the model you picked, under a name of y
 
 It appears under **Saved** in the dropdown. Picking it switches to that endpoint and model. Presets on the same endpoint share its key, so you enter an OpenRouter key once for all your OpenRouter presets. A custom endpoint saved before you pick a model uses whichever model you last chose for it. If you change the model while a saved preset is selected, the dropdown goes back to the plain provider (or **Custom URL**), and **Save as preset** saves the new pair.
 
-Saved presets also appear under **Saved** in the endpoint lists on the Prompts tab, for toolbar prompts and the Agent. Picking one there sets both its endpoint and its model. See [Per-prompt model routing](#per-prompt-model-routing).
+Saved presets also appear under **Saved** in the endpoint lists on the Prompts tab, for toolbar prompts and Vega. Picking one there sets both its endpoint and its model. See [Per-prompt model routing](#per-prompt-model-routing).
 
 To remove one, pick it and click **Remove preset**, then confirm. Only the preset goes away: the URL, key and model stay as they are.
 
@@ -128,7 +128,7 @@ Click the model field (or **Fetch models**) to load and choose a model. Selectio
 
 Model selections are saved per base URL, so switching providers remembers your last chosen model for each.
 
-This is your **global default** model, used by Orion chat, AI Creation Studio, the Agent when its mapping is Default, and any toolbar prompt still set to **Default** on the [Prompts tab](#prompts-tab).
+This is your **global default** model, used by Orion chat, AI Creation Studio, Vega when its mapping is Default, and any toolbar prompt still set to **Default** on the [Prompts tab](#prompts-tab).
 
 On **Synthetic**, `syn:` aliases (Large text, Small text, and vision variants) are listed first; embedding-only models are omitted. On **OpenRouter**, the picker uses display names and drops non-text models. Both adapters seed reasoning-effort allowlists when the catalog reports them.
 
@@ -150,7 +150,7 @@ The list comes from the model's endpoints, so one host can appear more than once
 - **Only use this host** appears once a host is pinned. Off (default), OpenRouter falls back to another host when the pinned one is down or busy. On, the request fails instead.
 - The list shows every host, including ones your OpenRouter account, key, or the [privacy options](#openrouter-options) block. A blocked host is skipped, or the request fails when **Only use this host** is on.
 - Hosts that [Minimum quantization](#minimum-quantization) rules out are greyed out at the bottom of the list, marked **Below 8-bit** (or whichever floor you picked) or **Unknown quant**.
-- Agent requests that call tools also skip hosts without tool support, whatever you pinned.
+- Vega requests that call tools also skip hosts without tool support, whatever you pinned.
 - To see which host actually answered, open a reply's stats info. **Provider** shows the host OpenRouter reports.
 
 #### Minimum quantization {#minimum-quantization}
@@ -208,23 +208,23 @@ When the base URL is OpenRouter, an **OpenRouter Options** card appears. Your ac
 | Option | Default | What it does |
 | :--- | :--- | :--- |
 | **Host priority** | Balanced | Which hosts OpenRouter tries first: **Balanced** (spread by price and uptime), **Cheapest**, **Fastest** (most tokens per second), or **Quickest start** (lowest time to first token). A model with a pinned host uses the pin instead. |
-| **Always use Exacto for the Agent** | Off | Keeps quality-first host order for Agent tool calls even when a host priority is set. See [Exacto and the Agent](#exacto-and-the-agent). |
+| **Always use Exacto for Vega** | Off | Keeps quality-first host order for Vega tool calls even when a host priority is set. See [Exacto and Vega](#exacto-and-the-agent). |
 | **No training on prompts** | Off | Skips hosts that may store and train on your prompts. Some allowed hosts still keep prompts for a short time, for example to check for abuse. |
 | **Zero data retention only** | Off | Only uses hosts that never store your prompts. Model lists hide models with no such host. |
 | **Free models only** | Off | Shows only $0 models in OpenRouter model lists. Requests are unchanged. Free models have a daily request limit on your account. |
 
 The privacy options apply to every request, including models with a pinned host. A pinned host that doesn't meet them is skipped, or the request fails when **Only use this host** is on. If no host qualifies, OpenRouter's error links to its own privacy settings, and CharacterVault adds which of these options is on.
 
-**Free models only** and **Zero data retention only** filter the model picker on AI Config and the model pickers on the [Prompts tab](#prompts-tab), including the Agent. A model you already picked stays selected even when a filter hides it.
+**Free models only** and **Zero data retention only** filter the model picker on AI Config and the model pickers on the [Prompts tab](#prompts-tab), including Vega. A model you already picked stays selected even when a filter hides it.
 
-#### Exacto and the Agent {#exacto-and-the-agent}
+#### Exacto and Vega {#exacto-and-the-agent}
 
-OpenRouter's **Auto Exacto** runs by default on every request that includes tools, which here means the [Agent](/features/ai-agent). It puts the hosts with the most reliable tool calls first. Any host priority other than **Balanced** turns it off.
+OpenRouter's **Auto Exacto** runs by default on every request that includes tools, which here means [Vega](/features/ai-agent). It puts the hosts with the most reliable tool calls first. Any host priority other than **Balanced** turns it off.
 
-**Always use Exacto for the Agent** keeps it for the Agent anyway. Agent requests that call tools use the model's `:exacto` variant and leave out the host priority, while Orion and the AI toolbar still follow it. A pinned host still comes first, and model IDs that already have a variant (such as `:free`) are left as they are.
+**Always use Exacto for Vega** keeps it for Vega anyway. Vega requests that call tools use the model's `:exacto` variant and leave out the host priority, while Orion and the AI toolbar still follow it. A pinned host still comes first, and model IDs that already have a variant (such as `:free`) are left as they are.
 
 ::: tip Prompt caching
-Agent runs for Claude models on OpenRouter are marked cacheable, so the provider can read the prompt back from its cache. Exacto can switch hosts partway through an Agent run, which loses prompt-cache hits. If cache hits matter more to you, leave this off and set **Host priority** to **Cheapest**, or pin a host, so the Agent stays on one host. See [AI Agent → Prompt caching](/features/ai-agent#prompt-caching).
+Vega runs for Claude models on OpenRouter are marked cacheable, so the provider can read the prompt back from its cache. Exacto can switch hosts partway through a Vega run, which loses prompt-cache hits. If cache hits matter more to you, leave this off and set **Host priority** to **Cheapest**, or pin a host, so Vega stays on one host. See [Vega → Prompt caching](/features/ai-agent#prompt-caching).
 :::
 
 ### NanoGPT Options
@@ -263,17 +263,17 @@ The Sampler tab includes:
 
 ## Prompts Tab
 
-The Prompts tab lets you pick a **model for the Agent**, edit the **user prompt templates** used by each AI toolbar operation, and optionally **route each operation to a different endpoint and model**.
+The Prompts tab lets you pick a **model for Vega**, edit the **user prompt templates** used by each AI toolbar operation, and optionally **route each operation to a different endpoint and model**.
 
-### Agent model
+### Vega model {#agent-model}
 
-The **Agent** card at the top of the tab uses the same endpoint and model picker as a toolbar op:
+The **Vega** card at the top of the tab uses the same endpoint and model picker as a toolbar op:
 
 - **Default (AI Config)** keeps the global model.
 - Or choose a preset (or custom URL) you already saved a key for, then pick or type a model ID.
 - Or pick one of your [saved presets](#saved-presets) under **Saved**, which sets the model too.
 
-Character Agent and lorebook Agent share this mapping. Sampler, streaming, and reasoning stay global. See [AI Agent](/features/ai-agent#model-for-agent).
+Characters and lorebooks share this mapping. Sampler, streaming, and reasoning stay global. See [Vega](/features/ai-agent#model-for-agent).
 
 Prompts below that are divided into three groups:
 
@@ -310,7 +310,7 @@ Under each expanded prompt, **Model for this prompt** controls which API endpoin
 
 | Surface | Uses |
 | :--- | :--- |
-| **Agent** (character or lorebook chat) | Prompts tab **Agent** mapping, or global default |
+| **Vega** (character or lorebook chat) | Prompts tab **Vega** mapping, or global default |
 | AI toolbar ops (Enhance, Fix, and the rest) | Per-prompt map, or global default |
 | Lorebook **AI key generation** (✨) | The **Custom / instruct** mapping if set, otherwise global |
 | **Orion** chat | Always global AI Config |
@@ -326,15 +326,15 @@ For full details on placeholders and the toolbar, see [Customizing AI Operation 
 
 Workspace UI preferences (this used to share a **Studio** tab with Creation Studio).
 
-- **Chat panel:** default Ask AI chat when you open a character or lorebook: **Orion** (talks, does not write the card) or **Agent** (writes the open card or book). You can still switch in the chat header. See [AI Agent](/features/ai-agent).
-- **Agent edits:** **Review agent edits before applying** stages Agent writes into a diff modal instead of applying them when the run finishes. See [AI Agent → Review edits](/features/ai-agent#review-edits). **Remember earlier edits in the chat** (off by default) shows the Agent exactly what it wrote in earlier runs. See [AI Agent → Remember earlier edits](/features/ai-agent#remember-earlier-edits).
+- **Chat panel:** default Ask AI chat when you open a character or lorebook: **Orion** (talks, does not write the card) or **Vega** (writes the open card or book). You can still switch in the chat header. See [Vega](/features/ai-agent).
+- **Edits:** **Review Vega's edits before applying** stages Vega writes into a diff modal instead of applying them when the run finishes. See [Vega → Review edits](/features/ai-agent#review-edits). **Remember earlier edits in the chat** (off by default) shows Vega exactly what it wrote in earlier runs. See [Vega → Remember earlier edits](/features/ai-agent#remember-earlier-edits).
 - **Creator Notes:** **Warn about remote content in Creator Notes preview** (on by default) says when the notes load images, fonts, or styles from another site. See [Creator Notes → Sandboxed Rendering](/features/creator-notes#sandboxed-rendering).
 - **Export:** **Check cards before export** (on by default) lists likely mistakes before a card downloads. See [Import & Export → Check before export](/features/import-export#check-before-export).
 - **Editor links** and **Spellcheck:** covered under [Editor](/features/editor).
 
-## Agent Skills Tab
+## Vega skills Tab {#agent-skills-tab}
 
-Instructions the [Agent](/features/ai-agent) loads for a kind of task, such as writing greetings. Turn skills on or off, edit the three that come with the app, add your own, or move them as files with **Import**, **Export all**, and **Select**. **Agent tools glossary** at the bottom lists every tool the Agent can call; click a name to copy it into a skill. See [AI Agent → Skills](/features/ai-agent#skills).
+Instructions [Vega](/features/ai-agent) loads for a kind of task, such as writing greetings. Turn skills on or off, edit the three that come with the app, add your own, or move them as files with **Import**, **Export all**, and **Select**. **Tools glossary** at the bottom lists every tool Vega can call; click a name to copy it into a skill. See [Vega → Skills](/features/ai-agent#skills).
 
 ## Creation Studio Tab
 
@@ -355,7 +355,7 @@ Export or import **settings only** (no character cards or lorebooks). For a ZIP 
 
 ### Export settings
 
-Downloads AI config, sampler, prompts (including per-prompt and Agent model mappings), Agent skills, studio preferences and favorite tags, workspace UI, and section layout as a JSON file.
+Downloads AI config, sampler, prompts (including per-prompt and Vega model mappings), Vega skills, studio preferences and favorite tags, workspace UI, and section layout as a JSON file.
 
 - Export uses your **saved** settings, so a change the footer shows as **Not saved** is left out.
 - **Include API keys** is off by default. Turn it on only to move your own setup between browsers. That file contains live keys.
@@ -394,7 +394,7 @@ The AI needs room for both input and output. About 256 tokens are reserved as a 
 When the total input exceeds the context window:
 
 - **In Chat (Orion)**: The system prompt (Orion persona) and current question are kept. Context entries from the AI Context panel (pinned sections, then custom context) are included next. Older conversation history is dropped first.
-- **In Agent chat**: Catalogs, optional custom context, and the current request stay. Full field and entry bodies are read with tools and counted in the live meter. Raise Context Length for large books.
+- **In Vega chat**: Catalogs, optional custom context, and the current request stay. Full field and entry bodies are read with tools and counted in the live meter. Raise Context Length for large books.
 - **In Editor (AI Toolbar)**: The selected text is kept. Context entries are dropped first if space is tight.
 
 Pin fewer sections, trim custom context, or raise **Context Length** on the Sampler tab if you hit limits often. See [AI Context Panel](/features/ai-context).
@@ -403,7 +403,7 @@ Pin fewer sections, trim custom context, or raise **Context Length** on the Samp
 
 - [AI Context Panel](/features/ai-context) — sections, custom context, tokens
 - [Use the AI assistant](/features/ai-assistant)
-- [AI Agent](/features/ai-agent)
+- [Vega](/features/ai-agent)
 - [AI Creation Studio](/features/ai-creation-studio)
 - [Adjust sampler settings](/configuration/sampler-settings)
 - [Customize AI operation prompts & model routing](/features/editor#customizing-ai-operation-prompts)

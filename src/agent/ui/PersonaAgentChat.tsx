@@ -6,6 +6,7 @@ import type { PersonaEntry, PersonaLibrary } from '../../db/characterTypes';
 import { setPersonaUncreated } from '../../services/chat/personaExists';
 import { createSourceHolder, personaItem } from '../items/persona';
 import { AgentChat } from './AgentChat';
+import { AGENT_NAME } from '../../utils/agentName';
 
 const become = 'Become a character';
 const world = 'Create in their world';
@@ -53,7 +54,7 @@ export function PersonaAgentChat({ draft, isNew, library, visible, onSettings, o
         onClose={onClose}
         headerLeading={<Bot className="size-4 shrink-0 text-accent lg:h-9" />}
         headerActions={chat => <>
-          <button type="button" title="Persona agent settings" aria-label="Persona agent settings"
+          <button type="button" title={`${AGENT_NAME} settings`} aria-label={`${AGENT_NAME} settings`}
             disabled={chat.busy} className="rounded-lg p-1.5 hover:bg-hover disabled:opacity-50" onClick={onSettings}>
             <Settings className="size-4" />
           </button>

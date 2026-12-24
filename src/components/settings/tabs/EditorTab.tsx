@@ -18,10 +18,11 @@ import { SettingsGroup } from '../components/SettingsGroup';
 import { SettingsRow } from '../components/SettingsRow';
 import { SettingsToggle } from '../components/SettingsToggle';
 import type { SettingsTabProps } from '../types';
+import { AGENT_NAME } from '../../../utils/agentName';
 
 const CHAT_PANEL_OPTIONS: Array<{ id: DefaultChatPanel; label: string; hint: string }> = [
   { id: 'orion', label: 'Orion', hint: 'Chat that does not write the card' },
-  { id: 'agent', label: 'Agent', hint: 'Chat that writes the open card or book' },
+  { id: 'agent', label: AGENT_NAME, hint: 'Agent that writes the open card or book' },
 ];
 
 const linkButtonClass =

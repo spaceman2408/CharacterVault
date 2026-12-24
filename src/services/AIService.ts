@@ -48,6 +48,7 @@ import {
   type AccumulatingToolCall,
   type NativeToolCall,
 } from './toolCallStream';
+import { AGENT_NAME } from '../utils/agentName';
 
 /**
  * Bytes per token ratio for token estimation.
@@ -326,7 +327,7 @@ export class AIError extends Error {
 }
 
 export const TOOLS_UNSUPPORTED_MESSAGE =
-  "This model doesn't support tool calling, which the agent needs. Pick a model that does.";
+  `This model doesn't support tool calling, which ${AGENT_NAME} needs. Pick a model that does.`;
 
 export interface ChatToolCall {
   id: string;

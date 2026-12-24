@@ -13,6 +13,7 @@ import { CHARACTER_LOOKUP_TOOLS } from '../ui/notices';
 import { characterSuggestions } from '../ui/suggestions';
 import { saveReview, saveRun } from './saves';
 import type { AgentItem } from './types';
+import { AGENT_NAME } from '../../utils/agentName';
 
 type Card = { spec: CharacterSpec; book: CharacterBook };
 
@@ -41,10 +42,9 @@ export function characterItem(options: CharacterItemOptions): AgentItem<Characte
   return {
     type: 'character',
     id,
-    title: 'Character agent',
     emptyBody: 'Ask it to fill or revise this card from custom context. It writes spec fields, greetings, and the embedded lorebook. Use Snapshots if you need to roll back.',
     contextLabels: [...(customContextChars > 0 ? ['Custom context'] : []), 'Field catalog', 'Entry catalog'],
-    contextEmptyHint: 'Custom context is optional. Enable it in the AI Context panel to give the agent source notes.',
+    contextEmptyHint: `Custom context is optional. Enable it in the AI Context panel to give ${AGENT_NAME} source notes.`,
     composerHint: 'Stop, then Send to retry · Writes go into this card',
     suggestions: characterSuggestions(spec, book, customContextChars > 0),
     mentions: (skills) => [...characterMentions(spec, book), ...skillMentions(skills)],

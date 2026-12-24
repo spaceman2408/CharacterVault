@@ -107,7 +107,7 @@ Higher effort does **not** always improve creative prose. For roleplay flavor an
 - [Sampler Settings](/configuration/sampler-settings) — temperature, top-p, max tokens, context length  
 - [Editor & AI Toolkit](/features/editor) — toolbar operations that use these settings  
 - [AI Assistant Orion](/features/ai-assistant)
-- [AI Agent](/features/ai-agent)  
+- [Vega](/features/ai-agent)  
 
 ## Finding this in the app
 

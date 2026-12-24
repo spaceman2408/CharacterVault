@@ -1,4 +1,6 @@
-const FINISHED_PREFIX = 'Agent finished · ';
+import { AGENT_NAME } from '../../utils/agentName';
+
+const FINISHED_PREFIX = `${AGENT_NAME} finished · `;
 
 // A window behind another app stays "visible", so focus counts too.
 function isAway(doc: Document): boolean {

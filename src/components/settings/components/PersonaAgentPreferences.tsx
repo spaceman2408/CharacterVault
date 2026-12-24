@@ -18,7 +18,7 @@ export function PersonaAgentPreferences({ draft, setDraft, onEdit }: SettingsTab
     : 'Included automatically in every persona request.';
 
   return (
-    <SettingsGroup id="agent-persona" title="Persona agent">
+    <SettingsGroup id="agent-persona" title="Personas">
       <div id="persona-length" className="space-y-2 px-4 py-3">
         <h4 className="text-sm font-medium">Preferred description length</h4>
         <div role="group" aria-label="Preferred description length" className="grid grid-cols-2 gap-1 rounded-xl bg-muted p-1 sm:grid-cols-4">

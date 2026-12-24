@@ -16,6 +16,7 @@ import { CreationStudioTab } from './tabs/CreationStudioTab';
 import { aiConfigLabel, builtinPresetForUrl } from './config/aiBaseUrlPresets';
 import { isOpenRouterBaseUrl } from '../../services/providers';
 import type { SettingsGroupLink, SettingsTabModule } from './types';
+import { AGENT_NAME } from '../../utils/agentName';
 
 const ACCOUNT_PRESET_IDS = new Set(['nano-gpt', 'synthetic', 'openrouter']);
 
@@ -92,14 +93,14 @@ export const SETTINGS_TABS: SettingsTabModule[] = [
   },
   {
     id: 'agent',
-    label: 'Agent',
+    label: AGENT_NAME,
     icon: Bot,
     summary: (draft) =>
       `Review ${onOff(draft.requireAgentReview)} · Skills ${onOff(draft.agentSkillsEnabled)}`,
     groups: [
       { id: 'agent-model', label: 'Model' },
       { id: 'agent-edits', label: 'Edits' },
-      { id: 'agent-persona', label: 'Persona agent' },
+      { id: 'agent-persona', label: 'Personas' },
       { id: 'agent-skills', label: 'Skills' },
       { id: 'agent-glossary', label: 'Tools glossary' },
     ],
@@ -122,7 +123,7 @@ export const SETTINGS_TABS: SettingsTabModule[] = [
     label: 'Editor',
     icon: SquarePen,
     summary: (draft) =>
-      `${draft.defaultChatPanel === 'agent' ? 'Agent' : 'Orion'} chat · Spellcheck ${onOff(draft.spellcheckEnabled)}`,
+      `${draft.defaultChatPanel === 'agent' ? AGENT_NAME : 'Orion'} chat · Spellcheck ${onOff(draft.spellcheckEnabled)}`,
     groups: [
       { id: 'editor-chat', label: 'Chat panel' },
       { id: 'editor-links', label: 'Links and previews' },

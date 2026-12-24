@@ -17,6 +17,7 @@ import { useAgentSession } from './useAgentSession';
 import { useWorkingInAnotherTab } from './useAgentWorking';
 import { useLeaveWarning } from './useLeaveWarning';
 import { usePendingReview } from './usePendingReview';
+import { AGENT_NAME } from '../../utils/agentName';
 
 export interface AgentChatControls {
   /** Free to take a message. */
@@ -123,7 +124,7 @@ export function AgentChat<P>({
     <>
       <AgentChatPanel
         session={session}
-        title={item.title}
+        title={AGENT_NAME}
         emptyBody={item.emptyBody}
         contextLabels={item.contextLabels}
         contextEmptyHint={item.contextEmptyHint}

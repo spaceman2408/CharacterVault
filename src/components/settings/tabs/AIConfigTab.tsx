@@ -39,6 +39,7 @@ import {
 import { getHiddenChainOfThoughtNote } from '../../../services/reasoning/hiddenChainOfThought';
 import type { SettingsTabProps } from '../types';
 import { SamplerGroup } from './SamplerGroup';
+import { AGENT_NAME } from '../../../utils/agentName';
 
 const QUANT_FLOOR_LABELS: Record<OpenRouterQuantFloor, { bits: string; quants: string }> = {
   fp4: { bits: '4-bit', quants: 'fp4, int4, nvfp4, mxfp4' },
@@ -508,7 +509,7 @@ export const AIConfigTab: React.FC<SettingsTabProps> = (props) => {
             id="ai-or-sort"
             label="Host priority"
             htmlFor="openrouter-host-priority"
-            description="A pinned host comes first. Anything but Balanced turns off Auto Exacto for the Agent."
+            description={`A pinned host comes first. Anything but Balanced turns off Auto Exacto for ${AGENT_NAME}.`}
           >
             <select
               id="openrouter-host-priority"
@@ -529,7 +530,7 @@ export const AIConfigTab: React.FC<SettingsTabProps> = (props) => {
             id="ai-or-exacto"
             checked={orOptions?.exactoForAgent ?? false}
             onChange={(checked) => setOpenRouter({ exactoForAgent: checked })}
-            label="Always use Exacto for the Agent"
+            label={`Always use Exacto for ${AGENT_NAME}`}
             description="Keeps Exacto even with a host priority. It can switch hosts mid-run and lose cache hits."
           />
           <SettingsToggle

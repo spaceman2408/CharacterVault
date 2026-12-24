@@ -35,6 +35,7 @@ import { AgentToolGlossary } from '../components/AgentToolGlossary';
 import { SettingsGroup } from '../components/SettingsGroup';
 import { SettingsRow } from '../components/SettingsRow';
 import type { SettingsTabProps } from '../types';
+import { AGENT_NAME } from '../../../utils/agentName';
 
 const INPUT_CLASS =
   'w-full px-3 py-2 border border-border-strong rounded-lg bg-surface text-fg text-sm placeholder:text-fg-subtle outline-none! focus:ring-2 focus:ring-accent/50';
@@ -323,7 +324,7 @@ export const SkillsTab: React.FC<SettingsTabProps> = ({ draft, setDraft, addToas
         <SettingsRow
           id="agent-skills-on"
           label="Use skills"
-          description="The Agent loads a skill when a request matches its “when to use” line. Type @ and a skill name to use one directly."
+          description={`${AGENT_NAME} loads a skill when a request matches its “when to use” line. Type @ and a skill name to use one directly.`}
         >
           <SkillSwitch
             on={skillsOn}
@@ -338,7 +339,7 @@ export const SkillsTab: React.FC<SettingsTabProps> = ({ draft, setDraft, addToas
           accept=".json,.md,application/json,text/markdown"
           multiple
           className="hidden"
-          aria-label="Import agent skills"
+          aria-label="Import skills"
           onChange={(e) => {
             if (e.target.files && e.target.files.length > 0) {
               void handleImportFiles(e.target.files);
@@ -443,7 +444,7 @@ export const SkillsTab: React.FC<SettingsTabProps> = ({ draft, setDraft, addToas
         <div className={skillsOn ? '' : 'opacity-50'}>
           {skills.length === 0 ? (
             <p className="px-4 py-4 text-center text-sm text-fg-muted">
-              No skills. Add one to give the Agent instructions for a kind of task.
+              No skills. Add one to give {AGENT_NAME} instructions for a kind of task.
             </p>
           ) : (
             <ul id="agent-skills-list" className="scroll-mt-4 divide-y divide-border">
@@ -564,7 +565,7 @@ export const SkillsTab: React.FC<SettingsTabProps> = ({ draft, setDraft, addToas
                         <GrowingTextarea
                           value={skill.content}
                           onChange={(content) => patchSkill(skill.id, { content })}
-                          placeholder="Steps, rules, and examples the Agent should follow for this task."
+                          placeholder={`Steps, rules, and examples ${AGENT_NAME} should follow for this task.`}
                           ariaLabel="Instructions"
                         />
                       </div>

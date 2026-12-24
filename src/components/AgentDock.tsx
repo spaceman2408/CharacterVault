@@ -26,6 +26,7 @@ import { LorebookCover } from './vault/LorebookCover';
 import { PortraitCover } from './vault/PortraitCover';
 import { Vega } from './vega/Vega';
 import type { VegaMood } from './vega/useVegaAction';
+import { AGENT_NAME } from '../utils/agentName';
 
 const NOTHING = 'Nothing running';
 const LIST_WIDTH_PX = 288;
@@ -63,7 +64,7 @@ interface NamedRow extends AgentRow {
 
 function rowAction({ state, draft, ownerType, ownerId }: AgentRow, onDiscard: () => void) {
   if (state === 'working') {
-    return { title: 'Stop', label: 'Stop the agent on', icon: <Square className="size-3.5 fill-current" />, run: () => stopAgentRun(ownerType, ownerId) };
+    return { title: 'Stop', label: `Stop ${AGENT_NAME} on`, icon: <Square className="size-3.5 fill-current" />, run: () => stopAgentRun(ownerType, ownerId) };
   }
   if (draft) return { title: 'Discard draft', label: 'Discard', icon: <Trash2 className="size-4" />, run: onDiscard };
   if (state === 'review') return null;
@@ -175,7 +176,7 @@ function Dock({ rows, onOpen }: { rows: NamedRow[]; onOpen: (row: NamedRow) => P
         {...dragHandlers}
         style={{ touchAction: 'none' }}
         aria-expanded={open}
-        aria-label={`Agent sessions: ${summary || NOTHING}`}
+        aria-label={`${AGENT_NAME} sessions: ${summary || NOTHING}`}
         title={summary || NOTHING}
         className={`relative block size-16 rounded-2xl select-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent ${
           dragging ? 'cursor-grabbing' : 'cursor-pointer'
@@ -194,12 +195,12 @@ function Dock({ rows, onOpen }: { rows: NamedRow[]; onOpen: (row: NamedRow) => P
       {open ? (
         <div
           role="dialog"
-          aria-label="Agent sessions"
+          aria-label={`${AGENT_NAME} sessions`}
           style={list}
           className="absolute flex flex-col overflow-hidden rounded-xl border border-border bg-surface shadow-xl"
         >
           <p className="shrink-0 border-b border-border px-3 py-2 text-xs text-fg-muted">
-            <span className="font-semibold text-fg">Agent</span> · {summary || NOTHING}
+            <span className="font-semibold text-fg">{AGENT_NAME}</span> · {summary || NOTHING}
           </p>
           <ul className="min-h-0 overflow-y-auto overscroll-contain p-1 empty:hidden">
             {rows.map((row) => (
@@ -223,7 +224,7 @@ function Dock({ rows, onOpen }: { rows: NamedRow[]; onOpen: (row: NamedRow) => P
       <ConfirmDialog
         open={discarding !== null}
         title="Discard draft?"
-        message={`“${discarding?.name}” was never saved. The draft and its agent chat will be gone.`}
+        message={`“${discarding?.name}” was never saved. The draft and its chat with ${AGENT_NAME} will be gone.`}
         variant="danger"
         confirmLabel="Discard"
         onCancel={() => setDiscarding(null)}

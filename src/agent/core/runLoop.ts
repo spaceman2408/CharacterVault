@@ -10,6 +10,7 @@ import type {
   RunLoopOptions,
   RunLoopResult,
 } from './types';
+import { AGENT_NAME } from '../../utils/agentName';
 
 export const DEFAULT_MAX_TURNS = 32;
 export const DEFAULT_MAX_ACTIONS_PER_TURN = 24;
@@ -121,7 +122,7 @@ export async function runLoop(options: RunLoopOptions): Promise<RunLoopResult> {
       if (isAborted()) {
         return finish('abort');
       }
-      const message = err instanceof Error ? err.message : 'Agent request failed';
+      const message = err instanceof Error ? err.message : `${AGENT_NAME} request failed`;
       emit({ type: 'error', message });
       return finish('error');
     }

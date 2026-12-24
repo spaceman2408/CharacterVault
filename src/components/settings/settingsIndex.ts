@@ -2,6 +2,7 @@ import { CONTEXT_LENGTH_PRESETS } from '../../db/characterTypes';
 import { getOpenRouterPinnedHost, isOpenRouterBaseUrl } from '../../services/providers';
 import { builtinPresetForUrl } from './config/aiBaseUrlPresets';
 import type { SettingsDraft, SettingsTabId } from './types';
+import { AGENT_NAME } from '../../utils/agentName';
 
 export interface SettingVisibility {
   shown: boolean;
@@ -102,7 +103,7 @@ export const SETTINGS_INDEX: SettingEntry[] = [
   ]),
   ...group('ai', 'ai-openrouter', 'OpenRouter', [
     { id: 'ai-or-sort', label: 'Host priority', keywords: 'sort cheapest fastest latency balanced price', when: onOpenRouter },
-    { id: 'ai-or-exacto', label: 'Always use Exacto for the Agent', keywords: 'tool calls cache', when: onOpenRouter },
+    { id: 'ai-or-exacto', label: `Always use Exacto for ${AGENT_NAME}`, keywords: 'agent tool calls cache', when: onOpenRouter },
     { id: 'ai-or-no-training', label: 'No training on prompts', keywords: 'privacy data collection', when: onOpenRouter },
     { id: 'ai-or-zdr', label: 'Zero data retention only', keywords: 'privacy zdr', when: onOpenRouter },
     { id: 'ai-or-free', label: 'Free models only', keywords: 'free $0 cost', when: onOpenRouter },
@@ -255,15 +256,15 @@ export const SETTINGS_INDEX: SettingEntry[] = [
     { id: 'chat-summary-reminder', label: 'Remind me to summarize', keywords: 'summary automatic every messages' },
   ]),
   ...group('agent', 'agent-model', 'Model', [
-    { id: 'agent-model-row', label: 'Model for Agent', keywords: 'endpoint' },
+    { id: 'agent-model-row', label: `Model for ${AGENT_NAME}`, keywords: 'agent endpoint' },
   ]),
   ...group('agent', 'agent-edits', 'Edits', [
-    { id: 'agent-review', label: 'Review agent edits before applying', keywords: 'approve deny stage' },
-    { id: 'agent-keep-edits', label: 'Remember earlier edits in the chat', keywords: 'tokens history' },
+    { id: 'agent-review', label: `Review ${AGENT_NAME}'s edits before applying`, keywords: 'agent approve deny stage' },
+    { id: 'agent-keep-edits', label: 'Remember earlier edits in the chat', keywords: 'agent tokens history' },
   ]),
-  ...group('agent', 'agent-persona', 'Persona agent', [
-    { id: 'persona-length', label: 'Preferred description length', keywords: 'compact balanced detailed custom tokens' },
-    { id: 'persona-writing', label: 'Writing skill', keywords: 'persona instructions' },
+  ...group('agent', 'agent-persona', 'Personas', [
+    { id: 'persona-length', label: 'Preferred description length', keywords: 'persona agent compact balanced detailed custom tokens' },
+    { id: 'persona-writing', label: 'Writing skill', keywords: 'persona agent instructions' },
   ]),
   ...group(
     'agent',
@@ -271,14 +272,14 @@ export const SETTINGS_INDEX: SettingEntry[] = [
     'Skills',
     [
       { id: 'agent-skills-on', label: 'Use skills', keywords: 'agent skills' },
-      { id: 'agent-skills-list', label: 'Agent skills', desc: 'Add, edit, import and export skills.', keywords: 'new import export' },
+      { id: 'agent-skills-list', label: `${AGENT_NAME}'s skills`, desc: 'Add, edit, import and export skills.', keywords: 'agent new import export' },
     ],
   ),
   ...group(
     'agent',
     'agent-glossary',
-    'Agent tools glossary',
-    [{ id: 'agent-tools', label: 'Agent tools glossary', desc: 'Every tool the Agent can call.', keywords: 'tool names reference' }],
+    'Tools glossary',
+    [{ id: 'agent-tools', label: 'Tools glossary', desc: `Every tool ${AGENT_NAME} can use.`, keywords: 'agent tool names reference' }],
     false
   ),
 
@@ -300,7 +301,7 @@ export const SETTINGS_INDEX: SettingEntry[] = [
     {
       id: 'mascot-shown',
       label: 'Show the mascot in the corner',
-      desc: 'When off, he still appears while an agent is busy or waiting somewhere else.',
+      desc: `When off, he still appears while ${AGENT_NAME} is busy or waiting somewhere else.`,
       keywords: 'agent sessions pet corner button hide',
     },
   ]),
@@ -309,7 +310,7 @@ export const SETTINGS_INDEX: SettingEntry[] = [
     'editor',
     'editor-chat',
     'Chat panel',
-    [{ id: 'editor-default-chat', label: 'Default chat', keywords: 'orion agent ask ai' }],
+    [{ id: 'editor-default-chat', label: 'Default chat', keywords: `orion ${AGENT_NAME} agent ask ai` }],
   ),
   ...group(
     'editor',

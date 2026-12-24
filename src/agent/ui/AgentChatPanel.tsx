@@ -24,6 +24,7 @@ import {
   writeRecapLine,
 } from './notices';
 import type { AgentToolTarget } from './types';
+import { AGENT_NAME } from '../../utils/agentName';
 
 interface AgentChatPanelProps {
   session: UseAgentSessionReturn;
@@ -212,12 +213,12 @@ export function AgentChatPanel({
       title={title}
       emptyTitle={title}
       emptyBody={emptyBody}
-      placeholder="Tell the agent what to add…"
+      placeholder={`Tell ${AGENT_NAME} what to add…`}
       contextLabels={contextLabels}
       contextEmptyHint={contextEmptyHint}
       composerHint={composerHint}
       composerDisabled={review || elsewhere}
-      composerDisabledPlaceholder={elsewhere ? WORKING_ELSEWHERE_HINT : 'Pending agent writes. Accept or reject via the yellow Review button…'}
+      composerDisabledPlaceholder={elsewhere ? WORKING_ELSEWHERE_HINT : `${AGENT_NAME}'s edits are waiting. Use the yellow Review button…`}
       composerDisabledHint={elsewhere ? WORKING_ELSEWHERE_HINT : 'Review pending. Accept or reject via the yellow Review button above'}
       newChatWarning={agentNewChatWarning(session.isProcessing)}
       headerLeading={headerLeading}

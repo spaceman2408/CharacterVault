@@ -62,4 +62,4 @@ The extension uses the clipboard import page. You can also paste any card JSON t
 
 - [Create your first character](/getting-started/creating-characters)
 - [Configure the AI assistant](/configuration/ai-setup)
-- [AI Agent](/features/ai-agent)
+- [Vega](/features/ai-agent)

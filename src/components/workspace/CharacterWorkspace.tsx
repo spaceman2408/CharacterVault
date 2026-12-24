@@ -76,6 +76,7 @@ import {
 } from 'lucide-react';
 import { ConfirmDeleteDialog } from '../editor/ConfirmDeleteDialog';
 import { PortraitCover } from '../vault/PortraitCover';
+import { AGENT_NAME } from '../../utils/agentName';
 
 const EMPTY_SPEC: CharacterSpec = {
   name: '',
@@ -657,7 +658,7 @@ function CharacterHeader({
                   title="Changes appear when the run finishes. Use Snapshots to roll back."
                   className="text-accent animate-pulse sm:ml-2"
                 >
-                  Agent writing
+                  {AGENT_NAME} writing
                 </span>
               ) : null}
             </p>

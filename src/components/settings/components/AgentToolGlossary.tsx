@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { Check, Copy } from 'lucide-react';
 import { AGENT_TOOL_REFERENCE, type AgentKind, type AgentToolInfo } from '../../../agent';
 import { SettingsGroup } from './SettingsGroup';
+import { AGENT_NAME } from '../../../utils/agentName';
 
 const ONLY_LABEL: Record<AgentKind, string> = { persona: 'Persona only', card: 'Card only', lorebook: 'Lorebook only' };
 
@@ -77,10 +78,10 @@ export function AgentToolGlossary() {
   };
 
   return (
-    <SettingsGroup id="agent-glossary" title="Agent tools glossary" collapsible storageKey="cv-settings-agent-glossary-open">
+    <SettingsGroup id="agent-glossary" title="Tools glossary" collapsible storageKey="cv-settings-agent-glossary-open">
       <div className="space-y-4 px-4 py-3">
         <p className="text-xs text-fg-muted">
-          Name a tool in a skill&apos;s instructions to tell the Agent to use it.
+          Name a tool in a skill&apos;s instructions to tell {AGENT_NAME} to use it.
         </p>
         {AGENT_TOOL_REFERENCE.map((group) => {
           const sole = soleAgent(group.tools);

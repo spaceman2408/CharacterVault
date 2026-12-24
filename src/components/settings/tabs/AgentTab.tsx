@@ -4,6 +4,7 @@ import { SettingsGroup } from '../components/SettingsGroup';
 import { SettingsToggle } from '../components/SettingsToggle';
 import type { SettingsTabProps } from '../types';
 import { SkillsTab } from './SkillsTab';
+import { AGENT_NAME } from '../../../utils/agentName';
 
 export const AgentTab: React.FC<SettingsTabProps> = (props) => {
   const { draft, setDraft, helpers } = props;
@@ -17,7 +18,7 @@ export const AgentTab: React.FC<SettingsTabProps> = (props) => {
           </p>
           {helpers && (
             <PromptModelBindingSelect
-              heading="Model for Agent"
+              heading={`Model for ${AGENT_NAME}`}
               bare
               binding={draft.agentModel}
               globalAi={draft.ai}
@@ -45,7 +46,7 @@ export const AgentTab: React.FC<SettingsTabProps> = (props) => {
           id="agent-review"
           checked={draft.requireAgentReview}
           onChange={(checked) => setDraft((prev) => ({ ...prev, requireAgentReview: checked }))}
-          label="Review agent edits before applying"
+          label={`Review ${AGENT_NAME}'s edits before applying`}
           description="Stages card and lorebook edits so you can change, approve or deny each one. Snapshots are still taken when you apply."
         />
         <SettingsToggle

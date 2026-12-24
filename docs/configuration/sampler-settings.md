@@ -62,7 +62,7 @@ The maximum number of tokens the AI will generate in a single response.
 
 **Range**: 100 – 8,100 (step: 100)
 
-With reasoning on, many models count their thinking against Max Tokens, so a long think can use it all up and leave the reply cut off or empty. When nothing was written, the toolbar says the model used up Max Tokens before writing any text. Raise Max Tokens, or lower [Reasoning Effort](/configuration/reasoning-effort). The Agent uses its own larger output budget instead of this slider.
+With reasoning on, many models count their thinking against Max Tokens, so a long think can use it all up and leave the reply cut off or empty. When nothing was written, the toolbar says the model used up Max Tokens before writing any text. Raise Max Tokens, or lower [Reasoning Effort](/configuration/reasoning-effort). Vega uses its own larger output budget instead of this slider.
 
 On `api.openai.com` this is sent as `max_completion_tokens`, which OpenAI's reasoning models require. If another host rejects `max_tokens` and asks for `max_completion_tokens`, Character Vault renames it, retries, and keeps using the new name for that model until you reload.
 
@@ -101,4 +101,4 @@ The Max Tokens slider goes up to 8,100; imported values are capped at 8,192 on s
 
 - [Configure your AI provider](/configuration/ai-setup)
 - [Use the AI assistant](/features/ai-assistant)
-- [AI Agent](/features/ai-agent)
+- [Vega](/features/ai-agent)

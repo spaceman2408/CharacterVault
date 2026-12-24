@@ -4,6 +4,7 @@ import { ChevronLeft, ChevronRight, X } from 'lucide-react';
 import { useModalSheet } from '../settings/hooks/useModalSheet';
 import { AssistantsScene, ChatScene, ConnectScene, LibraryScene, StartScene, WriteScene, type TourAction } from './TourScenes';
 import './welcome-tour.css';
+import { AGENT_NAME } from '../../utils/agentName';
 
 interface TourPage {
   title: string;
@@ -36,8 +37,8 @@ export function WelcomeTour({ onClose }: { onClose: (action?: TourAction) => voi
       scene: <WriteScene />, sky: ['#06283a', '#1f8a8a', '#0a3a40'], moon: [24, 36],
     },
     {
-      title: 'Orion talks. The Agent writes.',
-      text: <>Orion helps you brainstorm and draft. The Agent edits characters and lorebooks, and helps write personas. Not happy with an edit? <b>Snapshots</b> roll it back.</>,
+      title: `Orion talks. ${AGENT_NAME} edits.`,
+      text: <>Orion helps you brainstorm and draft. {AGENT_NAME} is the agent: it edits characters and lorebooks, and helps write personas. Not happy with an edit? <b>Snapshots</b> roll it back.</>,
       scene: <AssistantsScene />, sky: ['#2e1026', '#d0563f', '#471a2e'], moon: [50, 20],
     },
     {

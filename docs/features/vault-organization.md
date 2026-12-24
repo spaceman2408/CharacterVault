@@ -116,7 +116,7 @@ Click **Backup** in the header to download a ZIP of every character, standalone 
 
 ## Settings from the vault
 
-The vault header includes **Settings** (also under **More** on a narrow screen). The same panel as in the workspace: AI Config, Sampler, Prompts, Character Workspace, Agent Skills, Creation Studio, Sections, and Backup.
+The vault header includes **Settings** (also under **More** on a narrow screen). The same panel as in the workspace: AI Config, Sampler, Prompts, Character Workspace, Vega skills, Creation Studio, Sections, and Backup.
 
 ## Pagination
 
@@ -135,7 +135,7 @@ When the library first loads, skeleton placeholders appear while character thumb
 All character data is stored locally in your browser. No server is required to use CharacterVault.
 
 ::: warning
-AI features (Orion, Agent, AI toolbar) require an internet connection to reach your configured API endpoint.
+AI features (Orion, Vega, AI toolbar) require an internet connection to reach your configured API endpoint.
 :::
 
 ## Next Steps
