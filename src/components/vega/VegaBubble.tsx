@@ -1,4 +1,4 @@
-import { useEffect, useLayoutEffect, useRef, type ReactNode, type RefObject } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState, type ReactNode, type RefObject } from 'react';
 import { X } from 'lucide-react';
 import { AGENT_NAME } from '../../utils/agentName';
 import { star } from './star';
@@ -14,6 +14,11 @@ const SPARKS: (React.CSSProperties & Record<`--${string}`, string>)[] = [
   { left: '94%', top: '0%', '--dx': '22px', '--dy': '-18px' },
   { left: '98%', top: '70%', '--dx': '24px', '--dy': '10px' },
 ];
+const PUFF = Array.from({ length: 9 }, (_, index): (typeof SPARKS)[number] => {
+  const angle = (index / 9) * 2 * Math.PI;
+  const reach = index % 2 ? 24 : 38;
+  return { '--dx': `${Math.cos(angle) * reach}px`, '--dy': `${Math.sin(angle) * reach}px`, '--size': index % 2 ? '9px' : '14px' };
+});
 
 const MARGIN_PX = 8;
 const GAP_PX = 16;
@@ -58,6 +63,9 @@ interface VegaBubbleProps {
 export function VegaBubble({ look, mascotRef, leaving, fadeMs, label, onClose, title, children }: VegaBubbleProps) {
   const ref = useRef<HTMLDivElement>(null);
   const small = look === 'busy' || look === 'dream';
+  const [faded, setFaded] = useState(false);
+  if (faded && !leaving) setFaded(false);
+  const poof = leaving && (small || faded);
 
   useLayoutEffect(() => {
     if (ref.current && mascotRef.current) place(ref.current, mascotRef.current);
@@ -87,7 +95,10 @@ export function VegaBubble({ look, mascotRef, leaving, fadeMs, label, onClose, t
     const timer = setInterval(() => {
       const bubble = ref.current;
       if (bubble?.matches(':hover') || bubble?.contains(document.activeElement)) left = fadeMs;
-      else if ((left -= FADE_CHECK_MS) <= 0) closeRef.current();
+      else if ((left -= FADE_CHECK_MS) <= 0) {
+        setFaded(true);
+        closeRef.current();
+      }
     }, FADE_CHECK_MS);
     return () => clearInterval(timer);
   }, [fadeMs, leaving]);
@@ -99,12 +110,15 @@ export function VegaBubble({ look, mascotRef, leaving, fadeMs, label, onClose, t
       aria-label={leaving ? undefined : label}
       aria-hidden={small || leaving || undefined}
       inert={leaving}
-      className={`vega-bubble ${look} ${label ? 'wide' : ''} ${leaving ? 'leaving' : ''}`}
+      className={`vega-bubble ${look} ${label ? 'wide' : ''} ${poof ? 'poof' : leaving ? 'leaving' : ''}`}
     >
       {look === 'done' && SPARKS.map((style, index) => (
         <svg key={index} className="spark" viewBox="-8 -8 16 16" style={style} aria-hidden="true"><path d={SPARK} /></svg>
       ))}
-      {small ? title : (
+      {poof && PUFF.map((style, index) => (
+        <svg key={index} className="spark puff" viewBox="-8 -8 16 16" style={style} aria-hidden="true"><path d={SPARK} /></svg>
+      ))}
+      {small ? <span>{title}</span> : (
         <>
           <svg className="pin" viewBox="-12 -12 24 24" aria-hidden="true"><path d={PIN} /></svg>
           <div className="flex shrink-0 items-start gap-2">

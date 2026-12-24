@@ -152,6 +152,22 @@ it('hangs in the air until he has landed', () => {
   }
 });
 
+it('goes up in stars when a bubble leaves by itself, but not when it is closed', () => {
+  vi.useFakeTimers();
+  const { container } = show();
+  const bubble = () => container.querySelector('.vega-bubble');
+  act(() => landVega(new DOMRect(10, 10, 64, 64)));
+  act(() => { vi.advanceTimersByTime(8000); });
+  expect(bubble()?.classList.contains('poof')).toBe(true);
+  act(() => { vi.advanceTimersByTime(2000); });
+  expect(bubble()).toBeNull();
+
+  act(() => landVega(new DOMRect(10, 10, 64, 64)));
+  fireEvent.click(screen.getByRole('button', { name: `Close ${AGENT_NAME}'s message` }));
+  expect(bubble()?.classList.contains('leaving')).toBe(true);
+  expect(bubble()?.classList.contains('poof')).toBe(false);
+});
+
 it('saves typed text before it opens an item, and stops or dismisses in place', async () => {
   state.rows = [row('a', 'working'), row('b', 'finished')];
   show();

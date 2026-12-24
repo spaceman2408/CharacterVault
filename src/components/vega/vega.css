@@ -1113,20 +1113,100 @@
   5% {
     transform: scale(1.08, 0.88);
   }
-  14% {
-    transform: translateY(-9px) scaleX(0.1);
-  }
   20% {
-    transform: translateY(-12px) scaleX(-1);
-  }
-  28% {
-    transform: translateY(-10px) scaleX(0.1);
+    transform: translateY(-12px);
   }
   35% {
-    transform: translateY(-5px);
+    transform: translateY(-3px);
   }
   43% {
     transform: scale(1.08, 0.9);
+  }
+}
+
+/* He turns on the spot: his body keeps its shape, and his front goes around the side and comes back on the other. */
+.vega[data-action="done"] .face {
+  transform-origin: 48px 51px;
+  animation: vega-turn 2.6s linear infinite;
+}
+
+@keyframes vega-turn {
+  0%,
+  7%,
+  33%,
+  100% {
+    transform: none;
+  }
+  10% {
+    transform: translateX(17px) scaleX(0.87);
+  }
+  13% {
+    transform: translateX(30px) scaleX(0.5);
+  }
+  16%,
+  20% {
+    transform: translateX(36px) scaleX(0.1);
+  }
+  20.01%,
+  24% {
+    transform: translateX(-36px) scaleX(0.1);
+  }
+  27% {
+    transform: translateX(-30px) scaleX(0.5);
+  }
+  30% {
+    transform: translateX(-17px) scaleX(0.87);
+  }
+}
+
+.vega[data-action="done"] .front {
+  transform-origin: 48px 75px;
+  animation: vega-turn-front 2.6s linear infinite;
+}
+
+@keyframes vega-turn-front {
+  0%,
+  7%,
+  33%,
+  100% {
+    transform: none;
+    opacity: 1;
+  }
+  13% {
+    transform: translateX(15px) scaleX(0.5);
+    opacity: 1;
+  }
+  16%,
+  20% {
+    transform: translateX(18px) scaleX(0.1);
+    opacity: 0;
+  }
+  20.01%,
+  24% {
+    transform: translateX(-18px) scaleX(0.1);
+    opacity: 0;
+  }
+  27% {
+    transform: translateX(-15px) scaleX(0.5);
+    opacity: 1;
+  }
+}
+
+.vega[data-action="done"] .tip > .an {
+  transform-origin: 48px 31px;
+  animation: vega-turn-tip 2.6s ease-in-out infinite;
+}
+
+/* Leaning it over to the other side, since squashing it flat would make it look like paper. */
+@keyframes vega-turn-tip {
+  0%,
+  7%,
+  33%,
+  100% {
+    transform: none;
+  }
+  20% {
+    transform: skewX(-58deg);
   }
 }
 
@@ -1346,12 +1426,22 @@
   color: var(--fg);
   font-size: 14px;
   line-height: 1.45;
-  background: var(--face);
-  border: 2px solid var(--edge);
+  border: 2px solid transparent;
   border-radius: 22px;
   filter: drop-shadow(0 4px 10px rgb(0 0 0 / 0.22));
   transform-origin: var(--tail) calc(100% + 16px);
   animation: vega-pop 0.42s cubic-bezier(0.3, 1.5, 0.5, 1) both;
+}
+
+/* The box itself, on its own so it can close without squeezing the text. */
+.vega-bubble::before {
+  content: "";
+  position: absolute;
+  inset: -2px;
+  z-index: -1;
+  background: var(--face);
+  border: 2px solid var(--edge);
+  border-radius: inherit;
 }
 
 :root:not(.dark) .vega-bubble {
@@ -1553,6 +1643,49 @@
   animation: vega-unpop 0.17s ease-in both;
 }
 
+/* Leaving by itself: the sides close in, and it goes up in little stars. */
+.vega-bubble.poof {
+  pointer-events: none;
+}
+
+.vega-bubble.poof > :not(.puff) {
+  animation: vega-fade-out 0.2s ease-out both;
+}
+
+.vega-bubble.poof::before {
+  animation: vega-close 0.62s both;
+}
+
+@keyframes vega-close {
+  0% {
+    inset: -2px;
+    animation-timing-function: cubic-bezier(0.6, 0, 0.3, 1);
+  }
+  72% {
+    inset: -2px calc(50% - 15px);
+    opacity: 1;
+    animation-timing-function: ease-in;
+  }
+  100% {
+    inset: calc(50% - 6px);
+    opacity: 0;
+  }
+}
+
+.vega-bubble .spark.puff {
+  top: 50%;
+  left: 50%;
+  width: var(--size);
+  margin: calc(var(--size) / -2);
+  animation: vega-fly 0.65s 0.48s cubic-bezier(0.1, 0.7, 0.4, 1) both;
+}
+
+@keyframes vega-fade-out {
+  to {
+    opacity: 0;
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   .vega,
   .vega *,
@@ -1570,8 +1703,12 @@
     animation: vega-fade 0.17s both !important;
   }
 
-  .vega-bubble.leaving {
+  .vega-bubble:is(.leaving, .poof) {
     animation-name: vega-fade-out !important;
+  }
+
+  .vega-bubble.poof::before {
+    animation: none;
   }
 
   .vega-bubble .spark {
@@ -1580,12 +1717,6 @@
 
   @keyframes vega-fade {
     from {
-      opacity: 0;
-    }
-  }
-
-  @keyframes vega-fade-out {
-    to {
       opacity: 0;
     }
   }

@@ -5,6 +5,7 @@ import './vega.css';
 
 const LINE = { fill: 'none', strokeLinecap: 'round', strokeLinejoin: 'round' } as const;
 
+const HOOD = 'M20 51C18 32 30 17.5 48 17.5C66 17.5 78 32 76 51C75 65.5 63 71 48 71C33 71 21 65.5 20 51Z';
 const STAR = star(8);
 const MOTE = star(4.5);
 
@@ -47,19 +48,20 @@ export const Vega = memo(function Vega({ action }: { action: VegaAction }) {
           {stop(0, '--void2')}
           {stop(0.8, '--void')}
         </radialGradient>
+        <clipPath id={`${id}clip`}><path d={HOOD} /></clipPath>
       </defs>
       <ellipse className="shd" cx="48" cy="89" rx="29" ry="3" fill="#000" opacity=".22" />
       <g className="ps root">
         <g className="an">
           <g className="ps robe">
             <path fill={`url(#${id}robe)`} d="M35 58C27 66 22 76 20 84.5C19.4 87.5 21 89 24 88.6C32 87 40 89.2 48 88.8C56 89.2 64 87 72 88.6C75 89 76.6 87.5 76 84.5C74 76 69 66 61 58Z" />
-            <path fill="var(--deep)" d="M48 66C47 74 45 82 42.5 88.7C46 89 50 89 53.5 88.7C51 82 49 74 48 66Z" />
+            <path className="front" fill="var(--deep)" d="M48 66C47 74 45 82 42.5 88.7C46 89 50 89 53.5 88.7C51 82 49 74 48 66Z" />
           </g>
           <Arm side="armL" x={34} />
           <Arm side="armR" x={62} />
           <g className="ps cape">
             <path fill="var(--lo)" d="M29 58C25.5 64 24.5 69 26 72.5C38 79 58 79 70 72.5C71.5 69 70.5 64 67 58Z" />
-            <path fill="var(--pale)" d="M48 71.5L51 75L48 78.5L45 75Z" />
+            <path className="front" fill="var(--pale)" d="M48 71.5L51 75L48 78.5L45 75Z" />
           </g>
           <g className="ps head">
             <g className="an">
@@ -68,24 +70,28 @@ export const Vega = memo(function Vega({ action }: { action: VegaAction }) {
                   <path fill={hood} d="M66 25C58 9 41 1.5 25 6C18.5 8 17.5 14.5 23 16.2C29.5 17.5 32.5 22 29.5 31Z" />
                 </g>
               </g>
-              <path fill={hood} d="M20 51C18 32 30 17.5 48 17.5C66 17.5 78 32 76 51C75 65.5 63 71 48 71C33 71 21 65.5 20 51Z" />
-              <path fill="var(--deep)" d="M48 31.5C61 31.5 70 40 70 51C70 62 60.5 67.5 48 67.5C35.5 67.5 26 62 26 51C26 40 35 31.5 48 31.5Z" />
-              <path fill={`url(#${id}face)`} d="M48 35C59.5 35 67 42 67 51.5C67 61 58.5 65.2 48 65.2C37.5 65.2 29 61 29 51.5C29 42 36.5 35 48 35Z" />
-              <g className="glance">
-                <g className="look">
-                  <g className="eye e-open">
-                    <g>
-                      <g className="blink" fill="var(--pale)">
-                        <ellipse cx="39" cy="51" rx="4.3" ry="6.6" />
-                        <ellipse cx="57" cy="51" rx="4.3" ry="6.6" />
+              <path fill={hood} d={HOOD} />
+              <g clipPath={`url(#${id}clip)`}>
+                <g className="face">
+                  <path fill="var(--deep)" d="M48 31.5C61 31.5 70 40 70 51C70 62 60.5 67.5 48 67.5C35.5 67.5 26 62 26 51C26 40 35 31.5 48 31.5Z" />
+                  <path fill={`url(#${id}face)`} d="M48 35C59.5 35 67 42 67 51.5C67 61 58.5 65.2 48 65.2C37.5 65.2 29 61 29 51.5C29 42 36.5 35 48 35Z" />
+                  <g className="glance">
+                    <g className="look">
+                      <g className="eye e-open">
+                        <g>
+                          <g className="blink" fill="var(--pale)">
+                            <ellipse cx="39" cy="51" rx="4.3" ry="6.6" />
+                            <ellipse cx="57" cy="51" rx="4.3" ry="6.6" />
+                          </g>
+                        </g>
+                      </g>
+                      <g {...LINE} stroke="var(--pale)" strokeWidth="3.4">
+                        <path className="eye e-shut" d="M34 51.5Q39 56 44 51.5M52 51.5Q57 56 62 51.5" />
+                        <path className="eye e-happy" d="M34 53.5Q39 45.5 44 53.5M52 53.5Q57 45.5 62 53.5" />
+                        <path className="eye e-sad" d="M34 54.5Q38 53.5 43 50.5M62 54.5Q58 53.5 53 50.5" />
+                        <path className="eye e-sq" d="M35 47L42.5 51.5L35 56M61 47L53.5 51.5L61 56" />
                       </g>
                     </g>
-                  </g>
-                  <g {...LINE} stroke="var(--pale)" strokeWidth="3.4">
-                    <path className="eye e-shut" d="M34 51.5Q39 56 44 51.5M52 51.5Q57 56 62 51.5" />
-                    <path className="eye e-happy" d="M34 53.5Q39 45.5 44 53.5M52 53.5Q57 45.5 62 53.5" />
-                    <path className="eye e-sad" d="M34 54.5Q38 53.5 43 50.5M62 54.5Q58 53.5 53 50.5" />
-                    <path className="eye e-sq" d="M35 47L42.5 51.5L35 56M61 47L53.5 51.5L61 56" />
                   </g>
                 </g>
               </g>

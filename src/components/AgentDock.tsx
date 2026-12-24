@@ -31,7 +31,8 @@ import { markVegaMet, vegaGreeting } from './vega/greetings';
 import { AGENT_NAME } from '../utils/agentName';
 
 const NOTHING = 'Nothing running';
-const LEAVE_MS = 170;
+/** As long as the slowest way out in `vega.css`. */
+const LEAVE_MS = 1150;
 const ASK_FADE_MS = 5000;
 const NEWS_FADE_MS = 8000;
 const TICKLE_FADE_MS = 3000;
