@@ -1,0 +1,73 @@
+// @vitest-environment jsdom
+import { act, cleanup, render } from '@testing-library/react';
+import { afterEach, beforeEach, expect, it, vi } from 'vitest';
+import type { AgentItem } from '../../../src/agent/items/types';
+
+const state = vi.hoisted(() => ({
+  isProcessing: false,
+  isHydrating: false,
+  elsewhere: false,
+  handleAsk: vi.fn(async () => undefined),
+  toast: vi.fn(),
+}));
+
+vi.mock('../../../src/context', () => ({ useCharacterContext: () => ({ settings: null }) }));
+vi.mock('../../../src/hooks/useOpenVaultItem', () => ({ useOpenVaultItem: () => vi.fn() }));
+vi.mock('../../../src/utils/ephemeralToast', () => ({ showEphemeralToast: state.toast }));
+vi.mock('../../../src/agent/ui/AgentChatPanel', () => ({ AgentChatPanel: () => null }));
+vi.mock('../../../src/agent/ui/useOtherReviews', () => ({ useOtherReviews: () => [] }));
+vi.mock('../../../src/agent/ui/usePendingReview', () => ({ usePendingReview: () => ({ review: null, open: false }) }));
+vi.mock('../../../src/agent/ui/useAgentWorking', () => ({
+  useWorkingInAnotherTab: () => state.elsewhere,
+  useChangedFromAnotherChat: () => false,
+}));
+vi.mock('../../../src/agent/ui/useAgentSession', () => ({
+  useAgentSession: () => ({
+    ...state, chatHistory: [], toolEventsByMessageId: {}, errorByMessageId: {}, livePromptTokens: 1, busyAction: null,
+  }),
+}));
+
+import { requestAgentChat } from '../../../src/agent/session/showAgent';
+import { AgentChat } from '../../../src/agent/ui/AgentChat';
+
+const item = { type: 'character', id: 'a', entries: [] } as unknown as AgentItem<unknown>;
+const chat = () => <AgentChat item={item} />;
+
+beforeEach(() => {
+  Object.assign(state, { isProcessing: false, isHydrating: false, elsewhere: false });
+  state.handleAsk.mockClear();
+  state.toast.mockClear();
+});
+afterEach(cleanup);
+
+it('sends a waiting message once, when the chat has loaded and is free', () => {
+  state.isHydrating = true;
+  requestAgentChat('character', 'a', 'hello');
+  const view = render(chat());
+  expect(state.handleAsk).not.toHaveBeenCalled();
+  Object.assign(state, { isHydrating: false, isProcessing: true });
+  view.rerender(chat());
+  expect(state.handleAsk).not.toHaveBeenCalled();
+  state.isProcessing = false;
+  view.rerender(chat());
+  view.rerender(chat());
+  expect(state.handleAsk.mock.calls).toEqual([['hello']]);
+});
+
+it('sends to a chat that is already open, but not another item’s message', () => {
+  render(chat());
+  act(() => requestAgentChat('character', 'b', 'not mine'));
+  expect(state.handleAsk).not.toHaveBeenCalled();
+  act(() => requestAgentChat('character', 'a', 'hello'));
+  expect(state.handleAsk.mock.calls).toEqual([['hello']]);
+});
+
+it('says so instead of holding on to it when another tab is working on the item', () => {
+  state.elsewhere = true;
+  requestAgentChat('character', 'a', 'hello');
+  const view = render(chat());
+  expect(state.toast).toHaveBeenCalledWith(expect.objectContaining({ title: "Your message wasn't sent" }));
+  state.elsewhere = false;
+  view.rerender(chat());
+  expect(state.handleAsk).not.toHaveBeenCalled();
+});

@@ -48,3 +48,12 @@ it('hands a message to its own item once, and drops it when another request come
   requestAgentChat('character', 'b');
   expect(takeAgentMessage('character', 'a')).toBeUndefined();
 });
+
+it('drops a message nobody took in time', () => {
+  requestAgentChat('character', 'a', 'hello');
+  vi.advanceTimersByTime(9_999);
+  expect(takeAgentMessage('character', 'a')).toBe('hello');
+  requestAgentChat('character', 'a', 'hello');
+  vi.advanceTimersByTime(10_000);
+  expect(takeAgentMessage('character', 'a')).toBeUndefined();
+});

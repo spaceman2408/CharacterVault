@@ -202,14 +202,16 @@ export function AgentChat<P>({
   const { ready } = controls;
   const { handleAsk } = session;
   useEffect(() => {
-    if (!ready) return;
+    if (!ready && !elsewhere) return;
     const send = () => {
       const message = takeAgentMessage(item.type, item.id);
-      if (message) void handleAsk(message);
+      if (!message) return;
+      if (ready) void handleAsk(message);
+      else showEphemeralToast({ type: 'error', title: "Your message wasn't sent", message: elsewhere });
     };
     send();
     return subscribeAgentRequests(send);
-  }, [handleAsk, item.id, item.type, ready]);
+  }, [elsewhere, handleAsk, item.id, item.type, ready]);
 
   return (
     <>
