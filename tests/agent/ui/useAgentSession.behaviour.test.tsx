@@ -348,6 +348,7 @@ describe('New chat', () => {
     const newRun = await session.start('New');
     oldReply.release({ content: 'Old answer' });
     await oldRun.finish();
+    expect(readRunMarker(thread)).toEqual({ reviewWaiting: false });
     expect(session.now().isProcessing).toBe(true);
     expect(running).toHaveBeenLastCalledWith(true);
     newReply.release({ content: 'New answer' });

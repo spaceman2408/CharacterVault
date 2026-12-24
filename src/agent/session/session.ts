@@ -409,7 +409,7 @@ export class AgentSession {
       if (err instanceof AIError && err.message === 'Request was cancelled') return;
       chat.attachError(err instanceof Error ? err.message : 'Agent request failed', this.lastAssistantId);
     } finally {
-      clearRunMarker(thread, { keepReview: true });
+      if (isCurrent() || !this.view.run.isProcessing) clearRunMarker(thread, { keepReview: true });
       if (isCurrent()) {
         this.service = null;
         this.clearStreamDraft();
