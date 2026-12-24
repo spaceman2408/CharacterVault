@@ -212,6 +212,16 @@ textarea:focus:not(:focus-visible) {
   }
 }
 
+@keyframes agent-bob {
+  0%,
+  100% {
+    transform: translateY(1px) rotate(-5deg);
+  }
+  50% {
+    transform: translateY(-2px) rotate(5deg);
+  }
+}
+
 @keyframes pulse-soft {
   0%,
   100% {

@@ -62,6 +62,9 @@ export interface AgentSessionView {
   run: AgentRunView;
 }
 
+/** How a run ended by itself. Stop, New chat and a delete leave none. */
+export type RunOutcome = 'finished' | 'failed';
+
 const WORKING_ELSEWHERE = 'Working in another tab. Wait for it to finish.';
 
 const IDLE: AgentRunView = {
@@ -102,6 +105,7 @@ export class AgentSession {
   private draining = false;
   private aborted = false;
   private runId = 0;
+  private lastOutcome: RunOutcome | null = null;
   private runEnd: Promise<void> = Promise.resolve();
   private service: AIService | null = null;
   private lastAssistantId: string | null = null;
@@ -154,6 +158,10 @@ export class AgentSession {
   /** Also true while a sent message waits for its lock. */
   get isBusy(): boolean {
     return this.claiming || this.isWorking;
+  }
+
+  get outcome(): RunOutcome | null {
+    return this.lastOutcome;
   }
 
   /** Resolves once the latest run has saved. */
@@ -323,6 +331,8 @@ export class AgentSession {
     const work = { dropped: false, saving: false };
     this.work = work;
     this.aborted = false;
+    this.lastOutcome = null;
+    let failed = false;
     this.lastAssistantId = null;
     this.pendingStats = undefined;
     this.callTiming = null;
@@ -401,6 +411,7 @@ export class AgentSession {
           toAgentToolEvent(event.result, event.action, lookupToolNames),
         );
       } else if (event.type === 'error') {
+        failed = true;
         commitStreamedPartial();
         chat.attachError(event.message, this.lastAssistantId);
       }
@@ -479,18 +490,21 @@ export class AgentSession {
       });
 
       if (result.reason === 'max_turns' && isCurrent()) {
+        failed = true;
         chat.attachError(TURN_LIMIT_NOTICE, this.lastAssistantId);
       }
       if (result.reason === 'abort' && isCurrent()) commitStreamedPartial();
     } catch (err) {
       if (!isCurrent()) return;
       if (err instanceof AIError && err.message === 'Request was cancelled') return;
+      failed = true;
       chat.attachError(err instanceof Error ? err.message : 'Agent request failed', this.lastAssistantId);
     } finally {
       if (isCurrent() || !this.view.run.isProcessing) clearRunMarker(thread, { keepReview: true });
       if (isCurrent()) {
         this.service = null;
         this.clearStreamDraft();
+        if (!this.aborted) this.lastOutcome = failed ? 'failed' : 'finished';
         this.setRun({ isProcessing: false, isStreaming: false, busyAction: null });
         if (!this.aborted) noteRunFinished();
       } else {

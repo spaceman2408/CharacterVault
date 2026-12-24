@@ -8,6 +8,7 @@ import { Routes, Route } from 'react-router-dom';
 import { CharacterProvider, useCharacterContext, LorebookProvider, useLorebookContext } from './context';
 import { CharacterWorkspace, LorebookWorkspace } from './components/workspace';
 import { CharacterSelectionView } from './components/vault';
+import { AgentDock } from './components/AgentDock';
 import { StagingTesterNotes } from './components/StagingTesterNotes';
 import { ImportPage } from './pages/ImportPage';
 import { CompanionPage } from './pages/CompanionPage';
@@ -82,6 +83,7 @@ function App(): React.ReactElement {
             <Route path="/chat/:characterId/:chatId" element={<ChatPage />} />
           </Routes>
         </Suspense>
+        <AgentDock />
         <StagingTesterNotes />
       </LorebookProvider>
     </CharacterProvider>

@@ -7,7 +7,7 @@
 import React, { useState, useEffect, useCallback } from 'react';
 import { createPortal } from 'react-dom';
 import { useLocation, useNavigate } from 'react-router-dom';
-import { CharacterAgentChat, useAgentWorking, type AgentToolTarget } from '../../agent';
+import { CharacterAgentChat, useAgentChatRequest, useAgentWorking, type AgentToolTarget } from '../../agent';
 import { useCharacterContext, CharacterEditorProvider, useCharacterEditorContext } from '../../context';
 import type { Character, CharacterBook, CharacterSection, CharacterSpec, SectionMeta } from '../../db/characterTypes';
 import { createEmptyCharacterBook, DEFAULT_EXPORT_CHECKLIST } from '../../db/characterTypes';
@@ -1026,6 +1026,11 @@ function CharacterWorkspaceInner({
     defaultChatPanel,
     currentCharacter?.id ?? null,
   );
+
+  useAgentChatRequest('character', currentCharacter?.id, useCallback(() => {
+    setAgentMode(true);
+    setIsChatOpen(true);
+  }, [setAgentMode, setIsChatOpen]));
 
   const openAgentTarget = useCallback(
     (target: AgentToolTarget) => {

@@ -15,7 +15,7 @@ import {
   PanelRight,
   Settings,
 } from 'lucide-react';
-import { LorebookAgentChat, useAgentWorking, type AgentToolTarget } from '../../agent';
+import { LorebookAgentChat, useAgentChatRequest, useAgentWorking, type AgentToolTarget } from '../../agent';
 import { useCharacterContext, useLorebookContext } from '../../context';
 import { LorebookEditor } from '../editor/LorebookEditor';
 import { LorebookHistoryModal } from '../history/LorebookHistoryModal';
@@ -165,6 +165,11 @@ export function LorebookWorkspace(): React.ReactElement {
     mql.addEventListener('change', onChange);
     return () => mql.removeEventListener('change', onChange);
   }, []);
+
+  useAgentChatRequest('lorebook', currentLorebook?.id, useCallback(() => {
+    setAgentMode(true);
+    setIsChatOpen(true);
+  }, [setAgentMode]));
 
   useEffect(() => {
     setTitleDraft(currentLorebook?.name ?? '');

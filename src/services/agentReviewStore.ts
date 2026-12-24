@@ -33,6 +33,15 @@ export const reviewStore = {
     return () => subscription.unsubscribe();
   },
 
+  /** Calls back with every item that has a saved review, now and on every change. */
+  watchOwners(next: (owners: ReviewOwner[]) => void): () => void {
+    const subscription = liveQuery(() => characterDb.agentReviews.toCollection().primaryKeys()).subscribe({
+      next: (keys) => next(keys.map(([ownerType, ownerId]) => ({ ownerType: ownerType as ChatOwnerType, ownerId }))),
+      error: (error) => console.error('Failed to list the waiting reviews:', error),
+    });
+    return () => subscription.unsubscribe();
+  },
+
   async has(owner: ReviewOwner): Promise<boolean> {
     if (!owner.ownerId) return false;
     return (await characterDb.agentReviews.get(keyFor(owner))) !== undefined;

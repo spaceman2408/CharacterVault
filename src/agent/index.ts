@@ -4,5 +4,8 @@ export { useLorebookAgent, type UseLorebookAgentOptions, type UseLorebookAgentRe
 export { CharacterAgentChat, type CharacterAgentChatProps } from './ui/CharacterAgentChat';
 export { useCharacterAgent, type UseCharacterAgentOptions, type UseCharacterAgentReturn } from './ui/useCharacterAgent';
 export { useAgentDeleteNote, useAgentWorking } from './ui/useAgentWorking';
+export { useAgentChatRequest, useAgentRows, type AgentRow } from './ui/useAgentRows';
+export { dismissEndedRun, stopAgentRun } from './session/sessions';
+export { requestAgentChat } from './session/showAgent';
 export type { AgentToolEvent, AgentToolTarget } from './ui/types';
 export { AGENT_TOOL_REFERENCE, type AgentKind, type AgentToolGroup, type AgentToolInfo } from './hosts/toolReference';

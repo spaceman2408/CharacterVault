@@ -1,6 +1,15 @@
 // @vitest-environment jsdom
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { closeSession, discardAgentRun, isAgentWorking, openSession, sessionFor } from '../../../src/agent/session/sessions';
+import {
+  agentActivity,
+  closeSession,
+  discardAgentRun,
+  dismissEndedRun,
+  isAgentWorking,
+  openSession,
+  sessionFor,
+  stopAgentRun,
+} from '../../../src/agent/session/sessions';
 import { heldReview, holdReview } from '../../../src/agent/session/heldReviews';
 import { RUN_INTERRUPTED_TOOL } from '../../../src/agent/ui/notices';
 import { readRunMarker } from '../../../src/agent/ui/runMarker';
@@ -235,5 +244,85 @@ describe('leaving while it works', () => {
     await one.run;
     expect(one.flush).toHaveBeenCalledTimes(1);
     closeSession(two.session);
+  });
+});
+
+describe('the list of sessions', () => {
+  // Runs from the tests above stay listed, as they would in the app.
+  const states = () => agentActivity()
+    .filter(({ ownerId }) => ownerId.startsWith('list-'))
+    .map(({ ownerId, state }) => `${ownerId}: ${state}`);
+
+  async function leaveWorking(ownerId: string) {
+    const session = configured(ownerId);
+    openSession(session);
+    await vi.waitFor(() => expect(session.getView().chat.hydrating).toBe(false));
+    const run = session.ask('Go');
+    await vi.waitFor(() => expect(session.isWorking).toBe(true));
+    closeSession(session);
+    return { session, run };
+  }
+
+  it('keeps a finished run until its chat is opened', async () => {
+    fakeChatDisk();
+    const model = scriptModel();
+    const held = model.hold();
+    model.steps.push(held.step);
+    const { session, run } = await leaveWorking('list-1');
+    expect(states()).toEqual(['list-1: working']);
+    held.release({ content: 'Finished' });
+    await run;
+    expect(states()).toEqual(['list-1: finished']);
+    const back = configured('list-1');
+    openSession(back);
+    expect(states()).toEqual([]);
+    closeSession(back);
+    expect(session.isWorking).toBe(false);
+  });
+
+  it('leaves out a run that ends while you watch it', async () => {
+    fakeChatDisk();
+    scriptModel();
+    const session = configured('list-2');
+    openSession(session);
+    await vi.waitFor(() => expect(session.getView().chat.hydrating).toBe(false));
+    await session.ask('Go');
+    expect(states()).toEqual([]);
+    closeSession(session);
+    expect(states()).toEqual([]);
+  });
+
+  it('drops a run you stop or delete, and one you dismiss', async () => {
+    fakeChatDisk();
+    const model = scriptModel();
+    const holds = [model.hold(), model.hold(), model.hold()];
+    model.steps.push(...holds.map(({ step }) => step));
+    const stopped = await leaveWorking('list-3');
+    stopAgentRun('lorebook', 'list-3');
+    await stopped.run;
+    expect(states()).toEqual([]);
+
+    await leaveWorking('list-4');
+    (await discardAgentRun('lorebook', 'list-4'))();
+    expect(states()).toEqual([]);
+
+    const seen = await leaveWorking('list-5');
+    holds[2].release({ content: 'Finished' });
+    await seen.run;
+    expect(states()).toEqual(['list-5: finished']);
+    dismissEndedRun('lorebook', 'list-5');
+    expect(states()).toEqual([]);
+  });
+
+  it('says when a run stopped early', async () => {
+    fakeChatDisk();
+    const model = scriptModel();
+    let reject = () => {};
+    model.steps.push(() => new Promise((_, no) => { reject = () => no(new Error('Key removed')); }));
+    const { run } = await leaveWorking('list-6');
+    reject();
+    await run;
+    expect(states()).toEqual(['list-6: failed']);
+    dismissEndedRun('lorebook', 'list-6');
   });
 });
