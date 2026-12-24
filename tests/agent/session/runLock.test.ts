@@ -108,6 +108,7 @@ describe('one run per item across tabs', () => {
     const second = await claimRun(thread);
     first?.();
     first?.();
+    await settled();
     expect(locks.has(NAME)).toBe(true);
     second?.();
     await settled();
