@@ -83,7 +83,8 @@ export function VaultLibraryView<T extends VaultLibraryItem>({
 
   const deleteIds = deleteTarget ? [deleteTarget.id] : bulkDeleteOpen ? [...selection.selectedIds] : [];
   const agentNote = useAgentDeleteNote(noun[0], deleteIds);
-  const deleteText = [deleteMessage, agentNote, "This can't be undone."].filter(Boolean).join(' ');
+  const deleteText = [deleteMessage, "This can't be undone."].filter(Boolean).join(' ');
+  const deleteLabel = agentNote.working ? 'Stop and delete' : 'Delete';
   const libraryTags = useMemo(() => collectLibraryTags(items), [items]);
   const allSelectedAreFavorites =
     selection.selectedItems.length > 0 && selection.selectedItems.every((item) => item.favorite === true);
@@ -266,7 +267,8 @@ export function VaultLibraryView<T extends VaultLibraryItem>({
         open={bulkDeleteOpen}
         title={`Delete ${countLabel}?`}
         message={deleteText}
-        confirmLabel={isBulkBusy ? 'Deleting…' : 'Delete'}
+        warning={agentNote.warning}
+        confirmLabel={isBulkBusy ? 'Deleting…' : deleteLabel}
         variant="danger"
         onConfirm={() => {
           if (!isBulkBusy) void handleBulkDelete();
@@ -280,7 +282,8 @@ export function VaultLibraryView<T extends VaultLibraryItem>({
         open={deleteTarget !== null}
         title={`Delete “${deleteTarget?.name ?? ''}”?`}
         message={deleteText}
-        confirmLabel="Delete"
+        warning={agentNote.warning}
+        confirmLabel={deleteLabel}
         variant="danger"
         onConfirm={() =>
           void runConfirm(deleteTarget, `Failed to delete ${noun[0]}`, async (target) => {

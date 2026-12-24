@@ -1,3 +1,4 @@
+import { AlertTriangle } from 'lucide-react';
 import { PortalTarget } from './PortalTarget';
 import React from 'react';
 import { createPortal } from 'react-dom';
@@ -6,6 +7,7 @@ interface ConfirmDialogProps {
   open: boolean;
   title: string;
   message: string;
+  warning?: string;
   confirmLabel?: string;
   cancelLabel?: string;
   variant?: 'danger' | 'default';
@@ -20,6 +22,7 @@ export function ConfirmDialog({
   open,
   title,
   message,
+  warning,
   confirmLabel = 'Confirm',
   cancelLabel = 'Cancel',
   variant = 'default',
@@ -73,6 +76,12 @@ export function ConfirmDialog({
       >
         <h2 className="text-base font-semibold text-fg">{title}</h2>
         <p className="mt-1 text-sm text-fg-muted">{message}</p>
+        {warning ? (
+          <div className="mt-3 flex items-start gap-2 rounded-xl border border-warning/40 bg-warning-soft px-3 py-2.5 text-sm font-medium text-warning-soft-fg">
+            <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
+            <span>{warning}</span>
+          </div>
+        ) : null}
         {children}
         <div className="mt-4 flex flex-wrap justify-end gap-2 [&>button]:whitespace-nowrap">
           <button

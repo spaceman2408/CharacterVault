@@ -51,8 +51,11 @@ export function useWorkingInAnotherTab(ownerType: ChatOwnerType, ownerId: string
 
 const count = (n: number, total: number) => (total === 1 ? 'it' : n === total ? `all ${total}` : `${n} of them`);
 
-/** What a delete confirm adds when the agent is working on an item or its changes wait for review. */
-export function useAgentDeleteNote(ownerType: ChatOwnerType, ids: readonly string[]): string {
+/** What a delete confirm warns about when the agent is working on an item or its changes wait for review. */
+export function useAgentDeleteNote(
+  ownerType: ChatOwnerType,
+  ids: readonly string[],
+): { warning: string; working: boolean } {
   const key = ids.join('\n');
   const working = useSyncExternalStore(
     subscribeSessions,
@@ -66,10 +69,11 @@ export function useAgentDeleteNote(ownerType: ChatOwnerType, ids: readonly strin
       .then((found) => { if (!left) setWaiting(found.filter(Boolean).length); });
     return () => { left = true; };
   }, [key, ownerType, working]);
-  return [
+  const warning = [
     working > 0 && `The agent is still working on ${count(working, ids.length)} and will stop.`,
     waiting > 0 && (ids.length === 1
       ? 'It has agent changes waiting for review.'
       : `Agent changes are waiting for review in ${count(waiting, ids.length)}.`),
   ].filter(Boolean).join(' ');
+  return { warning, working: working > 0 };
 }

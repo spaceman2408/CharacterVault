@@ -33,7 +33,7 @@ export interface AIChatViewProps {
   composerDisabled?: boolean;
   composerDisabledPlaceholder?: string;
   composerDisabledHint?: string;
-  newChatMessage?: string;
+  newChatWarning?: string;
   /** Replaces the chat icon at the left of the header, e.g. the Orion / Agent switch. */
   headerLeading?: ReactNode;
   headerActions?: ReactNode;
@@ -93,7 +93,7 @@ export function AIChatView({
   composerDisabled = false,
   composerDisabledPlaceholder,
   composerDisabledHint,
-  newChatMessage = 'This clears the saved conversation for this panel.',
+  newChatWarning,
   headerLeading,
   headerActions,
   showReasoning = true,
@@ -549,7 +549,8 @@ export function AIChatView({
       <ConfirmDialog
         open={isConfirmingNewChat}
         title="Start a new chat?"
-        message={newChatMessage}
+        message="This clears the saved conversation for this panel."
+        warning={newChatWarning}
         confirmLabel="New chat"
         onConfirm={() => {
           setIsConfirmingNewChat(false);

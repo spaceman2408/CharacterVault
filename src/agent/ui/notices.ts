@@ -9,9 +9,9 @@ import type { AgentToolEvent } from './types';
 export const TURN_LIMIT_NOTICE = `Stopped at the ${DEFAULT_MAX_TURNS}-turn limit for one run.`;
 export const WORKING_ELSEWHERE_HINT = 'Working in another tab';
 
-export function agentNewChatMessage(isProcessing: boolean): string | undefined {
+export function agentNewChatWarning(isProcessing: boolean): string | undefined {
   return isProcessing
-    ? 'This stops the agent without saving its changes, and clears the saved conversation for this panel.'
+    ? 'The agent is still working. It will stop, and its changes will not be saved.'
     : undefined;
 }
 

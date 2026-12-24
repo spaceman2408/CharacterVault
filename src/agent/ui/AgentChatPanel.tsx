@@ -12,7 +12,7 @@ import { AgentReviewStatus } from './AgentReviewStatus';
 import { LiveSpeech } from './LiveSpeech';
 import { LiveThinking } from './LiveThinking';
 import {
-  agentNewChatMessage,
+  agentNewChatWarning,
   CONTINUE_MESSAGE,
   WORKING_ELSEWHERE_HINT,
   interruptedRunMessageIds,
@@ -219,7 +219,7 @@ export function AgentChatPanel({
       composerDisabled={review || elsewhere}
       composerDisabledPlaceholder={elsewhere ? WORKING_ELSEWHERE_HINT : 'Pending agent writes. Accept or reject via the yellow Review button…'}
       composerDisabledHint={elsewhere ? WORKING_ELSEWHERE_HINT : 'Review pending. Accept or reject via the yellow Review button above'}
-      newChatMessage={agentNewChatMessage(session.isProcessing)}
+      newChatWarning={agentNewChatWarning(session.isProcessing)}
       headerLeading={headerLeading}
       headerActions={
         <>

@@ -15,7 +15,8 @@ vi.mock('../../../src/services/agentReviewStore', () => ({
 import { useAgentDeleteNote } from '../../../src/agent/ui/useAgentWorking';
 
 function Note({ ids }: { ids: string[] }) {
-  return <button onClick={() => undefined}>{useAgentDeleteNote('character', ids) || 'nothing'}</button>;
+  const { warning, working } = useAgentDeleteNote('character', ids);
+  return <button data-working={working}>{warning || 'nothing'}</button>;
 }
 
 afterEach(() => {
@@ -41,6 +42,16 @@ describe('what a delete confirm says about the agent', () => {
     state.working.add('a');
     state.reviews.add('a');
     expect(await note('a')).toBe('The agent is still working on it and will stop. It has agent changes waiting for review.');
+  });
+
+  it('tells a run apart from a review that is only waiting', async () => {
+    state.reviews.add('a');
+    await note('a');
+    expect(screen.getByRole('button').dataset.working).toBe('false');
+    cleanup();
+    state.working.add('a');
+    await note('a');
+    expect(screen.getByRole('button').dataset.working).toBe('true');
   });
 
   it('counts them when deleting several', async () => {
