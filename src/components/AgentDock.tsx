@@ -26,6 +26,7 @@ import { Vega } from './vega/Vega';
 import { useVegaAction, type VegaAction, type VegaMood } from './vega/useVegaAction';
 import { VegaAsk, type AskTarget } from './vega/VegaAsk';
 import { BusyLine, VegaBubble, type BubbleLook } from './vega/VegaBubble';
+import { useVegaLanding } from './vega/flight';
 import { markVegaMet, vegaGreeting } from './vega/greetings';
 import { AGENT_NAME } from '../utils/agentName';
 
@@ -113,7 +114,7 @@ function SessionRow({ row, onOpen, onDiscard }: { row: NamedRow; onOpen: () => v
 
 type Note =
   | { kind: 'ask'; line: string; focus: boolean }
-  | { kind: 'setup' | 'list' | 'tickle' | 'busy' | 'dream' }
+  | { kind: 'setup' | 'list' | 'tickle' | 'landed' | 'busy' | 'dream' }
   | { kind: 'news'; row: NamedRow };
 
 // What he acts out while busy runs on a timer, so the label must not claim it is what the run is doing.
@@ -166,7 +167,11 @@ function Dock({ rows, onOpen, here, quiet, needsModel, onAsk }: DockProps) {
   const [discarding, setDiscarding] = useState<NamedRow | null>(null);
   const [pokes, setPokes] = useState(0);
   const mood = moodOf(rows);
-  const action = useVegaAction(mood, dragging, pokes);
+  const flying = useVegaLanding(rootRef, () => {
+    markVegaMet();
+    setNote((current) => current ?? { kind: 'landed' });
+  });
+  const action = useVegaAction(mood, dragging || flying, pokes);
   const open = isOpenNote(note);
   const close = () => setNote(null);
 
@@ -246,6 +251,8 @@ function Dock({ rows, onOpen, here, quiet, needsModel, onAsk }: DockProps) {
         return <VegaBubble key="dream" {...common} look="dream" title="z z z" />;
       case 'tickle':
         return <VegaBubble key="tickle" {...common} look="talk" fadeMs={TICKLE_FADE_MS} title="Hey! That tickles." />;
+      case 'landed':
+        return <VegaBubble key="landed" {...common} look="talk" fadeMs={NEWS_FADE_MS} title="I'll be right here if you need a hand." />;
       case 'news': {
         const { look, say } = NEWS[current.row.state]!;
         return (
@@ -322,7 +329,7 @@ function Dock({ rows, onOpen, here, quiet, needsModel, onAsk }: DockProps) {
     <>
       <div
         ref={rootRef}
-        className={`fixed ${note?.kind === 'ask' ? '' : 'kb-open:hidden'} ${open ? 'z-50' : 'z-20'} ${spot ? '' : 'bottom-20 left-4'}`}
+        className={`vega-dock fixed ${note?.kind === 'ask' ? '' : 'kb-open:hidden'} ${flying ? 'z-120' : open ? 'z-50' : 'z-20'} ${spot ? '' : 'bottom-20 left-4'}`}
         style={spot ?? undefined}
       >
         <button

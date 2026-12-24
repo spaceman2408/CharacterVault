@@ -124,6 +124,40 @@ it('keeps keyboard focus on the demo when its buttons change', () => {
   expect(document.activeElement).toBe(screen.getByRole('button', { name: /Enhance/ }));
 });
 
+it('has Vega explain what is clicked, until the page changes', () => {
+  renderVault();
+  expect(screen.getByText(/Hi, I'm Vega!/)).toBeTruthy();
+  click(/^Saltmere/);
+  expect(screen.getByText(/^A lorebook holds facts/)).toBeTruthy();
+  expect(screen.queryByText(/Hi, I'm Vega!/)).toBeNull();
+  click('Next');
+  click('Back');
+  expect(screen.getByText(/Hi, I'm Vega!/)).toBeTruthy();
+});
+
+it('shows a snapshot rolling back an accepted rewrite', () => {
+  renderVault();
+  click('Next');
+  click(/Enhance/);
+  click('Accept');
+  expect(screen.getByText(/counts every ship/)).toBeTruthy();
+  click('Snapshots');
+  expect(screen.queryByText(/counts every ship/)).toBeNull();
+  expect(screen.getByText(/^Rolled back!/)).toBeTruthy();
+});
+
+it.each([
+  ['Skip', () => click('Skip')],
+  ['Create one', () => { goToEnd(); click(/^Create one/); }],
+])('sends Vega to his corner on %s, once the tour is gone', (_name, leave) => {
+  const onLanding = vi.fn(() => expect(tour()).toBeNull());
+  window.addEventListener('vega-landing', onLanding);
+  renderVault();
+  leave();
+  window.removeEventListener('vega-landing', onLanding);
+  expect(onLanding).toHaveBeenCalledOnce();
+});
+
 it('imports cards into the character library, even from the lorebook tab', () => {
   localStorage.setItem(TAB_KEY, 'lorebooks');
   renderVault();

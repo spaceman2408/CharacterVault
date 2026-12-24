@@ -68,6 +68,7 @@ vi.mock('../../src/utils/chatSessionFlush', () => ({ flushChatSessions: async ()
 import { AgentDock } from '../../src/components/AgentDock';
 import { setMascotShown } from '../../src/utils/mascotShown';
 import { AGENT_NAME } from '../../src/utils/agentName';
+import { landVega } from '../../src/components/vega/flight';
 
 const row = (ownerId: string, is: AgentRow['state'], viewed = false): AgentRow =>
   ({ ownerType: 'character', ownerId, state: is, viewed });
@@ -126,6 +127,29 @@ it('acts out what needs you first', () => {
   expect(actionFor(row('a', 'working'), row('b', 'failed'))).toBe('stop');
   expect(actionFor(row('a', 'failed'), row('b', 'review'))).toBe('wave');
   expect(actionFor(row('a', 'finished'))).toBe('idle');
+});
+
+it('says where he is when he comes out of the tour, without flying when motion is off', () => {
+  show();
+  act(() => landVega(new DOMRect(10, 10, 64, 64)));
+  expect(screen.getByText(/right here if you need a hand/)).toBeTruthy();
+});
+
+it('hangs in the air until he has landed', () => {
+  const flight = { onfinish: null as null | (() => void) };
+  HTMLElement.prototype.animate = vi.fn(() => flight as unknown as Animation);
+  try {
+    const { container } = show();
+    const pose = () => container.querySelector('.vega')?.getAttribute('data-action');
+    act(() => landVega(new DOMRect(300, 10, 64, 64)));
+    expect(pose()).toBe('drag');
+    expect(screen.queryByText(/right here/)).toBeNull();
+    act(() => flight.onfinish?.());
+    expect(pose()).toBe('poke');
+    expect(screen.getByText(/right here/)).toBeTruthy();
+  } finally {
+    Reflect.deleteProperty(HTMLElement.prototype, 'animate');
+  }
 });
 
 it('saves typed text before it opens an item, and stops or dismisses in place', async () => {
