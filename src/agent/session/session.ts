@@ -89,7 +89,9 @@ function toServiceMessages(messages: AgentMessage[]): ServiceChatMessage[] {
 /** One agent chat and the run working in it. Knows nothing about React. */
 export class AgentSession {
   readonly chat: AgentTranscript;
-  private options: AgentSessionOptions;
+  readonly thread: ChatThreadRef;
+  /** Set by `configure` before the session opens, and kept current by whoever shows it. */
+  private options!: AgentSessionOptions;
   private view: AgentSessionView;
   private readonly listeners = new Set<() => void>();
   private closed = false;
@@ -105,9 +107,9 @@ export class AgentSession {
   private pendingStats: AccumulatedResponseStats | undefined;
   private callTiming: { requestStartTime: number; firstTokenTime: number | null } | null = null;
 
-  constructor(options: AgentSessionOptions, hydrating: boolean) {
-    this.options = options;
-    this.view = { chat: emptyTranscript(hydrating), run: IDLE };
+  constructor(thread: ChatThreadRef) {
+    this.thread = thread;
+    this.view = { chat: emptyTranscript(Boolean(thread.ownerId)), run: IDLE };
     this.chat = new AgentTranscript(this.view.chat, (chat) => this.show({ chat }));
   }
 
@@ -139,17 +141,14 @@ export class AgentSession {
 
   open() {
     this.closed = false;
+    this.cutRun();
+    void this.chat.load(this.thread, this.options.lookupToolNames);
   }
 
   close() {
     this.closed = true;
     this.cutRun();
     this.chat.release();
-  }
-
-  load(thread: ChatThreadRef) {
-    this.cutRun();
-    void this.chat.load(thread, this.options.lookupToolNames);
   }
 
   readonly newChat = () => {
@@ -234,9 +233,7 @@ export class AgentSession {
   }
 
   private async run(question: string, prior: ChatMessage[]) {
-    const { chat } = this;
-    const { thread } = chat;
-    if (!thread) return;
+    const { chat, thread } = this;
     const config = this.options.aiConfig;
     const { promptSettings, lookupToolNames, keepEditsInContext = false } = this.options;
     const sampler = agentSamplerSettings(this.options.samplerSettings);

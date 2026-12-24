@@ -1,9 +1,10 @@
-import { useEffect, useLayoutEffect, useState } from 'react';
+import { useEffect, useLayoutEffect, useMemo, useReducer } from 'react';
 import type { ChatMessage } from '../../components/ai/types';
 import { lastUserMessageIndex } from '../../components/ai/utils';
 import type { ChatOwnerType, ChatPanel } from '../../db/characterTypes';
 import { registerChatSessionFlush } from '../../utils/chatSessionFlush';
-import { AgentSession, type AgentRunView, type AgentSessionOptions } from '../session/session';
+import type { AgentRunView, AgentSession, AgentSessionOptions } from '../session/session';
+import { closeSession, openSession, sessionFor } from '../session/sessions';
 import { clipAgentHistoryWindow } from '../session/transcript';
 import type { AgentToolEvent } from './types';
 
@@ -56,23 +57,23 @@ function sessionActions(session: AgentSession) {
 
 export function useAgentSession(options: UseAgentSessionOptions): UseAgentSessionReturn {
   const { chatOwnerType, chatOwnerId, chatPanel = 'agent' } = options;
-  const [session] = useState(() => new AgentSession(options, Boolean(chatOwnerId)));
-  const [actions] = useState(() => sessionActions(session));
-  const [{ chat, run }, setView] = useState(session.getView);
+  const session = useMemo(
+    () => sessionFor({ ownerType: chatOwnerType, ownerId: chatOwnerId, panel: chatPanel }),
+    [chatOwnerType, chatOwnerId, chatPanel],
+  );
+  const actions = useMemo(() => sessionActions(session), [session]);
+  const [, redraw] = useReducer((count: number) => count + 1, 0);
+  const { chat, run } = session.getView();
 
   useLayoutEffect(() => session.configure(options));
 
   // useSyncExternalStore would redraw between a tool starting and finishing; state updates are grouped.
-  useEffect(() => session.subscribe(() => setView(session.getView())), [session]);
+  useEffect(() => session.subscribe(redraw), [session]);
 
   useEffect(() => {
-    session.open();
-    return () => session.close();
+    openSession(session);
+    return () => closeSession(session);
   }, [session]);
-
-  useEffect(() => {
-    session.load({ ownerType: chatOwnerType, ownerId: chatOwnerId, panel: chatPanel });
-  }, [session, chatOwnerType, chatOwnerId, chatPanel]);
 
   useEffect(() => registerChatSessionFlush(session.drain), [session]);
 
