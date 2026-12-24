@@ -830,18 +830,22 @@ export class CharacterDatabase extends Dexie {
    * @returns {Promise<Character>} Updated character
    */
   async updateCharacter(id: string, input: UpdateCharacterInput): Promise<Character> {
-    const character = await this.characters.get(id);
-    if (!character) {
-      throw new Error(`Character with ID "${id}" not found`);
-    }
+    return this.rewriteCharacter(id, (character) =>
+      mergeCharacterUpdate(character, input, new Date().toISOString()));
+  }
 
-    const updatedCharacter = mergeCharacterUpdate(character, input, new Date().toISOString());
-
-    await this.transaction('rw', this.characters, this.characterListIndex, async () => {
-      await this.characters.put(updatedCharacter);
-      await this.syncCharacterListIndex(updatedCharacter);
+  /** Reads and writes in one transaction, so a delete in between cannot bring the card back. */
+  private async rewriteCharacter(id: string, change: (character: Character) => Character): Promise<Character> {
+    return this.transaction('rw', this.characters, this.characterListIndex, async () => {
+      const character = await this.characters.get(id);
+      if (!character) {
+        throw new Error(`Character with ID "${id}" not found`);
+      }
+      const updated = change(character);
+      await this.characters.put(updated);
+      await this.syncCharacterListIndex(updated);
+      return updated;
     });
-    return updatedCharacter;
   }
 
   /**
@@ -867,18 +871,8 @@ export class CharacterDatabase extends Dexie {
     field: keyof Character['data']['spec'],
     value: string | string[]
   ): Promise<Character> {
-    const character = await this.characters.get(id);
-    if (!character) {
-      throw new Error(`Character with ID "${id}" not found`);
-    }
-
-    const updatedCharacter = mergeSpecField(character, field, value, new Date().toISOString());
-
-    await this.transaction('rw', this.characters, this.characterListIndex, async () => {
-      await this.characters.put(updatedCharacter);
-      await this.syncCharacterListIndex(updatedCharacter);
-    });
-    return updatedCharacter;
+    return this.rewriteCharacter(id, (character) =>
+      mergeSpecField(character, field, value, new Date().toISOString()));
   }
 
   /**
@@ -1157,7 +1151,8 @@ export class CharacterDatabase extends Dexie {
       imageHash: input.imageHash,
     };
 
-    await this.transaction('rw', this.snapshots, this.storedImages, this.snapshotIndex, async () => {
+    return this.transaction('rw', this.characters, this.snapshots, this.storedImages, this.snapshotIndex, async () => {
+      if (await this.characters.where('id').equals(input.characterId).count() === 0) return null;
       // Store the image in content-addressed storage if provided
       if (input.imageHash && input.payload.imageData) {
         await this.storedImages.put({
@@ -1177,9 +1172,8 @@ export class CharacterDatabase extends Dexie {
         imageHash: snapshot.imageHash,
       });
       await this.pruneSnapshotsForCharacter(input.characterId, 10);
+      return snapshot;
     });
-
-    return snapshot;
   }
 
   async getSnapshotsForCharacter(characterId: string): Promise<CharacterSnapshot[]> {
@@ -1442,18 +1436,16 @@ export class CharacterDatabase extends Dexie {
   }
 
   async updateLorebook(id: string, input: UpdateVaultLorebookInput): Promise<VaultLorebook> {
-    const existing = await this.lorebooks.get(id);
-    if (!existing) {
-      throw new Error(`Lorebook with ID "${id}" not found`);
-    }
-
-    const updated = mergeLorebookUpdate(existing, input, new Date().toISOString());
-
-    await this.transaction('rw', this.lorebooks, this.lorebookListIndex, async () => {
+    return this.transaction('rw', this.lorebooks, this.lorebookListIndex, async () => {
+      const existing = await this.lorebooks.get(id);
+      if (!existing) {
+        throw new Error(`Lorebook with ID "${id}" not found`);
+      }
+      const updated = mergeLorebookUpdate(existing, input, new Date().toISOString());
       await this.lorebooks.put(updated);
       await this.syncLorebookListIndex(updated);
+      return updated;
     });
-    return updated;
   }
 
   /** Same contract as putCharacterBeforeUnload. */
@@ -1617,7 +1609,8 @@ export class CharacterDatabase extends Dexie {
       payloadHash: input.payloadHash,
     };
 
-    await this.transaction('rw', this.lorebookSnapshots, this.lorebookSnapshotIndex, async () => {
+    return this.transaction('rw', this.lorebooks, this.lorebookSnapshots, this.lorebookSnapshotIndex, async () => {
+      if (await this.lorebooks.where('id').equals(input.lorebookId).count() === 0) return null;
       await this.lorebookSnapshots.add(snapshot);
       await this.lorebookSnapshotIndex.put({
         id: snapshot.id,
@@ -1627,9 +1620,8 @@ export class CharacterDatabase extends Dexie {
         payloadHash: snapshot.payloadHash,
       });
       await this.pruneLorebookSnapshots(input.lorebookId, 10);
+      return snapshot;
     });
-
-    return snapshot;
   }
 
   async getLorebookSnapshots(lorebookId: string): Promise<LorebookSnapshot[]> {
@@ -1805,23 +1797,22 @@ export class CharacterDatabase extends Dexie {
    * Single get — does not re-read the card through updateCharacter.
    */
   async updateCharacterEmbeddedBook(id: string, book: CharacterBook): Promise<boolean> {
-    const character = await this.characters.get(id);
-    if (!character) return false;
-    if (JSON.stringify(character.data.characterBook ?? null) === JSON.stringify(book)) {
-      return true;
-    }
+    return this.transaction('rw', this.characters, this.characterListIndex, async () => {
+      const character = await this.characters.get(id);
+      if (!character) return false;
+      if (JSON.stringify(character.data.characterBook ?? null) === JSON.stringify(book)) {
+        return true;
+      }
 
-    character.data = {
-      ...character.data,
-      characterBook: book,
-    };
-    character.updatedAt = new Date().toISOString();
-
-    await this.transaction('rw', this.characters, this.characterListIndex, async () => {
+      character.data = {
+        ...character.data,
+        characterBook: book,
+      };
+      character.updatedAt = new Date().toISOString();
       await this.characters.put(character);
       await this.syncCharacterListIndex(character);
+      return true;
     });
-    return true;
   }
 }
 

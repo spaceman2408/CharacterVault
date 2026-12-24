@@ -32,7 +32,13 @@ export const reviewStore = {
   /** Resolves false when it could not be stored, so the caller can keep warning before a leave. */
   async save(row: StoredAgentReview): Promise<boolean> {
     try {
-      await characterDb.agentReviews.put(row);
+      await characterDb.transaction('rw', characterDb.characters, characterDb.lorebooks, characterDb.agentReviews, async () => {
+        const items = row.ownerType === 'character' ? characterDb.characters
+          : row.ownerType === 'lorebook' ? characterDb.lorebooks : null;
+        // Nothing left to review once the item is deleted.
+        if (items && await items.where('id').equals(row.ownerId).count() === 0) return;
+        await characterDb.agentReviews.put(row);
+      });
       return true;
     } catch (error) {
       console.error('Failed to save the waiting review:', error);
