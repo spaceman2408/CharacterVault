@@ -1329,6 +1329,12 @@ Provide only the generated text without any additional commentary.`;
     });
     try {
       return await Promise.race([reader.read(), stalled]);
+    } catch (error) {
+      // What browsers reject with when the connection goes away mid-reply.
+      if (error instanceof TypeError) {
+        throw new AIError('The connection dropped before the reply finished.', 'network');
+      }
+      throw error;
     } finally {
       clearTimeout(timer);
     }

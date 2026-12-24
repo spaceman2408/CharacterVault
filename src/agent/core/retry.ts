@@ -15,6 +15,11 @@ export interface TransientRetryOptions {
   maxRetries?: number;
   baseDelayMs?: number;
   maxDelayMs?: number;
+  /**
+   * True while the user is somewhere else. Phones cut the network of an app in the background,
+   * so a network failure then waits for the return instead of failing the run.
+   */
+  isAway?: () => boolean;
   /** Injectable for tests; the default sleep wakes early on abort. */
   sleep?: (ms: number) => Promise<void>;
 }
@@ -51,6 +56,11 @@ export function isRetryableError(error: unknown): boolean {
   return false;
 }
 
+function isNetworkError(error: unknown): boolean {
+  const err = asShape(error);
+  return err?.name === 'AIError' && err.type === 'network';
+}
+
 function retryAfterHint(error: unknown): number | undefined {
   const err = asShape(error);
   const hint = err?.retryAfterMs;
@@ -76,9 +86,9 @@ function cancelledError(): Error {
   return new Error('Request was cancelled');
 }
 
-async function abortableSleep(ms: number, shouldAbort: () => boolean): Promise<void> {
+async function abortableSleep(ms: number, shouldAbort: () => boolean, isDone = () => false): Promise<void> {
   const start = Date.now();
-  while (Date.now() - start < ms) {
+  while (Date.now() - start < ms && !isDone()) {
     if (shouldAbort()) throw cancelledError();
     const remaining = ms - (Date.now() - start);
     await new Promise((resolve) => setTimeout(resolve, Math.min(ABORT_POLL_MS, remaining)));
@@ -97,6 +107,7 @@ export function withTransientRetry(complete: Completer, options: TransientRetryO
     maxRetries = DEFAULT_MAX_RETRIES,
     baseDelayMs = DEFAULT_BASE_DELAY_MS,
     maxDelayMs = DEFAULT_MAX_DELAY_MS,
+    isAway = () => false,
     sleep,
   } = options;
   return async (messages, onChunk) => {
@@ -107,10 +118,16 @@ export function withTransientRetry(complete: Completer, options: TransientRetryO
         return await complete(messages, onChunk);
       } catch (err) {
         if (shouldAbort()) throw cancelledError();
-        if (!isRetryableError(err) || retryIndex >= maxRetries) throw err;
-        const delay = retryDelayMs(retryIndex, err, baseDelayMs, maxDelayMs);
+        if (!isRetryableError(err)) throw err;
+        const spent = retryIndex >= maxRetries;
+        const away = isNetworkError(err) && isAway();
+        if (spent && !away) throw err;
+        const delay = spent ? Infinity : retryDelayMs(retryIndex, err, baseDelayMs, maxDelayMs);
         retryIndex += 1;
-        if (sleep) {
+        if (away) {
+          await abortableSleep(delay, shouldAbort, () => !isAway());
+          if (!isAway()) retryIndex = 0;
+        } else if (sleep) {
           await sleep(delay);
         } else {
           await abortableSleep(delay, shouldAbort);

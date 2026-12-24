@@ -490,7 +490,7 @@ export class AgentSession {
             this.callTiming = null;
           }
           return completion;
-        }, { shouldAbort: () => !isLive() }),
+        }, { shouldAbort: () => !isLive(), isAway: () => document.visibilityState === 'hidden' }),
         onEvent,
       });
 
