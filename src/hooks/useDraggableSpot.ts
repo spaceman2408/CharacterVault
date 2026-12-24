@@ -1,0 +1,105 @@
+import { useCallback, useEffect, useRef, useState } from 'react';
+
+const DRAG_THRESHOLD_PX = 5;
+const EDGE_MARGIN_PX = 8;
+
+interface Spot {
+  left: number;
+  top: number;
+}
+
+function readSpot(storageKey: string): Spot | null {
+  try {
+    const parsed = JSON.parse(localStorage.getItem(storageKey) ?? 'null') as Partial<Spot> | null;
+    const { left, top } = parsed ?? {};
+    return Number.isFinite(left) && Number.isFinite(top) ? { left: left!, top: top! } : null;
+  } catch {
+    return null;
+  }
+}
+
+function keepOnScreen({ left, top }: Spot, button: HTMLElement | null): Spot {
+  const limit = (value: number, size: number, screen: number) =>
+    Math.min(Math.max(EDGE_MARGIN_PX, value), Math.max(EDGE_MARGIN_PX, screen - size - EDGE_MARGIN_PX));
+  return {
+    left: limit(left, button?.offsetWidth ?? 0, window.innerWidth),
+    top: limit(top, button?.offsetHeight ?? 0, window.innerHeight),
+  };
+}
+
+/** A floating button the user can drag anywhere. `spot` is null until it has been moved. */
+export function useDraggableSpot(storageKey: string) {
+  const [spot, setSpot] = useState<Spot | null>(null);
+  const buttonRef = useRef<HTMLButtonElement>(null);
+  const dragRef = useRef<{ pointerId: number; x: number; y: number; from: Spot } | null>(null);
+  const draggedRef = useRef(false);
+
+  useEffect(() => {
+    const place = (from: Spot | null) => from && keepOnScreen(from, buttonRef.current);
+    const frame = requestAnimationFrame(() => setSpot(place(readSpot(storageKey))));
+    const onResize = () => setSpot(place);
+    window.addEventListener('resize', onResize);
+    return () => {
+      cancelAnimationFrame(frame);
+      window.removeEventListener('resize', onResize);
+    };
+  }, [storageKey]);
+
+  const onPointerDown = useCallback((event: React.PointerEvent<HTMLButtonElement>) => {
+    if (event.isPrimary === false || (event.button !== 0 && event.pointerType === 'mouse')) return;
+    const { left, top } = event.currentTarget.getBoundingClientRect();
+    dragRef.current = { pointerId: event.pointerId, x: event.clientX, y: event.clientY, from: { left, top } };
+    draggedRef.current = false;
+    try {
+      event.currentTarget.setPointerCapture(event.pointerId);
+    } catch {
+      // The drag still works while the pointer is over the button.
+    }
+  }, []);
+
+  const onPointerMove = useCallback((event: React.PointerEvent<HTMLButtonElement>) => {
+    const drag = dragRef.current;
+    if (drag?.pointerId !== event.pointerId) return;
+    const dx = event.clientX - drag.x;
+    const dy = event.clientY - drag.y;
+    if (Math.hypot(dx, dy) > DRAG_THRESHOLD_PX) draggedRef.current = true;
+    if (draggedRef.current) setSpot(keepOnScreen({ left: drag.from.left + dx, top: drag.from.top + dy }, buttonRef.current));
+  }, []);
+
+  const endDrag = useCallback((event: React.PointerEvent<HTMLButtonElement>) => {
+    if (dragRef.current?.pointerId !== event.pointerId) return;
+    dragRef.current = null;
+    if (!draggedRef.current || !spot) return;
+    try {
+      localStorage.setItem(storageKey, JSON.stringify(spot));
+    } catch {
+      // It stays where it was dropped until the page closes.
+    }
+  }, [spot, storageKey]);
+
+  const reset = useCallback(() => {
+    draggedRef.current = false;
+    dragRef.current = null;
+    setSpot(null);
+    try {
+      localStorage.removeItem(storageKey);
+    } catch {
+      // Nothing was stored.
+    }
+  }, [storageKey]);
+
+  /** True once for the click that ends a drag. */
+  const endsDrag = useCallback(() => {
+    const dragged = draggedRef.current;
+    draggedRef.current = false;
+    return dragged;
+  }, []);
+
+  return {
+    buttonRef,
+    spot,
+    reset,
+    endsDrag,
+    dragHandlers: { onPointerDown, onPointerMove, onPointerUp: endDrag, onPointerCancel: endDrag },
+  };
+}
