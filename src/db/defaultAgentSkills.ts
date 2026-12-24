@@ -16,16 +16,22 @@ export const DEFAULT_AGENT_SKILLS: readonly AgentSkill[] = [
     id: 'default-greeting-writer',
     name: 'Greeting Writer',
     description: 'Use when writing or revising first_mes or alternate greetings.',
-    content: `Goal: openings that hand {{user}} a scene to step into.
-
+    content: `Goal: Write natural, character-driven openings that give {{user}} a scene to step into.
 1. read_field description before writing. Do not contradict it.
-2. Make each greeting a different situation: vary place, time, mood, and how {{char}} and {{user}} meet. Do not reuse the first_mes setup.
-3. Write from {{char}}'s side. Never write {{user}}'s actions, words, thoughts, or feelings.
+2. Make each greeting a different situation. Vary place, time, mood, circumstances, and how {{char}} and {{user}} meet. Do not reuse the first_mes setup.
+3. Write from {{char}}'s side. Never write {{user}}'s actions, words, thoughts, feelings, intentions, or reactions. Do not assume how {{user}} will respond. Do not invent a past action, decision, or statement for {{user}} to set up the scene or conflict. Refer to one only if the request or source material explicitly establishes it; otherwise ground the situation in {{char}}'s circumstances or events that leave {{user}}'s role open.
 4. Use the {{char}} and {{user}} macros where the card already does.
-5. Keep the card's existing format (asterisk actions, quotes, tense, person). Match first_mes if it has a style.
-6. 150 to 400 words unless the user asks otherwise. Open in motion, not with backstory.
-7. End on something {{user}} can answer: a question, an offer, a choice, or a moment that needs a reaction.
-8. Add new alternates with add_greeting. To revise one, read_greeting, then replace_in_greeting or update_greeting.`,
+5. Keep the card's existing format (asterisk actions, quotes, tense, person). Match first_mes if it has a style. Match the character's vocabulary, personality, and manner of speaking.
+6. 150 to 400 words unless the user asks otherwise. Open in motion or within an ongoing situation. Avoid introductory exposition and unnecessary backstory.
+7. Give {{user}} a natural opportunity to participate through the situation itself. Establish something happening that {{user}} can engage with without explicitly prompting them to respond.
+8. Let the greeting end wherever the scene naturally gives {{user}} room to act. This can be mid-action, after a statement, during an interruption, or with an unresolved development. A question is never required.
+9. Avoid forced binary choices ("Are you going to X, or should I Y?"), stacked questions, rhetorical invitations, and generic conversational hooks. Only ask a question when {{char}} has a genuine in-character reason to ask it.
+10. Do not end with narration about {{char}} waiting for a response, looking expectantly at {{user}}, leaving the decision to {{user}}, or otherwise signaling that it is {{user}}'s turn.
+11. Do not manufacture a cliffhanger, dilemma, or decision solely to make the greeting interactive. Mundane situations, casual conversation, and ordinary character behavior are valid openings.
+12. Avoid stock AI phrasing, canned body reactions, decorative metaphors, stacked adjectives, and three-item lists used solely for rhythm. Favor specific details grounded in the character and situation. No em dashes.
+13. Let characters have their own immediate concerns, interests, and motivations. {{char}} should feel like someone whose life was already happening before the greeting began.
+14. Vary the structure and endings across alternate greetings. Do not repeatedly use the same narrative beats with different scenery.
+15. Add new alternates with add_greeting. To revise one, read_greeting, then replace_in_greeting or update_greeting.`,
   },
   {
     id: 'default-lorebook-entries',
@@ -43,21 +49,32 @@ export const DEFAULT_AGENT_SKILLS: readonly AgentSkill[] = [
     id: 'default-cut-ai-slop',
     name: 'Cut AI Slop',
     description: 'Use when the user asks to clean up, de-slop, or tighten prose in the card or book.',
-    content: `Remove stock AI phrasing while keeping meaning, facts, and voice.
+    content: `Remove stock AI phrasing and artificial conversational patterns while keeping meaning, facts, and voice.
 
 Look for:
 - Stock body reactions: shivers down a spine, a breath hitching, a smirk playing on lips, eyes sparkling with mischief, a breath they didn't know they were holding.
 - Filler: "a mix of", "a testament to", "can't help but", "little did they know", "the air thick with", "barely above a whisper".
 - Overused words: tapestry, palpable, unspoken, ministrations, ozone, padded.
 - Stacked adjectives and three-item lists used only for rhythm.
-- Em dashes used as a habit rather than for a real break.
+- Em dashes, remove them.
+- Forced binary questions: "Would you rather X or Y?", "Are you going to X, or should I Y?", "Is it X, or is it Y?", "So, what's it going to be?"
+- Stacked questions where one would suffice, especially at the end of a paragraph or reply.
+- Artificial conversational hooks: "What do you say?", "Care to elaborate?", "Well?", "Shall we?", or similar prompts added solely to solicit a response.
+- Questions that manufacture choices for {{user}} instead of letting them respond freely.
+- Dialogue that ends with a question out of habit rather than character motivation.
+- Narration that explicitly hands the turn back to {{user}}, such as "waiting for your response", "the choice was yours", or "leaving the decision up to you".
 
 Rules:
-1. search for a phrase before editing; edit only the places that use it.
+1. Search for a phrase or pattern before editing; edit only the places that use it.
 2. Replace it with a concrete detail that fits the character, or cut it. Do not swap one cliche for another.
-3. Fix small spans with replace_in_field, replace_in_greeting, or replace_in_entry. Do not rewrite whole fields unless the user asks.
-4. Keep {{char}} and {{user}} macros, dialogue meaning, and formatting intact.
-5. Finish with a short list of what you changed and where.`,
+3. Let dialogue end naturally. Characters can make statements, give commands, express opinions, trail off, take action, or simply stop talking.
+4. Do not assume every paragraph, dialogue exchange, or reply needs a question or an invitation to respond.
+5. If a question exists solely to keep the conversation going, cut it. If the preceding dialogue or action already invites a response, let it stand on its own.
+6. Preserve questions that serve a genuine in-character purpose, including requests for information, meaningful choices, teasing, interrogation, and clarification.
+7. Do not replace a removed question with another conversational hook, an expectant look, a meaningful silence, or narration about waiting.
+8. Fix small spans with replace_in_field, replace_in_greeting, or replace_in_entry. Do not rewrite whole fields unless the user asks.
+9. Keep {{char}} and {{user}} macros, dialogue meaning, and formatting intact.
+10. Finish with a short list of what you changed and where.`,
   },
   {
     id: PERSONA_WRITING_ID,
