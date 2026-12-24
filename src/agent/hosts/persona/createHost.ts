@@ -10,6 +10,8 @@ import { PERSONA_TOOL_SPECS } from './schemas';
 export interface PersonaReview {
   original: PersonaEntry;
   proposed: PersonaEntry;
+  /** The persona was not in the vault when the run started. */
+  isNew?: boolean;
 }
 
 interface PersonaHostOptions {
@@ -126,7 +128,7 @@ export function createPersonaHost(options: PersonaHostOptions): AgentHost {
         const card = await getCharacter(options.source.id);
         if (card?.imageData) proposed.avatar = card.imageData;
       }
-      onReview({ original: draft, proposed });
+      onReview({ original: draft, proposed, ...(isNew && { isNew }) });
     },
   };
 }

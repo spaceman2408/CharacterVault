@@ -2,9 +2,8 @@ import { useEffect, useLayoutEffect, useMemo, useReducer } from 'react';
 import type { ChatMessage } from '../../components/ai/types';
 import { lastUserMessageIndex } from '../../components/ai/utils';
 import type { ChatOwnerType, ChatPanel } from '../../db/characterTypes';
-import { registerChatSessionFlush } from '../../utils/chatSessionFlush';
 import type { AgentRunView, AgentSession, AgentSessionOptions } from '../session/session';
-import { closeSession, keepsRunning, openSession, sessionFor } from '../session/sessions';
+import { closeSession, openSession, sessionFor } from '../session/sessions';
 import { clipAgentHistoryWindow } from '../session/transcript';
 import type { AgentToolEvent } from './types';
 
@@ -78,7 +77,6 @@ export function useAgentSession(options: UseAgentSessionOptions): UseAgentSessio
     return () => closeSession(session);
   }, [session]);
 
-  useEffect(() => (keepsRunning(session.thread) ? undefined : registerChatSessionFlush(session.drain)), [session]);
 
   return {
     ...run,

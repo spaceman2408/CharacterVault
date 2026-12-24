@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
-import { onAgentChatRequest, requestAgentChat } from '../../../src/agent/session/showAgent';
+import { onAgentChatRequest, onPersonaRequest, requestAgentChat } from '../../../src/agent/session/showAgent';
 
 beforeEach(() => { vi.useFakeTimers(); });
 afterEach(() => {
@@ -20,6 +20,15 @@ it('waits for the right item to open, survives a double mount, and answers once'
   onAgentChatRequest('character', 'a', show)();
   expect(show).toHaveBeenCalledTimes(2);
   expect(other).not.toHaveBeenCalled();
+});
+
+it('gives the persona vault any persona, and nothing else', () => {
+  const show = vi.fn();
+  requestAgentChat('character', 'a');
+  onPersonaRequest(show)();
+  requestAgentChat('persona', 'p');
+  onPersonaRequest(show)();
+  expect(show.mock.calls).toEqual([['p']]);
 });
 
 it('reaches an editor that is already open', () => {

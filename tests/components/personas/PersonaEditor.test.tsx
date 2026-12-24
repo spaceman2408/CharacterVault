@@ -2,8 +2,19 @@
 import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { PersonaEditor } from '../../../src/components/personas/PersonaEditor';
+import { discardPersonaDraft, findPersonaDraft, isAgentBusy, isAgentWorking, releasePersonaDraft } from '../../../src/agent';
 import { readPersonaFile } from '../../../src/services/chat/personaVault';
+import { characterDb } from '../../../src/db';
 import type { PersonaEntry, PersonaLibrary } from '../../../src/db/characterTypes';
+
+vi.mock('../../../src/utils/ephemeralToast', () => ({ showEphemeralToast: vi.fn() }));
+vi.mock('../../../src/agent', async (original) => ({
+  ...await original<typeof import('../../../src/agent')>(),
+  PersonaAgentChat: () => null,
+  isAgentBusy: vi.fn(() => false),
+  isAgentWorking: vi.fn(() => false),
+  discardPersonaDraft: vi.fn(async () => undefined),
+}));
 
 beforeEach(() => {
   Object.assign(HTMLDialogElement.prototype, {
@@ -28,6 +39,69 @@ const library: PersonaLibrary = {
 };
 
 const click = (name: string | RegExp) => fireEvent.click(screen.getByRole('button', { name }));
+
+describe('leaving while the agent works', () => {
+  const fresh = { id: 'new', name: '', description: '' };
+  const working = () => {
+    vi.mocked(isAgentBusy).mockReturnValue(true);
+    vi.mocked(isAgentWorking).mockReturnValue(true);
+  };
+  const open = (props: Partial<Parameters<typeof PersonaEditor>[0]> = {}) => {
+    const onClose = vi.fn();
+    const view = render(<PersonaEditor initial={fresh} library={library} isNew onSave={vi.fn(async (entry: PersonaEntry) => entry)} onClose={onClose} {...props} />);
+    return { onClose, view };
+  };
+  const type = (value: string) => fireEvent.change(screen.getByLabelText('Name'), { target: { value } });
+  afterEach(() => {
+    vi.mocked(isAgentBusy).mockReturnValue(false);
+    vi.mocked(isAgentWorking).mockReturnValue(false);
+    releasePersonaDraft('new');
+  });
+
+  it('keeps a new persona with what you typed, however you leave', async () => {
+    working();
+    const { onClose, view } = open();
+    type('Nova');
+    fireEvent.click(screen.getByLabelText('Use in all chats'));
+    click('Cancel');
+    expect(onClose).toHaveBeenCalledOnce();
+    view.unmount();
+    expect(await findPersonaDraft('new')).toEqual({ entry: { ...fresh, name: 'Nova' }, makeActive: true });
+  });
+
+  it('asks before it drops a kept draft, then leaves nothing', () => {
+    const { onClose, view } = open({ kept: { makeActive: true } });
+    click('Cancel');
+    expect(onClose).not.toHaveBeenCalled();
+    click('Discard');
+    expect(discardPersonaDraft).toHaveBeenCalledWith('new');
+    view.unmount();
+  });
+
+  it('forgets the kept draft once it is created', async () => {
+    working();
+    open().view.unmount();
+    expect(await findPersonaDraft('new')).toBeTruthy();
+    const { view } = open({ initial: { ...fresh, name: 'Nova' }, kept: { makeActive: false } });
+    click('Create persona');
+    await waitFor(() => expect(screen.getByRole('status').textContent).toBe('Saved'));
+    view.rerender(<PersonaEditor initial={fresh} library={library} isNew={false} onSave={vi.fn()} onClose={vi.fn()} />);
+    view.unmount();
+    vi.spyOn(characterDb.agentReviews, 'where').mockReturnValue({ between: () => ({ toArray: async () => [] }) } as never);
+    expect(await findPersonaDraft('new')).toBeUndefined();
+  });
+
+  it('leaves a saved persona at once, and only asks about your own typing', () => {
+    working();
+    const { onClose } = open({ initial: library.items[1], isNew: false });
+    click('Close');
+    expect(onClose).toHaveBeenCalledOnce();
+    type('Alexis');
+    click('Cancel');
+    expect(onClose).toHaveBeenCalledOnce();
+    expect(screen.getByRole('alert').textContent).toContain('Discard unsaved changes?');
+  });
+});
 
 describe('PersonaEditor', () => {
   it('updates the estimated description token count while typing', () => {

@@ -103,13 +103,6 @@ describe('usePendingReview', () => {
     expect(result.current.review).toEqual({ text: 'for one' });
   });
 
-  it('keeps a review without an owner in memory only', async () => {
-    const { result } = open('');
-    await act(async () => { await result.current.hold({ text: 'draft' }); });
-    expect(result.current).toMatchObject({ review: { text: 'draft' }, unsaved: true });
-    expect(store.rows.size).toBe(0);
-  });
-
   it('does not open a review that finished while you were away', async () => {
     const { result, unmount } = open();
     const { hold } = result.current;

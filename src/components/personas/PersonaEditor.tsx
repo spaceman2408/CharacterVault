@@ -3,8 +3,8 @@ import { estimateTokens } from '../../services/AIService';
 import { PortalTarget } from '../ui/PortalTarget';
 import { useEffect, useRef, useState } from 'react';
 import { reviewStore } from '../../services/agentReviewStore';
-import { chatHistoryService } from '../../services/ChatHistoryService';
-import { PersonaAgentChat } from '../../agent';
+import { showEphemeralToast } from '../../utils/ephemeralToast';
+import { discardPersonaDraft, isAgentBusy, isAgentWorking, keepPersonaDraft, PersonaAgentChat, releasePersonaDraft } from '../../agent';
 import { Bot, CircleAlert, CircleCheck, Copy, Download, Eye, ImagePlus, Pencil, Trash2, X } from 'lucide-react';
 import type { PersonaEntry, PersonaLibrary } from '../../db/characterTypes';
 import { applyChatMacros, personaName } from '../../services/chat/macros';
@@ -16,6 +16,9 @@ interface PersonaEditorProps {
   library: PersonaLibrary;
   initial: PersonaEntry;
   isNew: boolean;
+  /** For a new persona that was left earlier and is opened again: whether it was ticked to become active. */
+  kept?: { makeActive: boolean };
+  showAgent?: boolean;
   /** Resolves to the stored entry, which the still-open editor continues from. */
   onSave: (entry: PersonaEntry, makeActive: boolean) => Promise<PersonaEntry>;
   onSaveToTavern?: (entry: PersonaEntry, makeActive: boolean) => Promise<PersonaEntry>;
@@ -91,19 +94,24 @@ function InheritFields({ items, onApply }: {
   );
 }
 
-export function PersonaEditor({ library, initial, isNew, onSave, onSaveToTavern, loadPortrait, onClose }: PersonaEditorProps) {
+export function PersonaEditor({ library, initial, isNew, kept, showAgent = false, onSave, onSaveToTavern, loadPortrait, onClose }: PersonaEditorProps) {
   const dialog = useRef<HTMLDialogElement>(null);
   const portrait = useRef<HTMLInputElement>(null);
-  const [agent, setAgent] = useState<'closed' | 'open' | 'hidden'>('closed');
+  const [agent, setAgent] = useState<'closed' | 'open' | 'hidden'>(
+    () => showAgent ? 'open' : isAgentWorking('persona', initial.id) ? 'hidden' : 'closed',
+  );
   const [settingsOpen, setSettingsOpen] = useState(false);
   const [agentBusy, setAgentBusy] = useState(false);
   const [reviewWaiting, setReviewWaiting] = useState(false);
   const [portalTarget, setPortalTarget] = useState<HTMLDivElement | null>(null);
   const expanded = agent === 'open';
   const [draft, setDraft] = useState(initial);
-  const [baseline, setBaseline] = useState({ draft: initial, makeActive: library.activeId === initial.id });
+  const [baseline, setBaseline] = useState({
+    draft: kept ? { id: initial.id, name: '', description: '' } as PersonaEntry : initial,
+    makeActive: library.activeId === initial.id,
+  });
   const active = baseline.makeActive;
-  const [makeActive, setMakeActive] = useState(active);
+  const [makeActive, setMakeActive] = useState(kept?.makeActive ?? active);
   const [notice, setNotice] = useState('');
   const [preview, setPreview] = useState(false);
   const [inherit, setInherit] = useState(false);
@@ -133,25 +141,39 @@ export function PersonaEditor({ library, initial, isNew, onSave, onSaveToTavern,
   const dirty = fields.some(([key]) => draft[key] !== baseline.draft[key]) ||
     (draft.title ?? '') !== (baseline.draft.title ?? '') || draft.link !== baseline.draft.link ||
     makeActive !== baseline.makeActive;
-  const canSave = !busy && !agentBusy && (isNew ? !!draft.name.trim() : dirty);
+  const canSave = !busy && (isNew ? !!draft.name.trim() : dirty);
   const save = (persist: PersonaEditorProps['onSave'], message: string) => run(async () => {
     const saved = await persist(isNew ? { ...draft, link: undefined } : draft, makeActive);
+    if (isNew) releasePersonaDraft(saved.id);
     setDraft(latest => latest === draft ? saved : { ...latest, link: saved.link });
     setBaseline({ draft: saved, makeActive });
     setNotice(message);
   });
 
+  const keepsDraft = () => isNew && (isAgentBusy('persona', initial.id) || reviewWaiting);
+  const discarded = useRef(false);
+  const keepRef = useRef<() => void>(() => undefined);
+  useEffect(() => {
+    keepRef.current = () => {
+      if (!discarded.current && (keepsDraft() || (isNew && kept))) keepPersonaDraft({ entry: draft, makeActive });
+    };
+  });
+  // Also covers leaving with the browser's Back button.
+  useEffect(() => () => keepRef.current(), []);
+
   const abandon = () => {
-    if (isNew && agent !== 'closed') {
-      void chatHistoryService.clear({ ownerType: 'persona', ownerId: initial.id, panel: 'agent' });
-    }
+    discarded.current = true;
+    if (isNew && (kept || agent !== 'closed')) void discardPersonaDraft(initial.id);
     onClose();
   };
 
   const close = () => {
     if (busy) return;
     if (discard) setDiscard(false);
-    else if (dirty || agentBusy) setDiscard(true);
+    else if (keepsDraft()) {
+      showEphemeralToast({ title: 'Draft kept', message: 'Click the mascot to open it again.' });
+      onClose();
+    } else if (dirty) setDiscard(true);
     else abandon();
   };
 
@@ -282,7 +304,7 @@ export function PersonaEditor({ library, initial, isNew, onSave, onSaveToTavern,
         <footer className={`flex flex-wrap items-center justify-end gap-2 border-t border-border px-4 py-3 sm:px-6 ${expanded ? 'min-h-[5.5rem]' : ''}`}>
           {discard ? (
             <>
-              <p role="alert" className="mr-auto text-sm">{agentBusy ? 'Leave the agent and discard pending changes?' : 'Discard unsaved changes?'}</p>
+              <p role="alert" className="mr-auto text-sm">Discard unsaved changes?{agentBusy ? ' The agent keeps working.' : ''}</p>
               <button type="button" className={button} autoFocus onClick={() => setDiscard(false)}>Keep editing</button>
               <button type="button" className={`${button} bg-danger text-danger-fg hover:bg-danger`} onClick={abandon}>Discard</button>
             </>

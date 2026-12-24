@@ -208,7 +208,7 @@ export class AgentSession {
   };
 
   /** Cuts the run off and resolves once it has saved what it finished. */
-  readonly drain = async () => {
+  private readonly drain = async () => {
     this.draining = true;
     this.cutRun();
     try {

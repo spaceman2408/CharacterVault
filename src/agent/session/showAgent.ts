@@ -11,11 +11,20 @@ export function requestAgentChat(ownerType: ChatOwnerType, ownerId: string): voi
   listeners.forEach((listener) => listener());
 }
 
+/** Personas open in a dialog of the persona vault, so the vault answers for all of them. */
+export function onPersonaRequest(show: (id: string) => void): () => void {
+  return answer((owner) => owner.ownerType === 'persona', ({ ownerId }) => show(ownerId));
+}
+
 export function onAgentChatRequest(ownerType: ChatOwnerType, ownerId: string, show: () => void): () => void {
+  return answer((owner) => owner.ownerType === ownerType && owner.ownerId === ownerId, show);
+}
+
+function answer(mine: (owner: Owner) => boolean, show: (owner: Owner) => void): () => void {
   const check = () => {
-    if (requested?.ownerType !== ownerType || requested.ownerId !== ownerId) return;
+    if (!requested || !mine(requested)) return;
     const answered = requested;
-    show();
+    show(answered);
     // Not cleared at once: StrictMode mounts the editor twice, and the second time resets its panel.
     setTimeout(() => {
       if (requested === answered) requested = null;

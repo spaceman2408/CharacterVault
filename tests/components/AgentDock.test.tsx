@@ -8,9 +8,12 @@ const state = vi.hoisted(() => ({
   rows: [] as AgentRow[],
   log: [] as string[],
   exists: 1,
+  draft: undefined as unknown,
 }));
 
 vi.mock('../../src/agent', () => ({
+  findPersonaDraft: async () => state.draft,
+  discardPersonaDraft: async (id: string) => { state.log.push(`discard ${id}`); },
   useAgentRows: () => state.rows,
   requestAgentChat: (type: string, id: string) => state.log.push(`ask ${type} ${id}`),
   dismissEndedRun: (type: string, id: string) => state.log.push(`dismiss ${type} ${id}`),
@@ -28,6 +31,22 @@ vi.mock('../../src/db', () => {
   const table = { where: () => ({ equals: () => ({ count: async () => state.exists }) }) };
   return { characterDb: { characters: table, lorebooks: table } };
 });
+vi.mock('../../src/services/chat/personaVault', () => ({
+  readPersonaVault: async () => ({ items: [{ id: 'p', name: 'Pat', description: '' }] }),
+  readPersonaEntry: async (id: string) => (id === 'p' ? { id } : undefined),
+}));
+vi.mock('dexie-react-hooks', async () => {
+  const { useEffect, useState } = await import('react');
+  return {
+    useLiveQuery: (query: () => Promise<unknown>, deps: unknown[]) => {
+      const [value, setValue] = useState<unknown>();
+      // eslint-disable-next-line react-hooks/exhaustive-deps
+      useEffect(() => { void query().then(setValue); }, deps);
+      return value;
+    },
+  };
+});
+vi.mock('../../src/hooks/usePersonaThumbnails', () => ({ usePersonaThumbnails: () => new Map() }));
 vi.mock('../../src/services/itemSaves', () => ({
   settleEditors: () => undefined,
   queueSave: async () => state.log.push('save typed text'),
@@ -47,6 +66,7 @@ beforeEach(() => {
   state.rows = [];
   state.log = [];
   state.exists = 1;
+  state.draft = undefined;
 });
 afterEach(() => {
   cleanup();
@@ -100,6 +120,26 @@ it('saves typed text before it opens an item, and stops or dismisses in place', 
   state.log = [];
   fireEvent.click(screen.getByRole('button', { name: /^Ada/ }));
   await vi.waitFor(() => expect(state.log).toEqual(['ask character a', 'save typed text', 'open a']));
+});
+
+it('opens a persona in its vault, and asks before it throws a new one away', async () => {
+  const entry = { id: 'n', name: 'Nova', description: '' };
+  state.draft = { entry, makeActive: false };
+  state.rows = [
+    { ownerType: 'persona', ownerId: 'p', state: 'finished', viewed: false },
+    { ownerType: 'persona', ownerId: 'n', state: 'draft', viewed: false, draft: { entry, makeActive: false } },
+    { ownerType: 'persona', ownerId: 'gone', state: 'finished', viewed: false },
+  ];
+  show();
+  fireEvent.click(button()!);
+  fireEvent.click(await screen.findByRole('button', { name: /^Pat/ }));
+  await vi.waitFor(() => expect(state.log).toEqual(['save typed text', 'ask persona p']));
+  if (!screen.queryByRole('button', { name: /^Nova/ })) fireEvent.click(button()!);
+  expect(screen.queryByRole('button', { name: /gone/ })).toBeNull();
+  fireEvent.click(screen.getByRole('button', { name: 'Discard Nova' }));
+  expect(state.log).not.toContain('discard n');
+  fireEvent.click(screen.getByRole('button', { name: 'Discard' }));
+  expect(state.log).toContain('discard n');
 });
 
 it('says so when the item is gone', async () => {

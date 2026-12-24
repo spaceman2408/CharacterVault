@@ -14,10 +14,10 @@ import { heldReview, holdReview } from '../../../src/agent/session/heldReviews';
 import { RUN_INTERRUPTED_TOOL } from '../../../src/agent/ui/notices';
 import { readRunMarker } from '../../../src/agent/ui/runMarker';
 import { reviewStore } from '../../../src/services/agentReviewStore';
-import { DEFAULT_SETTINGS } from '../../../src/db/characterTypes';
+import { DEFAULT_SETTINGS, type ChatOwnerType } from '../../../src/db/characterTypes';
 import { fakeChatDisk, fakeHost, row, say, scriptModel, useTool as toolCall } from '../ui/agentSessionHarness';
 
-const thread = (ownerId: string, ownerType: 'character' | 'lorebook' = 'lorebook') =>
+const thread = (ownerId: string, ownerType: ChatOwnerType = 'lorebook') =>
   ({ ownerType, ownerId, panel: 'agent' }) as const;
 
 afterEach(() => {
@@ -25,7 +25,7 @@ afterEach(() => {
   localStorage.clear();
 });
 
-function configured(ownerId: string, flush: () => Promise<void> = async () => undefined, ownerType: 'character' | 'lorebook' = 'lorebook') {
+function configured(ownerId: string, flush: () => Promise<void> = async () => undefined, ownerType: ChatOwnerType = 'lorebook') {
   const session = sessionFor(thread(ownerId, ownerType));
   session.configure({
     aiConfig: { ...DEFAULT_SETTINGS.ai, baseUrl: 'http://session.test/v1', modelId: 'mock', enableStreaming: true },
@@ -70,7 +70,7 @@ describe('agent sessions', () => {
 const settled = () => new Promise((resolve) => setTimeout(resolve, 0));
 
 /** Opens an item and starts a run that made one edit and is now waiting for the model. */
-async function working(ownerId: string, flush = vi.fn(async () => undefined), ownerType: 'character' | 'lorebook' = 'lorebook') {
+async function working(ownerId: string, flush = vi.fn(async () => undefined), ownerType: ChatOwnerType = 'lorebook') {
   const session = configured(ownerId, flush, ownerType);
   openSession(session);
   await settled();
@@ -87,7 +87,7 @@ const leaveBlocked = () => {
 };
 
 describe('deleting an item while it is worked on', () => {
-  it.each(['character', 'lorebook'] as const)('stops the run, saves nothing and forgets the chat: %s', async (type) => {
+  it.each(['character', 'lorebook', 'persona'] as const)('stops the run, saves nothing and forgets the chat: %s', async (type) => {
     fakeChatDisk();
     const model = scriptModel([toolCall('update_entry', { id: 4 })]);
     model.steps.push(model.hold(['Never finished']).step);

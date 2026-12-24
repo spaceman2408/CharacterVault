@@ -216,7 +216,7 @@ If you Stop while it is still thinking, Send is available again so you can retry
 
 ### Leaving mid-run {#leaving-mid-run}
 
-On a card or lorebook, the Agent keeps working when you close the panel, switch to Orion, open something else, or go back to the library. Come back any time to watch it, or to find it finished. Several items can be worked on at once. A persona run still stops when you close the persona editor.
+The Agent keeps working when you close the panel, switch to Orion, open something else, or go back to the library. Come back any time to watch it, or to find it finished. Several items can be worked on at once. If you leave a new persona you have not created yet, its draft is kept with what you typed: click the mascot to open it again, or to discard it.
 
 A small **hooded mascot** sits in the corner of every page except the Creation Studio, and shows what the Agent is up to: busy, waiting for your review, or stopped early. The number beside him is how many items are working, waiting for review, or finished. Click him for the list, then click an item to open it with the Agent showing. You can also stop a run from there. Drag him to move him.
 
@@ -228,7 +228,7 @@ Turn him off in **Settings → Appearance → Mascot**. He still appears while t
 
 A run only writes when it finishes. So refreshing or closing the browser tab while any run is going makes the browser ask first.
 
-A waiting review is saved with the chat. You can refresh, close the browser, or go elsewhere in the app, and it is still there when you come back to that card, lorebook, or persona. Deleting the item deletes its review too. The review of a persona you have not created yet is not kept.
+A waiting review is saved with the chat. You can refresh, close the browser, or go elsewhere in the app, and it is still there when you come back to that card, lorebook, or persona. Deleting the item deletes its review too. This also works for a persona you have not created yet; what you typed since the run started is only kept until you refresh.
 
 If you refresh mid-run anyway, those edits are lost. When you reopen the chat, that run says **Interrupted before it finished**. Its write lines show struck through as **Not saved**, and the Agent is told nothing from that run landed. Ask again to redo the work.
 

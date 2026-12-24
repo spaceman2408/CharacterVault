@@ -1,6 +1,7 @@
-import { liveQuery } from 'dexie';
+import Dexie, { liveQuery } from 'dexie';
 import { characterDb } from '../db';
 import type { ChatOwnerType, StoredAgentReview } from '../db/characterTypes';
+import { normalizeChatSettings } from './chat/chatPresets';
 import { showEphemeralToast } from '../utils/ephemeralToast';
 
 export interface ReviewOwner {
@@ -17,6 +18,17 @@ export function sayItemDeleted(ownerType: ChatOwnerType): void {
     title: 'Nothing was saved',
     message: `This ${ownerType === 'character' ? 'card' : ownerType} was deleted.`,
   });
+}
+
+async function itemExists({ ownerType, ownerId, items }: StoredAgentReview): Promise<boolean> {
+  if (ownerType === 'persona') {
+    // A new persona has nothing in the vault to look for yet.
+    if ((items[0]?.payload as { isNew?: boolean } | undefined)?.isNew) return true;
+    const settings = await characterDb.settings.get('app-settings');
+    return normalizeChatSettings(settings?.chat).personaLibrary.items.some((item) => item.id === ownerId);
+  }
+  const table = ownerType === 'character' ? characterDb.characters : characterDb.lorebooks;
+  return await table.where('id').equals(ownerId).count() > 0;
 }
 
 /** Reviews waiting for a decision, one per agent chat. */
@@ -42,6 +54,13 @@ export const reviewStore = {
     return () => subscription.unsubscribe();
   },
 
+  personaReviews(): Promise<StoredAgentReview[]> {
+    return characterDb.agentReviews
+      .where('[ownerType+ownerId]')
+      .between(['persona', Dexie.minKey], ['persona', Dexie.maxKey])
+      .toArray();
+  },
+
   async has(owner: ReviewOwner): Promise<boolean> {
     if (!owner.ownerId) return false;
     return (await characterDb.agentReviews.get(keyFor(owner))) !== undefined;
@@ -51,11 +70,9 @@ export const reviewStore = {
   async save(row: StoredAgentReview): Promise<boolean> {
     try {
       let deleted = false;
-      await characterDb.transaction('rw', characterDb.characters, characterDb.lorebooks, characterDb.agentReviews, async () => {
-        const items = row.ownerType === 'character' ? characterDb.characters
-          : row.ownerType === 'lorebook' ? characterDb.lorebooks : null;
+      await characterDb.transaction('rw', characterDb.characters, characterDb.lorebooks, characterDb.settings, characterDb.agentReviews, async () => {
         // Nothing left to review once the item is deleted.
-        if (items && await items.where('id').equals(row.ownerId).count() === 0) {
+        if (!await itemExists(row)) {
           deleted = true;
           return;
         }

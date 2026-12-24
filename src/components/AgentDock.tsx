@@ -1,15 +1,27 @@
 import { useEffect, useRef, useState } from 'react';
-import { Square, X } from 'lucide-react';
+import { useLiveQuery } from 'dexie-react-hooks';
+import { Square, Trash2, X } from 'lucide-react';
 import { useLocation, useNavigate } from 'react-router-dom';
-import { dismissEndedRun, requestAgentChat, stopAgentRun, useAgentRows, type AgentRow } from '../agent';
+import {
+  discardPersonaDraft,
+  dismissEndedRun,
+  findPersonaDraft,
+  requestAgentChat,
+  stopAgentRun,
+  useAgentRows,
+  type AgentRow,
+} from '../agent';
 import { useCharacterContext, useLorebookContext } from '../context';
 import { characterDb } from '../db';
+import { usePersonaThumbnails } from '../hooks/usePersonaThumbnails';
 import { useDraggableSpot } from '../hooks/useDraggableSpot';
 import { sayItemDeleted } from '../services/agentReviewStore';
+import { readPersonaEntry, readPersonaVault } from '../services/chat/personaVault';
 import { queueSave, settleEditors } from '../services/itemSaves';
 import { flushChatSessions } from '../utils/chatSessionFlush';
 import { useMascotShown } from '../utils/mascotShown';
 import { showEphemeralToast } from '../utils/ephemeralToast';
+import { ConfirmDialog } from './ui/ConfirmDialog';
 import { LorebookCover } from './vault/LorebookCover';
 import { PortraitCover } from './vault/PortraitCover';
 import { Vega } from './vega/Vega';
@@ -24,6 +36,7 @@ const STATE: Record<AgentRow['state'], { label: string; count: string; className
   review: { label: 'Ready to review', count: 'to review', className: 'text-warning' },
   failed: { label: 'Stopped early', count: 'stopped early', className: 'text-danger' },
   finished: { label: 'Finished', count: 'finished', className: 'text-success' },
+  draft: { label: 'Not saved yet', count: 'not saved yet', className: 'text-fg-muted' },
 };
 
 const STATES = Object.keys(STATE) as AgentRow['state'][];
@@ -48,9 +61,18 @@ interface NamedRow extends AgentRow {
   thumbnail?: string;
 }
 
-function SessionRow({ row, onOpen }: { row: NamedRow; onOpen: () => void }) {
+function rowAction({ state, draft, ownerType, ownerId }: AgentRow, onDiscard: () => void) {
+  if (state === 'working') {
+    return { title: 'Stop', label: 'Stop the agent on', icon: <Square className="size-3.5 fill-current" />, run: () => stopAgentRun(ownerType, ownerId) };
+  }
+  if (draft) return { title: 'Discard draft', label: 'Discard', icon: <Trash2 className="size-4" />, run: onDiscard };
+  if (state === 'review') return null;
+  return { title: 'Dismiss', label: 'Dismiss', icon: <X className="size-4" />, run: () => dismissEndedRun(ownerType, ownerId) };
+}
+
+function SessionRow({ row, onOpen, onDiscard }: { row: NamedRow; onOpen: () => void; onDiscard: () => void }) {
   const state = STATE[row.state];
-  const working = row.state === 'working';
+  const action = rowAction(row, onDiscard);
   return (
     <li className="flex items-center gap-1 rounded-lg pr-1 hover:bg-hover">
       <button type="button" onClick={onOpen} className="flex min-w-0 flex-1 items-center gap-3 rounded-lg p-2 text-left">
@@ -60,7 +82,7 @@ function SessionRow({ row, onOpen }: { row: NamedRow; onOpen: () => void }) {
           ) : row.ownerType === 'lorebook' ? (
             <LorebookCover id={row.ownerId} small />
           ) : (
-            <PortraitCover id={row.ownerId} kind="character" small />
+            <PortraitCover id={row.ownerId} kind={row.ownerType === 'persona' ? 'persona' : 'character'} small />
           )}
         </span>
         <span className="min-w-0 flex-1">
@@ -68,15 +90,15 @@ function SessionRow({ row, onOpen }: { row: NamedRow; onOpen: () => void }) {
           <span className={`block text-xs ${state.className}`}>{state.label}</span>
         </span>
       </button>
-      {row.state === 'review' ? null : (
+      {action && (
         <button
           type="button"
-          onClick={() => (working ? stopAgentRun : dismissEndedRun)(row.ownerType, row.ownerId)}
+          onClick={action.run}
           className="shrink-0 rounded-lg p-2 text-fg-muted transition-colors hover:text-fg"
-          title={working ? 'Stop' : 'Dismiss'}
-          aria-label={`${working ? 'Stop the agent on' : 'Dismiss'} ${row.name}`}
+          title={action.title}
+          aria-label={`${action.label} ${row.name}`}
         >
-          {working ? <Square className="size-3.5 fill-current" /> : <X className="size-4" />}
+          {action.icon}
         </button>
       )}
     </li>
@@ -87,6 +109,7 @@ function Dock({ rows, onOpen }: { rows: NamedRow[]; onOpen: (row: NamedRow) => P
   const { buttonRef, spot, dragging, endsDrag, dragHandlers } = useDraggableSpot('cv.agentDockSpot');
   const rootRef = useRef<HTMLDivElement>(null);
   const [list, setList] = useState<React.CSSProperties | null>(null);
+  const [discarding, setDiscarding] = useState<NamedRow | null>(null);
   const [pokes, setPokes] = useState(0);
   const open = list !== null;
 
@@ -187,12 +210,28 @@ function Dock({ rows, onOpen }: { rows: NamedRow[]; onOpen: (row: NamedRow) => P
                   setList(null);
                   void onOpen(row);
                 }}
+                onDiscard={() => {
+                  setList(null);
+                  setDiscarding(row);
+                }}
               />
             ))}
           </ul>
         </div>
       ) : null}
       <span role="status" className="sr-only">{summary}</span>
+      <ConfirmDialog
+        open={discarding !== null}
+        title="Discard draft?"
+        message={`“${discarding?.name}” was never saved. The draft and its agent chat will be gone.`}
+        variant="danger"
+        confirmLabel="Discard"
+        onCancel={() => setDiscarding(null)}
+        onConfirm={() => {
+          if (discarding) void discardPersonaDraft(discarding.ownerId);
+          setDiscarding(null);
+        }}
+      />
     </div>
   );
 }
@@ -206,7 +245,18 @@ export function AgentDock(): React.ReactElement | null {
   const openingRef = useRef(false);
   const shown = useMascotShown();
 
-  const rows = useAgentRows().flatMap((row): NamedRow[] => {
+  const agentRows = useAgentRows();
+  const personaIds = agentRows.filter((row) => row.ownerType === 'persona').map((row) => row.ownerId);
+  const hasPersonas = personaIds.length > 0;
+  const personas = useLiveQuery(async () => (hasPersonas ? (await readPersonaVault(false)).items : []), [hasPersonas]);
+  const personaThumbnails = usePersonaThumbnails(personaIds);
+
+  const rows = agentRows.flatMap((row): NamedRow[] => {
+    if (row.ownerType === 'persona') {
+      const saved = personas?.find(({ id }) => id === row.ownerId);
+      if (saved) return [{ ...row, draft: undefined, name: saved.name.trim() || 'User', thumbnail: personaThumbnails.get(saved.id) }];
+      return row.draft ? [{ ...row, name: row.draft.entry.name.trim() || 'New persona', thumbnail: row.draft.entry.avatar }] : [];
+    }
     if (row.ownerType === 'lorebook') {
       const book = lorebookListItems.find(({ id }) => id === row.ownerId);
       return book ? [{ ...row, name: book.name }] : [];
@@ -216,10 +266,22 @@ export function AgentDock(): React.ReactElement | null {
   });
 
   const open = async ({ ownerType, ownerId, viewed }: NamedRow) => {
-    if (viewed && pathname === '/') return;
+    if (viewed && pathname === '/' && ownerType !== 'persona') return;
     if (openingRef.current) return;
     openingRef.current = true;
     try {
+      if (ownerType === 'persona') {
+        if (!(await readPersonaEntry(ownerId) ?? await findPersonaDraft(ownerId))) {
+          dismissEndedRun(ownerType, ownerId);
+          sayItemDeleted(ownerType);
+          return;
+        }
+        await flushChatSessions();
+        await queueSave(settleEditors);
+        requestAgentChat(ownerType, ownerId);
+        if (pathname !== '/personas') await navigate('/personas');
+        return;
+      }
       const isCard = ownerType === 'character';
       if (await (isCard ? characterDb.characters : characterDb.lorebooks).where('id').equals(ownerId).count() === 0) {
         dismissEndedRun(ownerType, ownerId);

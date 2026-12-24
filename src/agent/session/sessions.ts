@@ -30,11 +30,6 @@ export function sessionFor(thread: ChatThreadRef): AgentSession {
   return session;
 }
 
-/** A persona is edited as a draft that goes away with its editor, so its run stops there too. */
-export function keepsRunning(thread: ChatThreadRef): boolean {
-  return Boolean(thread.ownerId) && thread.ownerType !== 'persona';
-}
-
 export function openSession(session: AgentSession): void {
   if (session.thread.ownerId) sessions.set(chatThreadKey(session.thread), session);
   const count = viewers.get(session) ?? 0;
@@ -81,7 +76,7 @@ export function closeSession(session: AgentSession): void {
     return;
   }
   viewers.delete(session);
-  if (keepsRunning(session.thread) && session.isBusy) {
+  if (session.thread.ownerId && session.isBusy) {
     void session.finished.then(() => {
       if (!viewers.has(session) && !session.isBusy) dispose(session);
     });
@@ -93,6 +88,11 @@ export function closeSession(session: AgentSession): void {
 
 export function isAgentWorking(ownerType: ChatOwnerType, ownerId: string): boolean {
   return sessions.get(chatThreadKey(agentThread(ownerType, ownerId)))?.isWorking ?? false;
+}
+
+/** Like `isAgentWorking`, and also just after a send, before the run starts. */
+export function isAgentBusy(ownerType: ChatOwnerType, ownerId: string): boolean {
+  return sessions.get(chatThreadKey(agentThread(ownerType, ownerId)))?.isBusy ?? false;
 }
 
 /** Runs going in this tab, and those that ended unseen. The same array until something changes. */

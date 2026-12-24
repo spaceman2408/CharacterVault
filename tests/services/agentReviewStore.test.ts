@@ -46,6 +46,14 @@ describe('waiting reviews', () => {
     expect(showEphemeralToast).toHaveBeenCalledWith(expect.objectContaining({ title: 'Review not saved' }));
   });
 
+  it.each([[false, 0], [true, 1]])('drops one for a deleted persona, but keeps one for a new persona (new = %s)', async (isNew, puts) => {
+    vi.spyOn(characterDb, 'transaction').mockImplementation((async (...args: unknown[]) => (args.at(-1) as () => Promise<void>)()) as never);
+    vi.spyOn(characterDb.settings, 'get').mockResolvedValue(undefined as never);
+    const put = vi.spyOn(characterDb.agentReviews, 'put').mockResolvedValue(undefined as never);
+    await reviewStore.save({ ownerType: 'persona', ownerId: 'x', id: 'r', createdAt: '', items: [{ payload: { isNew } }] } as never);
+    expect(put).toHaveBeenCalledTimes(puts);
+  });
+
   it('drops one for an item that was deleted, and says so', async () => {
     vi.spyOn(characterDb, 'transaction').mockImplementation((async (...args: unknown[]) => (args.at(-1) as () => Promise<void>)()) as never);
     vi.spyOn(characterDb.characters, 'where').mockReturnValue({ equals: () => ({ count: async () => 0 }) } as never);

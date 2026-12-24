@@ -71,9 +71,19 @@ describe('persona agent', () => {
     expect(onReview).not.toHaveBeenCalled();
     await host.flush?.();
     expect(onReview).toHaveBeenCalledOnce();
+    expect(onReview.mock.calls[0][0].isNew).toBe(true);
     expect(onReview.mock.calls[0][0].proposed).toEqual({
       ...draft, name: 'Jo', description: 'Port worker', title: 'Pilot', avatar: copy ? card.imageData : draft.avatar,
     });
+  });
+
+  it('carries on when the character it wants was deleted', async () => {
+    const { call, host, onReview } = setup();
+    expect((await call('read_character', { id: 'gone' })).ok).toBe(false);
+    await call('update_persona', { title: 'Pilot' });
+    await host.flush?.();
+    expect(onReview.mock.calls[0][0]).toMatchObject({ proposed: { title: 'Pilot' } });
+    expect(onReview.mock.calls[0][0].isNew).toBeUndefined();
   });
 
   it('preserves concurrent edits, supports selective review and never writes another persona', async () => {

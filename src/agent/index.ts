@@ -5,7 +5,8 @@ export { CharacterAgentChat, type CharacterAgentChatProps } from './ui/Character
 export { useCharacterAgent, type UseCharacterAgentOptions, type UseCharacterAgentReturn } from './ui/useCharacterAgent';
 export { useAgentDeleteNote, useAgentWorking } from './ui/useAgentWorking';
 export { useAgentChatRequest, useAgentRows, type AgentRow } from './ui/useAgentRows';
-export { dismissEndedRun, stopAgentRun } from './session/sessions';
-export { requestAgentChat } from './session/showAgent';
+export { discardAgentRun, dismissEndedRun, isAgentBusy, isAgentWorking, stopAgentRun } from './session/sessions';
+export { discardPersonaDraft, findPersonaDraft, keepPersonaDraft, releasePersonaDraft, type PersonaDraft } from './session/personaDrafts';
+export { onPersonaRequest, requestAgentChat } from './session/showAgent';
 export type { AgentToolEvent, AgentToolTarget } from './ui/types';
 export { AGENT_TOOL_REFERENCE, type AgentKind, type AgentToolGroup, type AgentToolInfo } from './hosts/toolReference';

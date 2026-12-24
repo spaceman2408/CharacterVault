@@ -8,7 +8,6 @@ import { DEFAULT_SETTINGS, type RequestCost } from '../../../src/db/characterTyp
 import { AIError } from '../../../src/services/AIService';
 import { chatHistoryService } from '../../../src/services/ChatHistoryService';
 import * as nanoBilling from '../../../src/services/providers/nanoGPTBilling';
-import { flushChatSessions } from '../../../src/utils/chatSessionFlush';
 import { fail, fakeChatDisk, fakeHost, renderSession, row, say, scriptModel, useTool as toolCall } from './agentSessionHarness';
 
 const thread = { ownerType: 'lorebook', ownerId: 'book-1', panel: 'agent' } as const;
@@ -365,50 +364,6 @@ describe('New chat', () => {
     expect(readRunMarker(thread)).toEqual({ reviewWaiting: true });
     act(() => session.now().handleNewChat());
     expect(readRunMarker(thread)).toBeNull();
-  });
-});
-
-describe('leaving a persona mid-run', () => {
-  it.each(['closing the panel', 'opening another item'])('stops, saves the finished edits and adds nothing late: %s', async (how) => {
-    const disk = fakeChatDisk();
-    const model = scriptModel([toolCall('update_entry', { id: 4 })]);
-    model.steps.push(model.hold(['Never finished']).step);
-    const flush = vi.fn(async () => undefined);
-    const persona = { createHost: () => fakeHost({ flush }), chatOwnerType: 'persona' as const };
-    const session = await renderSession(persona);
-    const run = await session.start('Go');
-    if (how === 'closing the panel') session.unmount();
-    else await session.update({ ...persona, chatOwnerId: 'book-2' });
-    await run.finish();
-    expect(model.abort).toHaveBeenCalled();
-    expect(isAgentWorking('persona', 'book-1')).toBe(false);
-    expect(flush).toHaveBeenCalledTimes(1);
-    expect(disk.text()).toEqual(['Go', '']);
-    expect(disk.rows('book-2')).toEqual([]);
-    expect(readRunMarker({ ...thread, ownerType: 'persona' })).toBeNull();
-  });
-
-  it('waits for the edits to save before the app moves on, then accepts messages again', async () => {
-    fakeChatDisk();
-    const model = scriptModel();
-    model.steps.push(model.hold().step);
-    const saved = deferred();
-    const session = await renderSession({ createHost: () => fakeHost({ flush: () => saved.promise }), chatOwnerType: 'persona' });
-    await session.start('Go');
-    let left = false;
-    let leaving: Promise<void> = Promise.resolve();
-    await act(async () => { leaving = flushChatSessions().then(() => { left = true; }); });
-    expect(session.now().isProcessing).toBe(false);
-    expect(left).toBe(false);
-    await session.ask('Too soon');
-    expect(session.shown()).toEqual(['Go']);
-    await act(async () => {
-      saved.resolve();
-      await leaving;
-    });
-    expect(left).toBe(true);
-    await session.ask('Now');
-    expect(session.shown()).toEqual(['Go', 'Now', 'Done.']);
   });
 });
 

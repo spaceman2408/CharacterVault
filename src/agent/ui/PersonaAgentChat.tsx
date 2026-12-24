@@ -16,6 +16,7 @@ import { applyPersonaReview, personaChanges } from '../review/persona';
 import type { ReviewDecisions } from '../review/types';
 import { AgentChatPanel } from './AgentChatPanel';
 import { useAgentSession } from './useAgentSession';
+import { useWorkingInAnotherTab } from './useAgentWorking';
 import { useLeaveWarning } from './useLeaveWarning';
 import { usePendingReview } from './usePendingReview';
 import { agentSamplerSettings } from './agentSampler';
@@ -44,9 +45,8 @@ export function PersonaAgentChat({ draft, isNew, library, visible, onSettings, o
   const aiConfig = applyModelBinding(settings?.ai ?? DEFAULT_SETTINGS.ai, settings?.agentModel);
   const skills = activeAgentSkills(settings);
   const keepEdits = settings?.ui?.agentKeepEdits ?? false;
-  // A new persona has no saved item to come back to, so its review stays in memory with the draft.
   const { review, open: reviewOpen, setOpen: setReviewOpen, unsaved, hold, settle } = usePendingReview<PersonaReview>(
-    'persona', isNew ? '' : draft.id, pending => personaChanges(pending, draft).length > 0,
+    'persona', draft.id, pending => personaChanges(pending, draft).length > 0,
   );
   const [mode, setMode] = useState('');
   const [query, setQuery] = useState('');
@@ -69,9 +69,9 @@ export function PersonaAgentChat({ draft, isNew, library, visible, onSettings, o
     chatOwnerType: 'persona', chatOwnerId: draft.id, chatPanel: 'agent', keepEditsInContext: keepEdits,
   });
   const busy = session.isProcessing || !!review;
-  const locked = session.isProcessing || (isNew && !!review);
+  const elsewhere = useWorkingInAnotherTab('persona', draft.id, session.reload);
   useLeaveWarning(session.isProcessing || unsaved);
-  useEffect(() => { onBusy(locked); }, [locked, onBusy]);
+  useEffect(() => { onBusy(session.isProcessing); }, [session.isProcessing, onBusy]);
   useEffect(() => { onReviewWaiting(!!review); }, [review, onReviewWaiting]);
   const changes = useMemo(() => review ? personaChanges(review, draft) : [], [review, draft]);
   function finish(decisions: ReviewDecisions | null) {
@@ -108,7 +108,7 @@ export function PersonaAgentChat({ draft, isNew, library, visible, onSettings, o
             <Settings className="size-4" />
           </button>
           <button type="button" title="Use a character" aria-label="Use a character"
-            disabled={busy || session.isHydrating} className="rounded-lg p-1.5 hover:bg-hover disabled:opacity-50"
+            disabled={busy || elsewhere || session.isHydrating} className="rounded-lg p-1.5 hover:bg-hover disabled:opacity-50"
             onClick={() => openPicker(become)}><Users className="size-4" /></button>
         </>}
         emptyBody="Describe who you want to play, or start from a character in your vault."
@@ -123,6 +123,7 @@ export function PersonaAgentChat({ draft, isNew, library, visible, onSettings, o
         contextUsage={{ tokens, limit, percentage, status: usageStatus(percentage) }}
         showReasoning={aiConfig.showReasoning ?? true}
         requireReview
+        elsewhere={elsewhere}
         pendingCount={changes.length}
         reviewOpen={reviewOpen}
         openReview={() => setReviewOpen(true)}

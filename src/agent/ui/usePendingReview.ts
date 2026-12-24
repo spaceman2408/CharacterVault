@@ -1,6 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import type { ChatOwnerType } from '../../db/characterTypes';
-import { generateMessageId } from '../../components/ai/utils';
 import { reviewStore } from '../../services/agentReviewStore';
 import { dropHeldReview, heldReview, holdReview, subscribeHeldReviews } from '../session/heldReviews';
 
@@ -17,7 +16,6 @@ export interface PendingReview<T> {
 
 /**
  * The review waiting in one agent chat, kept across leaving and refreshing.
- * Without an `ownerId` it lives in memory only.
  */
 export function usePendingReview<T>(
   ownerType: ChatOwnerType,
@@ -41,7 +39,6 @@ export function usePendingReview<T>(
   }, []);
 
   useEffect(() => {
-    if (!ownerId) return;
     const owner = { ownerType, ownerId };
     const showHeld = (open: boolean) => {
       const held = heldReview(owner);
@@ -91,18 +88,10 @@ export function usePendingReview<T>(
     };
   }, [drop, ownerId, ownerType]);
 
-  const hold = useCallback(async (payload: T) => {
-    if (ownerId) return holdReview(ownerType, ownerId, payload);
-    currentRef.current = { id: generateMessageId(), saved: false };
-    setReview(payload);
-    setOpen(true);
-    setUnsaved(true);
-    return false;
-  }, [ownerId, ownerType]);
+  const hold = useCallback((payload: T) => holdReview(ownerType, ownerId, payload), [ownerId, ownerType]);
 
   const settle = useCallback(() => {
     drop();
-    if (!ownerId) return;
     dropHeldReview({ ownerType, ownerId });
     void reviewStore.clear({ ownerType, ownerId });
   }, [drop, ownerId, ownerType]);
