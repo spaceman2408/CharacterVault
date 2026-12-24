@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { cleanup, fireEvent, render, screen } from '@testing-library/react';
+import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import { useDraggableSpot } from '../../src/hooks/useDraggableSpot';
 
@@ -68,4 +68,18 @@ it('stays on screen, and ignores a broken saved spot', () => {
   expect(shown()).toBe('corner');
   drag(99999, -500);
   expect(shown()).toBe(`${window.innerWidth - 8},8`);
+});
+
+it('goes back to where it was dropped after a phone keyboard closes', () => {
+  const height = window.innerHeight;
+  const resize = (to: number) => act(() => {
+    window.innerHeight = to;
+    window.dispatchEvent(new Event('resize'));
+  });
+  render(<Button />);
+  drag(100, 600);
+  resize(400);
+  expect(shown()).toBe('100,392');
+  resize(height);
+  expect(shown()).toBe('100,600');
 });

@@ -38,7 +38,8 @@ export function useDraggableSpot(storageKey: string) {
   useEffect(() => {
     const place = (from: Spot | null) => from && keepOnScreen(from, buttonRef.current);
     const frame = requestAnimationFrame(() => setSpot(place(readSpot(storageKey))));
-    const onResize = () => setSpot(place);
+    // From where it was dropped, so it goes back once a phone keyboard closes.
+    const onResize = () => setSpot((current) => place(readSpot(storageKey) ?? current));
     window.addEventListener('resize', onResize);
     return () => {
       cancelAnimationFrame(frame);
