@@ -188,13 +188,15 @@ A skill is a set of instructions for one kind of task, such as writing greetings
 
 Vega sees only each skill's name and when-to-use line. When your request matches one, it loads that skill's instructions and follows them, and its reply shows **Used skill “Name”**. To pick a skill yourself, type `@` and choose it, for example `@Cut AI Slop`.
 
-Three skills come with the app:
+Five skills come with the app:
 
 | Skill | When to use |
 | :--- | :--- |
 | **Greeting Writer** | Writing or revising the first message or alternate greetings |
 | **Lorebook Entries** | Adding lorebook entries or revising their keys or bodies |
 | **Cut AI Slop** | Cleaning up, de-slopping, or tightening prose in the card or book |
+| **Dialogue Examples** | Writing or revising example messages |
+| **Persona Writing** | Drafting or revising a persona |
 
 Skills are settings, not part of a card. They work for characters, lorebooks, and personas, they stay in this browser, and they are included in a [settings backup](/configuration/ai-setup#backup-tab).
 
@@ -206,7 +208,7 @@ Open **Settings → Vega → Skills**.
 - The switch on a row turns that one skill off without deleting it.
 - Click a row to edit its name, when-to-use line, and instructions. The token count is what the instructions cost when Vega loads them.
 - **New** adds a skill at the top. A new skill you close without typing anything is dropped.
-- An edited default skill gets **Reset to default**. If you delete a default, **Add back** restores it.
+- An edited default skill gets **Reset to default**. If you delete a default, **Add back** restores it. If you have ever changed a skill, new and updated defaults do not replace your list: use **Add back** and **Reset to default** to get them.
 
 ### Import and export {#skill-files}
 

@@ -77,6 +77,23 @@ Rules:
 10. Finish with a short list of what you changed and where.`,
   },
   {
+    id: 'default-dialogue-examples',
+    name: 'Dialogue Examples',
+    description: 'Use when writing or revising example messages (mes_example).',
+    content: `Goal: example messages that teach a model how {{char}} talks and writes. They carry voice, not plot or backstory.
+
+1. read_field description and first_mes before writing, and mes_example if it has content. Read personality too if the description says little about how {{char}} talks.
+2. Start every example with <START> on its own line, then a "{{user}}:" line, then a "{{char}}:" reply. Use exactly those prefixes, never the character's name.
+3. Write 2 to 4 examples with replies of 40 to 120 words, unless the user asks otherwise. They are sent with the chat, so extra length costs tokens.
+4. Show a different side of {{char}} in each: at ease, under pressure, on a subject they care about. Pick moments that fit the card.
+5. Put the voice in the dialogue itself: word choice, sentence length, humor, what they dodge. A reader should know who is talking without the name.
+6. Models copy examples closely. Do not repeat a phrase, gesture, opening, or structure from one example to the next, or reuse lines from first_mes.
+7. Keep {{user}} lines short and neutral. Say nothing about who {{user}} is. In {{char}} replies, never write {{user}}'s actions, words, thoughts, or feelings.
+8. Do not add facts the card does not support, and do not continue the first_mes scene.
+9. Match the format of first_mes (asterisk actions, quotes, tense, person). No em dashes and no stock AI phrasing. End most replies on something other than a question.
+10. Write a new set with update_field. To revise, change only what the user asked for with replace_in_field and keep their other examples.`,
+  },
+  {
     id: PERSONA_WRITING_ID,
     name: 'Persona Writing',
     description: 'Use when drafting or revising a player persona for roleplay.',

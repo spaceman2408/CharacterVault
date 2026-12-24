@@ -334,7 +334,7 @@ Workspace UI preferences (this used to share a **Studio** tab with Creation Stud
 
 ## Vega skills Tab {#agent-skills-tab}
 
-Instructions [Vega](/features/ai-agent) loads for a kind of task, such as writing greetings. Turn skills on or off, edit the three that come with the app, add your own, or move them as files with **Import**, **Export all**, and **Select**. **Tools glossary** at the bottom lists every tool Vega can call; click a name to copy it into a skill. See [Vega → Skills](/features/ai-agent#skills).
+Instructions [Vega](/features/ai-agent) loads for a kind of task, such as writing greetings. Turn skills on or off, edit the ones that come with the app, add your own, or move them as files with **Import**, **Export all**, and **Select**. **Tools glossary** at the bottom lists every tool Vega can call; click a name to copy it into a skill. See [Vega → Skills](/features/ai-agent#skills).
 
 ## Creation Studio Tab
 
