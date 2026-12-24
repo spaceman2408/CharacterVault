@@ -22,7 +22,7 @@ const changes: AgentReviewChange[] = [
 function renderModal() {
   render(
     <AgentReviewModal
-      changes={changes}
+      groups={[{ key: 'own', type: 'character', changes }]}
       isApplying={false}
       onApply={vi.fn()}
       onDiscard={vi.fn()}
@@ -37,9 +37,9 @@ function row(label: string): HTMLElement {
 
 describe('AgentReviewModal', () => {
   it('compares persona description tokens against the current review edit', () => {
-    render(<AgentReviewModal changes={[{
+    render(<AgentReviewModal groups={[{ key: 'own', type: 'persona', changes: [{
       id: 'description', kind: 'persona', label: 'Description', before: 'A', after: '', conflict: false,
-    }]} isApplying={false} onApply={vi.fn()} onDiscard={vi.fn()} onMinimize={vi.fn()} />);
+    }] }]} isApplying={false} onApply={vi.fn()} onDiscard={vi.fn()} onMinimize={vi.fn()} />);
     const tokens = screen.getByTitle('Estimated description tokens');
     expect(tokens.textContent).toBe('1 → 0 tokens (-1)');
     fireEvent.click(screen.getByRole('button', { name: 'Edit proposed Description' }));
@@ -74,18 +74,48 @@ describe('AgentReviewModal', () => {
   it('starts a conflict open and denied, and keeps other decisions when one appears', () => {
     const onApply = vi.fn();
     const props = { isApplying: false, onApply, onDiscard: vi.fn(), onMinimize: vi.fn() };
-    const { rerender } = render(<AgentReviewModal {...props} changes={changes} />);
+    const { rerender } = render(<AgentReviewModal {...props} groups={[{ key: 'own', type: 'character', changes }]} />);
     fireEvent.click(screen.getByRole('button', { name: 'Expand Scenario' }));
     fireEvent.click(screen.getByRole('button', { name: 'Edit proposed Scenario' }));
     fireEvent.change(screen.getByLabelText('Edited Scenario'), { target: { value: 'My edit.' } });
 
-    rerender(<AgentReviewModal {...props} changes={[{ ...changes[0], conflict: true }, changes[1]]} />);
+    rerender(<AgentReviewModal {...props} groups={[{ key: 'own', type: 'character', changes: [{ ...changes[0], conflict: true }, changes[1]] }]} />);
     expect(within(row('Description')).getByText('You changed this too. Approve to replace yours.')).toBeTruthy();
     expect(within(row('Description')).getByText('Yours')).toBeTruthy();
     fireEvent.click(screen.getByRole('button', { name: 'Apply 1' }));
     expect(onApply).toHaveBeenCalledWith({
-      'field:description': { approved: false },
-      'field:scenario': { approved: true, edited: 'My edit.' },
+      own: {
+        'field:description': { approved: false },
+        'field:scenario': { approved: true, edited: 'My edit.' },
+      },
     });
+  });
+
+  it('keeps the same field of two items apart', () => {
+    const onApply = vi.fn();
+    render(<AgentReviewModal
+      groups={[
+        { key: 'own', type: 'character', changes: [changes[0]] },
+        { key: 'c2', type: 'character', name: 'Maren', changes: [changes[0]] },
+        { key: 'gone', type: 'lorebook', name: 'Coast', changes: [] },
+      ]}
+      isApplying={false} onApply={onApply} onDiscard={vi.fn()} onMinimize={vi.fn()}
+    />);
+    expect(screen.getAllByRole('heading', { level: 3 }).map((title) => title.textContent)).toEqual(['This card', 'Marencard']);
+    fireEvent.click(screen.getAllByRole('button', { name: 'Deny Description' })[0]);
+    fireEvent.click(screen.getByRole('button', { name: 'Apply 1' }));
+    expect(onApply).toHaveBeenCalledWith({
+      own: { 'field:description': { approved: false } },
+      c2: { 'field:description': { approved: true } },
+      gone: {},
+    });
+  });
+
+  it('names the item when only another one changed', () => {
+    render(<AgentReviewModal
+      groups={[{ key: 'c2', type: 'character', name: 'Maren', changes: [changes[0]] }]}
+      isApplying={false} onApply={vi.fn()} onDiscard={vi.fn()} onMinimize={vi.fn()}
+    />);
+    expect(screen.getByRole('heading', { level: 3 }).textContent).toBe('Marencard');
   });
 });

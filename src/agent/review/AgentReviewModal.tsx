@@ -26,21 +26,34 @@ import {
   type DiffLabels,
   type TextPair,
 } from '../../components/diff';
+import type { ChatOwnerType } from '../../db/characterTypes';
+import { itemWord } from '../../services/agentReviewStore';
 import { SettingList } from '../../components/history/SnapshotChangeList';
 import { countApproved, defaultDecisions, formatGreetingsForEdit, greetingsEditSeparator } from './diff';
 import type { AgentReviewChange, ReviewDecision, ReviewDecisions } from './types';
 import { AGENT_NAME } from '../../utils/agentName';
 
-interface AgentReviewModalProps {
+export interface ReviewGroup {
+  key: string;
+  type: ChatOwnerType;
+  /** Set for an item that is not the open one. */
+  name?: string;
   changes: AgentReviewChange[];
+}
+
+/** By group key, then by change id. */
+export type GroupDecisions = Record<string, ReviewDecisions>;
+
+interface AgentReviewModalProps {
+  groups: ReviewGroup[];
   isApplying: boolean;
-  onApply: (decisions: ReviewDecisions) => void;
+  onApply: (decisions: GroupDecisions) => void;
   onDiscard: () => void;
   onMinimize: () => void;
 }
 
-function changeTitle(change: AgentReviewChange): { label: string; detail: string } {
-  const title = describeChange(change);
+function changeTitle(change: AgentReviewChange, other: boolean): { label: string; detail: string } {
+  const title = describeChange(change, other);
   if (!change.conflict) return title;
   return {
     ...title,
@@ -50,10 +63,10 @@ function changeTitle(change: AgentReviewChange): { label: string; detail: string
   };
 }
 
-function describeChange(change: AgentReviewChange): { label: string; detail: string } {
+function describeChange(change: AgentReviewChange, other: boolean): { label: string; detail: string } {
   switch (change.kind) {
     case 'persona':
-      return { label: change.label, detail: 'Persona draft' };
+      return { label: change.label, detail: other ? 'Persona' : 'Persona draft' };
     case 'field':
       return { label: change.label, detail: 'Character field' };
     case 'greeting':
@@ -253,6 +266,8 @@ function GreetingsListView({ before, after }: { before: string[]; after: string[
 
 interface ChangeRowProps {
   change: AgentReviewChange;
+  /** The change is in an item that is not open. */
+  other: boolean;
   decision: ReviewDecision;
   expanded: boolean;
   onToggleExpanded: () => void;
@@ -275,6 +290,7 @@ function DescriptionTokens({ before, after }: TextPair) {
 
 function ChangeRow({
   change,
+  other,
   decision,
   expanded,
   onToggleExpanded,
@@ -283,7 +299,7 @@ function ChangeRow({
   onEditKeys,
 }: ChangeRowProps): React.ReactElement {
   const [isEditing, setIsEditing] = useState(false);
-  const { label, detail } = changeTitle(change);
+  const { label, detail } = changeTitle(change, other);
   // A conflict starts denied, so its diff has to show before the user approves it.
   const showBody = expanded && (decision.approved || change.conflict === true);
   const pair = useMemo(() => changeTextPair(change), [change]);
@@ -441,40 +457,71 @@ function ChangeRow({
   );
 }
 
-function initiallyExpanded(changes: AgentReviewChange[]): Set<string> {
-  const conflicts = changes.filter((change) => change.conflict);
-  return new Set((conflicts.length > 0 ? conflicts : changes.slice(0, 1)).map((change) => change.id));
+interface ReviewRow {
+  /** Unique across groups. */
+  key: string;
+  group: ReviewGroup;
+  change: AgentReviewChange;
+}
+
+const rowKey = (group: ReviewGroup, change: AgentReviewChange) => `${group.key}|${change.id}`;
+
+function initiallyExpanded(rows: ReviewRow[]): Set<string> {
+  const conflicts = rows.filter((row) => row.change.conflict);
+  return new Set((conflicts.length > 0 ? conflicts : rows.slice(0, 1)).map((row) => row.key));
+}
+
+function defaultRowDecisions(rows: ReviewRow[]): ReviewDecisions {
+  return Object.fromEntries(rows.map(({ key, change }) => [key, defaultDecisions([change])[change.id]]));
+}
+
+const isBookChange = ({ kind }: AgentReviewChange) => kind.startsWith('entry-') || kind === 'book-settings';
+
+function GroupTitle({ group }: { group: ReviewGroup }): React.ReactElement {
+  const word = itemWord(group.type);
+  const Icon = group.type === 'lorebook' ? Book : User;
+  return (
+    <h3 className="flex items-center gap-2 text-sm font-bold text-fg">
+      <Icon className="h-4 w-4 shrink-0 text-accent" aria-hidden />
+      <span className="truncate">{group.name === undefined ? `This ${word}` : group.name.trim() || '(unnamed)'}</span>
+      {group.name !== undefined && (
+        <span className="shrink-0 rounded bg-muted px-1.5 py-0.5 text-[11px] font-medium text-fg-muted">{word}</span>
+      )}
+    </h3>
+  );
 }
 
 export function AgentReviewModal({
-  changes,
+  groups,
   isApplying,
   onApply,
   onDiscard,
   onMinimize,
 }: AgentReviewModalProps): React.ReactElement {
   const portalTarget = useContext(PortalTarget);
-  const [decisions, setDecisions] = useState<ReviewDecisions>(() => defaultDecisions(changes));
+  const rows: ReviewRow[] = groups.flatMap((group) =>
+    group.changes.map((change) => ({ key: rowKey(group, change), group, change })));
+  const [decisions, setDecisions] = useState<ReviewDecisions>(() => defaultRowDecisions(rows));
   const [expanded, setExpanded] = useState<ReadonlySet<string>>(
-    () => initiallyExpanded(changes),
+    () => initiallyExpanded(rows),
   );
   const [confirmDiscard, setConfirmDiscard] = useState(false);
 
-  // The card can change while the modal is open. New conflicts go back to denied;
+  // An item can change while the modal is open. New conflicts go back to denied;
   // everything else keeps the user's decisions and edits.
-  const changeIdsKey = changes.map((change) => `${change.id}:${change.conflict ?? false}`).join('\n');
+  const rowsKey = rows.map(({ key, change }) => `${key}:${change.conflict ?? false}`).join('\n');
   useEffect(() => {
     setDecisions((prev) => {
-      const next = defaultDecisions(changes);
-      for (const change of changes) {
-        if (prev[change.id]) next[change.id] = change.conflict ? { ...prev[change.id], approved: false } : prev[change.id];
+      const next = defaultRowDecisions(rows);
+      for (const { key, change } of rows) {
+        if (prev[key]) next[key] = change.conflict ? { ...prev[key], approved: false } : prev[key];
       }
       return next;
     });
-    setExpanded(initiallyExpanded(changes));
+    setExpanded(initiallyExpanded(rows));
     setConfirmDiscard(false);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [changeIdsKey]);
+  }, [rowsKey]);
 
   useEffect(() => {
     const handleKey = (event: KeyboardEvent) => {
@@ -489,78 +536,102 @@ export function AgentReviewModal({
 
   const approvedCount = useMemo(() => countApproved(decisions), [decisions]);
 
-  const setApproved = (id: string, approved: boolean) => {
-    setDecisions((prev) => ({ ...prev, [id]: { ...prev[id], approved } }));
+  const setApproved = (key: string, approved: boolean) => {
+    setDecisions((prev) => ({ ...prev, [key]: { ...prev[key], approved } }));
   };
 
-  const setEdited = (id: string, edited: string) => {
-    setDecisions((prev) => ({ ...prev, [id]: { ...prev[id], approved: true, edited } }));
+  const setEdited = (key: string, edited: string) => {
+    setDecisions((prev) => ({ ...prev, [key]: { ...prev[key], approved: true, edited } }));
   };
 
-  const setEditedKeys = (id: string, raw: string) => {
+  const setEditedKeys = (key: string, raw: string) => {
     const editedKeys = raw
       .split(',')
       .map((part) => part.trim())
       .filter((part) => part.length > 0);
-    setDecisions((prev) => ({ ...prev, [id]: { ...prev[id], approved: true, editedKeys } }));
+    setDecisions((prev) => ({ ...prev, [key]: { ...prev[key], approved: true, editedKeys } }));
   };
 
-  const toggleExpanded = (id: string) => {
+  const toggleExpanded = (key: string) => {
     setExpanded((prev) => {
       const next = new Set(prev);
-      if (next.has(id)) next.delete(id);
-      else next.add(id);
+      if (next.has(key)) next.delete(key);
+      else next.add(key);
       return next;
     });
   };
 
-  const approveAll = () => {
-    setDecisions((prev) => {
-      const next: ReviewDecisions = {};
-      for (const change of changes) next[change.id] = { ...prev[change.id], approved: true };
-      return next;
-    });
+  const setAll = (approved: boolean) => {
+    setDecisions((prev) => Object.fromEntries(rows.map(({ key }) => [key, { ...prev[key], approved }])));
   };
 
   const denyAll = () => {
-    setDecisions((prev) => {
-      const next: ReviewDecisions = {};
-      for (const change of changes) next[change.id] = { ...prev[change.id], approved: false };
-      return next;
-    });
+    setAll(false);
     setConfirmDiscard(false);
   };
 
-  const expandAll = () => setExpanded(new Set(changes.map((change) => change.id)));
+  const expandAll = () => setExpanded(new Set(rows.map((row) => row.key)));
   const collapseAll = () => setExpanded(new Set());
 
-  const specChanges = changes.filter(
-    (change) => change.kind === 'persona' || change.kind === 'field' || change.kind === 'greeting' || change.kind === 'greetings',
-  );
-  const bookChanges = changes.filter(
-    (change) =>
-      change.kind === 'entry-added' ||
-      change.kind === 'entry-updated' ||
-      change.kind === 'entry-deleted' ||
-      change.kind === 'book-settings',
-  );
+  const apply = () => onApply(Object.fromEntries(groups.map((group) => [
+    group.key,
+    Object.fromEntries(group.changes.map((change) => [
+      change.id, decisions[rowKey(group, change)] ?? { approved: false },
+    ])),
+  ])));
 
-  const renderSection = (sectionChanges: AgentReviewChange[]) => (
+  const renderSection = (group: ReviewGroup, sectionChanges: AgentReviewChange[]) => (
     <>
-      {sectionChanges.map((change) => (
-        <ChangeRow
-          key={change.id}
-          change={change}
-          decision={decisions[change.id] ?? { approved: !change.conflict }}
-          expanded={expanded.has(change.id)}
-          onToggleExpanded={() => toggleExpanded(change.id)}
-          onApproveChange={(approved) => setApproved(change.id, approved)}
-          onEditText={(edited) => setEdited(change.id, edited)}
-          onEditKeys={(raw) => setEditedKeys(change.id, raw)}
-        />
-      ))}
+      {sectionChanges.map((change) => {
+        const key = rowKey(group, change);
+        return (
+          <ChangeRow
+            key={key}
+            change={change}
+            other={group.name !== undefined}
+            decision={decisions[key] ?? { approved: !change.conflict }}
+            expanded={expanded.has(key)}
+            onToggleExpanded={() => toggleExpanded(key)}
+            onApproveChange={(approved) => setApproved(key, approved)}
+            onEditText={(edited) => setEdited(key, edited)}
+            onEditKeys={(raw) => setEditedKeys(key, raw)}
+          />
+        );
+      })}
     </>
   );
+
+  const renderGroup = (group: ReviewGroup) => {
+    const specChanges = group.changes.filter((change) => !isBookChange(change));
+    const bookChanges = group.changes.filter(isBookChange);
+    return (
+      <>
+        {specChanges.length > 0 && (
+          <section aria-label={specChanges[0].kind === 'persona' ? 'Persona changes' : 'Character changes'} className="space-y-2">
+            {bookChanges.length > 0 && (
+              <h4 className="text-xs font-bold uppercase tracking-wider text-fg-muted">
+                Character
+              </h4>
+            )}
+            {renderSection(group, specChanges)}
+          </section>
+        )}
+        {bookChanges.length > 0 && (
+          <section aria-label="Lorebook changes" className="space-y-2">
+            {specChanges.length > 0 && (
+              <h4 className="text-xs font-bold uppercase tracking-wider text-fg-muted">
+                Lorebook
+              </h4>
+            )}
+            {renderSection(group, bookChanges)}
+          </section>
+        )}
+      </>
+    );
+  };
+
+  const shown = groups.filter((group) => group.changes.length > 0);
+  const titled = shown.length > 1 || shown.some((group) => group.name !== undefined);
 
   return createPortal(
     <div
@@ -584,7 +655,7 @@ export function AgentReviewModal({
               Review {AGENT_NAME}'s edits
             </h2>
             <p className="text-xs text-fg-muted">
-              {approvedCount} of {changes.length} approved · nothing is applied until you confirm
+              {approvedCount} of {rows.length} approved · nothing is applied until you confirm
             </p>
           </div>
           <button
@@ -600,7 +671,7 @@ export function AgentReviewModal({
 
         <div className="flex shrink-0 items-center gap-1 border-b border-border bg-bg px-4 py-1.5 sm:px-5">
           <span className="mr-auto text-[11px] text-fg-subtle">
-            {changes.length} {changes.length === 1 ? 'edit' : 'edits'} proposed
+            {rows.length} {rows.length === 1 ? 'edit' : 'edits'} proposed{shown.length > 1 ? ` in ${shown.length} items` : ''}
           </span>
           <button
             type="button"
@@ -621,32 +692,21 @@ export function AgentReviewModal({
         </div>
 
         <div className="min-h-0 flex-1 space-y-4 overflow-y-auto overscroll-contain p-3 sm:p-5">
-          {specChanges.length > 0 && (
-            <section aria-label={specChanges[0].kind === 'persona' ? 'Persona changes' : 'Character changes'} className="space-y-2">
-              {bookChanges.length > 0 && (
-                <h3 className="text-xs font-bold uppercase tracking-wider text-fg-muted">
-                  Character
-                </h3>
-              )}
-              {renderSection(specChanges)}
-            </section>
-          )}
-          {bookChanges.length > 0 && (
-            <section aria-label="Lorebook changes" className="space-y-2">
-              {specChanges.length > 0 && (
-                <h3 className="text-xs font-bold uppercase tracking-wider text-fg-muted">
-                  Lorebook
-                </h3>
-              )}
-              {renderSection(bookChanges)}
-            </section>
-          )}
+          {shown.map((group) => (
+            <div
+              key={group.key}
+              className={titled ? 'space-y-3 [&:not(:first-child)]:border-t [&:not(:first-child)]:border-border [&:not(:first-child)]:pt-4' : 'space-y-4'}
+            >
+              {titled && <GroupTitle group={group} />}
+              {renderGroup(group)}
+            </div>
+          ))}
         </div>
 
         <div className="flex shrink-0 flex-wrap items-center gap-2 border-t border-border bg-surface px-4 py-3 sm:px-5">
           <button
             type="button"
-            onClick={approveAll}
+            onClick={() => setAll(true)}
             className="rounded-lg px-3 py-2 text-xs font-medium text-fg-muted transition-colors hover:bg-muted hover:text-fg"
           >
             Approve all
@@ -690,7 +750,7 @@ export function AgentReviewModal({
           )}
           <button
             type="button"
-            onClick={() => onApply(decisions)}
+            onClick={apply}
             disabled={isApplying || approvedCount === 0}
             className="inline-flex items-center gap-1.5 rounded-lg bg-accent px-4 py-2 text-xs font-medium text-accent-fg transition-opacity hover:opacity-90 disabled:opacity-50"
           >

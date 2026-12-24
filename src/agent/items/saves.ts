@@ -5,7 +5,7 @@ import { defaultDecisions, reviewIsStale } from '../review/diff';
 import type { AgentReviewChange, ReviewDecisions } from '../review/types';
 import type { ItemRun, ReviewResult } from './types';
 
-interface SaveRules<P, Latest, Next> {
+export interface SaveRules<P, Latest, Next> {
   type: ChatOwnerType;
   id: string;
   changes: (pending: P, latest: Latest) => AgentReviewChange[];

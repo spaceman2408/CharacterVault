@@ -9,7 +9,7 @@ vi.mock('../../../src/agent/session/sessions', () => ({
   subscribeSessions: () => () => undefined,
 }));
 vi.mock('../../../src/services/agentReviewStore', () => ({
-  reviewStore: { has: async ({ ownerId }: { ownerId: string }) => state.reviews.has(ownerId) },
+  reviewStore: { hasChangesFor: async ({ ownerId }: { ownerId: string }) => state.reviews.has(ownerId) },
 }));
 
 import { useAgentDeleteNote } from '../../../src/agent/ui/useAgentWorking';

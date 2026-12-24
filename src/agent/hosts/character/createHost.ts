@@ -9,6 +9,7 @@ import { suggestNames } from '../names/suggestNames';
 import { suggestPlaces } from '../names/suggestPlaces';
 import { collectBookTargets, MAX_REPLACE_ACROSS_PER_RUN } from '../search';
 import { READ_SKILL_TOOL, READ_SKILL_TOOL_SPEC, readSkill, usableSkills } from '../skills';
+import type { VaultEdits } from '../vault/edits';
 import { VAULT_TOOL_NAMES, VAULT_TOOL_SPECS } from '../vault/schemas';
 import { vaultSource, type VaultSource } from '../vault/source';
 import { createVaultTools } from '../vault/tools';
@@ -56,6 +57,8 @@ export interface CharacterHostIO {
   /** The open item's vault id. */
   id?: string;
   vault?: VaultSource;
+  /** Collects the run's changes to other items. */
+  vaultEdits?: VaultEdits;
   getSpec: () => CharacterSpec;
   getBook: () => CharacterBook;
   persist: (update: CharacterHostPersist) => Promise<void>;
@@ -119,7 +122,7 @@ export function createCharacterHost(io: CharacterHostIO): AgentHost {
   };
 
   const vaultTools = createVaultTools(io.vault ?? vaultSource, () =>
-    io.id == null ? undefined : { type: 'character', id: io.id, name: spec.name, spec, book: loreHost.peekBook() });
+    io.id == null ? undefined : { type: 'character', id: io.id, name: spec.name, spec, book: loreHost.peekBook() }, io.vaultEdits);
 
   return {
     toolNames: [

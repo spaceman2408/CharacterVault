@@ -66,6 +66,7 @@ export function characterItem(options: CharacterItemOptions): AgentItem<Characte
         takeSnapshot,
         shouldReview: run.shouldReview,
         onPendingReview: run.stage,
+        vaultEdits: run.vaultEdits,
       });
     },
     basePromptTokens: (skills) => {

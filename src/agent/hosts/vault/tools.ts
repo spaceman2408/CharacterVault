@@ -6,7 +6,8 @@ import { entryName } from '../lorebook/entryName';
 import { findEntryById, findEntryByName, formatEntryRead } from '../lorebook/tools';
 import { createItem, MAX_CREATES_PER_RUN } from './create';
 import { flat, fold, itemName, sameName } from './names';
-import { CREATE_ITEM_TOOL, FIND_ITEMS_TOOL, READ_ITEM_TOOL } from './schemas';
+import { createVaultEdits, type VaultEdits } from './edits';
+import { CREATE_ITEM_TOOL, FIND_ITEMS_TOOL, READ_ITEM_TOOL, UPDATE_ITEM_TOOL } from './schemas';
 import { VAULT_ITEM_TYPES, type VaultItem, type VaultRow, type VaultSource } from './source';
 
 export const FIND_PAGE_SIZE = 25;
@@ -191,14 +192,40 @@ export async function readItem(source: VaultSource, action: ParsedAction, open?:
   };
 }
 
+async function updateItem(
+  source: VaultSource, edits: VaultEdits, action: ParsedAction, open: VaultItem | undefined,
+): Promise<ActionResult> {
+  const fail = (message: string): ActionResult => ({ ok: false, toolName: UPDATE_ITEM_TOOL, message });
+  const item = await resolveItem(source, action.headers.id ?? '', open);
+  if (typeof item === 'string') return fail(item);
+  if (item.id === open?.id) return fail(`error: “${itemName(item)}” is the open item\nUse its own editing tools.`);
+  return edits.update(item, action);
+}
+
+/** Reads give this run's changes. A deleted item stays gone. */
+function withEdits(source: VaultSource, edits: VaultEdits): VaultSource {
+  return {
+    ...source,
+    read: async (id) => {
+      const item = await source.read(id);
+      return item && edits.current(item);
+    },
+  };
+}
+
 type VaultTools = (action: ParsedAction) => Promise<ActionResult> | undefined;
 
 /** One run's vault tools. Returns undefined for any other tool. `open` gives the open item with this run's edits. */
-export function createVaultTools(source: VaultSource, open: () => VaultItem | undefined): VaultTools {
+export function createVaultTools(
+  source: VaultSource,
+  open: () => VaultItem | undefined,
+  edits: VaultEdits = createVaultEdits(),
+): VaultTools {
   let created = 0;
   return (action) => {
     if (action.name === FIND_ITEMS_TOOL) return findItems(source, action, open()?.id);
-    if (action.name === READ_ITEM_TOOL) return readItem(source, action, open());
+    if (action.name === READ_ITEM_TOOL) return readItem(withEdits(source, edits), action, open());
+    if (action.name === UPDATE_ITEM_TOOL) return updateItem(source, edits, action, open());
     if (action.name !== CREATE_ITEM_TOOL) return undefined;
     if (created >= MAX_CREATES_PER_RUN) {
       return Promise.resolve({

@@ -151,7 +151,7 @@ describe('deleting an item while it is worked on', () => {
 
   it('drops a review that is still in memory', async () => {
     vi.spyOn(reviewStore, 'save').mockResolvedValue(false);
-    await holdReview('lorebook', 'reviewed', { text: 'new' });
+    await holdReview('lorebook', 'reviewed', [{ type: 'lorebook', id: 'reviewed', payload: { text: 'new' } }]);
     expect(leaveBlocked()).toBe(true);
     (await discardAgentRun('lorebook', 'reviewed'))();
     expect(heldReview(thread('reviewed'))).toBeUndefined();

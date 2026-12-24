@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { claimRun, workingInAnotherTab } from '../../../src/agent/session/runLock';
+import { borrowItem, claimRun, isBorrowed, workingInAnotherTab } from '../../../src/agent/session/runLock';
 import { closeSession, openSession, sessionFor } from '../../../src/agent/session/sessions';
 import { RUN_INTERRUPTED_TOOL } from '../../../src/agent/ui/notices';
 import { writeRunMarker } from '../../../src/agent/ui/runMarker';
@@ -124,6 +124,29 @@ describe('one run per item across tabs', () => {
     locks.delete(NAME);
     session.reload();
     await vi.waitFor(() => expect(events(session)).toContain(RUN_INTERRUPTED_TOOL));
+    closeSession(session);
+  });
+
+  it('gives an item to one run at a time when another chat changes it', async () => {
+    const release = await borrowItem(thread);
+    expect(isBorrowed(thread)).toBe(true);
+    expect(await borrowItem(thread)).toBeNull();
+    expect(await claimRun(thread)).toBeNull();
+    release!();
+    expect(isBorrowed(thread)).toBe(false);
+    await settled();
+    const run = await claimRun(thread);
+    expect(await borrowItem(thread)).toBeNull();
+    run!();
+  });
+
+  it('tells the item\'s own chat why it cannot start', async () => {
+    fakeChatDisk();
+    const release = await borrowItem(thread);
+    const session = await opened();
+    await session.ask('hi');
+    expect(session.getView().chat.error).toBe('Vega is changing this from another chat. Wait for it to finish.');
+    release!();
     closeSession(session);
   });
 });

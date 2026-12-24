@@ -348,8 +348,16 @@ export interface StoredAgentReview {
   ownerId: UUID;
   id: string;
   createdAt: Timestamp;
-  /** What the run changed. The payload shape belongs to the agent package. */
-  items: { type: ChatOwnerType; id: UUID; payload: unknown }[];
+  /** What the run changed, in the owner and in other items. The payload shape belongs to the agent package. */
+  items: StoredReviewItem[];
+}
+
+export interface StoredReviewItem {
+  type: ChatOwnerType;
+  id: UUID;
+  payload: unknown;
+  /** Set for an item that is not the owner. */
+  name?: string;
 }
 
 /** Vault-local Orion/Agent transcript row. Not part of card export. */

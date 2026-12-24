@@ -6,6 +6,7 @@ import { suggestNames } from '../names/suggestNames';
 import { suggestPlaces } from '../names/suggestPlaces';
 import { collectBookTargets, MAX_REPLACE_ACROSS_PER_RUN } from '../search';
 import { READ_SKILL_TOOL, READ_SKILL_TOOL_SPEC, readSkill, usableSkills } from '../skills';
+import type { VaultEdits } from '../vault/edits';
 import { VAULT_TOOL_NAMES, VAULT_TOOL_SPECS } from '../vault/schemas';
 import { vaultSource, type VaultSource } from '../vault/source';
 import { createVaultTools } from '../vault/tools';
@@ -45,6 +46,8 @@ export interface LorebookHostIO {
   /** The open item's vault id. */
   id?: string;
   vault?: VaultSource;
+  /** Collects the run's changes to other items. */
+  vaultEdits?: VaultEdits;
   getBook: () => CharacterBook;
   setBook: (book: CharacterBook) => Promise<void>;
   getCustomContext: () => Promise<string | null>;
@@ -89,7 +92,7 @@ export function createLorebookHost(io: LorebookHostIO): LorebookAgentHost {
   const vaultTools = createVaultTools(io.vault ?? vaultSource, () =>
     io.id == null
       ? undefined
-      : { type: 'lorebook', id: io.id, name: book.name ?? '', description: book.description ?? '', book });
+      : { type: 'lorebook', id: io.id, name: book.name ?? '', description: book.description ?? '', book }, io.vaultEdits);
 
   return {
     toolNames: [...LOREBOOK_TOOL_NAMES, ...VAULT_TOOL_NAMES, ...(skills.length > 0 ? [READ_SKILL_TOOL] : [])],

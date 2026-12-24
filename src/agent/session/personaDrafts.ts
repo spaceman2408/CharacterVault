@@ -46,7 +46,7 @@ export function releasePersonaDraft(id: string): void {
 /** Drafts whose review waits in the database. After a refresh that is all that is left of them. */
 export async function reviewedPersonaDrafts(): Promise<PersonaDraft[]> {
   return (await reviewStore.personaReviews())
-    .map((row) => row.items[0]?.payload as PersonaReview | undefined)
+    .map((row) => row.items.find((item) => item.id === row.ownerId)?.payload as PersonaReview | undefined)
     .flatMap((review) => (review?.isNew ? [{ entry: review.original, makeActive: false }] : []));
 }
 

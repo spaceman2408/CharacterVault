@@ -1,17 +1,35 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import type { ChatOwnerType } from '../../db/characterTypes';
+import type { ChatOwnerType, StoredReviewItem } from '../../db/characterTypes';
 import { reviewStore } from '../../services/agentReviewStore';
+import type { ItemEdit } from '../hosts/vault/edits';
 import { dropHeldReview, heldReview, holdReview, subscribeHeldReviews } from '../session/heldReviews';
 
+export interface WaitingReview<T> {
+  /** Changes to the chat's own item. */
+  own?: T;
+  others: ItemEdit[];
+}
+
 export interface PendingReview<T> {
-  review: T | null;
+  review: WaitingReview<T> | null;
   open: boolean;
   setOpen: (open: boolean) => void;
   /** True while leaving the page would lose the review. */
   unsaved: boolean;
   /** Shows the review and saves it. Resolves false when it could not be saved. */
-  hold: (payload: T) => Promise<boolean>;
+  hold: (review: WaitingReview<T>) => Promise<boolean>;
   settle: () => void;
+}
+
+function toStored<T>(type: ChatOwnerType, id: string, { own, others }: WaitingReview<T>): StoredReviewItem[] {
+  return [...(own === undefined ? [] : [{ type, id, payload: own }]), ...others];
+}
+
+function fromStored<T>(id: string, items: StoredReviewItem[]): WaitingReview<T> {
+  return {
+    own: items.find((item) => item.id === id)?.payload as T | undefined,
+    others: items.filter((item) => item.id !== id).map((item) => ({ ...item, name: item.name ?? '' })),
+  };
 }
 
 /**
@@ -22,7 +40,7 @@ export function usePendingReview<T>(
   ownerId: string,
   hasChanges: (payload: T) => boolean,
 ): PendingReview<T> {
-  const [review, setReview] = useState<T | null>(null);
+  const [review, setReview] = useState<WaitingReview<T> | null>(null);
   const [open, setOpen] = useState(false);
   const [unsaved, setUnsaved] = useState(false);
   const currentRef = useRef<{ id: string; saved: boolean } | null>(null);
@@ -40,6 +58,10 @@ export function usePendingReview<T>(
 
   useEffect(() => {
     const owner = { ownerType, ownerId };
+    const read = (items: StoredReviewItem[]): WaitingReview<T> | null => {
+      const found = fromStored<T>(ownerId, items);
+      return found.others.length > 0 || (found.own !== undefined && hasChangesRef.current(found.own)) ? found : null;
+    };
     const showHeld = (open: boolean) => {
       const held = heldReview(owner);
       if (!held) return;
@@ -48,12 +70,13 @@ export function usePendingReview<T>(
         setUnsaved(!held.saved);
         return;
       }
-      if (!hasChangesRef.current(held.payload as T)) {
+      const waiting = read(held.items);
+      if (!waiting) {
         dropHeldReview(owner);
         return;
       }
       currentRef.current = { id: held.id, saved: held.saved };
-      setReview(held.payload as T);
+      setReview(waiting);
       setOpen(open);
       setUnsaved(!held.saved);
     };
@@ -71,14 +94,14 @@ export function usePendingReview<T>(
         setUnsaved(false);
         return;
       }
-      const payload = row.items[0]?.payload as T | undefined;
       if (current && !current.saved) return;
-      if (payload === undefined || !hasChangesRef.current(payload)) {
+      const waiting = read(row.items);
+      if (!waiting) {
         void reviewStore.clear(owner);
         return;
       }
       currentRef.current = { id: row.id, saved: true };
-      setReview(payload);
+      setReview(waiting);
       setUnsaved(false);
     });
     return () => {
@@ -88,7 +111,10 @@ export function usePendingReview<T>(
     };
   }, [drop, ownerId, ownerType]);
 
-  const hold = useCallback((payload: T) => holdReview(ownerType, ownerId, payload), [ownerId, ownerType]);
+  const hold = useCallback(
+    (next: WaitingReview<T>) => holdReview(ownerType, ownerId, toStored(ownerType, ownerId, next)),
+    [ownerId, ownerType],
+  );
 
   const settle = useCallback(() => {
     drop();

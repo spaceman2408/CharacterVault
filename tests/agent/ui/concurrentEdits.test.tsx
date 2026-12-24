@@ -1,6 +1,7 @@
 // @vitest-environment jsdom
 import { act, cleanup, renderHook } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
+import { createVaultEdits } from '../../../src/agent/hosts/vault/edits';
 import type { CharacterHostPersist } from '../../../src/agent/hosts/character/createHost';
 import { characterItem } from '../../../src/agent/items/character';
 import { lorebookItem } from '../../../src/agent/items/lorebook';
@@ -33,7 +34,7 @@ function useItemSession<P>(item: AgentItem<P>, stage: (pending: P) => void) {
     chatOwnerType: item.type,
     chatOwnerId: item.id,
     createHost: () => item.createHost({
-      skills: [], shouldReview: () => false, stage, noteRenumbered: session.noteRenumberedEntries,
+      skills: [], shouldReview: () => false, stage, noteRenumbered: session.noteRenumberedEntries, vaultEdits: createVaultEdits(),
     }),
   });
   return session;

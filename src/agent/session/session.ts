@@ -34,7 +34,7 @@ import { clearRunMarker, writeRunMarker } from '../ui/runMarker';
 import { runUsage } from '../ui/runUsage';
 import { liveAgentSpeech } from '../ui/speechDraft';
 import type { AgentBusyAction } from '../ui/types';
-import { claimRun } from './runLock';
+import { claimRun, isBorrowed } from './runLock';
 import { AgentTranscript, emptyTranscript, type TranscriptView } from './transcript';
 import { AGENT_NAME } from '../../utils/agentName';
 
@@ -67,6 +67,8 @@ export interface AgentSessionView {
 export type RunOutcome = 'finished' | 'failed';
 
 const WORKING_ELSEWHERE = 'Working in another tab. Wait for it to finish.';
+
+const CHANGED_ELSEWHERE = `${AGENT_NAME} is changing this from another chat. Wait for it to finish.`;
 
 const IDLE: AgentRunView = {
   isProcessing: false,
@@ -272,7 +274,7 @@ export class AgentSession {
       release = claim;
     }
     if (!release) {
-      this.chat.attachError(WORKING_ELSEWHERE, undefined, { save: false });
+      this.chat.attachError(isBorrowed(this.thread) ? CHANGED_ELSEWHERE : WORKING_ELSEWHERE, undefined, { save: false });
       return;
     }
     try {
@@ -343,6 +345,7 @@ export class AgentSession {
 
     const streaming = config.enableStreaming ?? true;
     let service: AIService | null = null;
+    let itemHost: AgentHost | null = null;
     const billing = createMessageBilling(
       config,
       {
@@ -427,6 +430,7 @@ export class AgentSession {
       service = aiService;
       this.service = aiService;
       const edits = this.options.createHost();
+      itemHost = edits;
       const host: AgentHost = {
         ...edits,
         flush: async () => {
@@ -501,6 +505,7 @@ export class AgentSession {
       failed = true;
       chat.attachError(err instanceof Error ? err.message : `${AGENT_NAME} request failed`, this.lastAssistantId);
     } finally {
+      itemHost?.dispose?.();
       if (isCurrent() || !this.view.run.isProcessing) clearRunMarker(thread, { keepReview: true });
       if (isCurrent()) {
         this.service = null;

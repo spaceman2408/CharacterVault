@@ -1,11 +1,11 @@
 import { generateMessageId } from '../../components/ai/utils';
-import type { ChatOwnerType } from '../../db/characterTypes';
+import type { ChatOwnerType, StoredReviewItem } from '../../db/characterTypes';
 import { reviewStore, type ReviewOwner } from '../../services/agentReviewStore';
 
 /** A review from this tab, until it is stored. A run can finish while nothing shows its item. */
 export interface HeldReview {
   id: string;
-  payload: unknown;
+  items: StoredReviewItem[];
   saved: boolean;
 }
 
@@ -35,16 +35,16 @@ export function subscribeHeldReviews(listener: () => void): () => void {
 }
 
 /** Resolves false when it could not be stored; it then lasts until the tab closes. */
-export async function holdReview(ownerType: ChatOwnerType, ownerId: string, payload: unknown): Promise<boolean> {
+export async function holdReview(ownerType: ChatOwnerType, ownerId: string, items: StoredReviewItem[]): Promise<boolean> {
   const owner = { ownerType, ownerId };
-  const review = { owner, id: generateMessageId(), payload, saved: false };
+  const review = { owner, id: generateMessageId(), items, saved: false };
   held.set(keyFor(owner), review);
   notify();
   review.saved = await reviewStore.save({
     ...owner,
     id: review.id,
     createdAt: new Date().toISOString(),
-    items: [{ type: ownerType, id: ownerId, payload }],
+    items,
   });
   if (review.saved && held.get(keyFor(owner)) === review) held.delete(keyFor(owner));
   notify();

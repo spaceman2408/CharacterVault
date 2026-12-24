@@ -9,6 +9,7 @@ import { AGENT_NAME } from '../../utils/agentName';
 
 export const TURN_LIMIT_NOTICE = `Stopped at the ${DEFAULT_MAX_TURNS}-turn limit for one run.`;
 export const WORKING_ELSEWHERE_HINT = 'Working in another tab';
+export const CHANGED_ELSEWHERE_HINT = `${AGENT_NAME} is changing this from another chat`;
 
 export function agentNewChatWarning(isProcessing: boolean): string | undefined {
   return isProcessing

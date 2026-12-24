@@ -5,6 +5,7 @@ import { HISTORY_NOTES_GUIDE, NATIVE_TOOL_INTRO } from '../../core/prompts';
 import type { AgentHost } from '../../core/types';
 import { suggestNames } from '../names/suggestNames';
 import { formatSkillsSection, readSkill, READ_SKILL_TOOL_SPEC, usableSkills } from '../skills';
+import type { VaultEdits } from '../vault/edits';
 import { VAULT_GUIDE, VAULT_TOOL_SPECS } from '../vault/schemas';
 import { vaultSource, type VaultSource } from '../vault/source';
 import { createVaultTools } from '../vault/tools';
@@ -22,6 +23,7 @@ interface PersonaHostOptions {
   isNew: boolean;
   library: PersonaEntry[];
   vault?: VaultSource;
+  vaultEdits?: VaultEdits;
   getCharacter: (id: string) => Promise<Character | undefined>;
   skills?: readonly AgentSkill[];
   preferences?: PersonaAgentSettings;
@@ -47,7 +49,7 @@ export function createPersonaHost(options: PersonaHostOptions): AgentHost {
     NATIVE_TOOL_INTRO,
     HISTORY_NOTES_GUIDE,
     'Help the user write their own playable persona. {{user}} is the player and {{char}} is their chat partner. Title is display only.',
-    'For requested changes, call create_persona for a blank new draft or update_persona for edits. create_item adds a separate item, never this draft. Only a successful tool call opens review. Never present prose as a staged change. Change only the fields requested, then briefly summarize.',
+    'For requested changes, call create_persona for a blank new draft or update_persona for edits. create_item and update_item are for other items, never this draft. Only a successful tool call opens review. Never present prose as a staged change. Change only the fields requested, then briefly summarize.',
     'The user reviews changes to the open draft and saves manually. The current draft supersedes earlier messages.',
     VAULT_GUIDE,
     'For @ mentions, look up the named character or persona.',
@@ -61,7 +63,7 @@ export function createPersonaHost(options: PersonaHostOptions): AgentHost {
   ];
   const vaultTools = createVaultTools(options.vault ?? vaultSource, () => ({
     type: 'persona', id: draft.id, name: proposed.name, title: proposed.title ?? '', description: proposed.description,
-  }));
+  }), options.vaultEdits);
   return {
     tools,
     toolNames: tools.map(tool => tool.name),

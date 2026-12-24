@@ -1,13 +1,15 @@
 import { useEffect, useMemo, useState, type ReactNode } from 'react';
+import { createVaultEdits } from '../hosts/vault/edits';
+import { applyOtherReview } from '../items/others';
+import { borrowItem } from '../session/runLock';
 import { useCharacterContext } from '../../context';
 import { DEFAULT_SETTINGS } from '../../db/characterTypes';
 import { activeAgentSkills } from '../../services/agentSkills';
 import { applyModelBinding } from '../../services/resolveOperationConfig';
 import { contextUsage, historyTokens } from '../hosts/contextUsage';
 import type { AgentItem } from '../items/types';
-import { AgentReviewModal } from '../review/AgentReviewModal';
+import { AgentReviewModal, type GroupDecisions, type ReviewGroup } from '../review/AgentReviewModal';
 import { formatReviewOutcome } from '../review/diff';
-import type { ReviewDecisions } from '../review/types';
 import { AgentChatPanel } from './AgentChatPanel';
 import { agentSamplerSettings } from './agentSampler';
 import { formatAgentBusyLabel } from './busyLabel';
@@ -16,9 +18,11 @@ import type { AgentToolEvent, AgentToolTarget } from './types';
 import { showEphemeralToast } from '../../utils/ephemeralToast';
 import { useOpenVaultItem } from '../../hooks/useOpenVaultItem';
 import { useAgentSession } from './useAgentSession';
-import { useWorkingInAnotherTab } from './useAgentWorking';
+import { useChangedFromAnotherChat, useWorkingInAnotherTab } from './useAgentWorking';
+import { CHANGED_ELSEWHERE_HINT, WORKING_ELSEWHERE_HINT } from './notices';
 import { useLeaveWarning } from './useLeaveWarning';
-import { usePendingReview } from './usePendingReview';
+import { usePendingReview, type WaitingReview } from './usePendingReview';
+import { useOtherReviews } from './useOtherReviews';
 import { AGENT_NAME } from '../../utils/agentName';
 
 export interface AgentChatControls {
@@ -72,39 +76,94 @@ export function AgentChat<P>({
     chatOwnerType: item.type,
     chatOwnerId: item.id,
     keepEditsInContext: keepEdits,
-    createHost: () => item.createHost({
-      skills,
-      shouldReview: () => requireReview,
-      stage: (pending) => {
-        if (!item.isEmpty(pending)) session.holdRunForReview(hold(pending));
-      },
-      noteRenumbered: session.noteRenumberedEntries,
-    }),
+    createHost: () => {
+      const vaultEdits = createVaultEdits((ownerType, ownerId) => borrowItem({ ownerType, ownerId, panel: 'agent' }));
+      let own: P | undefined;
+      const host = item.createHost({
+        skills,
+        shouldReview: () => requireReview,
+        stage: (pending) => { if (!item.isEmpty(pending)) own = pending; },
+        noteRenumbered: session.noteRenumberedEntries,
+        vaultEdits,
+      });
+      return {
+        ...host,
+        flush: async () => {
+          try {
+            await host.flush?.();
+          } finally {
+            // Held even when the open item could not be saved, so other items keep their changes.
+            const others = vaultEdits.waiting();
+            if (others.length > 0) own ??= item.draftReview?.();
+            if (own !== undefined || others.length > 0) session.holdRunForReview(hold({ own, others }));
+          }
+        },
+        dispose: vaultEdits.release,
+      };
+    },
   });
   useLeaveWarning(session.isProcessing || unsaved);
-  const elsewhere = useWorkingInAnotherTab(item.type, item.id, session.reload);
+  const inAnotherTab = useWorkingInAnotherTab(item.type, item.id, session.reload);
+  const fromAnotherChat = useChangedFromAnotherChat(item.type, item.id);
+  const elsewhere = fromAnotherChat ? CHANGED_ELSEWHERE_HINT : inAnotherTab ? WORKING_ELSEWHERE_HINT : undefined;
   useEffect(() => { onWorking?.(session.isProcessing); }, [session.isProcessing, onWorking]);
   useEffect(() => { onReviewWaiting?.(!!review); }, [review, onReviewWaiting]);
 
-  const changes = useMemo(() => (review ? item.changes(review) : []), [item, review]);
+  const others = useOtherReviews(review?.others);
+  const groups = useMemo<ReviewGroup[]>(() => [
+    ...(review?.own === undefined ? [] : [{ key: 'own', type: item.type, changes: item.changes(review.own) }]),
+    ...(others ?? []).map(({ type, id, name, changes }) => ({ key: id, type, name, changes })),
+  ], [item, others, review]);
+  const pendingCount = groups.reduce((count, group) => count + group.changes.length, 0);
 
-  const apply = async (decisions: ReviewDecisions) => {
-    if (!review) return;
+  /** Each item is saved by itself. What could not be saved stays in the review. */
+  const apply = async (decisions: GroupDecisions) => {
+    if (!review || !others) return;
     setIsApplying(true);
     try {
-      const renumbered = new Map<number, number>();
-      const result = await item.applyReview(review, changes, decisions, renumbered);
-      // The open review now shows the newer text, so the user can decide again.
-      if (result === 'stale') return;
-      if (result === 'saved') {
-        session.noteRenumberedEntries(renumbered);
-        session.noteReviewOutcome(formatReviewOutcome(changes, decisions, renumbered));
+      const outcomes: string[] = [];
+      const left: WaitingReview<P> = { others: [] };
+      for (const group of groups) {
+        const chosen = decisions[group.key] ?? {};
+        const renumbered = new Map<number, number>();
+        const approved = Object.values(chosen).some((decision) => decision.approved);
+        const other = others.find((edit) => edit.id === group.key);
+        const save = () => (other
+          ? applyOtherReview(other, chosen, renumbered)
+          : item.applyReview(review.own!, group.changes, chosen, renumbered));
+        const result = approved ? await save().catch((error: unknown) => {
+          console.error('Failed to save a reviewed item:', error);
+          showEphemeralToast({ type: 'error', title: `Couldn't save ${other ? `“${other.name}”` : 'your changes'}`, message: 'They are still in the review.' });
+          return 'busy' as const;
+        }) : 'saved';
+        // The open review now shows the newer text, so the user can decide again.
+        if (result === 'stale' || result === 'busy') {
+          if (other) left.others.push({ type: other.type, id: other.id, name: other.name, payload: other.payload });
+          else left.own = review.own;
+        } else if (result === 'saved' && group.changes.length > 0) {
+          if (!other) session.noteRenumberedEntries(renumbered);
+          const outcome = formatReviewOutcome(group.changes, chosen, renumbered);
+          outcomes.push(other ? `In “${other.name}” (${other.type}): ${outcome}` : outcome);
+        }
       }
-      settle();
+      const waiting = left.own !== undefined || left.others.length > 0;
+      if (waiting && left.others.length + Number(left.own !== undefined) === review.others.length + Number(review.own !== undefined)) return;
+      if (outcomes.length > 0) session.noteReviewOutcome(outcomes.join(' '));
+      if (waiting) await hold({ own: left.own ?? (review.own === undefined ? undefined : item.draftReview?.()), others: left.others });
+      else settle();
     } finally {
       setIsApplying(false);
     }
   };
+
+  const nothingLeft = !!review?.others.length && !!others && pendingCount === 0 && !isApplying;
+  const { noteReviewOutcome } = session;
+  useEffect(() => {
+    if (!nothingLeft) return;
+    noteReviewOutcome('Nothing was left to review: the items were deleted or already match.');
+    showEphemeralToast({ type: 'info', title: 'Nothing left to review', message: 'The items were deleted or already match.' });
+    settle();
+  }, [noteReviewOutcome, nothingLeft, settle]);
 
   const discard = () => {
     session.noteReviewOutcome(formatReviewOutcome([], null));
@@ -154,7 +213,7 @@ export function AgentChat<P>({
         onOpenTarget={openTarget}
         showReasoning={aiConfig.showReasoning ?? true}
         requireReview={requireReview}
-        pendingCount={changes.length}
+        pendingCount={pendingCount}
         reviewOpen={open}
         openReview={() => setOpen(true)}
         elsewhere={elsewhere}
@@ -165,9 +224,9 @@ export function AgentChat<P>({
         busyLabel={session.busyAction ? formatAgentBusyLabel(session.busyAction, item.entries) : ''}
       />
       {children?.(controls)}
-      {!hidden && review && open && (
+      {!hidden && review && open && others && (
         <AgentReviewModal
-          changes={changes}
+          groups={groups}
           isApplying={isApplying}
           onApply={(decisions) => void apply(decisions)}
           onDiscard={discard}

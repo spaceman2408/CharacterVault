@@ -63,6 +63,13 @@ export const reviewStore = {
     return (await characterDb.agentReviews.get(keyFor(owner))) !== undefined;
   },
 
+  /** Any review holding changes to this item, in its own chat or another item's. */
+  async hasChangesFor(owner: ReviewOwner): Promise<boolean> {
+    if (await reviewStore.has(owner)) return true;
+    const rows = await characterDb.agentReviews.toArray();
+    return rows.some((row) => row.items.some((item) => item.type === owner.ownerType && item.id === owner.ownerId));
+  },
+
   /** Resolves false when it could not be stored, so the caller can keep warning before a leave. */
   async save(row: StoredAgentReview): Promise<boolean> {
     try {

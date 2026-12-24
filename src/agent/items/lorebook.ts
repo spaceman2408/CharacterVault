@@ -62,6 +62,7 @@ export function lorebookItem(options: LorebookItemOptions): AgentItem<LorebookRe
         takeSnapshot,
         shouldReview: run.shouldReview,
         onPendingReview: run.stage,
+        vaultEdits: run.vaultEdits,
       });
     },
     basePromptTokens: (skills) => {

@@ -54,12 +54,13 @@ export function personaItem(options: PersonaItemOptions): AgentItem<PersonaRevie
     lookupTools: PERSONA_LOOKUP_TOOLS,
     alwaysReview: true,
     flushDraft: () => undefined,
-    createHost: (run) => createPersonaHost({ ...host, skills: run.skills, source: getSource(), onReview: run.stage }),
+    createHost: (run) => createPersonaHost({ ...host, skills: run.skills, source: getSource(), onReview: run.stage, vaultEdits: run.vaultEdits }),
     basePromptTokens: (skills) => {
       const { buildSystemPrompt, tools } = createPersonaHost({ ...host, skills, onReview: () => undefined });
       return basePromptTokens(buildSystemPrompt({ extraChunks: [] }), tools);
     },
     isEmpty: () => false,
+    ...(isNew && { draftReview: () => ({ original: draft, proposed: draft, isNew }) }),
     changes,
     applyReview: async (pending, _shown, decisions) => {
       onApply((latest) => applyPersonaReview(latest, changes(pending), decisions));

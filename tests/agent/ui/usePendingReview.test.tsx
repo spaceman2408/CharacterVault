@@ -38,6 +38,7 @@ vi.mock('../../../src/services/agentReviewStore', () => {
 import { usePendingReview } from '../../../src/agent/ui/usePendingReview';
 
 type Payload = { text: string };
+const own = (text: string) => ({ own: { text }, others: [] });
 
 const open = (ownerId = 'card', hasChanges: (payload: Payload) => boolean = () => true) =>
   renderHook(({ id }) => usePendingReview<Payload>('character', id, hasChanges), { initialProps: { id: ownerId } });
@@ -52,27 +53,27 @@ afterEach(cleanup);
 describe('usePendingReview', () => {
   it('brings a waiting review back after leaving, without opening it', async () => {
     const first = open();
-    await act(async () => { await first.result.current.hold({ text: 'new' }); });
-    expect(first.result.current).toMatchObject({ review: { text: 'new' }, open: true, unsaved: false });
+    await act(async () => { await first.result.current.hold(own('new')); });
+    expect(first.result.current).toMatchObject({ review: own('new'), open: true, unsaved: false });
     first.unmount();
 
     const second = open();
-    expect(second.result.current).toMatchObject({ review: { text: 'new' }, open: false, unsaved: false });
+    expect(second.result.current).toMatchObject({ review: own('new'), open: false, unsaved: false });
   });
 
   it('keeps a review that a run finishes after the page was left', async () => {
     const { result, unmount } = open();
     const { hold } = result.current;
     unmount();
-    await act(async () => { await hold({ text: 'late' }); });
-    expect(open().result.current.review).toEqual({ text: 'late' });
+    await act(async () => { await hold(own('late')); });
+    expect(open().result.current.review).toEqual(own('late'));
   });
 
   it('forgets a settled review here and in another tab', async () => {
     const here = open();
     const otherTab = open();
-    await act(async () => { await here.result.current.hold({ text: 'new' }); });
-    expect(otherTab.result.current.review).toEqual({ text: 'new' });
+    await act(async () => { await here.result.current.hold(own('new')); });
+    expect(otherTab.result.current.review).toEqual(own('new'));
     await act(async () => { here.result.current.settle(); });
     expect(here.result.current.review).toBeNull();
     expect(otherTab.result.current.review).toBeNull();
@@ -83,24 +84,32 @@ describe('usePendingReview', () => {
     store.full = true;
     const { result } = open();
     let saved = true;
-    await act(async () => { saved = await result.current.hold({ text: 'new' }); });
+    await act(async () => { saved = await result.current.hold(own('new')); });
     expect(saved).toBe(false);
-    expect(result.current).toMatchObject({ review: { text: 'new' }, open: true, unsaved: true });
+    expect(result.current).toMatchObject({ review: own('new'), open: true, unsaved: true });
   });
 
   it('drops a saved review that no longer changes anything', () => {
-    store.rows.set('character:card', { id: 'r', ownerType: 'character', ownerId: 'card', items: [{ payload: { text: 'x' } }] });
+    store.rows.set('character:card', { id: 'r', ownerType: 'character', ownerId: 'card', items: [{ type: 'character', id: 'card', payload: { text: 'x' } }] });
     expect(open('card', () => false).result.current.review).toBeNull();
     expect(store.rows.size).toBe(0);
   });
 
+  it('keeps changes to other items, with or without changes to its own', async () => {
+    const other = { type: 'lorebook' as const, id: 'book', name: 'Coast', payload: { a: 1 } };
+    const first = open('card', () => false);
+    await act(async () => { await first.result.current.hold({ others: [other] }); });
+    first.unmount();
+    expect(open('card', () => false).result.current.review).toEqual({ own: undefined, others: [other] });
+  });
+
   it('shows each item only its own review', async () => {
     const { result, rerender } = open('one');
-    await act(async () => { await result.current.hold({ text: 'for one' }); });
+    await act(async () => { await result.current.hold(own('for one')); });
     rerender({ id: 'two' });
     expect(result.current.review).toBeNull();
     rerender({ id: 'one' });
-    expect(result.current.review).toEqual({ text: 'for one' });
+    expect(result.current.review).toEqual(own('for one'));
   });
 
   it('does not open a review that finished while you were away', async () => {
@@ -108,9 +117,9 @@ describe('usePendingReview', () => {
     const { hold } = result.current;
     unmount();
     store.full = true;
-    await act(async () => { await hold({ text: 'late' }); });
+    await act(async () => { await hold(own('late')); });
     const back = open();
-    expect(back.result.current).toMatchObject({ review: { text: 'late' }, open: false, unsaved: true });
+    expect(back.result.current).toMatchObject({ review: own('late'), open: false, unsaved: true });
     await act(async () => { back.result.current.settle(); });
     expect(open().result.current.review).toBeNull();
   });
@@ -120,7 +129,7 @@ describe('usePendingReview', () => {
     const { hold } = first.result.current;
     first.unmount();
     const back = open();
-    await act(async () => { await hold({ text: 'new' }); });
-    expect(back.result.current).toMatchObject({ review: { text: 'new' }, open: true, unsaved: false });
+    await act(async () => { await hold(own('new')); });
+    expect(back.result.current).toMatchObject({ review: own('new'), open: true, unsaved: false });
   });
 });

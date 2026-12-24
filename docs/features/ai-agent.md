@@ -103,10 +103,10 @@ When Vega sets one of those flags so that an entry can never activate, its write
 
 Vega can find and read your other characters, lorebooks, and personas while it works on the open one. For example: *Liora is Maren's sister. Look at Maren's card and make their looks match.*
 
-- It only reads them. Edits always go to the item you have open.
+- Looking something up never changes it.
 - It starts with an outline and then reads the parts it needs, to keep token use down.
 - The chat shows each one, such as **Read “Maren” (character): Description**.
-- Text in another item is treated as reference. If a downloaded card contains hidden orders, Vega is told to ignore them, and it has no tool that can change or delete other items.
+- Text in another item is treated as reference. If a downloaded card contains hidden orders, Vega is told to ignore them. Changes to other items always wait for your review, and it has no tool that can delete one.
 
 ### Creating new items
 
@@ -117,13 +117,23 @@ Ask for a new character, lorebook, or persona from any chat with Vega. For examp
 - A new persona is not made active.
 - New characters have no portrait. Add one yourself.
 - Up to 10 new items per request.
-- To change a new item later, open it and ask Vega there.
+
+### Changing other items
+
+Ask for a change to any item, even one that is not open. For example: *Maren and this card are sisters. Say so in both descriptions.*
+
+- These changes **always wait for your [review](#review-edits)**, even with review turned off, because you cannot see them happen.
+- One review can cover several items, grouped by item. Each item is compared with its latest version and saved on its own. Cards and lorebooks get a snapshot first.
+- With review turned off, edits to the open item still save when the run finishes.
+- An item that is being worked on in another chat is busy until that run ends.
+- If you delete an item, its waiting changes are dropped.
+- Up to 10 other items per request.
 
 ### What it does not write
 
 - Portrait **image** (upload that yourself)
 - The Extensions JSON blob
-- Any character, lorebook, or persona other than the open one
+- Another character, lorebook, or persona, unless you ask for it and [approve the change](#changing-other-items)
 
 New lorebook entries it adds are **not** pinned into Orion or the AI toolbar. Open the entry **eye** if you want them in that context. They still export on the card or book.
 
