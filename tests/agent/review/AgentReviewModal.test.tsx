@@ -70,4 +70,22 @@ describe('AgentReviewModal', () => {
     expect(within(row('Description')).queryByText('Original')).toBeNull();
     expect(within(row('Description')).getByText('+1')).toBeTruthy();
   });
+
+  it('starts a conflict open and denied, and keeps other decisions when one appears', () => {
+    const onApply = vi.fn();
+    const props = { isApplying: false, onApply, onDiscard: vi.fn(), onMinimize: vi.fn() };
+    const { rerender } = render(<AgentReviewModal {...props} changes={changes} />);
+    fireEvent.click(screen.getByRole('button', { name: 'Expand Scenario' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Edit proposed Scenario' }));
+    fireEvent.change(screen.getByLabelText('Edited Scenario'), { target: { value: 'My edit.' } });
+
+    rerender(<AgentReviewModal {...props} changes={[{ ...changes[0], conflict: true }, changes[1]]} />);
+    expect(within(row('Description')).getByText('You changed this too. Approve to replace yours.')).toBeTruthy();
+    expect(within(row('Description')).getByText('Yours')).toBeTruthy();
+    fireEvent.click(screen.getByRole('button', { name: 'Apply 1' }));
+    expect(onApply).toHaveBeenCalledWith({
+      'field:description': { approved: false },
+      'field:scenario': { approved: true, edited: 'My edit.' },
+    });
+  });
 });

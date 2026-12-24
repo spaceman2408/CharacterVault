@@ -8,7 +8,7 @@ import type {
   SamplerSettings,
 } from '../../db/characterTypes';
 import { createLorebookHost } from '../hosts/lorebook/createHost';
-import { applyLorebookReview, defaultDecisions, diffLorebookReview } from '../review/diff';
+import { applyLorebookReview, defaultDecisions, reviewLorebookChanges } from '../review/diff';
 import type { LorebookReviewPayload } from '../review/types';
 import { LOREBOOK_LOOKUP_TOOLS } from './notices';
 import {
@@ -74,11 +74,15 @@ export function useLorebookAgent(options: UseLorebookAgentOptions): UseLorebookA
       getBook,
       setBook: async (proposedBook) => {
         const renumbered = new Map<number, number>();
+        const payload: LorebookReviewPayload = { originalBook, proposedBook };
+        let conflict = false;
         await setBook((latest) => {
           renumbered.clear();
-          const payload: LorebookReviewPayload = { originalBook, proposedBook };
-          return applyLorebookReview(payload, defaultDecisions(diffLorebookReview(payload)), latest, renumbered);
+          const changes = reviewLorebookChanges(payload, latest);
+          conflict = changes.some((change) => change.conflict);
+          return conflict ? null : applyLorebookReview(payload, defaultDecisions(changes), latest, renumbered);
         });
+        if (conflict) forwardPendingReview(payload);
         noteRenumberedRef.current(renumbered);
       },
       getCustomContext,

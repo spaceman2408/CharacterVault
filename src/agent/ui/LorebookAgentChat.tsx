@@ -10,7 +10,13 @@ import type {
 } from '../../db/characterTypes';
 import { computeAgentContextUsage, usageStatus } from '../hosts/lorebook/contextUsage';
 import { AgentReviewModal } from '../review/AgentReviewModal';
-import { applyLorebookReview, diffLorebookReview, formatReviewOutcome } from '../review/diff';
+import {
+  applyLorebookReview,
+  diffLorebookReview,
+  formatReviewOutcome,
+  reviewIsStale,
+  reviewLorebookChanges,
+} from '../review/diff';
 import type { LorebookReviewPayload, ReviewDecisions } from '../review/types';
 import { formatAgentBusyLabel } from './busyLabel';
 import { agentSamplerSettings } from './agentSampler';
@@ -111,34 +117,36 @@ export function LorebookAgentChat({
   }, [holdRunForReview]);
   useLeaveWarning(session.isProcessing || review != null);
 
+  const latestBook = getBook();
+  const reviewChanges = useMemo(
+    () => (review ? reviewLorebookChanges(review, latestBook) : []),
+    [review, latestBook],
+  );
+
   const handleApplyReview = useCallback(
     async (decisions: ReviewDecisions) => {
       if (!review) return;
-      const outcome = formatReviewOutcome(diffLorebookReview(review), decisions);
-      const staged = applyLorebookReview(review, decisions);
-      if (!staged) {
-        noteReviewOutcome(outcome);
-        setReview(null);
-        setReviewOpen(false);
-        return;
-      }
       setIsApplyingReview(true);
       try {
         await takeSnapshot();
         const renumbered = new Map<number, number>();
+        let stale = false;
         await setBook((latest) => {
           renumbered.clear();
-          return applyLorebookReview(review, decisions, latest, renumbered);
+          stale = reviewIsStale(reviewChanges, reviewLorebookChanges(review, latest), decisions);
+          return stale ? null : applyLorebookReview(review, decisions, latest, renumbered);
         });
+        // The open review now shows the newer text, so the user can decide again.
+        if (stale) return;
         noteRenumberedEntries(renumbered);
-        noteReviewOutcome(formatReviewOutcome(diffLorebookReview(review), decisions, renumbered));
-      } finally {
-        setIsApplyingReview(false);
+        noteReviewOutcome(formatReviewOutcome(reviewChanges, decisions, renumbered));
         setReview(null);
         setReviewOpen(false);
+      } finally {
+        setIsApplyingReview(false);
       }
     },
-    [noteRenumberedEntries, noteReviewOutcome, review, setBook, takeSnapshot],
+    [noteRenumberedEntries, noteReviewOutcome, review, reviewChanges, setBook, takeSnapshot],
   );
 
   const handleDiscardReview = useCallback(() => {
@@ -196,10 +204,6 @@ export function LorebookAgentChat({
     session.toolEventsByMessageId,
   ]);
 
-  const reviewChanges = useMemo(
-    () => (review ? diffLorebookReview(review) : []),
-    [review],
-  );
 
   return (
     <>

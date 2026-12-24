@@ -15,7 +15,13 @@ import type {
 import { stripFences } from '../core/stripFences';
 import { computeCharacterAgentContextUsage, usageStatus } from '../hosts/character/contextUsage';
 import { AgentReviewModal } from '../review/AgentReviewModal';
-import { applyCharacterReview, diffCharacterReview, formatReviewOutcome } from '../review/diff';
+import {
+  applyCharacterReview,
+  diffCharacterReview,
+  formatReviewOutcome,
+  reviewCharacterChanges,
+  reviewIsStale,
+} from '../review/diff';
 import type { CharacterReviewPayload } from '../review/types';
 import type { ReviewDecisions } from '../review/types';
 import { AgentChatMessage } from './AgentChatMessage';
@@ -126,34 +132,37 @@ export function CharacterAgentChat({
   }, [holdRunForReview]);
   useLeaveWarning(session.isProcessing || review != null);
 
+  const latestSpec = getSpec();
+  const latestBook = getBook();
+  const reviewChanges = useMemo(
+    () => (review ? reviewCharacterChanges(review, { spec: latestSpec, book: latestBook }) : []),
+    [review, latestSpec, latestBook],
+  );
+
   const handleApplyReview = useCallback(
     async (decisions: ReviewDecisions) => {
       if (!review) return;
-      const outcome = formatReviewOutcome(diffCharacterReview(review), decisions);
-      const staged = applyCharacterReview(review, decisions);
-      if (!staged.spec && !staged.book) {
-        noteReviewOutcome(outcome);
-        setReview(null);
-        setReviewOpen(false);
-        return;
-      }
       setIsApplyingReview(true);
       try {
         await takeSnapshot();
         const renumbered = new Map<number, number>();
+        let stale = false;
         await persist((latest) => {
           renumbered.clear();
-          return applyCharacterReview(review, decisions, latest, renumbered);
+          stale = reviewIsStale(reviewChanges, reviewCharacterChanges(review, latest), decisions);
+          return stale ? {} : applyCharacterReview(review, decisions, latest, renumbered);
         });
+        // The open review now shows the newer text, so the user can decide again.
+        if (stale) return;
         noteRenumberedEntries(renumbered);
-        noteReviewOutcome(formatReviewOutcome(diffCharacterReview(review), decisions, renumbered));
-      } finally {
-        setIsApplyingReview(false);
+        noteReviewOutcome(formatReviewOutcome(reviewChanges, decisions, renumbered));
         setReview(null);
         setReviewOpen(false);
+      } finally {
+        setIsApplyingReview(false);
       }
     },
-    [noteRenumberedEntries, noteReviewOutcome, persist, review, takeSnapshot],
+    [noteRenumberedEntries, noteReviewOutcome, persist, review, reviewChanges, takeSnapshot],
   );
 
   const handleDiscardReview = useCallback(() => {
@@ -363,10 +372,6 @@ export function CharacterAgentChat({
     ],
   );
 
-  const reviewChanges = useMemo(
-    () => (review ? diffCharacterReview(review) : []),
-    [review],
-  );
   const hasPendingReview = review != null;
 
   return (

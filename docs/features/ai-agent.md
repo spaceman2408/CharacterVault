@@ -164,7 +164,7 @@ Open **Settings → Agent Skills**.
 
 Until that write (or until you apply a review), the editor keeps the previous text. A pulsing **Agent writing** label in the workspace header is the cue.
 
-You can keep editing while it runs. The write only covers what the Agent changed, so your edits to other fields, greetings, and entries stay. If you both changed the same one, the Agent's version wins and yours is in the snapshot taken just before the write.
+You can keep editing while it runs. The write only covers what the Agent changed, so your edits to other fields, greetings, and entries stay. If you both changed the same text or setting, nothing from that run is saved until you decide: a review opens with your version kept unless you approve the Agent's.
 
 Snippet edits match a unique stretch of existing text instead of rewriting the whole field or entry. Matching tolerates quote styles and multi-section spans. If the snippet is not unique, ask it to re-read and copy a longer stretch.
 

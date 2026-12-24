@@ -39,9 +39,14 @@ interface AgentReviewModalProps {
 }
 
 function changeTitle(change: AgentReviewChange): { label: string; detail: string } {
+  const title = describeChange(change);
+  return change.conflict ? { ...title, detail: 'You changed this too. Approve to replace yours.' } : title;
+}
+
+function describeChange(change: AgentReviewChange): { label: string; detail: string } {
   switch (change.kind) {
     case 'persona':
-      return { label: change.label, detail: change.conflict ? 'Edited during the run. Approve to replace your edit.' : 'Persona draft' };
+      return { label: change.label, detail: 'Persona draft' };
     case 'field':
       return { label: change.label, detail: 'Character field' };
     case 'greeting':
@@ -120,6 +125,7 @@ function changeTextPair(change: AgentReviewChange): TextPair | null {
 }
 
 const REVIEW_LABELS: DiffLabels = { before: 'Original', after: 'Agent' };
+const CONFLICT_LABELS: DiffLabels = { before: 'Yours', after: 'Agent' };
 
 function GreetingsStat({ before, after }: { before: string[]; after: string[] }): React.ReactElement | null {
   const added = Math.max(0, after.length - before.length);
@@ -271,8 +277,11 @@ function ChangeRow({
 }: ChangeRowProps): React.ReactElement {
   const [isEditing, setIsEditing] = useState(false);
   const { label, detail } = changeTitle(change);
+  // A conflict starts denied, so its diff has to show before the user approves it.
+  const showBody = expanded && (decision.approved || change.conflict === true);
   const pair = useMemo(() => changeTextPair(change), [change]);
-  const { counts, diff: lineDiff } = useLazyLineDiff(pair, expanded && decision.approved && !isEditing);
+  const { counts, diff: lineDiff } = useLazyLineDiff(pair, showBody && !isEditing);
+  const labels = change.conflict ? CONFLICT_LABELS : REVIEW_LABELS;
   const editable =
     (change.kind === 'persona' && change.id !== 'avatar') ||
     change.kind === 'field' ||
@@ -312,7 +321,7 @@ function ChangeRow({
           </span>
           <span className="min-w-0 flex-1">
             <span className="block truncate text-sm font-semibold text-fg">{label}</span>
-            <span className="block truncate text-[11px] text-fg-subtle">{detail}</span>
+            <span className={`block text-[11px] ${change.conflict ? 'text-warning-soft-fg' : 'truncate text-fg-subtle'}`}>{detail}</span>
             {change.kind === 'persona' && change.id === 'description' && (
               <DescriptionTokens before={change.before} after={editedText} />
             )}
@@ -354,7 +363,7 @@ function ChangeRow({
         </button>
       </div>
 
-      {expanded && decision.approved && (
+      {showBody && (
         <div className="space-y-2 border-t border-border px-3 py-3">
           {(change.kind === 'entry-added' || change.kind === 'entry-updated') && (
             <div className="grid grid-cols-1 gap-2 md:grid-cols-2">
@@ -367,7 +376,7 @@ function ChangeRow({
               </p>
             </div>
           )}
-          {isEditing ? (
+          {isEditing && decision.approved ? (
             <div className="space-y-2">
               {(change.kind === 'entry-added' || change.kind === 'entry-updated') && (
                 <input
@@ -393,7 +402,7 @@ function ChangeRow({
             </div>
           ) : (
             <>
-              {change.kind === 'entry-updated' && <SettingList settings={change.settings} labels={REVIEW_LABELS} />}
+              {change.kind === 'entry-updated' && <SettingList settings={change.settings} labels={labels} />}
               {change.kind === 'persona' && change.id === 'avatar' && (
                 <div className="flex justify-around gap-3">
                   {[change.before, change.after].map((src, i) => (
@@ -404,7 +413,7 @@ function ChangeRow({
                   ))}
                 </div>
               )}
-              {lineDiff && <LineDiffView diff={lineDiff} labels={REVIEW_LABELS} />}
+              {lineDiff && <LineDiffView diff={lineDiff} labels={labels} />}
               {change.kind === 'greetings' && (
                 <GreetingsListView before={change.before} after={change.after} />
               )}
@@ -425,6 +434,11 @@ function ChangeRow({
   );
 }
 
+function initiallyExpanded(changes: AgentReviewChange[]): Set<string> {
+  const conflicts = changes.filter((change) => change.conflict);
+  return new Set((conflicts.length > 0 ? conflicts : changes.slice(0, 1)).map((change) => change.id));
+}
+
 export function AgentReviewModal({
   changes,
   isApplying,
@@ -435,16 +449,22 @@ export function AgentReviewModal({
   const portalTarget = useContext(PortalTarget);
   const [decisions, setDecisions] = useState<ReviewDecisions>(() => defaultDecisions(changes));
   const [expanded, setExpanded] = useState<ReadonlySet<string>>(
-    () => new Set(changes.slice(0, 1).map((change) => change.id)),
+    () => initiallyExpanded(changes),
   );
   const [confirmDiscard, setConfirmDiscard] = useState(false);
 
-  // Resync when a new review payload arrives while the modal is mounted;
-  // otherwise decisions/expanded would silently refer to stale change ids.
-  const changeIdsKey = changes.map((change) => change.id).join('\n');
+  // The card can change while the modal is open. New conflicts go back to denied;
+  // everything else keeps the user's decisions and edits.
+  const changeIdsKey = changes.map((change) => `${change.id}:${change.conflict ?? false}`).join('\n');
   useEffect(() => {
-    setDecisions(defaultDecisions(changes));
-    setExpanded(new Set(changes.slice(0, 1).map((change) => change.id)));
+    setDecisions((prev) => {
+      const next = defaultDecisions(changes);
+      for (const change of changes) {
+        if (prev[change.id]) next[change.id] = change.conflict ? { ...prev[change.id], approved: false } : prev[change.id];
+      }
+      return next;
+    });
+    setExpanded(initiallyExpanded(changes));
     setConfirmDiscard(false);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [changeIdsKey]);
@@ -524,7 +544,7 @@ export function AgentReviewModal({
         <ChangeRow
           key={change.id}
           change={change}
-          decision={decisions[change.id] ?? { approved: true }}
+          decision={decisions[change.id] ?? { approved: !change.conflict }}
           expanded={expanded.has(change.id)}
           onToggleExpanded={() => toggleExpanded(change.id)}
           onApproveChange={(approved) => setApproved(change.id, approved)}

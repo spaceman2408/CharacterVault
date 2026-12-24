@@ -11,7 +11,7 @@ import type {
 import { createCharacterHost } from '../hosts/character/createHost';
 import type { CharacterHostPersist } from '../hosts/character/createHost';
 import { cloneSpec } from '../hosts/character/fields';
-import { applyCharacterReview, defaultDecisions, diffCharacterReview } from '../review/diff';
+import { applyCharacterReview, defaultDecisions, reviewCharacterChanges } from '../review/diff';
 import type { CharacterReviewPayload } from '../review/types';
 import { CHARACTER_LOOKUP_TOOLS } from './notices';
 import { useAgentSession, type UseAgentSessionReturn } from './useAgentSession';
@@ -77,16 +77,20 @@ export function useCharacterAgent(options: UseCharacterAgentOptions): UseCharact
       getBook,
       persist: async (update) => {
         const renumbered = new Map<number, number>();
+        const payload: CharacterReviewPayload = {
+          originalSpec,
+          proposedSpec: update.spec,
+          originalBook,
+          proposedBook: update.book,
+        };
+        let conflict = false;
         await persist((latest) => {
           renumbered.clear();
-          const payload: CharacterReviewPayload = {
-            originalSpec,
-            proposedSpec: update.spec,
-            originalBook,
-            proposedBook: update.book,
-          };
-          return applyCharacterReview(payload, defaultDecisions(diffCharacterReview(payload)), latest, renumbered);
+          const changes = reviewCharacterChanges(payload, latest);
+          conflict = changes.some((change) => change.conflict);
+          return conflict ? {} : applyCharacterReview(payload, defaultDecisions(changes), latest, renumbered);
         });
+        if (conflict) forwardPendingReview(payload);
         noteRenumberedRef.current(renumbered);
       },
       getCustomContext,
