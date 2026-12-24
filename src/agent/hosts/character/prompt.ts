@@ -2,6 +2,7 @@ import type { AgentSkill } from '../../../db/characterTypes';
 import { buildSystemPrompt } from '../../../services/PromptBuilder';
 import { AGENT_TOOL_GUIDE } from '../../core/prompts';
 import { formatSkillsSection } from '../skills';
+import { VAULT_GUIDE } from '../vault/schemas';
 import { AGENT_NAME } from '../../../utils/agentName';
 
 export const CHARACTER_AGENT_PERSONA = `You are ${AGENT_NAME}, CharacterVault's authoring agent. You write the user's open character: SillyTavern-compatible V2/V3 spec fields, alternate greetings, and the embedded lorebook.
@@ -25,6 +26,6 @@ export function buildCharacterAgentSystemPrompt(
   skills: readonly AgentSkill[] = [],
 ): string {
   const skillsSection = skills.length > 0 ? `\n\n${formatSkillsSection(skills)}` : '';
-  const persona = `${CHARACTER_AGENT_PERSONA}\n\n${AGENT_TOOL_GUIDE}${skillsSection}`;
+  const persona = `${CHARACTER_AGENT_PERSONA}\n\n${VAULT_GUIDE}\n\n${AGENT_TOOL_GUIDE}${skillsSection}`;
   return buildSystemPrompt(persona, extraChunks);
 }

@@ -10,7 +10,7 @@ const skills: AgentSkill[] = [{ id: 'a', name: 'A', description: '', content: 'x
 
 const hosts: Record<AgentKind, { toolNames: readonly string[] }> = {
   persona: createPersonaHost({
-    draft: { id: 'a', name: '', description: '' }, isNew: true, library: [], characters: [],
+    draft: { id: 'a', name: '', description: '' }, isNew: true, library: [],
     getCharacter: async () => undefined, skills, onReview: () => undefined,
   }),
   card: createCharacterHost({

@@ -1,9 +1,9 @@
 import type { Character, CharacterListItem, PersonaAgentSettings, PersonaEntry } from '../../db/characterTypes';
 import { basePromptTokens } from '../hosts/contextUsage';
 import { createPersonaHost, type PersonaReview } from '../hosts/persona/createHost';
-import { PERSONA_LOOKUP_TOOLS } from '../hosts/persona/schemas';
 import { applyPersonaReview, personaChanges } from '../review/persona';
 import { skillMentions } from '../ui/mentions';
+import { PERSONA_LOOKUP_TOOLS } from '../ui/notices';
 import type { AgentItem } from './types';
 import { AGENT_NAME } from '../../utils/agentName';
 
@@ -35,14 +35,14 @@ export interface PersonaItemOptions {
 
 export function personaItem(options: PersonaItemOptions): AgentItem<PersonaReview> {
   const { draft, isNew, library, characters, getCharacter, preferences, getSource, suggestions, onApply } = options;
-  const host = { draft, isNew, library, characters, getCharacter, preferences };
+  const host = { draft, isNew, library, getCharacter, preferences };
   const changes = (pending: PersonaReview) => personaChanges(pending, draft);
   return {
     type: 'persona',
     id: draft.id,
     emptyBody: 'Describe who you want to play, or start from a character in your vault.',
     contextLabels: ['Persona draft'],
-    contextEmptyHint: `${AGENT_NAME} can look up personas and cards.`,
+    contextEmptyHint: `${AGENT_NAME} can look up anything in your vault.`,
     composerHint: 'Review changes, then save in the editor',
     suggestions,
     mentions: (skills) => [

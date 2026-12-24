@@ -1,4 +1,4 @@
-import { PERSONA_LOOKUP_TOOLS } from '../hosts/persona/schemas';
+import { VAULT_TOOL_NAMES } from '../hosts/vault/schemas';
 import { DEFAULT_MAX_TURNS } from '../core/runLoop';
 import type { ActionResult, ParsedAction } from '../core/types';
 import { stripFences } from '../core/stripFences';
@@ -28,6 +28,7 @@ export const LOREBOOK_LOOKUP_TOOLS = new Set([
   'suggest_names',
   'suggest_places',
   'read_skill',
+  ...VAULT_TOOL_NAMES,
 ]);
 export const LOREBOOK_WRITE_TOOLS = new Set([
   'add_entry',
@@ -67,6 +68,20 @@ export const CHARACTER_LOOKUP_TOOLS = new Set([
   'suggest_names',
   'suggest_places',
   'read_skill',
+  ...VAULT_TOOL_NAMES,
+]);
+
+/** The first six no longer exist. Saved chats still show them. */
+export const PERSONA_LOOKUP_TOOLS = new Set([
+  'list_personas',
+  'search_personas',
+  'read_persona',
+  'search_characters',
+  'read_character',
+  'read_lorebook',
+  'suggest_names',
+  'read_skill',
+  ...VAULT_TOOL_NAMES,
 ]);
 
 function writeEntryId(

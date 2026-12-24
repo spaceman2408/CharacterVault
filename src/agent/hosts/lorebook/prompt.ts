@@ -2,6 +2,7 @@ import type { AgentSkill } from '../../../db/characterTypes';
 import { buildSystemPrompt } from '../../../services/PromptBuilder';
 import { AGENT_TOOL_GUIDE } from '../../core/prompts';
 import { formatSkillsSection } from '../skills';
+import { VAULT_GUIDE } from '../vault/schemas';
 import { AGENT_NAME } from '../../../utils/agentName';
 
 export const LOREBOOK_AGENT_PERSONA = `You are ${AGENT_NAME}, CharacterVault's lorebook authoring agent. You write SillyTavern-compatible world-info entries into the user's open lorebook.
@@ -20,6 +21,6 @@ export function buildLorebookAgentSystemPrompt(
   skills: readonly AgentSkill[] = [],
 ): string {
   const skillsSection = skills.length > 0 ? `\n\n${formatSkillsSection(skills)}` : '';
-  const persona = `${LOREBOOK_AGENT_PERSONA}\n\n${AGENT_TOOL_GUIDE}${skillsSection}`;
+  const persona = `${LOREBOOK_AGENT_PERSONA}\n\n${VAULT_GUIDE}\n\n${AGENT_TOOL_GUIDE}${skillsSection}`;
   return buildSystemPrompt(persona, extraChunks);
 }

@@ -7,7 +7,7 @@ import { DEFAULT_AGENT_SKILLS } from '../../../src/db/defaultAgentSkills';
 import { createEmptyCharacterBook, type CharacterSpec } from '../../../src/db/characterTypes';
 
 /** Sent with every request before the item or the chat. Shorten a tool before raising this. */
-const LIMIT = 5000;
+const LIMIT = 6500;
 
 const spec: CharacterSpec = {
   name: '', description: '', personality: '', scenario: '', first_mes: '', mes_example: '',

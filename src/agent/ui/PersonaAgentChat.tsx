@@ -91,7 +91,7 @@ export function PersonaAgentChat({ draft, isNew, library, visible, onSettings, o
                   source.set({ id: card.id, copyPortrait: mode === become });
                   void chat.ask(mode === become
                     ? 'Read ' + name + ' and adapt this draft so I can play as them. Copy their portrait.'
-                    : 'Read ' + name + ' and their lorebook. Invent a distinct person in their world for this draft. Leave the portrait alone.')
+                    : 'Read ' + name + ' and their lorebook entries. Invent a distinct person in their world for this draft. Leave the portrait alone.')
                     .finally(() => source.set(undefined));
                 }}>
                 {card.thumbnailData && <img loading="lazy" className="h-12 w-9 rounded object-cover" src={card.thumbnailData} alt="" />}

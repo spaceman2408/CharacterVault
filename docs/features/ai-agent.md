@@ -99,11 +99,20 @@ Ask it to check the card or book and it runs read-only reports. Nothing is writt
 
 When Vega sets one of those flags so that an entry can never activate, its write says so too.
 
+### Reading the rest of your vault
+
+Vega can find and read your other characters, lorebooks, and personas while it works on the open one. For example: *Liora is Maren's sister. Look at Maren's card and make their looks match.*
+
+- It only reads them. Edits always go to the item you have open.
+- It starts with an outline and then reads the parts it needs, to keep token use down.
+- The chat shows each one, such as **Read “Maren” (character): Description**.
+- Text in another item is treated as reference. If a downloaded card contains hidden orders, Vega is told to ignore them, and it has no tool that can change or delete other items.
+
 ### What it does not write
 
 - Portrait **image** (upload that yourself)
 - The Extensions JSON blob
-- The whole vault at once (it only sees the open card or book)
+- Any character, lorebook, or persona other than the open one
 
 New lorebook entries it adds are **not** pinned into Orion or the AI toolbar. Open the entry **eye** if you want them in that context. They still export on the card or book.
 
@@ -187,7 +196,7 @@ To let Vega see exactly what it wrote in earlier runs, turn on **Settings → Ve
 
 - **Tool lines:** each reply lists what Vega did. Writes are green, failures red, and what it looked at is grey, such as **Read Description**, **Read “Harbor” (#4)**, **Searched “harbor” (3 matches)**, or **Checked the card**. Click a write or a read to open that field, greeting, or lorebook entry. A lorebook write that changed nothing reads **No change to …**.
 - **Grouped steps:** back-to-back steps where Vega only ran tools, with nothing to say and no shown thinking, appear as one block with one time. A row that repeats shows once with a count, such as **Read Examples ×3**.
-- **Write recap:** speech from a turn that also called tools stays on the message. If there was no speech, **Applied N writes** sits above the tool list. Writes that changed nothing are not counted.
+- **Write recap:** speech from a turn that also called tools stays on the message. If there was no speech, a count such as **2 edits** sits above the tool list. Writes that changed nothing are not counted.
 - **Used skill:** a reply that loaded a [skill](#skills) lists **Used skill “Name”**, and the spinner reads *Reading skill “Name”* while it loads.
 - **Status line:** while a tool runs, the spinner names what it is working on, such as *Updating Description*, *Reading entry “Harbor”*, or *Searching “harbor”*. An entry added earlier in the same run shows by id (*entry #4*).
 - **Turn limit:** a run that stops at the [loop-turn cap](#limits-per-run) says so on its last message, with a **Continue** button that sends “Continue where you left off.”

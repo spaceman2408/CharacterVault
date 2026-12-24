@@ -55,6 +55,7 @@ export function characterItem(options: CharacterItemOptions): AgentItem<Characte
       const originalSpec = cloneSpec(spec);
       const originalBook = structuredClone(book);
       return createCharacterHost({
+        id,
         getSpec: () => spec,
         getBook: () => book,
         persist: (update) => saveRun(rules, {

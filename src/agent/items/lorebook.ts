@@ -54,6 +54,7 @@ export function lorebookItem(options: LorebookItemOptions): AgentItem<LorebookRe
     createHost: (run) => {
       const originalBook = structuredClone(getBook());
       return createLorebookHost({
+        id,
         getBook,
         setBook: (proposedBook) => saveRun(rules, { originalBook, proposedBook }, run),
         getCustomContext,
