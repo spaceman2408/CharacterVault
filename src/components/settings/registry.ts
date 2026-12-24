@@ -113,6 +113,7 @@ export const SETTINGS_TABS: SettingsTabModule[] = [
     groups: [
       { id: 'appearance-light', label: 'Light themes' },
       { id: 'appearance-dark', label: 'Dark themes' },
+      { id: 'appearance-mascot', label: 'Mascot' },
     ],
     Component: AppearanceTab,
   },

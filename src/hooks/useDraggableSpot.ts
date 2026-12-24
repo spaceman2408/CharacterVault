@@ -33,6 +33,7 @@ export function useDraggableSpot(storageKey: string) {
   const buttonRef = useRef<HTMLButtonElement>(null);
   const dragRef = useRef<{ pointerId: number; x: number; y: number; from: Spot } | null>(null);
   const draggedRef = useRef(false);
+  const [dragging, setDragging] = useState(false);
 
   useEffect(() => {
     const place = (from: Spot | null) => from && keepOnScreen(from, buttonRef.current);
@@ -63,12 +64,15 @@ export function useDraggableSpot(storageKey: string) {
     const dx = event.clientX - drag.x;
     const dy = event.clientY - drag.y;
     if (Math.hypot(dx, dy) > DRAG_THRESHOLD_PX) draggedRef.current = true;
-    if (draggedRef.current) setSpot(keepOnScreen({ left: drag.from.left + dx, top: drag.from.top + dy }, buttonRef.current));
+    if (!draggedRef.current) return;
+    setDragging(true);
+    setSpot(keepOnScreen({ left: drag.from.left + dx, top: drag.from.top + dy }, buttonRef.current));
   }, []);
 
   const endDrag = useCallback((event: React.PointerEvent<HTMLButtonElement>) => {
     if (dragRef.current?.pointerId !== event.pointerId) return;
     dragRef.current = null;
+    setDragging(false);
     if (!draggedRef.current || !spot) return;
     try {
       localStorage.setItem(storageKey, JSON.stringify(spot));
@@ -80,6 +84,7 @@ export function useDraggableSpot(storageKey: string) {
   const reset = useCallback(() => {
     draggedRef.current = false;
     dragRef.current = null;
+    setDragging(false);
     setSpot(null);
     try {
       localStorage.removeItem(storageKey);
@@ -98,6 +103,7 @@ export function useDraggableSpot(storageKey: string) {
   return {
     buttonRef,
     spot,
+    dragging,
     reset,
     endsDrag,
     dragHandlers: { onPointerDown, onPointerMove, onPointerUp: endDrag, onPointerCancel: endDrag },

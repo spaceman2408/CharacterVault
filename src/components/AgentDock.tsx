@@ -8,10 +8,14 @@ import { useDraggableSpot } from '../hooks/useDraggableSpot';
 import { sayItemDeleted } from '../services/agentReviewStore';
 import { queueSave, settleEditors } from '../services/itemSaves';
 import { flushChatSessions } from '../utils/chatSessionFlush';
+import { useMascotShown } from '../utils/mascotShown';
 import { showEphemeralToast } from '../utils/ephemeralToast';
 import { LorebookCover } from './vault/LorebookCover';
 import { PortraitCover } from './vault/PortraitCover';
+import { Vega } from './vega/Vega';
+import type { VegaMood } from './vega/useVegaAction';
 
+const NOTHING = 'Nothing running';
 const LIST_WIDTH_PX = 288;
 const SCREEN_MARGIN_PX = 8;
 
@@ -24,31 +28,24 @@ const STATE: Record<AgentRow['state'], { label: string; count: string; className
 
 const STATES = Object.keys(STATE) as AgentRow['state'][];
 
+const BADGE: Record<VegaMood, string> = {
+  idle: 'bg-accent text-accent-fg',
+  working: 'bg-accent text-accent-fg',
+  waiting: 'bg-warning text-warning-fg',
+  stopped: 'bg-danger text-danger-fg',
+};
+
+/** What needs the user comes before what is still going. */
+function moodOf(rows: AgentRow[]): VegaMood {
+  const has = (state: AgentRow['state']) => rows.some((row) => row.state === state);
+  if (has('review')) return 'waiting';
+  if (has('failed')) return 'stopped';
+  return has('working') ? 'working' : 'idle';
+}
+
 interface NamedRow extends AgentRow {
   name: string;
   thumbnail?: string;
-}
-
-function StarFace({ working }: { working: boolean }) {
-  return (
-    <svg
-      viewBox="0 0 48 48"
-      aria-hidden="true"
-      className={`size-9 text-accent ${working ? 'motion-safe:animate-[agent-bob_1.4s_ease-in-out_infinite]' : ''}`}
-    >
-      <path
-        d="M24 7.5l5 10.6 11.6 1.5-8.5 8 2.1 11.5L24 33.5l-10.2 5.6 2.1-11.5-8.5-8L19 18.1z"
-        fill="currentColor"
-        stroke="currentColor"
-        strokeWidth="5"
-        strokeLinejoin="round"
-      />
-      <g className="fill-surface">
-        <ellipse cx="19.5" cy="24" rx="1.9" ry="2.7" />
-        <ellipse cx="28.5" cy="24" rx="1.9" ry="2.7" />
-      </g>
-    </svg>
-  );
 }
 
 function SessionRow({ row, onOpen }: { row: NamedRow; onOpen: () => void }) {
@@ -87,9 +84,10 @@ function SessionRow({ row, onOpen }: { row: NamedRow; onOpen: () => void }) {
 }
 
 function Dock({ rows, onOpen }: { rows: NamedRow[]; onOpen: (row: NamedRow) => Promise<void> }) {
-  const { buttonRef, spot, endsDrag, dragHandlers } = useDraggableSpot('cv.agentDockSpot');
+  const { buttonRef, spot, dragging, endsDrag, dragHandlers } = useDraggableSpot('cv.agentDockSpot');
   const rootRef = useRef<HTMLDivElement>(null);
   const [list, setList] = useState<React.CSSProperties | null>(null);
+  const [pokes, setPokes] = useState(0);
   const open = list !== null;
 
   useEffect(() => {
@@ -116,6 +114,7 @@ function Dock({ rows, onOpen }: { rows: NamedRow[]; onOpen: (row: NamedRow) => P
 
   const toggle = () => {
     if (endsDrag()) return;
+    setPokes((count) => count + 1);
     const button = buttonRef.current?.getBoundingClientRect();
     if (open || !button) {
       setList(null);
@@ -138,7 +137,7 @@ function Dock({ rows, onOpen }: { rows: NamedRow[]; onOpen: (row: NamedRow) => P
     .filter(({ total }) => total > 0)
     .map(({ state, total }) => `${total} ${STATE[state].count}`)
     .join(' · ');
-  const needsYou = rows.some((row) => row.state === 'review' || row.state === 'failed');
+  const mood = moodOf(rows);
 
   return (
     <div
@@ -153,19 +152,21 @@ function Dock({ rows, onOpen }: { rows: NamedRow[]; onOpen: (row: NamedRow) => P
         {...dragHandlers}
         style={{ touchAction: 'none' }}
         aria-expanded={open}
-        aria-label={`Agent sessions: ${summary}`}
-        title={summary}
-        className="relative flex size-13 cursor-pointer items-center justify-center rounded-full border border-border bg-surface shadow-lg transition-colors select-none hover:border-accent"
+        aria-label={`Agent sessions: ${summary || NOTHING}`}
+        title={summary || NOTHING}
+        className={`relative block size-16 rounded-2xl select-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent ${
+          dragging ? 'cursor-grabbing' : 'cursor-pointer'
+        }`}
       >
-        <StarFace working={rows.some((row) => row.state === 'working')} />
-        <span
-          aria-hidden="true"
-          className={`absolute -top-1 -right-1 flex h-5 min-w-5 items-center justify-center rounded-full px-1 text-xs font-semibold ${
-            needsYou ? 'bg-warning text-warning-fg' : 'bg-accent text-accent-fg'
-          }`}
-        >
-          {rows.length}
-        </span>
+        <Vega mood={mood} carried={dragging} pokes={pokes} />
+        {rows.length > 0 ? (
+          <span
+            aria-hidden="true"
+            className={`absolute top-0 -right-1 flex h-5 min-w-5 items-center justify-center rounded-full px-1 text-xs font-semibold ring-2 ring-bg ${BADGE[mood]}`}
+          >
+            {rows.length}
+          </span>
+        ) : null}
       </button>
       {open ? (
         <div
@@ -175,9 +176,9 @@ function Dock({ rows, onOpen }: { rows: NamedRow[]; onOpen: (row: NamedRow) => P
           className="absolute flex flex-col overflow-hidden rounded-xl border border-border bg-surface shadow-xl"
         >
           <p className="shrink-0 border-b border-border px-3 py-2 text-xs text-fg-muted">
-            <span className="font-semibold text-fg">Agent</span> · {summary}
+            <span className="font-semibold text-fg">Agent</span> · {summary || NOTHING}
           </p>
-          <ul className="min-h-0 overflow-y-auto overscroll-contain p-1">
+          <ul className="min-h-0 overflow-y-auto overscroll-contain p-1 empty:hidden">
             {rows.map((row) => (
               <SessionRow
                 key={`${row.ownerType}:${row.ownerId}`}
@@ -196,13 +197,14 @@ function Dock({ rows, onOpen }: { rows: NamedRow[]; onOpen: (row: NamedRow) => P
   );
 }
 
-/** Floats over every page while the agent works somewhere or has something waiting. */
+/** The mascot in the corner, who keeps the list of agent sessions. */
 export function AgentDock(): React.ReactElement | null {
   const { characterListItems, currentCharacter, openCharacter } = useCharacterContext();
   const { lorebookListItems, currentLorebook, openLorebook } = useLorebookContext();
   const { pathname } = useLocation();
   const navigate = useNavigate();
   const openingRef = useRef(false);
+  const shown = useMascotShown();
 
   const rows = useAgentRows().flatMap((row): NamedRow[] => {
     if (row.ownerType === 'lorebook') {
@@ -243,6 +245,6 @@ export function AgentDock(): React.ReactElement | null {
   };
 
   // Leaving the studio would throw away a character that is not saved yet.
-  if (pathname === '/ai-create' || rows.every((row) => row.viewed)) return null;
+  if (pathname === '/ai-create' || (!shown && rows.every((row) => row.viewed))) return null;
   return <Dock rows={rows} onOpen={open} />;
 }

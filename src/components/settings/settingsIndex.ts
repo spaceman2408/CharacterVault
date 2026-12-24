@@ -296,6 +296,14 @@ export const SETTINGS_INDEX: SettingEntry[] = [
     [{ id: 'appearance-dark-themes', label: 'Dark theme', keywords: 'appearance color colour look black amoled oled violet purple forest green ember orange brown high contrast night mode' }],
     false
   ),
+  ...group('appearance', 'appearance-mascot', 'Mascot', [
+    {
+      id: 'mascot-shown',
+      label: 'Show the mascot in the corner',
+      desc: 'When off, he still appears while an agent is busy or waiting somewhere else.',
+      keywords: 'agent sessions pet corner button hide',
+    },
+  ]),
 
   ...group(
     'editor',

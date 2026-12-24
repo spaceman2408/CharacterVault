@@ -218,7 +218,9 @@ If you Stop while it is still thinking, Send is available again so you can retry
 
 On a card or lorebook, the Agent keeps working when you close the panel, switch to Orion, open something else, or go back to the library. Come back any time to watch it, or to find it finished. Several items can be worked on at once. A persona run still stops when you close the persona editor.
 
-While the Agent works somewhere you are not looking, a **star button** sits in the corner of every page except the Creation Studio. Its number is how many items are working, waiting for review, or finished. Click it for the list, then click an item to open it with the Agent showing. You can also stop a run from there. Drag the button to move it.
+A small **hooded mascot** sits in the corner of every page except the Creation Studio, and shows what the Agent is up to: busy, waiting for your review, or stopped early. The number beside him is how many items are working, waiting for review, or finished. Click him for the list, then click an item to open it with the Agent showing. You can also stop a run from there. Drag him to move him.
+
+Turn him off in **Settings → Appearance → Mascot**. He still appears while the Agent is busy or waiting somewhere you are not looking.
 
 - If you both changed the same thing, the run waits for [review](#review-edits) when you return.
 - Deleting an item stops its run first. The confirm tells you when one is going.

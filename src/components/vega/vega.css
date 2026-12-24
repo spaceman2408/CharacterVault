@@ -1,0 +1,1343 @@
+.vega {
+  overflow: visible;
+  filter: drop-shadow(0 1px 2px #0006);
+  --a: var(--accent);
+  --hi: color-mix(in oklab, var(--a) 80%, white);
+  --lo: color-mix(in oklab, var(--a) 80%, black);
+  --r1: color-mix(in oklab, var(--a) 76%, black);
+  --r2: color-mix(in oklab, var(--a) 52%, black);
+  --deep: color-mix(in oklab, var(--a) 42%, black);
+  --pale: color-mix(in oklab, var(--a) 16%, white);
+  --mitt: color-mix(in oklab, var(--a) 42%, white);
+  --void: color-mix(in oklab, var(--a) 13%, #07090f);
+  --sf: var(--pale);
+  --ss: var(--a);
+  --void2: color-mix(in oklab, var(--a) 34%, #0a0d16);
+}
+
+.vega[data-action="stop"] {
+  --a: color-mix(in oklab, var(--accent) 60%, #7d7d7d);
+}
+
+:root:not(.dark) .vega {
+  --sf: var(--a);
+  --ss: var(--pale);
+}
+
+.vega g {
+  transform-box: view-box;
+}
+
+.vega .ps {
+  transition: transform 0.5s cubic-bezier(0.3, 1.45, 0.5, 1);
+}
+
+.vega .prop,
+.vega .eye {
+  opacity: 0;
+  transition: opacity 0.16s;
+}
+
+.vega .prop > g {
+  transform: scale(0.6);
+  transform-origin: 48px 82px;
+  transition: transform 0.4s cubic-bezier(0.3, 1.5, 0.5, 1);
+}
+
+.vega .root {
+  transform-origin: 48px 88px;
+}
+
+.vega .root .an {
+  transform-origin: 48px 88px;
+}
+
+.vega .head,
+.vega .head > .an {
+  transform-origin: 48px 68px;
+}
+
+.vega .tip {
+  transform-origin: 61px 25px;
+}
+
+.vega .tip > .an {
+  transform-origin: 47px 22px;
+  animation: vega-tip 3.6s ease-in-out infinite;
+}
+
+@keyframes vega-tip {
+  0%,
+  100% {
+    transform: rotate(3deg);
+  }
+  50% {
+    transform: rotate(-6deg);
+  }
+}
+
+.vega .armL,
+.vega .armL > .an {
+  transform-origin: 34px 68px;
+}
+
+.vega .armR,
+.vega .armR > .an {
+  transform-origin: 62px 68px;
+}
+
+.vega .armL {
+  transform: rotate(16deg);
+}
+
+.vega .armR {
+  transform: rotate(-16deg);
+}
+
+.vega .star,
+.vega .star * {
+  transform-origin: 0 0;
+}
+
+.vega .star {
+  transform: translate(13px, 30px);
+}
+
+.vega .star > .an {
+  animation: vega-bob 3.2s ease-in-out infinite;
+}
+
+.vega .star .tw {
+  animation: vega-tw 4s ease-in-out infinite;
+}
+
+@keyframes vega-bob {
+  50% {
+    transform: translateY(-4px);
+  }
+}
+
+@keyframes vega-tw {
+  0%,
+  100% {
+    transform: rotate(-9deg);
+  }
+  50% {
+    transform: rotate(12deg);
+  }
+}
+
+.vega .look {
+  transform: translate(var(--lx, 0px), var(--ly, 0px));
+  transition: transform 0.18s ease-out;
+}
+
+.vega .blink {
+  transform-origin: 48px 51px;
+  animation: vega-blink 5.2s infinite;
+}
+
+@keyframes vega-blink {
+  0%,
+  46%,
+  50%,
+  92%,
+  95%,
+  98%,
+  100% {
+    transform: none;
+  }
+  48%,
+  93.5%,
+  96.5% {
+    transform: scaleY(0.08);
+  }
+}
+
+.vega .root > .an {
+  animation: vega-br 3.6s ease-in-out infinite;
+}
+
+@keyframes vega-br {
+  50% {
+    transform: scale(1.018, 0.975);
+  }
+}
+
+.vega .head > .an {
+  animation: vega-sway 6s ease-in-out infinite;
+}
+
+@keyframes vega-sway {
+  0%,
+  100% {
+    transform: rotate(-1.8deg);
+  }
+  50% {
+    transform: translateY(1px) rotate(2.2deg);
+  }
+}
+
+.vega .shd {
+  transform-origin: 48px 89px;
+}
+
+.vega .e-open {
+  opacity: 1;
+}
+
+.vega:is([data-action="doze"], [data-action="stop"], [data-action="done"], [data-action="poke"]) .e-open {
+  opacity: 0;
+}
+
+.vega[data-action="doze"] .e-shut,
+.vega[data-action="stop"] .e-sad,
+.vega[data-action="done"] .e-happy,
+.vega[data-action="poke"] .e-sq {
+  opacity: 1;
+}
+
+.vega[data-action="idle"] .glance {
+  animation: vega-glance 7.5s infinite;
+}
+
+@keyframes vega-glance {
+  0%,
+  22%,
+  48%,
+  66%,
+  88%,
+  100% {
+    transform: none;
+  }
+  26%,
+  44% {
+    transform: translate(-4.5px, -2px);
+  }
+  70%,
+  84% {
+    transform: translate(4px, 0);
+  }
+}
+
+.vega[data-action="idle"] .head > .an {
+  animation: vega-idleh 7.5s ease-in-out infinite;
+}
+
+@keyframes vega-idleh {
+  0%,
+  22%,
+  48%,
+  66%,
+  88%,
+  100% {
+    transform: none;
+  }
+  27%,
+  44% {
+    transform: rotate(-4deg);
+  }
+  71%,
+  84% {
+    transform: rotate(3.5deg);
+  }
+}
+
+.vega[data-action="play"] .armL {
+  transform: translate(-7px, -3px) rotate(98deg) scaleY(1.15);
+}
+
+.vega[data-action="play"] .armL > .an {
+  animation: vega-bat 1.2s infinite;
+}
+
+@keyframes vega-bat {
+  0%,
+  100% {
+    transform: rotate(16deg);
+  }
+  14%,
+  70% {
+    transform: none;
+  }
+  84% {
+    transform: rotate(-8deg);
+  }
+}
+
+.vega[data-action="play"] .star {
+  transform: translate(12px, 56px);
+}
+
+.vega[data-action="play"] .star > .an {
+  animation: vega-toss 1.2s infinite;
+}
+
+@keyframes vega-toss {
+  0%,
+  100% {
+    transform: none;
+    animation-timing-function: cubic-bezier(0.2, 0.7, 0.5, 1);
+  }
+  50% {
+    transform: translateY(-37px);
+    animation-timing-function: cubic-bezier(0.5, 0, 0.8, 0.3);
+  }
+}
+
+.vega[data-action="play"] .star .tw {
+  animation: vega-spin 1.2s linear infinite;
+}
+
+@keyframes vega-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+.vega[data-action="play"] .glance {
+  transform: translate(-4.5px, 0);
+  animation: vega-follow 1.2s ease-in-out infinite;
+}
+
+@keyframes vega-follow {
+  0%,
+  100% {
+    transform: translate(-4.5px, 3px);
+  }
+  50% {
+    transform: translate(-4.5px, -4px);
+  }
+}
+
+.vega[data-action="play"] .head {
+  transform: rotate(-5deg);
+}
+
+.vega[data-action="doze"] .head {
+  transform: translate(1px, 5px) rotate(9deg);
+}
+
+.vega[data-action="doze"] .head > .an {
+  animation: vega-nodoff 5s ease-in-out infinite;
+}
+
+@keyframes vega-nodoff {
+  0%,
+  8% {
+    transform: rotate(-5deg);
+  }
+  62% {
+    transform: translateY(2px) rotate(3deg);
+  }
+  68% {
+    transform: translateY(2.5px) rotate(4deg);
+  }
+  74%,
+  100% {
+    transform: rotate(-5deg);
+  }
+}
+
+.vega[data-action="doze"] .root > .an {
+  animation: vega-br 5s ease-in-out infinite;
+}
+
+.vega[data-action="doze"] .star {
+  transform: translate(13px, 81px) scale(0.9);
+}
+
+.vega[data-action="doze"] .star > .an {
+  animation: vega-snooze 5s ease-in-out infinite;
+}
+
+@keyframes vega-snooze {
+  50% {
+    transform: translateY(-2px) scale(1.06);
+  }
+}
+
+.vega[data-action="doze"] .p-z {
+  opacity: 1;
+}
+
+.vega .zz {
+  animation: vega-zz 3.4s linear infinite;
+}
+
+.vega .zz.n2 {
+  animation-delay: -1.7s;
+}
+
+@keyframes vega-zz {
+  0% {
+    transform: translate(0, 8px);
+    opacity: 0;
+  }
+  25% {
+    opacity: 0.9;
+  }
+  100% {
+    transform: translate(-9px, -16px);
+    opacity: 0;
+  }
+}
+
+.vega[data-action="read"] .p-book,
+.vega[data-action="write"] .p-page,
+.vega[data-action="conjure"] .p-mote,
+.vega[data-action="wave"] .p-ray,
+.vega[data-action="knock"] .p-knock,
+.vega[data-action="done"] .p-burst,
+.vega[data-action="stop"] .p-puff {
+  opacity: 1;
+}
+
+.vega[data-action="read"] .p-book > g,
+.vega[data-action="write"] .p-page > g,
+.vega[data-action="knock"] .p-knock > g {
+  transform: none;
+}
+
+.vega[data-action="read"] .armL {
+  transform: rotate(-24deg);
+}
+
+.vega[data-action="read"] .armR {
+  transform: rotate(24deg);
+}
+
+.vega[data-action="read"] .head {
+  transform: translateY(2px);
+}
+
+.vega[data-action="read"] .glance {
+  transform: translateY(4px);
+  animation: vega-scan 1.7s infinite;
+}
+
+@keyframes vega-scan {
+  0% {
+    transform: translate(-4.5px, 4px);
+  }
+  82% {
+    transform: translate(4.5px, 4px);
+  }
+  100% {
+    transform: translate(-4.5px, 4px);
+  }
+}
+
+.vega[data-action="read"] .head > .an {
+  animation: vega-scanh 1.7s ease-in-out infinite;
+}
+
+@keyframes vega-scanh {
+  0%,
+  100% {
+    transform: rotate(-2.5deg);
+  }
+  82% {
+    transform: rotate(2.5deg);
+  }
+}
+
+.vega .leaf {
+  transform-origin: 48px 80px;
+}
+
+.vega[data-action="read"] .leaf {
+  animation: vega-leaf 3.4s ease-in-out infinite;
+}
+
+@keyframes vega-leaf {
+  0%,
+  58% {
+    transform: none;
+    opacity: 1;
+  }
+  78% {
+    transform: scaleX(0.05);
+  }
+  92% {
+    transform: scaleX(-1);
+    opacity: 1;
+  }
+  93%,
+  99% {
+    transform: scaleX(-1);
+    opacity: 0;
+  }
+  100% {
+    transform: none;
+    opacity: 0;
+  }
+}
+
+.vega[data-action="read"] .star {
+  transform: translate(12px, 52px);
+}
+
+.vega[data-action="write"] .armL {
+  transform: rotate(-18deg);
+}
+
+.vega[data-action="write"] .armR {
+  transform: rotate(20deg);
+}
+
+.vega[data-action="write"] .head {
+  transform: translate(1px, 2px) rotate(5deg);
+}
+
+.vega[data-action="write"] .glance {
+  transform: translate(2px, 4px);
+  animation: vega-wlook 2.4s linear infinite;
+}
+
+.vega[data-action="write"] .quill {
+  animation: vega-wq 2.4s linear infinite;
+}
+
+@keyframes vega-wlook {
+  0% {
+    transform: translate(-3px, 4px);
+  }
+  80% {
+    transform: translate(4px, 4px);
+  }
+  100% {
+    transform: translate(-3px, 4px);
+  }
+}
+
+@keyframes vega-wq {
+  0% {
+    transform: translate(-17px, 0);
+  }
+  8% {
+    transform: translate(-15px, -2px);
+  }
+  16% {
+    transform: translate(-13px, 0.5px);
+  }
+  24% {
+    transform: translate(-11px, -2px);
+  }
+  32% {
+    transform: translate(-9px, 0.5px);
+  }
+  40% {
+    transform: translate(-7px, -2px);
+  }
+  48% {
+    transform: translate(-5px, 0.5px);
+  }
+  56% {
+    transform: translate(-3px, -2px);
+  }
+  64% {
+    transform: translate(-1px, 0.5px);
+  }
+  72%,
+  80% {
+    transform: none;
+  }
+  90% {
+    transform: translate(-8px, -6px);
+  }
+  100% {
+    transform: translate(-17px, 0);
+  }
+}
+
+.vega[data-action="write"] .ink {
+  stroke-dasharray: 20;
+  animation: vega-ink 2.4s linear infinite;
+}
+
+@keyframes vega-ink {
+  0% {
+    stroke-dashoffset: 20;
+  }
+  72%,
+  90% {
+    stroke-dashoffset: 0;
+    opacity: 1;
+  }
+  100% {
+    stroke-dashoffset: 0;
+    opacity: 0;
+  }
+}
+
+.vega[data-action="write"] .star {
+  transform: translate(12px, 46px);
+}
+
+.vega[data-action="conjure"] .armL {
+  transform: translate(-3px, 0) rotate(-20deg);
+}
+
+.vega[data-action="conjure"] .armR {
+  transform: translate(3px, 0) rotate(20deg);
+}
+
+.vega[data-action="conjure"] .armL > .an {
+  animation: vega-cast 1.6s ease-in-out infinite;
+}
+
+.vega[data-action="conjure"] .armR > .an {
+  animation: vega-cast 1.6s ease-in-out -0.8s infinite;
+}
+
+@keyframes vega-cast {
+  50% {
+    transform: translateY(-4px) rotate(5deg);
+  }
+}
+
+.vega[data-action="conjure"] .star {
+  transform: translate(48px, 77px) scale(1.15);
+}
+
+.vega[data-action="conjure"] .star .tw {
+  animation: vega-spin 3s linear infinite;
+}
+
+.vega[data-action="conjure"] .star > .an {
+  animation: vega-swell 1.6s ease-in-out infinite;
+}
+
+@keyframes vega-swell {
+  50% {
+    transform: translateY(-1px) scale(1.18);
+  }
+}
+
+.vega[data-action="conjure"] .head {
+  transform: translateY(-3px);
+}
+
+.vega[data-action="conjure"] .glance {
+  transform: translateY(3.5px);
+  animation: none;
+}
+
+.vega .p-mote > g {
+  transform: none;
+}
+
+.vega .mote {
+  offset-path: none;
+}
+
+.vega[data-action="conjure"] .m1 {
+  animation: vega-orb 1.9s linear infinite;
+}
+
+.vega[data-action="conjure"] .m2 {
+  animation: vega-orb 1.9s linear -0.633s infinite;
+}
+
+.vega[data-action="conjure"] .m3 {
+  animation: vega-orb 1.9s linear -1.266s infinite;
+}
+
+.vega .m1 {
+  transform: translate(20px, 72px);
+}
+
+.vega .m2 {
+  transform: translate(48px, 86px);
+}
+
+.vega .m3 {
+  transform: translate(76px, 72px);
+}
+
+@keyframes vega-orb {
+  0% {
+    transform: translate(12px, 73px) scale(0.8);
+  }
+  12.5% {
+    transform: translate(22px, 80px) scale(1.1);
+  }
+  25% {
+    transform: translate(48px, 84px) scale(1.3);
+  }
+  37.5% {
+    transform: translate(74px, 80px) scale(1.1);
+  }
+  50% {
+    transform: translate(84px, 73px) scale(0.8);
+    opacity: 1;
+  }
+  56% {
+    opacity: 0;
+  }
+  62.5% {
+    transform: translate(74px, 66px) scale(0.6);
+  }
+  75% {
+    transform: translate(48px, 62px) scale(0.5);
+    opacity: 0;
+  }
+  87.5% {
+    transform: translate(22px, 66px) scale(0.6);
+  }
+  94% {
+    opacity: 0;
+  }
+  100% {
+    transform: translate(12px, 73px) scale(0.8);
+    opacity: 1;
+  }
+}
+
+.vega[data-action="wave"] .root {
+  transform: translateX(5px);
+}
+
+.vega[data-action="wave"] .armL {
+  transform: translate(-8px, -4px) rotate(128deg) scaleY(1.3);
+}
+
+.vega[data-action="wave"] .star {
+  transform: translate(12px, 37px) scale(1.38);
+}
+
+.vega[data-action="wave"] .star > .an {
+  animation: vega-beck 0.9s ease-in-out infinite;
+}
+
+.vega[data-action="wave"] .armL > .an {
+  animation: vega-beckarm 0.9s ease-in-out infinite;
+}
+
+@keyframes vega-beck {
+  0%,
+  100% {
+    transform: translateX(-2px) rotate(-10deg);
+  }
+  50% {
+    transform: translateX(4px) translateY(-1px) rotate(12deg);
+  }
+}
+
+@keyframes vega-beckarm {
+  0%,
+  100% {
+    transform: rotate(-7deg);
+  }
+  50% {
+    transform: rotate(10deg);
+  }
+}
+
+.vega[data-action="wave"] .root > .an {
+  animation: vega-hop 1.8s infinite;
+}
+
+@keyframes vega-hop {
+  0%,
+  46%,
+  100% {
+    transform: none;
+  }
+  6% {
+    transform: scale(1.06, 0.91);
+  }
+  20% {
+    transform: translateY(-9px) scale(0.97, 1.04);
+  }
+  35% {
+    transform: scale(1.06, 0.92);
+  }
+}
+
+.vega[data-action="wave"] .shd {
+  animation: vega-shd 1.8s infinite;
+}
+
+@keyframes vega-shd {
+  0%,
+  46%,
+  100% {
+    transform: none;
+  }
+  20% {
+    transform: scaleX(0.7);
+  }
+}
+
+.vega[data-action="wave"] .head {
+  transform: rotate(5deg);
+}
+
+.vega[data-action="wave"] .e-open > g {
+  transform: scale(1.12);
+  transform-origin: 48px 51px;
+}
+
+.vega[data-action="wave"] .p-ray > g {
+  transform: none;
+}
+
+.vega .ray {
+  animation: vega-ray 0.9s ease-in-out infinite;
+}
+
+@keyframes vega-ray {
+  0%,
+  100% {
+    opacity: 0.25;
+  }
+  50% {
+    opacity: 1;
+  }
+}
+
+.vega[data-action="knock"] .root {
+  transform: translate(-3px, 3px) scale(1.06);
+}
+
+.vega[data-action="knock"] .head {
+  transform: translate(1px, 2px) rotate(-7deg) scale(1.05);
+}
+
+.vega[data-action="knock"] .armR {
+  transform: translate(9px, -3px) rotate(-112deg) scaleY(0.9);
+}
+
+.vega[data-action="knock"] .armR > .an {
+  animation: vega-knk 2s infinite;
+}
+
+.vega[data-action="knock"] .fist {
+  animation: vega-knf 2s infinite;
+  transform-origin: 81px 62px;
+}
+
+@keyframes vega-knk {
+  0%,
+  8%,
+  18%,
+  28%,
+  100% {
+    transform: none;
+  }
+  13%,
+  23% {
+    transform: rotate(16deg);
+  }
+}
+
+@keyframes vega-knf {
+  0%,
+  18%,
+  28%,
+  100% {
+    transform: scale(1);
+  }
+  8% {
+    transform: translate(2px, -3px) scale(0.82);
+  }
+  13%,
+  23% {
+    transform: scale(1.28);
+  }
+}
+
+.vega .tap {
+  transform-origin: 81px 62px;
+}
+
+.vega[data-action="knock"] .tap {
+  animation: vega-tap 2s infinite;
+}
+
+@keyframes vega-tap {
+  0%,
+  10% {
+    transform: scale(0.7);
+    opacity: 0;
+  }
+  14% {
+    opacity: 1;
+  }
+  22% {
+    transform: scale(1);
+    opacity: 0.9;
+  }
+  26% {
+    opacity: 1;
+  }
+  44% {
+    transform: scale(1.25);
+    opacity: 0;
+  }
+  100% {
+    opacity: 0;
+  }
+}
+
+.vega[data-action="knock"] .e-open > g {
+  transform: scale(1.14);
+  transform-origin: 48px 51px;
+}
+
+.vega[data-action="knock"] .glance {
+  animation: vega-kglance 2s infinite;
+}
+
+@keyframes vega-kglance {
+  0%,
+  30% {
+    transform: translate(3px, 2px);
+  }
+  42%,
+  92% {
+    transform: none;
+  }
+  100% {
+    transform: translate(3px, 2px);
+  }
+}
+
+.vega[data-action="stop"] .robe {
+  transform: scale(1.17, 0.72);
+}
+
+.vega .robe {
+  transform-origin: 48px 88px;
+}
+
+.vega[data-action="stop"] .cape {
+  transform: translateY(9px);
+}
+
+.vega[data-action="stop"] .head {
+  transform: translate(1px, 13px) rotate(7deg);
+}
+
+.vega[data-action="stop"] .head > .an {
+  animation: vega-sigh 4.2s ease-in-out infinite;
+}
+
+.vega[data-action="stop"] .root > .an {
+  animation: vega-br 4.2s ease-in-out infinite;
+}
+
+@keyframes vega-sigh {
+  0%,
+  100% {
+    transform: none;
+  }
+  34% {
+    transform: translateY(-2.5px) rotate(-2deg);
+  }
+  55%,
+  80% {
+    transform: translateY(1.5px) rotate(1.5deg);
+  }
+}
+
+.vega[data-action="stop"] .tip {
+  transform: translate(-7px, 3px) rotate(-13deg);
+}
+
+.vega[data-action="stop"] .tip > .an {
+  animation-duration: 4.2s;
+}
+
+.vega[data-action="stop"] .armL {
+  transform: translate(-6px, 12px) rotate(58deg);
+}
+
+.vega[data-action="stop"] .armR {
+  transform: translate(6px, 12px) rotate(-58deg);
+}
+
+.vega[data-action="stop"] .star {
+  transform: translate(9px, 82px) rotate(20deg) scale(0.86);
+}
+
+.vega[data-action="stop"] .star > .an {
+  animation: none;
+}
+
+.vega[data-action="stop"] .star .tw {
+  animation: vega-flick 4.2s infinite;
+}
+
+@keyframes vega-flick {
+  0%,
+  60%,
+  66%,
+  72%,
+  100% {
+    opacity: 0.55;
+  }
+  63%,
+  69% {
+    opacity: 1;
+  }
+}
+
+.vega[data-action="stop"] .star .tw {
+  opacity: 0.55;
+}
+
+.vega .puff {
+  animation: vega-puff 4.2s infinite;
+}
+
+@keyframes vega-puff {
+  0%,
+  48% {
+    transform: translate(0, 0) scale(0.4);
+    opacity: 0;
+  }
+  58% {
+    opacity: 0.6;
+  }
+  90%,
+  100% {
+    transform: translate(10px, -7px) scale(1.3);
+    opacity: 0;
+  }
+}
+
+.vega .p-puff > g {
+  transform: none;
+}
+
+.vega .still .p-puff {
+  opacity: 0!important;
+}
+
+.vega[data-action="appear"] .root > .an {
+  animation: vega-up 3.6s infinite;
+}
+
+@keyframes vega-up {
+  0%,
+  12% {
+    transform: scale(1.25, 0.05);
+  }
+  26% {
+    transform: scale(0.88, 1.14);
+  }
+  34% {
+    transform: scale(1.05, 0.94);
+  }
+  42%,
+  100% {
+    transform: none;
+  }
+}
+
+.vega[data-action="appear"] .star > .an {
+  animation: vega-drop 3.6s infinite;
+}
+
+@keyframes vega-drop {
+  0% {
+    transform: translate(35px, 48px) scale(0);
+  }
+  10% {
+    transform: translate(35px, 40px) scale(1.1);
+  }
+  24% {
+    transform: translate(35px, -26px) scale(1.2);
+  }
+  44%,
+  100% {
+    transform: none;
+  }
+}
+
+.vega[data-action="appear"] .head > .an {
+  animation: vega-shake 3.6s infinite;
+}
+
+@keyframes vega-shake {
+  0%,
+  40%,
+  68%,
+  100% {
+    transform: none;
+  }
+  46% {
+    transform: rotate(8deg);
+  }
+  52% {
+    transform: rotate(-7deg);
+  }
+  58% {
+    transform: rotate(4deg);
+  }
+}
+
+.vega[data-action="appear"] .blink {
+  animation: vega-wake 3.6s infinite;
+}
+
+@keyframes vega-wake {
+  0%,
+  58% {
+    transform: scaleY(0.08);
+  }
+  64%,
+  74%,
+  80%,
+  100% {
+    transform: none;
+  }
+  77% {
+    transform: scaleY(0.08);
+  }
+}
+
+.vega[data-action="done"] .root > .an {
+  animation: vega-twirl 2.6s infinite;
+}
+
+@keyframes vega-twirl {
+  0%,
+  54%,
+  100% {
+    transform: none;
+  }
+  5% {
+    transform: scale(1.08, 0.88);
+  }
+  14% {
+    transform: translateY(-9px) scaleX(0.1);
+  }
+  20% {
+    transform: translateY(-12px) scaleX(-1);
+  }
+  28% {
+    transform: translateY(-10px) scaleX(0.1);
+  }
+  35% {
+    transform: translateY(-5px);
+  }
+  43% {
+    transform: scale(1.08, 0.9);
+  }
+}
+
+.vega[data-action="done"] .armL {
+  transform: translate(-8px, -3px) rotate(120deg) scaleY(1.2);
+}
+
+.vega[data-action="done"] .armR {
+  transform: translate(8px, -3px) rotate(-120deg) scaleY(1.2);
+}
+
+.vega[data-action="done"] .star {
+  transform: translate(48px, 5px) scale(1.15);
+}
+
+.vega[data-action="done"] .star > .an {
+  animation: vega-circ 2.6s infinite;
+}
+
+@keyframes vega-circ {
+  0% {
+    transform: none;
+  }
+  10% {
+    transform: translate(-36px, 22px);
+  }
+  18% {
+    transform: translate(0, 46px);
+  }
+  26% {
+    transform: translate(36px, 22px);
+  }
+  38% {
+    transform: scale(1.5);
+  }
+  50%,
+  100% {
+    transform: none;
+  }
+}
+
+.vega[data-action="done"] .shd {
+  animation: vega-shd2 2.6s infinite;
+}
+
+@keyframes vega-shd2 {
+  0%,
+  43%,
+  100% {
+    transform: none;
+  }
+  20% {
+    transform: scaleX(0.6);
+  }
+}
+
+.vega .p-burst > g {
+  transform-origin: 48px 5px;
+  transform: none;
+}
+
+.vega[data-action="done"] .p-burst > g {
+  animation: vega-burst 2.6s infinite;
+}
+
+@keyframes vega-burst {
+  0%,
+  34% {
+    transform: scale(0.3);
+    opacity: 0;
+  }
+  42% {
+    opacity: 1;
+  }
+  64%,
+  100% {
+    transform: scale(1.25);
+    opacity: 0;
+  }
+}
+
+.vega[data-action="poke"] .root {
+  transform: scale(1.07, 0.86);
+}
+
+.vega[data-action="poke"] .root > .an {
+  animation: vega-jig 1.6s infinite;
+}
+
+@keyframes vega-jig {
+  0%,
+  100% {
+    transform: none;
+  }
+  8% {
+    transform: scale(1.1, 0.84);
+  }
+  18% {
+    transform: scale(0.93, 1.09);
+  }
+  28% {
+    transform: scale(1.04, 0.95);
+  }
+  38%,
+  60% {
+    transform: none;
+  }
+}
+
+.vega[data-action="poke"] .star {
+  transform: translate(9px, 22px);
+}
+
+.vega[data-action="poke"] .star > .an {
+  animation: vega-scare 1.6s infinite;
+}
+
+@keyframes vega-scare {
+  0%,
+  45%,
+  100% {
+    transform: none;
+  }
+  10% {
+    transform: translate(-3px, -13px) rotate(80deg);
+  }
+}
+
+.vega[data-action="poke"] .armL {
+  transform: translate(-4px, -2px) rotate(74deg);
+}
+
+.vega[data-action="poke"] .armR {
+  transform: translate(4px, -2px) rotate(-74deg);
+}
+
+.vega[data-action="drag"] .root {
+  transform: translate(0, -1px);
+}
+
+.vega[data-action="drag"] .root > .an {
+  transform-origin: 30px 8px;
+  transform: rotate(-9deg);
+  animation: vega-hang 1.5s ease-in-out infinite;
+}
+
+@keyframes vega-hang {
+  0%,
+  100% {
+    transform: rotate(-16deg);
+  }
+  50% {
+    transform: rotate(-3deg);
+  }
+}
+
+.vega[data-action="drag"] .robe {
+  transform: scale(0.88, 1.07) translateY(-2px);
+}
+
+.vega[data-action="drag"] .tip {
+  transform: rotate(10deg);
+}
+
+.vega[data-action="drag"] .tip > .an {
+  animation: none;
+}
+
+.vega[data-action="drag"] .armL {
+  transform: translate(-3px, 0) rotate(48deg);
+}
+
+.vega[data-action="drag"] .armR {
+  transform: translate(3px, 0) rotate(-48deg);
+}
+
+.vega[data-action="drag"] .armL > .an,
+.vega[data-action="drag"] .armR > .an {
+  animation: vega-flail 0.5s ease-in-out infinite alternate;
+}
+
+@keyframes vega-flail {
+  from {
+    transform: rotate(-12deg);
+  }
+  to {
+    transform: rotate(16deg);
+  }
+}
+
+.vega[data-action="drag"] .star {
+  transform: translate(8px, 52px);
+}
+
+.vega[data-action="drag"] .shd {
+  opacity: 0;
+}
+
+.vega[data-action="drag"] .e-open > g {
+  transform: scale(1.18);
+  transform-origin: 48px 51px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .vega,
+  .vega * {
+    animation: none !important;
+    transition: none !important;
+  }
+
+  .vega .p-puff {
+    opacity: 0 !important;
+  }
+}
