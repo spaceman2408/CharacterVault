@@ -1330,14 +1330,263 @@
   transform-origin: 48px 51px;
 }
 
+/* What he says. The colors come from the theme, like his robe. */
+.vega-bubble {
+  --tint: var(--accent);
+  --face: color-mix(in oklab, var(--tint) 9%, var(--surface));
+  --edge: color-mix(in oklab, var(--tint) 62%, var(--surface));
+  --sf: color-mix(in oklab, var(--accent) 16%, white);
+  --ss: var(--accent);
+  position: absolute;
+  display: flex;
+  flex-direction: column;
+  width: max-content;
+  max-width: min(272px, calc(100vw - 16px));
+  padding: 11px 15px;
+  color: var(--fg);
+  font-size: 14px;
+  line-height: 1.45;
+  background: var(--face);
+  border: 2px solid var(--edge);
+  border-radius: 22px;
+  filter: drop-shadow(0 4px 10px rgb(0 0 0 / 0.22));
+  transform-origin: var(--tail) calc(100% + 16px);
+  animation: vega-pop 0.42s cubic-bezier(0.3, 1.5, 0.5, 1) both;
+}
+
+:root:not(.dark) .vega-bubble {
+  --sf: var(--accent);
+  --ss: color-mix(in oklab, var(--accent) 16%, white);
+}
+
+.vega-bubble.wide {
+  width: 272px;
+}
+
+.vega-bubble.under {
+  transform-origin: var(--tail) -16px;
+}
+
+@keyframes vega-pop {
+  from {
+    opacity: 0;
+    transform: scale(0.25);
+  }
+  45% {
+    opacity: 1;
+  }
+}
+
+@keyframes vega-unpop {
+  to {
+    opacity: 0;
+    transform: scale(0.3);
+  }
+}
+
+.vega-bubble .tail {
+  position: absolute;
+  top: calc(100% - 1px);
+  left: var(--tail);
+  width: 24px;
+  margin-left: -12px;
+  overflow: visible;
+  fill: var(--face);
+  stroke: var(--edge);
+  stroke-width: 2;
+  stroke-linecap: round;
+}
+
+.vega-bubble.flip .tail {
+  transform: scaleX(-1);
+}
+
+.vega-bubble.under .tail {
+  top: auto;
+  bottom: calc(100% - 1px);
+  transform: scaleY(-1);
+}
+
+.vega-bubble.under.flip .tail {
+  transform: scale(-1);
+}
+
+.vega-bubble .pin {
+  position: absolute;
+  top: -11px;
+  left: -9px;
+  width: 24px;
+  overflow: visible;
+}
+
+.vega-bubble.flip .pin {
+  left: auto;
+  right: -9px;
+}
+
+.vega-bubble :is(.pin, .dots, .spark) path {
+  fill: var(--sf);
+  stroke: var(--ss);
+  stroke-width: 2;
+  stroke-linejoin: round;
+  paint-order: stroke;
+}
+
+.vega-bubble .pin path {
+  animation: vega-tw 4s ease-in-out infinite;
+}
+
+.vega-bubble.busy,
+.vega-bubble.dream {
+  padding: 5px 12px;
+  font-size: 12px;
+  font-weight: 500;
+  border-radius: 99px;
+  pointer-events: none;
+}
+
+.vega-bubble.busy .tail {
+  width: 16px;
+  margin-left: -8px;
+}
+
+.vega-bubble .dots {
+  width: 34px;
+  overflow: visible;
+}
+
+.vega-bubble .dots path {
+  animation: vega-twinkle 1.2s ease-in-out infinite;
+}
+
+.vega-bubble .dots g:nth-child(2) path {
+  animation-delay: 0.18s;
+}
+
+.vega-bubble .dots g:nth-child(3) path {
+  animation-delay: 0.36s;
+}
+
+@keyframes vega-twinkle {
+  0%,
+  70%,
+  100% {
+    opacity: 0.5;
+    transform: scale(0.62);
+  }
+  30% {
+    opacity: 1;
+    transform: translateY(-3px) scale(1.08) rotate(20deg);
+  }
+}
+
+.vega-bubble.dream {
+  animation:
+    vega-pop 0.6s cubic-bezier(0.3, 1.3, 0.5, 1) both,
+    vega-float 3.6s 0.6s ease-in-out infinite;
+}
+
+@keyframes vega-float {
+  50% {
+    transform: translateY(-3px);
+  }
+}
+
+.vega-bubble.warn {
+  --tint: var(--warning);
+}
+
+.vega-bubble.sad {
+  --tint: color-mix(in oklab, var(--accent) 35%, #7d7d7d);
+  border-radius: 16px 24px 26px 20px / 16px 32px 22px 24px;
+  animation: vega-sag 0.7s ease-out both;
+}
+
+.vega-bubble.sad.flip {
+  rotate: -4.4deg;
+}
+
+.vega-bubble.sad .pin {
+  opacity: 0.55;
+  transform: translate(2px, 5px) rotate(24deg);
+}
+
+@keyframes vega-sag {
+  0% {
+    opacity: 0;
+    transform: scale(0.4);
+  }
+  45% {
+    opacity: 1;
+    transform: translateY(-3px);
+  }
+  100% {
+    transform: translateY(3px) rotate(2.2deg);
+  }
+}
+
+.vega-bubble .spark {
+  position: absolute;
+  width: 16px;
+  margin-left: -8px;
+  overflow: visible;
+  pointer-events: none;
+  animation: vega-fly 0.9s 0.15s ease-out both;
+}
+
+@keyframes vega-fly {
+  0% {
+    opacity: 0;
+    transform: scale(0.2);
+  }
+  35% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+    transform: translate(var(--dx), var(--dy)) rotate(80deg);
+  }
+}
+
+.vega-bubble.leaving {
+  pointer-events: none;
+  animation: vega-unpop 0.17s ease-in both;
+}
+
 @media (prefers-reduced-motion: reduce) {
   .vega,
-  .vega * {
+  .vega *,
+  .vega-bubble * {
     animation: none !important;
     transition: none !important;
   }
 
   .vega .p-puff {
     opacity: 0 !important;
+  }
+
+  .vega-bubble,
+  .vega-bubble.leaving {
+    animation: vega-fade 0.17s both !important;
+  }
+
+  .vega-bubble.leaving {
+    animation-name: vega-fade-out !important;
+  }
+
+  .vega-bubble .spark {
+    display: none;
+  }
+
+  @keyframes vega-fade {
+    from {
+      opacity: 0;
+    }
+  }
+
+  @keyframes vega-fade-out {
+    to {
+      opacity: 0;
+    }
   }
 }

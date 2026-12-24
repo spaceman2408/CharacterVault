@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
-import { onAgentChatRequest, onPersonaRequest, requestAgentChat } from '../../../src/agent/session/showAgent';
+import { onAgentChatRequest, onPersonaRequest, requestAgentChat, takeAgentMessage } from '../../../src/agent/session/showAgent';
 
 beforeEach(() => { vi.useFakeTimers(); });
 afterEach(() => {
@@ -37,4 +37,14 @@ it('reaches an editor that is already open', () => {
   requestAgentChat('character', 'a');
   expect(show).toHaveBeenCalledTimes(1);
   stop();
+});
+
+it('hands a message to its own item once, and drops it when another request comes', () => {
+  requestAgentChat('character', 'a', 'hello');
+  expect(takeAgentMessage('lorebook', 'a')).toBeUndefined();
+  expect(takeAgentMessage('character', 'a')).toBe('hello');
+  expect(takeAgentMessage('character', 'a')).toBeUndefined();
+  requestAgentChat('character', 'a', 'hello');
+  requestAgentChat('character', 'b');
+  expect(takeAgentMessage('character', 'a')).toBeUndefined();
 });

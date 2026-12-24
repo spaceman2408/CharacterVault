@@ -9,20 +9,30 @@ const state = vi.hoisted(() => ({
   log: [] as string[],
   exists: 1,
   draft: undefined as unknown,
+  modelId: 'm',
+  current: null as { id: string; name: string } | null,
+  createFails: false,
 }));
 
 vi.mock('../../src/agent', () => ({
   findPersonaDraft: async () => state.draft,
   discardPersonaDraft: async (id: string) => { state.log.push(`discard ${id}`); },
   useAgentRows: () => state.rows,
-  requestAgentChat: (type: string, id: string) => state.log.push(`ask ${type} ${id}`),
+  requestAgentChat: (type: string, id: string, message?: string) => state.log.push(`ask ${type} ${id}${message ? `: ${message}` : ''}`),
+  takeAgentMessage: () => undefined,
   dismissEndedRun: (type: string, id: string) => state.log.push(`dismiss ${type} ${id}`),
   stopAgentRun: (type: string, id: string) => state.log.push(`stop ${type} ${id}`),
 }));
 vi.mock('../../src/context', () => ({
   useCharacterContext: () => ({
     characterListItems: [{ id: 'a', name: 'Ada' }, { id: 'b', name: 'Bo' }],
-    currentCharacter: null,
+    currentCharacter: state.current,
+    settings: { ai: { modelId: state.modelId } },
+    createCharacter: async ({ name }: { name: string }) => {
+      if (state.createFails) throw new Error('full');
+      state.log.push(`create ${name}`);
+      return { id: 'new' };
+    },
     openCharacter: async (id: string) => state.log.push(`open ${id}`),
   }),
   useLorebookContext: () => ({ lorebookListItems: [], currentLorebook: null, openLorebook: async () => undefined }),
@@ -46,6 +56,7 @@ vi.mock('dexie-react-hooks', async () => {
     },
   };
 });
+vi.mock('../../src/components/settings/CharacterSettingsPanel', () => ({ CharacterSettingsPanel: ({ initialTab }: { initialTab: string }) => <p>Settings: {initialTab}</p> }));
 vi.mock('../../src/hooks/usePersonaThumbnails', () => ({ usePersonaThumbnails: () => new Map() }));
 vi.mock('../../src/services/itemSaves', () => ({
   settleEditors: () => undefined,
@@ -64,13 +75,19 @@ const show = (path = '/') => render(<MemoryRouter initialEntries={[path]}><Agent
 const button = () => screen.queryByRole('button', { name: new RegExp(`^${AGENT_NAME} sessions`) });
 
 beforeEach(() => {
+  vi.stubGlobal('ResizeObserver', class { observe() {} disconnect() {} });
   state.rows = [];
   state.log = [];
   state.exists = 1;
   state.draft = undefined;
+  state.modelId = 'm';
+  state.current = null;
+  state.createFails = false;
+  localStorage.clear();
 });
 afterEach(() => {
   cleanup();
+  vi.useRealTimers();
   act(() => setMascotShown(true));
 });
 
@@ -150,4 +167,97 @@ it('says so when the item is gone', async () => {
   fireEvent.click(button()!);
   fireEvent.click(screen.getByRole('button', { name: /^Bo/ }));
   await vi.waitFor(() => expect(state.log).toEqual(['dismiss character b', 'say deleted']));
+});
+
+const box = () => screen.getByRole<HTMLInputElement>('textbox', { name: `Tell ${AGENT_NAME} what you want` });
+const tap = () => fireEvent.click(button()!, { detail: 1 });
+const bubble = () => screen.queryByRole('dialog', { name: AGENT_NAME });
+const pass = (ms: number) => act(() => { vi.advanceTimersByTime(ms); });
+
+it('goes away by itself, but not while you type or after you have typed', () => {
+  vi.useFakeTimers();
+  show();
+  tap();
+  expect(screen.getByText(`Hi, I'm ${AGENT_NAME}. Need some help?`)).toBeTruthy();
+  pass(5500);
+  expect(bubble()).toBeNull();
+  tap();
+  act(() => box().focus());
+  pass(20000);
+  expect(bubble()).not.toBeNull();
+  fireEvent.change(box(), { target: { value: 'a blacksmith' } });
+  act(() => box().blur());
+  pass(20000);
+  fireEvent.click(screen.getByRole('button', { name: `Close ${AGENT_NAME}'s message` }));
+  expect(bubble()).toBeNull();
+  tap();
+  expect(box().value).toBe('a blacksmith');
+});
+
+it('makes a new card from the library, and keeps your words when that fails', async () => {
+  state.createFails = true;
+  show();
+  tap();
+  fireEvent.change(box(), { target: { value: 'a blacksmith' } });
+  fireEvent.submit(box());
+  await act(async () => { await Promise.resolve(); });
+  expect(state.log).toEqual(['save typed text']);
+  state.createFails = false;
+  state.log = [];
+  tap();
+  expect(box().value).toBe('a blacksmith');
+  fireEvent.submit(box());
+  await vi.waitFor(() => expect(state.log).toEqual(['save typed text', 'create New card', 'ask character new: a blacksmith']));
+});
+
+it('sends to the item you pick, or to the open one', async () => {
+  show();
+  tap();
+  fireEvent.click(screen.getByRole('button', { name: 'New card' }));
+  fireEvent.change(screen.getByRole('searchbox'), { target: { value: 'pa' } });
+  fireEvent.click(await screen.findByRole('button', { name: /^Pat/ }));
+  fireEvent.change(box(), { target: { value: 'older' } });
+  fireEvent.submit(box());
+  await vi.waitFor(() => expect(state.log).toContain('ask persona p: older'));
+  cleanup();
+  state.current = { id: 'a', name: 'Ada' };
+  show();
+  tap();
+  expect(screen.queryByRole('button', { name: 'New card' })).toBeNull();
+  fireEvent.change(box(), { target: { value: 'greet' } });
+  fireEvent.submit(box());
+  await vi.waitFor(() => expect(state.log).toContain('ask character a: greet'));
+});
+
+it('points to the AI settings when there is no model', () => {
+  state.modelId = '';
+  show();
+  tap();
+  fireEvent.click(screen.getByRole('button', { name: 'Set one up' }));
+  expect(screen.getByText('Settings: ai')).toBeTruthy();
+});
+
+it('speaks up once when a run ends, and stays quiet in a roleplay chat unless he needs you', () => {
+  const says = (path: string, before: AgentRow, after: AgentRow) => {
+    state.rows = [before];
+    const app = <MemoryRouter initialEntries={[path]}><AgentDock /></MemoryRouter>;
+    const view = render(app);
+    state.rows = [after];
+    view.rerender(<MemoryRouter initialEntries={[path]}><AgentDock /></MemoryRouter>);
+    const text = view.container.querySelector('.vega-bubble:not(.busy, .dream)')?.textContent;
+    cleanup();
+    return text;
+  };
+  expect(says('/', row('a', 'working'), row('a', 'finished'))).toBe('Done with Ada!');
+  expect(says('/', row('a', 'working'), row('a', 'failed'))).toBe('I got cut off on Ada.');
+  expect(says('/', row('a', 'working'), row('a', 'finished', true))).toBeUndefined();
+  expect(says('/', row('b', 'review'), row('a', 'review'))).toBeUndefined();
+  expect(says('/chat/a/1', row('a', 'working'), row('a', 'finished'))).toBeUndefined();
+  expect(says('/chat/a/1', row('a', 'working'), row('a', 'review'))).toBe('I have changes for you to check.');
+});
+
+it('giggles when poked over and over', () => {
+  show();
+  for (let i = 0; i < 5; i++) tap();
+  expect(screen.getByText('Hey! That tickles.')).toBeTruthy();
 });

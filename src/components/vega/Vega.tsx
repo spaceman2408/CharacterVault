@@ -1,16 +1,9 @@
 import { memo, useId, useRef } from 'react';
-import { useVegaAction, useVegaGaze, type VegaMood } from './useVegaAction';
+import { star } from './star';
+import { useVegaGaze, type VegaAction } from './useVegaAction';
 import './vega.css';
 
 const LINE = { fill: 'none', strokeLinecap: 'round', strokeLinejoin: 'round' } as const;
-
-function star(radius: number): string {
-  return Array.from({ length: 10 }, (_, i) => {
-    const angle = Math.PI * (i / 5 - 0.5);
-    const reach = i % 2 ? radius * 0.52 : radius;
-    return `${i ? 'L' : 'M'}${(reach * Math.cos(angle)).toFixed(2)} ${(reach * Math.sin(angle)).toFixed(2)}`;
-  }).join('') + 'Z';
-}
 
 const STAR = star(8);
 const MOTE = star(4.5);
@@ -31,17 +24,9 @@ function Arm({ side, x }: { side: 'armL' | 'armR'; x: number }) {
   );
 }
 
-interface VegaProps {
-  mood: VegaMood;
-  carried: boolean;
-  /** Goes up by one each time he is clicked. */
-  pokes: number;
-}
-
 /** The mascot. Every pose is always drawn; `vega.css` shows and moves the parts that `data-action` asks for. */
-export const Vega = memo(function Vega({ mood, carried, pokes }: VegaProps) {
+export const Vega = memo(function Vega({ action }: { action: VegaAction }) {
   const svgRef = useRef<SVGSVGElement>(null);
-  const action = useVegaAction(mood, carried, pokes);
   useVegaGaze(svgRef, action === 'idle');
   const id = `vega${useId().replace(/\W/g, '')}`;
   const hood = `url(#${id}hood)`;

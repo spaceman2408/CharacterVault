@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState, type ReactNode } from 'react';
 import { createVaultEdits } from '../hosts/vault/edits';
 import { applyOtherReview } from '../items/others';
 import { borrowItem } from '../session/runLock';
+import { subscribeAgentRequests, takeAgentMessage } from '../session/showAgent';
 import { useCharacterContext } from '../../context';
 import { DEFAULT_SETTINGS } from '../../db/characterTypes';
 import { activeAgentSkills } from '../../services/agentSkills';
@@ -198,6 +199,17 @@ export function AgentChat<P>({
 
   const busy = session.isProcessing || !!review;
   const controls: AgentChatControls = { ready: !busy && !elsewhere && !session.isHydrating, busy, ask: session.handleAsk };
+  const { ready } = controls;
+  const { handleAsk } = session;
+  useEffect(() => {
+    if (!ready) return;
+    const send = () => {
+      const message = takeAgentMessage(item.type, item.id);
+      if (message) void handleAsk(message);
+    };
+    send();
+    return subscribeAgentRequests(send);
+  }, [handleAsk, item.id, item.type, ready]);
 
   return (
     <>

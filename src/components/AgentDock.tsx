@@ -1,7 +1,7 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { useLiveQuery } from 'dexie-react-hooks';
 import { Square, Trash2, X } from 'lucide-react';
-import { useLocation } from 'react-router-dom';
+import { matchPath, useLocation } from 'react-router-dom';
 import {
   discardPersonaDraft,
   dismissEndedRun,
@@ -10,22 +10,32 @@ import {
   type AgentRow,
 } from '../agent';
 import { useCharacterContext, useLorebookContext } from '../context';
-import { useOpenVaultItem } from '../hooks/useOpenVaultItem';
+import { DEFAULT_SETTINGS } from '../db/characterTypes';
+import { useAskForNewCard, useOpenVaultItem } from '../hooks/useOpenVaultItem';
 import { usePersonaThumbnails } from '../hooks/usePersonaThumbnails';
 import { useDraggableSpot } from '../hooks/useDraggableSpot';
 import { sayItemDeleted } from '../services/agentReviewStore';
 import { readPersonaVault } from '../services/chat/personaVault';
+import { applyModelBinding } from '../services/resolveOperationConfig';
 import { useMascotShown } from '../utils/mascotShown';
+import { CharacterSettingsPanel } from './settings/CharacterSettingsPanel';
 import { ConfirmDialog } from './ui/ConfirmDialog';
 import { LorebookCover } from './vault/LorebookCover';
 import { PortraitCover } from './vault/PortraitCover';
 import { Vega } from './vega/Vega';
-import type { VegaMood } from './vega/useVegaAction';
+import { useVegaAction, type VegaAction, type VegaMood } from './vega/useVegaAction';
+import { VegaAsk, type AskTarget } from './vega/VegaAsk';
+import { BusyLine, VegaBubble, type BubbleLook } from './vega/VegaBubble';
+import { markVegaMet, vegaGreeting } from './vega/greetings';
 import { AGENT_NAME } from '../utils/agentName';
 
 const NOTHING = 'Nothing running';
-const LIST_WIDTH_PX = 288;
-const SCREEN_MARGIN_PX = 8;
+const LEAVE_MS = 170;
+const ASK_FADE_MS = 5000;
+const NEWS_FADE_MS = 8000;
+const TICKLE_FADE_MS = 3000;
+const TICKLE_CLICKS = 5;
+const TICKLE_WINDOW_MS = 2200;
 
 const STATE: Record<AgentRow['state'], { label: string; count: string; className: string }> = {
   working: { label: 'Working…', count: 'working', className: 'text-accent' },
@@ -101,54 +111,128 @@ function SessionRow({ row, onOpen, onDiscard }: { row: NamedRow; onOpen: () => v
   );
 }
 
-function Dock({ rows, onOpen }: { rows: NamedRow[]; onOpen: (row: NamedRow) => Promise<void> }) {
+type Note =
+  | { kind: 'ask'; line: string; focus: boolean }
+  | { kind: 'setup' | 'list' | 'tickle' }
+  | { kind: 'news'; row: NamedRow }
+  | { kind: 'busy' | 'dream'; line: string };
+
+const AMBIENT: Partial<Record<VegaAction, Note>> = {
+  read: { kind: 'busy', line: 'Reading…' },
+  write: { kind: 'busy', line: 'Writing…' },
+  conjure: { kind: 'busy', line: 'Thinking…' },
+  doze: { kind: 'dream', line: 'z z z' },
+};
+
+const NEWS: Partial<Record<AgentRow['state'], { look: BubbleLook; say: (name: string) => string }>> = {
+  finished: { look: 'done', say: (name) => `Done with ${name}!` },
+  review: { look: 'warn', say: () => 'I have changes for you to check.' },
+  failed: { look: 'sad', say: (name) => `I got cut off on ${name}.` },
+};
+
+const rowKey = ({ ownerType, ownerId }: AgentRow) => `${ownerType}:${ownerId}`;
+
+/** Still waiting on the user to do something with it, so nothing else may replace it. */
+const isOpenNote = (note: Note | null) => note?.kind === 'ask' || note?.kind === 'setup' || note?.kind === 'list';
+
+/** Keeps the last value a moment longer, so it can be seen leaving. */
+function useLinger<T>(value: T | null): { shown: T | null; leaving: boolean } {
+  const [last, setLast] = useState(value);
+  if (value !== null && value !== last) setLast(value);
+  useEffect(() => {
+    if (value !== null || last === null) return;
+    const timer = setTimeout(() => setLast(null), LEAVE_MS);
+    return () => clearTimeout(timer);
+  }, [last, value]);
+  return { shown: value ?? last, leaving: value === null };
+}
+
+interface DockProps {
+  rows: NamedRow[];
+  onOpen: (row: NamedRow) => Promise<void>;
+  /** The item on screen. */
+  here: AskTarget | null;
+  /** In a roleplay chat he only speaks up when he needs the user. */
+  quiet: boolean;
+  needsModel: boolean;
+  /** Null makes a new card. Resolves false when it could not be sent. */
+  onAsk: (target: AskTarget | null, message: string) => Promise<boolean>;
+}
+
+function Dock({ rows, onOpen, here, quiet, needsModel, onAsk }: DockProps) {
   const { buttonRef, spot, dragging, endsDrag, dragHandlers } = useDraggableSpot('cv.agentDockSpot');
   const rootRef = useRef<HTMLDivElement>(null);
-  const [list, setList] = useState<React.CSSProperties | null>(null);
+  const clicksRef = useRef<number[]>([]);
+  const [note, setNote] = useState<Note | null>(null);
+  const [draft, setDraft] = useState('');
+  const [picked, setPicked] = useState<AskTarget | null>(null);
+  const [settingsOpen, setSettingsOpen] = useState(false);
   const [discarding, setDiscarding] = useState<NamedRow | null>(null);
   const [pokes, setPokes] = useState(0);
-  const open = list !== null;
+  const mood = moodOf(rows);
+  const action = useVegaAction(mood, dragging, pokes);
+  const open = isOpenNote(note);
+  const close = () => setNote(null);
+
+  const states = rows.map((row) => `${rowKey(row)}=${row.state}`).join(' ');
+  const [seen, setSeen] = useState({ states, rows });
+  if (seen.states !== states) {
+    setSeen({ states, rows });
+    const news = rows.find((row) => {
+      const before = seen.rows.find((other) => rowKey(other) === rowKey(row))?.state;
+      const isNews = before === 'working' || (before === 'finished' && row.state === 'review');
+      return isNews && !row.viewed && NEWS[row.state] && (!quiet || row.state === 'review');
+    });
+    if (news && !open) setNote({ kind: 'news', row: news });
+    else if (note?.kind === 'list' && rows.length === 0) setNote(null);
+  }
+
+  const { shown, leaving } = useLinger(note ?? (quiet ? null : AMBIENT[action] ?? null));
 
   useEffect(() => {
     if (!open) return;
-    const close = () => setList(null);
     const onPointerDown = (event: PointerEvent) => {
-      if (!rootRef.current?.contains(event.target as Node)) close();
+      if (!rootRef.current?.contains(event.target as Node)) setNote(null);
     };
     const onKeyDown = (event: KeyboardEvent) => {
       if (event.key !== 'Escape') return;
       event.stopPropagation();
-      close();
+      setNote(null);
       buttonRef.current?.focus();
     };
     document.addEventListener('pointerdown', onPointerDown, true);
     document.addEventListener('keydown', onKeyDown, true);
-    window.addEventListener('resize', close);
     return () => {
       document.removeEventListener('pointerdown', onPointerDown, true);
       document.removeEventListener('keydown', onKeyDown, true);
-      window.removeEventListener('resize', close);
     };
   }, [buttonRef, open]);
 
-  const toggle = () => {
+  const click = (event: React.MouseEvent) => {
     if (endsDrag()) return;
     setPokes((count) => count + 1);
-    const button = buttonRef.current?.getBoundingClientRect();
-    if (open || !button) {
-      setList(null);
-      return;
+    clicksRef.current = [...clicksRef.current.filter((time) => event.timeStamp - time < TICKLE_WINDOW_MS), event.timeStamp];
+    if (clicksRef.current.length >= TICKLE_CLICKS) {
+      clicksRef.current = [];
+      setNote({ kind: 'tickle' });
+    } else if (open) {
+      close();
+    } else if (rows.length > 0) {
+      setNote({ kind: 'list' });
+    } else if (needsModel) {
+      setNote({ kind: 'setup' });
+    } else {
+      setNote({ kind: 'ask', line: vegaGreeting({ name: here?.name, woken: action === 'doze', turn: pokes }), focus: event.detail === 0 });
+      markVegaMet();
     }
-    const screenWidth = document.documentElement.clientWidth;
-    const width = Math.min(LIST_WIDTH_PX, screenWidth - 2 * SCREEN_MARGIN_PX);
-    const left = Math.min(Math.max(SCREEN_MARGIN_PX, button.left), screenWidth - width - SCREEN_MARGIN_PX);
-    const above = button.top > window.innerHeight / 2;
-    setList({
-      width,
-      left: left - button.left,
-      [above ? 'bottom' : 'top']: button.height + SCREEN_MARGIN_PX,
-      maxHeight: (above ? button.top : window.innerHeight - button.bottom) - 2 * SCREEN_MARGIN_PX,
-    });
+  };
+
+  const send = async () => {
+    close();
+    if (await onAsk(here ?? picked, draft.trim())) {
+      setDraft('');
+      setPicked(null);
+    }
   };
 
   const summary = STATES
@@ -156,66 +240,121 @@ function Dock({ rows, onOpen }: { rows: NamedRow[]; onOpen: (row: NamedRow) => P
     .filter(({ total }) => total > 0)
     .map(({ state, total }) => `${total} ${STATE[state].count}`)
     .join(' · ');
-  const mood = moodOf(rows);
+
+  const bubble = (current: Note): ReactNode => {
+    const common = { mascotRef: buttonRef, leaving, onClose: close };
+    switch (current.kind) {
+      case 'busy':
+        return <VegaBubble key="busy" {...common} look="busy" title={<BusyLine>{current.line}</BusyLine>} />;
+      case 'dream':
+        return <VegaBubble key="dream" {...common} look="dream" title={current.line} />;
+      case 'tickle':
+        return <VegaBubble key="tickle" {...common} look="talk" fadeMs={TICKLE_FADE_MS} title="Hey! That tickles." />;
+      case 'news': {
+        const { look, say } = NEWS[current.row.state]!;
+        return (
+          <VegaBubble
+            key={`news ${rowKey(current.row)} ${current.row.state}`}
+            {...common}
+            look={look}
+            fadeMs={NEWS_FADE_MS}
+            title={(
+              <button type="button" className="line-clamp-3 text-left hover:underline" onClick={() => { close(); void onOpen(current.row); }}>
+                {say(current.row.name)}
+              </button>
+            )}
+          />
+        );
+      }
+      case 'setup':
+        return (
+          <VegaBubble key="setup" {...common} look="talk" label={AGENT_NAME} fadeMs={ASK_FADE_MS} title="I need an AI model first.">
+            <button
+              type="button"
+              onClick={() => { close(); setSettingsOpen(true); }}
+              className="mt-2 self-start rounded-full bg-accent px-3.5 py-1.5 font-semibold text-accent-fg hover:opacity-90"
+            >
+              Set one up
+            </button>
+          </VegaBubble>
+        );
+      case 'ask':
+        return (
+          <VegaBubble
+            key="ask"
+            {...common}
+            look="talk"
+            label={AGENT_NAME}
+            fadeMs={draft.trim() ? undefined : ASK_FADE_MS}
+            title={<p className="line-clamp-3">{current.line}</p>}
+          >
+            <VegaAsk
+              text={draft}
+              onText={setDraft}
+              target={here ?? picked}
+              onTarget={here ? undefined : setPicked}
+              focusOnOpen={current.focus}
+              onSend={() => void send()}
+            />
+          </VegaBubble>
+        );
+      case 'list':
+        return (
+          <VegaBubble key="list" {...common} look="talk" label={`${AGENT_NAME} sessions`} title="Here's what I've got">
+            <ul className="-mx-2 mt-1 max-h-[45dvh] min-h-0 overflow-y-auto overscroll-contain">
+              {rows.map((row) => (
+                <SessionRow
+                  key={rowKey(row)}
+                  row={row}
+                  onOpen={() => {
+                    close();
+                    void onOpen(row);
+                  }}
+                  onDiscard={() => {
+                    close();
+                    setDiscarding(row);
+                  }}
+                />
+              ))}
+            </ul>
+          </VegaBubble>
+        );
+    }
+  };
 
   return (
-    <div
-      ref={rootRef}
-      className={`fixed kb-open:hidden ${open ? 'z-50' : 'z-20'} ${spot ? '' : 'bottom-20 left-4'}`}
-      style={spot ?? undefined}
-    >
-      <button
-        ref={buttonRef}
-        type="button"
-        onClick={toggle}
-        {...dragHandlers}
-        style={{ touchAction: 'none' }}
-        aria-expanded={open}
-        aria-label={`${AGENT_NAME} sessions: ${summary || NOTHING}`}
-        title={summary || NOTHING}
-        className={`relative block size-16 rounded-2xl select-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent ${
-          dragging ? 'cursor-grabbing' : 'cursor-pointer'
-        }`}
+    <>
+      <div
+        ref={rootRef}
+        className={`fixed ${note?.kind === 'ask' ? '' : 'kb-open:hidden'} ${open ? 'z-50' : 'z-20'} ${spot ? '' : 'bottom-20 left-4'}`}
+        style={spot ?? undefined}
       >
-        <Vega mood={mood} carried={dragging} pokes={pokes} />
-        {rows.length > 0 ? (
-          <span
-            aria-hidden="true"
-            className={`absolute top-0 -right-1 flex h-5 min-w-5 items-center justify-center rounded-full px-1 text-xs font-semibold ring-2 ring-bg ${BADGE[mood]}`}
-          >
-            {rows.length}
-          </span>
-        ) : null}
-      </button>
-      {open ? (
-        <div
-          role="dialog"
-          aria-label={`${AGENT_NAME} sessions`}
-          style={list}
-          className="absolute flex flex-col overflow-hidden rounded-xl border border-border bg-surface shadow-xl"
+        <button
+          ref={buttonRef}
+          type="button"
+          onClick={click}
+          {...dragHandlers}
+          style={{ touchAction: 'none' }}
+          aria-expanded={open}
+          aria-label={`${AGENT_NAME} sessions: ${summary || NOTHING}`}
+          title={summary || undefined}
+          className={`relative block size-16 rounded-2xl select-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent ${
+            dragging ? 'cursor-grabbing' : 'cursor-pointer'
+          }`}
         >
-          <p className="shrink-0 border-b border-border px-3 py-2 text-xs text-fg-muted">
-            <span className="font-semibold text-fg">{AGENT_NAME}</span> · {summary || NOTHING}
-          </p>
-          <ul className="min-h-0 overflow-y-auto overscroll-contain p-1 empty:hidden">
-            {rows.map((row) => (
-              <SessionRow
-                key={`${row.ownerType}:${row.ownerId}`}
-                row={row}
-                onOpen={() => {
-                  setList(null);
-                  void onOpen(row);
-                }}
-                onDiscard={() => {
-                  setList(null);
-                  setDiscarding(row);
-                }}
-              />
-            ))}
-          </ul>
-        </div>
-      ) : null}
-      <span role="status" className="sr-only">{summary}</span>
+          <Vega action={action} />
+          {rows.length > 0 ? (
+            <span
+              aria-hidden="true"
+              className={`absolute top-0 -right-1 flex h-5 min-w-5 items-center justify-center rounded-full px-1 text-xs font-semibold ring-2 ring-bg ${BADGE[mood]}`}
+            >
+              {rows.length}
+            </span>
+          ) : null}
+        </button>
+        {shown && bubble(shown)}
+        <span role="status" className="sr-only">{summary}</span>
+      </div>
       <ConfirmDialog
         open={discarding !== null}
         title="Discard draft?"
@@ -228,16 +367,18 @@ function Dock({ rows, onOpen }: { rows: NamedRow[]; onOpen: (row: NamedRow) => P
           setDiscarding(null);
         }}
       />
-    </div>
+      {settingsOpen && <CharacterSettingsPanel isOpen initialTab="ai" onClose={() => setSettingsOpen(false)} />}
+    </>
   );
 }
 
 /** The mascot in the corner, who keeps the list of agent sessions. */
 export function AgentDock(): React.ReactElement | null {
-  const { characterListItems } = useCharacterContext();
-  const { lorebookListItems } = useLorebookContext();
+  const { characterListItems, currentCharacter, settings } = useCharacterContext();
+  const { lorebookListItems, currentLorebook } = useLorebookContext();
   const { pathname } = useLocation();
   const openItem = useOpenVaultItem();
+  const askForNewCard = useAskForNewCard();
   const shown = useMascotShown();
 
   const agentRows = useAgentRows();
@@ -273,5 +414,24 @@ export function AgentDock(): React.ReactElement | null {
 
   // Leaving the studio would throw away a character that is not saved yet.
   if (pathname === '/ai-create' || (!shown && rows.every((row) => row.viewed))) return null;
-  return <Dock rows={rows} onOpen={open} />;
+
+  const chatCharacterId = matchPath('/chat/:characterId/*', pathname)?.params.characterId;
+  const chatCharacter = characterListItems.find(({ id }) => id === chatCharacterId);
+  const card = chatCharacter ?? (pathname === '/' && currentCharacter);
+  const here: AskTarget | null = pathname === '/' && currentLorebook
+    ? { type: 'lorebook', id: currentLorebook.id, name: currentLorebook.name }
+    : card ? { type: 'character', id: card.id, name: card.name } : null;
+
+  return (
+    <Dock
+      rows={rows}
+      onOpen={open}
+      here={here}
+      quiet={chatCharacterId !== undefined}
+      needsModel={!!settings && !applyModelBinding(settings.ai ?? DEFAULT_SETTINGS.ai, settings.agentModel).modelId?.trim()}
+      onAsk={(target, message) => (target
+        ? openItem(target.type, target.id, { showAgent: true, message, onMissing: () => sayItemDeleted(target.type) })
+        : askForNewCard(message))}
+    />
+  );
 }
