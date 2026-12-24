@@ -11,12 +11,14 @@ export interface ReviewOwner {
 
 const keyFor = ({ ownerType, ownerId }: ReviewOwner): [string, string] => [ownerType, ownerId];
 
+export const itemWord = (ownerType: ChatOwnerType) => (ownerType === 'character' ? 'card' : ownerType);
+
 /** For a run or review that finds its item deleted, which only another tab can do. */
 export function sayItemDeleted(ownerType: ChatOwnerType): void {
   showEphemeralToast({
     type: 'error',
     title: 'Nothing was saved',
-    message: `This ${ownerType === 'character' ? 'card' : ownerType} was deleted.`,
+    message: `This ${itemWord(ownerType)} was deleted.`,
   });
 }
 

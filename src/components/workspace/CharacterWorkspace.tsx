@@ -4,10 +4,10 @@
  * @module @components/workspace/CharacterWorkspace
  */
 
-import React, { useState, useEffect, useCallback } from 'react';
+import React, { useState, useEffect, useCallback, useMemo } from 'react';
 import { createPortal } from 'react-dom';
 import { useLocation, useNavigate } from 'react-router-dom';
-import { CharacterAgentChat, useAgentChatRequest, useAgentWorking, type AgentToolTarget } from '../../agent';
+import { AgentChat, characterItem, useAgentChatRequest, useAgentWorking, type AgentToolTarget } from '../../agent';
 import { useCharacterContext, CharacterEditorProvider, useCharacterEditorContext } from '../../context';
 import type { Character, CharacterBook, CharacterSection, CharacterSpec, SectionMeta } from '../../db/characterTypes';
 import { createEmptyCharacterBook, DEFAULT_EXPORT_CHECKLIST } from '../../db/characterTypes';
@@ -76,6 +76,19 @@ import {
 } from 'lucide-react';
 import { ConfirmDeleteDialog } from '../editor/ConfirmDeleteDialog';
 import { PortraitCover } from '../vault/PortraitCover';
+
+const EMPTY_SPEC: CharacterSpec = {
+  name: '',
+  description: '',
+  personality: '',
+  scenario: '',
+  first_mes: '',
+  mes_example: '',
+  system_prompt: '',
+  post_history_instructions: '',
+  alternate_greetings: [],
+  physical_description: '',
+};
 
 interface ToastNotification {
   id: string;
@@ -1004,7 +1017,6 @@ function CharacterWorkspaceInner({
     contextSectionIds,
     customContextMeta,
     aiConfig,
-    agentAiConfig,
     samplerSettings,
     promptSettings,
     isHistoryOpen,
@@ -1017,9 +1029,6 @@ function CharacterWorkspaceInner({
     updateCharacter,
     flushPendingSaves,
     defaultChatPanel,
-    requireAgentReview,
-    agentKeepEdits,
-    agentSkills,
   } = useCharacterEditorContext();
 
   const [agentMode, setAgentMode] = useChatPanelMode(
@@ -1120,26 +1129,6 @@ function CharacterWorkspaceInner({
     : 0;
 
   const currentCharacterId = currentCharacter?.id;
-  const getAgentSpec = useCallback((): CharacterSpec => {
-    return currentCharacter?.data.spec ?? {
-      name: '',
-      description: '',
-      personality: '',
-      scenario: '',
-      first_mes: '',
-      mes_example: '',
-      system_prompt: '',
-      post_history_instructions: '',
-      alternate_greetings: [],
-      physical_description: '',
-    };
-  }, [currentCharacter]);
-
-  const getAgentBook = useCallback((): CharacterBook => {
-    return currentCharacter?.data.characterBook
-      ?? createEmptyCharacterBook(currentCharacter?.name ?? '');
-  }, [currentCharacter]);
-
   const persistAgentCard = useCallback(async (
     build: (latest: { spec: CharacterSpec; book: CharacterBook }) => {
       spec?: CharacterSpec;
@@ -1195,6 +1184,17 @@ function CharacterWorkspaceInner({
   const takeAgentSnapshot = useCallback(async () => {
     if (currentCharacterId) await snapshotCard(currentCharacterId);
   }, [currentCharacterId]);
+
+  const agentItem = useMemo(() => characterItem({
+    id: currentCharacter?.id ?? '',
+    spec: currentCharacter?.data.spec ?? EMPTY_SPEC,
+    book: currentCharacter?.data.characterBook ?? createEmptyCharacterBook(currentCharacter?.name ?? ''),
+    persist: persistAgentCard,
+    getCustomContext: getAgentCustomContext,
+    customContextChars: customContextCharLength,
+    flushDraft: flushAgentCardDraft,
+    takeSnapshot: takeAgentSnapshot,
+  }), [currentCharacter, customContextCharLength, flushAgentCardDraft, getAgentCustomContext, persistAgentCard, takeAgentSnapshot]);
 
   const chatModeSwitch = (
     <ChatModeSwitch
@@ -1399,26 +1399,11 @@ function CharacterWorkspaceInner({
               className="flex h-full min-h-0 w-full flex-col"
             >
               {agentMode ? (
-                <CharacterAgentChat
-                  aiConfig={agentAiConfig}
-                  samplerSettings={samplerSettings}
-                  promptSettings={promptSettings}
-                  getSpec={getAgentSpec}
-                  getBook={getAgentBook}
-                  persist={persistAgentCard}
-                  getCustomContext={getAgentCustomContext}
-                  flushDraft={flushAgentCardDraft}
-                  takeSnapshot={takeAgentSnapshot}
-                  customContextIncluded={customContextIncluded}
-                  customContextCharLength={customContextCharLength}
+                <AgentChat
+                  item={agentItem}
                   headerLeading={chatModeSwitch}
                   onClose={() => setIsChatOpen(false)}
                   onOpenTarget={openAgentTarget}
-                  requireReview={requireAgentReview}
-                  keepEdits={agentKeepEdits}
-                  skills={agentSkills}
-                  chatOwnerType="character"
-                  chatOwnerId={currentCharacter?.id ?? ''}
                 />
               ) : (
                 <AIChatPanel

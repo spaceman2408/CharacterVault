@@ -2,8 +2,10 @@
 import { act, cleanup, renderHook } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { CharacterHostPersist } from '../../../src/agent/hosts/character/createHost';
-import { useCharacterAgent } from '../../../src/agent/ui/useCharacterAgent';
-import { useLorebookAgent } from '../../../src/agent/ui/useLorebookAgent';
+import { characterItem } from '../../../src/agent/items/character';
+import { lorebookItem } from '../../../src/agent/items/lorebook';
+import type { AgentItem } from '../../../src/agent/items/types';
+import { useAgentSession } from '../../../src/agent/ui/useAgentSession';
 import { createEmptyCharacterBook, DEFAULT_SETTINGS, type CharacterBook, type CharacterSpec } from '../../../src/db/characterTypes';
 import { AIService } from '../../../src/services/AIService';
 
@@ -13,14 +15,29 @@ afterEach(() => {
 });
 
 const shared = {
-  aiConfig: { ...DEFAULT_SETTINGS.ai, baseUrl: 'http://concurrent.test/v1', modelId: 'mock', enableStreaming: false },
-  samplerSettings: DEFAULT_SETTINGS.sampler,
-  promptSettings: DEFAULT_SETTINGS.prompts,
+  id: '',
   getCustomContext: async () => null,
+  customContextChars: 0,
   flushDraft: () => undefined,
   takeSnapshot: async () => undefined,
-  chatOwnerId: '',
 };
+
+/** The session a chat runs, with what it would do with a review caught in `stage`. */
+function useItemSession<P>(item: AgentItem<P>, stage: (pending: P) => void) {
+  const session = useAgentSession({
+    aiConfig: { ...DEFAULT_SETTINGS.ai, baseUrl: 'http://concurrent.test/v1', modelId: 'mock', enableStreaming: false },
+    samplerSettings: DEFAULT_SETTINGS.sampler,
+    promptSettings: DEFAULT_SETTINGS.prompts,
+    flushDraft: item.flushDraft,
+    lookupToolNames: item.lookupTools,
+    chatOwnerType: item.type,
+    chatOwnerId: item.id,
+    createHost: () => item.createHost({
+      skills: [], shouldReview: () => false, stage, noteRenumbered: session.noteRenumberedEntries,
+    }),
+  });
+  return session;
+}
 
 /** The model makes one tool call, the user edits while it works, then it finishes. */
 function mockRun(name: string, args: object, userEdits: () => void) {
@@ -42,14 +59,12 @@ describe('saving a run with review off', () => {
     const written: CharacterHostPersist[] = [];
     const onPendingReview = vi.fn();
     mockRun('update_field', { id: 'description', content: 'Agent text.' }, () => { spec = { ...spec, ...userEdit }; });
-    const { result } = renderHook(() => useCharacterAgent({
+    const { result } = renderHook(() => useItemSession(characterItem({
       ...shared,
-      chatOwnerType: 'character',
-      getSpec: () => spec,
-      getBook: () => book,
+      spec,
+      book,
       persist: async (build) => { written.push(build({ spec, book })); return true; },
-      onPendingReview,
-    }));
+    }), onPendingReview));
     await act(() => result.current.handleAsk('Rewrite the description'));
     return { written, onPendingReview };
   }
@@ -82,17 +97,16 @@ describe('saving a run with review off', () => {
     const written: (CharacterBook | null)[] = [];
     const onPendingReview = vi.fn();
     mockRun(tool, args, () => { book = userEdit(book); });
-    const { result } = renderHook(() => useLorebookAgent({
+    const { result } = renderHook(() => useItemSession(lorebookItem({
       ...shared,
-      chatOwnerType: 'lorebook',
+      book,
       getBook: () => book,
       setBook: async (build) => {
         if (gone) return false;
         written.push(build(book));
         return true;
       },
-      onPendingReview,
-    }));
+    }), onPendingReview));
     await act(() => result.current.handleAsk('Go'));
     return { written, onPendingReview, error: result.current.error };
   }
@@ -112,14 +126,12 @@ describe('saving a run with review off', () => {
     const written: CharacterHostPersist[] = [];
     const onPendingReview = vi.fn();
     mockRun('update_greeting', { index: 2, content: 'Agent text.' }, () => { spec = { ...spec, alternate_greetings: ['One'] }; });
-    const { result } = renderHook(() => useCharacterAgent({
+    const { result } = renderHook(() => useItemSession(characterItem({
       ...shared,
-      chatOwnerType: 'character',
-      getSpec: () => spec,
-      getBook: () => createEmptyCharacterBook('World'),
+      spec,
+      book: createEmptyCharacterBook('World'),
       persist: async (build) => { written.push(build({ spec, book: createEmptyCharacterBook('World') })); return true; },
-      onPendingReview,
-    }));
+    }), onPendingReview));
     await act(() => result.current.handleAsk('Rewrite the greeting'));
     expect(written).toEqual([{}]);
     expect(onPendingReview).toHaveBeenCalledOnce();
@@ -141,13 +153,12 @@ describe('saving a run with review off', () => {
     mockRun('update_entry', { id: '1', content: 'Agent text.' }, () => {
       book = { ...book, entries: [{ ...entry, content: 'Mine.' }] };
     });
-    const { result } = renderHook(() => useLorebookAgent({
+    const { result } = renderHook(() => useItemSession(lorebookItem({
       ...shared,
-      chatOwnerType: 'lorebook',
+      book,
       getBook: () => book,
       setBook: async (build) => { written.push(build(book)); return true; },
-      onPendingReview,
-    }));
+    }), onPendingReview));
     await act(() => result.current.handleAsk('Rewrite Harbor'));
     expect(written).toEqual([null]);
     expect(onPendingReview).toHaveBeenCalledOnce();

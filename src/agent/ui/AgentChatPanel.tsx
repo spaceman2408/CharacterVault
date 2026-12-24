@@ -1,6 +1,6 @@
 import { useCallback, useMemo, type ReactNode } from 'react';
 import type { ComposerMention } from '../../components/ai/composerMentions';
-import type { AgentContextUsage } from '../hosts/lorebook/contextUsage';
+import type { AgentContextUsage } from '../hosts/contextUsage';
 import type { UseAgentSessionReturn } from './useAgentSession';
 import { Loader2 } from 'lucide-react';
 import { AIChatView } from '../../components/ai/AIChatView';

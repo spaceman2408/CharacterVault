@@ -3,17 +3,15 @@
  * @module context/CharacterEditorContext
  */
 
-import React, { useState, useCallback, useEffect, useLayoutEffect, useMemo, useRef } from 'react';
+import React, { useState, useCallback, useEffect, useLayoutEffect, useRef } from 'react';
 import type { Character, CharacterBook, CharacterSection, SnapshotMetadata, SnapshotDiffEntry, CustomContextMeta, UpdateCharacterInput } from '../db/characterTypes';
 import type {
   SamplerSettings,
   AIConfig,
   PromptSettings,
-  PromptModelBinding,
   PromptModelMap,
   MacroHighlightSettings,
   RoleplayHighlightSettings,
-  AgentSkill,
   SpellcheckSettings,
   ToolbarConfig,
 } from '../db/characterTypes';
@@ -23,8 +21,6 @@ import {
   CHARACTER_SECTIONS,
   DEFAULT_SPELLCHECK_SETTINGS,
   DEFAULT_MARKDOWN_IMAGE_OPEN_LINKS,
-  DEFAULT_REQUIRE_AGENT_REVIEW,
-  DEFAULT_AGENT_KEEP_EDITS,
   DEFAULT_CREATOR_NOTES_REMOTE_WARNING,
   DEFAULT_MACRO_AUTO_CONVERT,
   EMPTY_CUSTOM_CONTEXT_META,
@@ -32,8 +28,7 @@ import {
   normalizeMacroHighlight,
   normalizeRoleplayHighlight,
 } from '../db/characterTypes';
-import { activeAgentSkills } from '../services/agentSkills';
-import { applyModelBinding, normalizePromptModelMap } from '../services/resolveOperationConfig';
+import { normalizePromptModelMap } from '../services/resolveOperationConfig';
 import { applyMacroHighlightColors } from '../editor/extensions/macroHighlight';
 import { setMacroAutoConvert } from '../editor/extensions/characterMacroHelper';
 import type { SectionMeta } from '../db/characterTypes';
@@ -106,15 +101,6 @@ export default function CharacterEditorProvider({ children, restoreSection }: Ch
   const [defaultChatPanel, setDefaultChatPanel] = useState(() =>
     normalizeDefaultChatPanel(settings?.ui.defaultChatPanel),
   );
-  const [requireAgentReview, setRequireAgentReview] = useState(
-    () => settings?.ui.requireAgentReview ?? DEFAULT_REQUIRE_AGENT_REVIEW,
-  );
-  const [agentKeepEdits, setAgentKeepEdits] = useState(
-    () => settings?.ui.agentKeepEdits ?? DEFAULT_AGENT_KEEP_EDITS,
-  );
-  const [agentSkills, setAgentSkills] = useState<readonly AgentSkill[]>(
-    () => activeAgentSkills(settings),
-  );
   const [creatorNotesRemoteWarning, setCreatorNotesRemoteWarning] = useState(
     () => settings?.ui.creatorNotesRemoteWarning ?? DEFAULT_CREATOR_NOTES_REMOTE_WARNING,
   );
@@ -138,7 +124,6 @@ export default function CharacterEditorProvider({ children, restoreSection }: Ch
   const [promptSettings, setPromptSettings] = useState<PromptSettings>(DEFAULT_SETTINGS.prompts);
   const [promptModels, setPromptModels] = useState<PromptModelMap>({});
   const [toolbarConfig, setToolbarConfig] = useState<ToolbarConfig>(DEFAULT_SETTINGS.toolbar);
-  const [agentModel, setAgentModel] = useState<PromptModelBinding | undefined>(undefined);
   const [isHistoryOpen, setIsHistoryOpen] = useState(false);
   const [isOpeningHistory, setIsOpeningHistory] = useState(false);
   const isOpeningHistoryRef = useRef(false);
@@ -538,13 +523,12 @@ export default function CharacterEditorProvider({ children, restoreSection }: Ch
   // Function to reload settings from database
   const reloadSettings = useCallback(async () => {
     try {
-      const [config, sampler, prompts, models, toolbar, agentBinding, settings, secOrder, secHidden, spell, contextIds] = await Promise.all([
+      const [config, sampler, prompts, models, toolbar, settings, secOrder, secHidden, spell, contextIds] = await Promise.all([
         characterSettingsService.getAISettings(),
         characterSettingsService.getSamplerSettings(),
         characterSettingsService.getPromptSettings(),
         characterSettingsService.getPromptModels(),
         characterSettingsService.getToolbarConfig(),
-        characterSettingsService.getAgentModel(),
         characterSettingsService.getSettings(),
         characterSettingsService.getSectionOrder(),
         characterSettingsService.getHiddenSections(),
@@ -556,7 +540,6 @@ export default function CharacterEditorProvider({ children, restoreSection }: Ch
       setPromptSettings(prompts);
       setPromptModels(models);
       setToolbarConfig(toolbar);
-      setAgentModel(agentBinding);
       setFontSizeState(settings.ui.editorFontSize);
       setSectionOrder(secOrder);
       setHiddenSections(secHidden);
@@ -565,9 +548,6 @@ export default function CharacterEditorProvider({ children, restoreSection }: Ch
         settings.ui.markdownImageOpenLinks ?? DEFAULT_MARKDOWN_IMAGE_OPEN_LINKS,
       );
       setDefaultChatPanel(normalizeDefaultChatPanel(settings.ui.defaultChatPanel));
-      setRequireAgentReview(settings.ui.requireAgentReview ?? DEFAULT_REQUIRE_AGENT_REVIEW);
-      setAgentKeepEdits(settings.ui.agentKeepEdits ?? DEFAULT_AGENT_KEEP_EDITS);
-      setAgentSkills(activeAgentSkills(settings));
       setCreatorNotesRemoteWarning(
         settings.ui.creatorNotesRemoteWarning ?? DEFAULT_CREATOR_NOTES_REMOTE_WARNING,
       );
@@ -917,11 +897,6 @@ export default function CharacterEditorProvider({ children, restoreSection }: Ch
     setPromptModels(normalized);
     void characterSettingsService.savePromptModels(normalized);
   }, []);
-
-  const agentAiConfig = useMemo(
-    () => applyModelBinding(aiConfig, agentModel),
-    [aiConfig, agentModel],
-  );
 
   const createManualSnapshot = useCallback(async (): Promise<ManualSnapshotResult> => {
     const character = currentCharacterRef.current;
@@ -1390,8 +1365,6 @@ export default function CharacterEditorProvider({ children, restoreSection }: Ch
     promptSettings,
     promptModels,
     toolbarConfig,
-    agentModel,
-    agentAiConfig,
     isHistoryOpen,
     isOpeningHistory,
     snapshotMetadata,
@@ -1402,9 +1375,6 @@ export default function CharacterEditorProvider({ children, restoreSection }: Ch
     spellcheck,
     markdownImageOpenLinks,
     defaultChatPanel,
-    requireAgentReview,
-    agentKeepEdits,
-    agentSkills,
     creatorNotesRemoteWarning,
     roleplayHighlight,
     macroHighlight,

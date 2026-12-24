@@ -15,7 +15,7 @@ import {
   PanelRight,
   Settings,
 } from 'lucide-react';
-import { LorebookAgentChat, useAgentChatRequest, useAgentWorking, type AgentToolTarget } from '../../agent';
+import { AgentChat, lorebookItem, useAgentChatRequest, useAgentWorking, type AgentToolTarget } from '../../agent';
 import { useCharacterContext, useLorebookContext } from '../../context';
 import { LorebookEditor } from '../editor/LorebookEditor';
 import { LorebookHistoryModal } from '../history/LorebookHistoryModal';
@@ -43,7 +43,6 @@ import type {
 } from '../../db/characterTypes';
 import {
   createEmptyCharacterBook,
-  DEFAULT_AGENT_KEEP_EDITS,
   DEFAULT_MACRO_AUTO_CONVERT,
   DEFAULT_SETTINGS,
   EMPTY_CUSTOM_CONTEXT_META,
@@ -57,9 +56,7 @@ import { DEFAULT_FONT_SIZE } from '../../editor/extensions/fontSizeControl';
 import { useChatPanelMode } from '../../hooks/useChatPanelMode';
 import { useTavernLorebooks } from '../../hooks/useTavernLorebooks';
 import { useSaveEditorFontSize } from '../../hooks/useSaveEditorFontSize';
-import { activeAgentSkills } from '../../services/agentSkills';
 import { characterSettingsService } from '../../services/CharacterSettingsService';
-import { applyModelBinding } from '../../services/resolveOperationConfig';
 import {
   customContextService,
   formatCustomContextChunk,
@@ -220,10 +217,6 @@ export function LorebookWorkspace(): React.ReactElement {
   const samplerSettings = settings?.sampler ?? DEFAULT_SETTINGS.sampler;
   const promptSettings = settings?.prompts ?? DEFAULT_SETTINGS.prompts;
   const promptModels = settings?.promptModels;
-  const agentAiConfig = useMemo(
-    () => applyModelBinding(aiConfig, settings?.agentModel),
-    [aiConfig, settings?.agentModel],
-  );
   const spellcheck = settings?.ui?.spellcheck;
   const markdownImageOpenLinks = settings?.ui?.markdownImageOpenLinks;
   const roleplayHighlight = useMemo(
@@ -243,9 +236,6 @@ export function LorebookWorkspace(): React.ReactElement {
   useEffect(() => {
     setMacroAutoConvert(macroAutoConvert);
   }, [macroAutoConvert]);
-  const requireAgentReview = settings?.ui?.requireAgentReview ?? false;
-  const agentKeepEdits = settings?.ui?.agentKeepEdits ?? DEFAULT_AGENT_KEEP_EDITS;
-  const agentSkills = activeAgentSkills(settings);
 
   const entryCount = currentLorebook?.book?.entries?.length ?? 0;
   const totalTokens = useMemo(() => {
@@ -487,6 +477,19 @@ export function LorebookWorkspace(): React.ReactElement {
   const takeAgentSnapshot = useCallback(async () => {
     if (openLorebookId) await snapshotLorebook(openLorebookId);
   }, [openLorebookId]);
+
+  const customContextChars = customContextMeta.enabled ? customContextMeta.charLength : 0;
+  const openBook = currentLorebook?.book;
+  const agentItem = useMemo(() => lorebookItem({
+    id: openLorebookId ?? '',
+    book: openBook ?? createEmptyCharacterBook(),
+    getBook: getAgentBook,
+    setBook: setAgentBook,
+    getCustomContext: getAgentCustomContext,
+    customContextChars,
+    flushDraft: flushAgentDraft,
+    takeSnapshot: takeAgentSnapshot,
+  }), [customContextChars, flushAgentDraft, getAgentBook, getAgentCustomContext, openBook, openLorebookId, setAgentBook, takeAgentSnapshot]);
 
   const handleTitleBlur = useCallback(async () => {
     const lorebook = currentLorebookRef.current;
@@ -850,29 +853,11 @@ export function LorebookWorkspace(): React.ReactElement {
           {isChatOpen && (
             <div key={currentLorebook.id} className="flex h-full min-h-0 w-full flex-col">
               {agentMode ? (
-                <LorebookAgentChat
-                  aiConfig={agentAiConfig}
-                  samplerSettings={samplerSettings}
-                  promptSettings={promptSettings}
-                  getBook={getAgentBook}
-                  setBook={setAgentBook}
-                  getCustomContext={getAgentCustomContext}
-                  flushDraft={flushAgentDraft}
-                  takeSnapshot={takeAgentSnapshot}
-                  chatOwnerType="lorebook"
-                  chatOwnerId={currentLorebook.id}
-                  customContextIncluded={
-                    customContextMeta.enabled && customContextMeta.charLength > 0
-                  }
-                  customContextCharLength={
-                    customContextMeta.enabled ? customContextMeta.charLength : 0
-                  }
+                <AgentChat
+                  item={agentItem}
                   headerLeading={chatModeSwitch}
                   onClose={() => setIsChatOpen(false)}
                   onOpenTarget={openAgentTarget}
-                  requireReview={requireAgentReview}
-                  keepEdits={agentKeepEdits}
-                  skills={agentSkills}
                 />
               ) : (
                 <AIChatPanel
