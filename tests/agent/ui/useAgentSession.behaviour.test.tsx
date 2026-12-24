@@ -478,7 +478,7 @@ describe('usage and cost', () => {
     await session.ask('Go');
     const stats = session.now().chatHistory.at(-1)?.stats;
     expect(stats?.agentRun).toMatchObject({ requests: 2, responses: 2, promptTokens: 300, outputTokens: 30 });
-    expect(stats?.modelId).toBe('mock');
+    expect(stats).toMatchObject({ modelId: 'mock', promptTokens: 200 });
     expect(disk.rows().at(-1)?.stats?.agentRun).toMatchObject({ requests: 2, promptTokens: 300 });
   });
 
