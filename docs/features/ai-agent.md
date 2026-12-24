@@ -1,26 +1,26 @@
 # Vega
 
-**Vega** is CharacterVault's AI agent: a chat that **writes** the open character or lorebook. You ask for a fill, a rewrite, or a cut, and it updates the card (or book) itself. Orion only chats: it never changes the card, so copy its text into a field yourself if you want it.
+**Vega** is CharacterVault's AI agent: a chat that **writes** the open character, lorebook, or persona. You ask for a fill, a rewrite, or a cut, and it makes the edits itself. It keeps working [when you leave](#leaving-mid-run), and it can [reach the rest of your vault](#rest-of-vault). Orion only chats: it never changes the card, so copy its text into a field yourself if you want it.
 
 ::: tip
 Vega needs an AI provider, same as Orion. See [AI Setup](/configuration/ai-setup).
 
-It can use the **global** model from **Settings → AI Config**, or its own mapping on **Settings → Vega → Model**. Toolbars and Orion are separate.
+It can use the **global** model from **Settings → AI**, or its own mapping on **Settings → Vega → Model**. Toolbars and Orion are separate.
 :::
 
 ::: warning It writes for real
-When a run finishes, changes land in this card or book — unless [review](#review-edits) is on, in which case they wait for you. A pulsing **Vega writing** label in the workspace header is the cue. Use [Snapshots](/features/snapshots-history) if you need to roll back.
+When a run finishes, changes land in this card or book — unless [review](#review-edits) is on, in which case they wait for you. A pulsing **Vega writing** label in the workspace header is the cue. Use [Snapshots](/features/snapshots-history) if you need to roll back. A persona is never saved for you: you review the changes, then save it in the editor.
 :::
 
 ## Orion vs Vega {#orion-vs-agent}
 
 | | **Orion** | **Vega** |
 | :--- | :--- | :--- |
-| **Job** | Brainstorm, Q&A, drafts in chat | Fill and revise the open card or book |
+| **Job** | Brainstorm, Q&A, drafts in chat | Fill and revise the open card, book, or persona, and reach the rest of your vault |
 | **Writes the card?** | No | Yes, when the run finishes (or after you apply a [review](#review-edits)) |
 | **Context** | Sections you pin, plus optional custom notes | Field and entry catalogs, plus optional custom notes. It reads bodies with tools. |
-| **Model** | Always **Settings → AI Config** | **Settings → Vega → Model**, or AI Config if you leave Default |
-| **Where** | Character workspace and lorebook vault workspace | Same two workspaces, from the robot icon in the chat header |
+| **Model** | Always **Settings → AI** | **Settings → Vega → Model**, or the AI page's model if you leave Default |
+| **Where** | Character workspace and lorebook vault workspace | Same two workspaces, from the robot icon in the chat header, and the persona editor |
 
 You can switch back to Orion at any time with the chat bubble icon next to it. The two chats do not share a thread. Each one is saved on that character or lorebook and comes back when you reopen Ask AI.
 
@@ -52,7 +52,14 @@ The left **AI Context** panel still has [custom context](/features/ai-context#cu
 3. Click **Vega**.
 4. Ask it to add or revise entries in **this** book.
 
-There, Vega does not edit character spec fields. For description, greetings, and the book **on a card**, open Vega on the character.
+To work on a card's own fields and the book **on that card**, open Vega on the character.
+
+### On a persona
+
+1. Open or create a persona in the **Personas** tab.
+2. Click the robot icon at the top of the editor.
+3. Describe who you want to play, or click the people icon to start from a character: **Become a character** adapts that card and copies its portrait, **Create in their world** invents someone new who fits it.
+4. Review the changes, then click **Create persona** or **Save changes** in the editor.
 
 ## What it can write
 
@@ -69,6 +76,12 @@ There, Vega does not edit character spec fields. For description, greetings, and
 
 Same lorebook entry and settings tools as above, for the vault book you have open.
 
+### In a persona {#persona-agent}
+
+Name, title, and description, plus the portrait when you become a character. It always shows you a review first, and nothing reaches the vault until you save in the editor.
+
+**Settings → Vega → Personas** sets a preferred description length and a writing skill to use in every persona request.
+
 ### Character names {#character-names}
 
 Ask for a rename or new characters without giving names, for example *add her two brothers, they grew up in 1920s Kraków*, and Vega picks real names that fit the setting instead of making them up.
@@ -77,7 +90,7 @@ Ask for a rename or new characters without giving names, for example *add her tw
 - It never suggests a name already on the card or in its lorebook.
 - For an invented culture (*a desert clan*, *a forest elf village*) it makes up names that share one sound across the group.
 
-It does this for characters and lorebooks. Give the names yourself if you already have them.
+Give the names yourself if you already have them.
 
 ### Place names {#place-names}
 
@@ -99,7 +112,28 @@ Ask it to check the card or book and it runs read-only reports. Nothing is writt
 
 When Vega sets one of those flags so that an entry can never activate, its write says so too.
 
-### Reading the rest of your vault
+### What it does not write
+
+- Portrait **image** (upload that yourself; only a persona can copy one from its character)
+- The Extensions JSON blob
+- Another character, lorebook, or persona, unless you ask for it and [approve the change](#changing-other-items)
+
+New lorebook entries it adds are **not** pinned into Orion or the AI toolbar. Open the entry **eye** if you want them in that context. They still export on the card or book.
+
+If the character has a [linked library book](/features/lorebook-vault#attach-to-a-character-vault-local), lorebook writes from the character also update that library book when the run finishes.
+
+## The rest of your vault {#rest-of-vault}
+
+From any chat, Vega can also find, read, create, change, and ask to delete your other items.
+
+| | Saved right away? |
+| :--- | :--- |
+| **Read** | Nothing to save |
+| **Create** | Yes, as a new item |
+| **Change** | No, always waits for your review |
+| **Delete** | No, only you can confirm it |
+
+### Reading other items
 
 Vega can find and read your other characters, lorebooks, and personas while it works on the open one. For example: *Liora is Maren's sister. Look at Maren's card and make their looks match.*
 
@@ -140,16 +174,6 @@ Ask Vega to delete a character, lorebook, or persona, such as *Delete the old Ma
 - Vega can't delete the item you have open, or your last persona.
 - Up to 10 items per request.
 
-### What it does not write
-
-- Portrait **image** (upload that yourself)
-- The Extensions JSON blob
-- Another character, lorebook, or persona, unless you ask for it and [approve the change](#changing-other-items)
-
-New lorebook entries it adds are **not** pinned into Orion or the AI toolbar. Open the entry **eye** if you want them in that context. They still export on the card or book.
-
-If the character has a [linked library book](/features/lorebook-vault#attach-to-a-character-vault-local), lorebook writes from the character also update that library book when the run finishes.
-
 ## Custom context
 
 Optional source notes (world bible, outline, paste dump) live in **AI Context → Custom**. Enable the block if you want Vega to treat it as material. It is still vault-local: not on the PNG/JSON card, not in SillyTavern fields.
@@ -172,7 +196,7 @@ Three skills come with the app:
 | **Lorebook Entries** | Adding lorebook entries or revising their keys or bodies |
 | **Cut AI Slop** | Cleaning up, de-slopping, or tightening prose in the card or book |
 
-Skills are settings, not part of a card. They work for characters and lorebooks, they stay in this browser, and they are included in a [settings backup](/configuration/ai-setup#backup-tab).
+Skills are settings, not part of a card. They work for characters, lorebooks, and personas, they stay in this browser, and they are included in a [settings backup](/configuration/ai-setup#backup-tab).
 
 ### Managing skills
 
@@ -194,7 +218,7 @@ Open **Settings → Vega → Skills**.
 
 - The **when to use** line decides when Vega loads the skill, so make it specific: *Use when writing or revising alternate greetings* works better than *Greetings*.
 - Write the instructions as steps and rules, with a short example if it helps. Keep them to one task.
-- You can tell Vega which tool to use, for example *read_field description before writing*. **Tools glossary**, under the skill list, lists every tool Vega can call with a one-line summary. Click a name to copy it. Tools marked **Card only** or **Lorebook only** only exist there.
+- You can tell Vega which tool to use, for example *read_field description before writing*. **Tools glossary**, under the skill list, lists every tool Vega can call with a one-line summary. Click a name to copy it. A tag beside a tool shows where it works.
 
 ## How a run works
 
@@ -267,6 +291,8 @@ Turn him off in **Settings → Appearance → Mascot**. He still appears while V
 - Deleting an item stops its run first. The confirm tells you when one is going.
 - An item can only have one run at a time. In a second browser tab, its chat says **Working in another tab** until the run ends. If the item is open in both tabs, the result waits for review.
 
+**On a phone,** switching apps or locking the screen cuts Vega off from the internet. The run waits and carries on when you come back. If the phone closes the tab to save memory, the run is lost, as with a refresh.
+
 A run only writes when it finishes. So refreshing or closing the browser tab while any run is going makes the browser ask first.
 
 A waiting review is saved with the chat. You can refresh, close the browser, or go elsewhere in the app, and it is still there when you come back to that card, lorebook, or persona. Deleting the item deletes its review too. This also works for a persona you have not created yet; what you typed since the run started is only kept until you refresh.
@@ -277,7 +303,7 @@ If you refresh mid-run anyway, those edits are lost. When you reopen the chat, t
 
 Vega chat shows estimated tokens for catalogs, custom context, and the live prompt while a run is going. Lookup reads (full field or entry bodies) count in that live number, then drop out of the transcript so the thread does not keep those bodies.
 
-Idle, the meter is catalogs + custom context + what is still in the chat. Raise **Settings → Sampler → Context Length** if large books run close to the limit.
+Idle, the meter is catalogs + custom context + what is still in the chat. Raise **Settings → AI → Sampler → Context length** if large books run close to the limit.
 
 The estimate counts the tool definitions Vega sends. Vega runs with a context length of at least 64,000 tokens even when the sampler is set lower, so a small window no longer leaves Vega no room for its own reads. See [Prompt caching](#prompt-caching).
 
@@ -291,7 +317,7 @@ A Vega run resends the same prompt on every turn, so the provider can read most 
 - **One prefix per run**: when a run outgrows its input budget, the oldest exchanges are dropped down to 75% of it and that cut is kept, so the next turn appends to the same prefix instead of moving it every turn.
 - **Hit or miss**: the info button on a Vega reply shows **Cache: hit (10,400 tokens)** or **Cache: miss** when the host reports its counts. A host that does not report them shows nothing.
 - **Tools count**: the tool definitions are part of the token estimate, so the [context meter](#context-meter) and the trimming behind it match what is actually sent.
-- **64K floor**: Vega runs with a context length of at least 64,000 tokens, even when **Settings → Sampler → Context Length** is lower. Below that, the system prompt and the tools alone eat the budget and Vega forgets what it already read.
+- **64K floor**: Vega runs with a context length of at least 64,000 tokens, even when **Settings → AI → Sampler → Context length** is lower. Below that, the system prompt and the tools alone eat the budget and Vega forgets what it already read.
 
 On OpenRouter, **Always use Exacto for Vega** can switch hosts partway through a run, which loses cache hits. Pin a host or set **Host priority** to **Cheapest** when cache hits matter more. See [AI Setup → Exacto and Vega](/configuration/ai-setup#exacto-and-the-agent).
 
@@ -303,19 +329,19 @@ The info button (i) on the last Vega reply of a run shows **Run so far** with th
 
 On **Settings → Vega**, **Model** uses the same picker as toolbar ops:
 
-- **Default (AI Config)** to keep the global model
+- **Default** to keep the global model
 - Or pick an endpoint you already configured and a model id
 - Or pick a [saved preset](/configuration/ai-setup#saved-presets) under **Saved**, which sets both
 
-Keys stay on **AI Config**. The mapping applies as soon as it saves. Characters and lorebooks share this one mapping.
+Keys stay in **Settings → AI**. The mapping applies as soon as it saves. Characters, lorebooks, and personas share it.
 
 Vega is **not** Orion with extra buttons. It has to emit valid tool calls, often several in a row. A model that chats well can still fail here.
 
-Point Vega at a **current tool-calling / agentic** model. Leave a cheap chat model on **AI Config** for Orion and Fix if you want; do not make Vega use that same model.
+Point Vega at a **current tool-calling / agentic** model. Leave a cheap chat model on the **AI** page for Orion and Fix if you want; do not make Vega use that same model.
 
 On **OpenRouter**, Vega tool calls already go to the hosts with the most reliable tool calls (Auto Exacto) unless you set a host priority. To keep that with a host priority set, and for the prompt-caching trade-off, see [AI Setup → Exacto and Vega](/configuration/ai-setup#exacto-and-the-agent).
 
-See [AI Setup → Prompts Tab](/configuration/ai-setup#prompts-tab). If tool calls fail, see [Troubleshooting](#troubleshooting).
+If tool calls fail, see [Troubleshooting](#troubleshooting).
 
 ## Limits (per run)
 
@@ -331,6 +357,9 @@ If a job is huge, send a second ask for the rest.
 | Tool calls in one model reply | 24 |
 | Loop turns | 32 |
 | Find-and-replace across the card or book | 10 |
+| Other items created | 10 |
+| Other items changed | 10 |
+| Delete requests | 10 |
 
 A run that reaches the loop-turn cap stops with a note and a **Continue** button. Continue starts a new run that picks up where it left off.
 
@@ -343,9 +372,9 @@ By default Vega applies writes when the run finishes. To inspect them first:
 1. Open **Settings → Vega**.
 2. Enable **Review Vega's edits before applying**. It saves automatically.
 
-A shield icon in the chat header shows while this is on. Characters and lorebooks share the same preference.
+A shield icon in the chat header shows while this is on. Characters and lorebooks share the same preference. Personas and [other items](#changing-other-items) are always reviewed, whatever this is set to.
 
-When a run that changed something finishes, **Review Vega's edits** opens instead of writing:
+When a run that changed something finishes, **Review Vega's edits** opens instead of writing. If you have gone elsewhere in the app, it waits until you come back. A review of several items groups them by item.
 
 - Each field, greeting, and lorebook change is a row with an **Original / Vega** diff and `+added` / `−removed` word counts. On wider screens the two sides sit next to each other, aligned line by line; on phones the diff is one inline column. Reworded lines highlight only the words that changed. Runs of unchanged lines fold behind **Show N unchanged lines**. Lines that changed too much, and very long texts, show as whole removed and added lines.
 - Greeting changes are labeled: an added greeting shows as **New alternate greeting** with an empty **Original**, a deleted one as **Deleted alternate greeting**, and a **Greetings list** rewrite shows per-greeting blocks with `+N` / `−N` greeting counts and **New** / **Removed** badges. When editing a Greetings list change, separate greetings with a line containing only `---`, or a longer dash line when a greeting already has a `---` scene break. The hint under the box shows which.
@@ -433,7 +462,7 @@ Vega output is **not** capped by the Sampler **Max Tokens** slider; raising that
 
 ### Context meter is full / prompt too long
 
-Raise **Settings → Sampler → Context Length**. Huge books plus custom context plus a long thread will crowd the window. Start **New chat** if the thread is old; the card stays as last written. Lookup bodies count in the live meter, then drop out.
+Raise **Settings → AI → Sampler → Context length**. Huge books plus custom context plus a long thread will crowd the window. Start **New chat** if the thread is old; the card stays as last written. Lookup bodies count in the live meter, then drop out.
 
 ### Changes never appear in the editor
 
@@ -453,7 +482,7 @@ The character must have a [linked library book](/features/lorebook-vault#attach-
 
 - [AI Assistant Orion](/features/ai-assistant) (chat that does not write the card)
 - [AI Context Panel](/features/ai-context)
-- [Configure Vega's model](/configuration/ai-setup#prompts-tab)
+- [Configure Vega's model](/configuration/ai-setup#agent-model)
 - [Snapshots & Rollback](/features/snapshots-history)
 - [Greetings Editor](/features/greetings-editor)
 - [Lorebook Editor](/features/lorebook-editor)
