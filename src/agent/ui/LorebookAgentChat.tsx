@@ -25,7 +25,9 @@ import { LOREBOOK_LOOKUP_TOOLS } from './notices';
 import { lorebookMentions, skillMentions } from './mentions';
 import { lorebookSuggestions } from './suggestions';
 import type { AgentToolTarget } from './types';
+import { useWorkingInAnotherTab } from './useAgentWorking';
 import { useLeaveWarning } from './useLeaveWarning';
+import { sayItemDeleted } from '../../services/agentReviewStore';
 import { usePendingReview } from './usePendingReview';
 import { useLorebookAgent, type SetAgentBook } from './useLorebookAgent';
 
@@ -43,7 +45,6 @@ export interface LorebookAgentChatProps {
   headerLeading?: ReactNode;
   headerActions?: ReactNode;
   onClose?: () => void;
-  onRunningChange?: (running: boolean) => void;
   onOpenTarget?: (target: AgentToolTarget) => void;
   requireReview?: boolean;
   keepEdits?: boolean;
@@ -70,7 +71,6 @@ export function LorebookAgentChat({
   headerLeading,
   headerActions,
   onClose,
-  onRunningChange,
   title = 'Lorebook agent',
   emptyBody = 'Ask it to build or extend this book from custom context. It can add entries directly. Use Snapshots if you need to roll back.',
   contextEmptyHint = 'Custom context is optional. Enable it in the lorebook sidebar to give the agent source notes.',
@@ -107,7 +107,6 @@ export function LorebookAgentChat({
     takeSnapshot,
     shouldReview,
     onPendingReview: handlePendingReview,
-    onRunningChange,
     chatOwnerType,
     chatOwnerId,
     keepEditsInContext: keepEdits,
@@ -118,6 +117,7 @@ export function LorebookAgentChat({
     holdRunRef.current = holdRunForReview;
   }, [holdRunForReview]);
   useLeaveWarning(session.isProcessing || unsaved);
+  const elsewhere = useWorkingInAnotherTab(chatOwnerType, chatOwnerId, session.reload);
 
   const latestBook = getBook();
   const reviewChanges = useMemo(
@@ -133,11 +133,16 @@ export function LorebookAgentChat({
         await takeSnapshot();
         const renumbered = new Map<number, number>();
         let stale = false;
-        await setBook((latest) => {
+        const saved = await setBook((latest) => {
           renumbered.clear();
           stale = reviewIsStale(reviewChanges, reviewLorebookChanges(review, latest), decisions);
           return stale ? null : applyLorebookReview(review, decisions, latest, renumbered);
         });
+        if (!saved) {
+          sayItemDeleted('lorebook');
+          settle();
+          return;
+        }
         // The open review now shows the newer text, so the user can decide again.
         if (stale) return;
         noteRenumberedEntries(renumbered);
@@ -223,6 +228,7 @@ export function LorebookAgentChat({
       requireReview={requireReview}
       pendingCount={reviewChanges.length}
       reviewOpen={reviewOpen}
+      elsewhere={elsewhere}
       openReview={() => setReviewOpen(true)}
       lookupTools={LOREBOOK_LOOKUP_TOOLS}
       emptySuggestions={lorebookSuggestions(getBook(), customContextIncluded)}

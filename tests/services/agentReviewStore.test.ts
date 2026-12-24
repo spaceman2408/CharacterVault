@@ -45,4 +45,14 @@ describe('waiting reviews', () => {
     expect(saved).toBe(false);
     expect(showEphemeralToast).toHaveBeenCalledWith(expect.objectContaining({ title: 'Review not saved' }));
   });
+
+  it('drops one for an item that was deleted, and says so', async () => {
+    vi.spyOn(characterDb, 'transaction').mockImplementation((async (...args: unknown[]) => (args.at(-1) as () => Promise<void>)()) as never);
+    vi.spyOn(characterDb.characters, 'where').mockReturnValue({ equals: () => ({ count: async () => 0 }) } as never);
+    const put = vi.spyOn(characterDb.agentReviews, 'put').mockResolvedValue(undefined as never);
+    const saved = await reviewStore.save({ ownerType: 'character', ownerId: 'x', id: 'r', createdAt: '', items: [] });
+    expect(saved).toBe(true);
+    expect(put).not.toHaveBeenCalled();
+    expect(showEphemeralToast).toHaveBeenCalledWith(expect.objectContaining({ message: 'This card was deleted.' }));
+  });
 });

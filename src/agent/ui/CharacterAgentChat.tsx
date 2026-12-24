@@ -31,7 +31,9 @@ import { LiveSpeech } from './LiveSpeech';
 import { LiveThinking } from './LiveThinking';
 import {
   CHARACTER_LOOKUP_TOOLS,
+  agentNewChatMessage,
   CONTINUE_MESSAGE,
+  WORKING_ELSEWHERE_HINT,
   interruptedRunMessageIds,
   messageNotices,
   shouldRenderAgentMessage,
@@ -46,7 +48,9 @@ import { characterMentions, skillMentions } from './mentions';
 import { characterSuggestions } from './suggestions';
 import type { AgentToolTarget } from './types';
 import { useCharacterAgent, type PersistAgentCard } from './useCharacterAgent';
+import { useWorkingInAnotherTab } from './useAgentWorking';
 import { useLeaveWarning } from './useLeaveWarning';
+import { sayItemDeleted } from '../../services/agentReviewStore';
 import { usePendingReview } from './usePendingReview';
 
 export interface CharacterAgentChatProps {
@@ -64,7 +68,6 @@ export interface CharacterAgentChatProps {
   headerLeading?: ReactNode;
   headerActions?: ReactNode;
   onClose?: () => void;
-  onRunningChange?: (running: boolean) => void;
   onOpenTarget?: (target: AgentToolTarget) => void;
   requireReview?: boolean;
   keepEdits?: boolean;
@@ -88,7 +91,6 @@ export function CharacterAgentChat({
   headerLeading,
   headerActions,
   onClose,
-  onRunningChange,
   onOpenTarget,
   requireReview = false,
   keepEdits = false,
@@ -122,7 +124,6 @@ export function CharacterAgentChat({
     takeSnapshot,
     shouldReview,
     onPendingReview: handlePendingReview,
-    onRunningChange,
     chatOwnerType,
     chatOwnerId,
     keepEditsInContext: keepEdits,
@@ -133,6 +134,7 @@ export function CharacterAgentChat({
     holdRunRef.current = holdRunForReview;
   }, [holdRunForReview]);
   useLeaveWarning(session.isProcessing || unsaved);
+  const elsewhere = useWorkingInAnotherTab(chatOwnerType, chatOwnerId, session.reload);
 
   const latestSpec = getSpec();
   const latestBook = getBook();
@@ -149,11 +151,16 @@ export function CharacterAgentChat({
         await takeSnapshot();
         const renumbered = new Map<number, number>();
         let stale = false;
-        await persist((latest) => {
+        const saved = await persist((latest) => {
           renumbered.clear();
           stale = reviewIsStale(reviewChanges, reviewCharacterChanges(review, latest), decisions);
           return stale ? {} : applyCharacterReview(review, decisions, latest, renumbered);
         });
+        if (!saved) {
+          sayItemDeleted('character');
+          settle();
+          return;
+        }
         // The open review now shows the newer text, so the user can decide again.
         if (stale) return;
         noteRenumberedEntries(renumbered);
@@ -384,9 +391,10 @@ export function CharacterAgentChat({
       contextLabels={contextLabels}
       contextEmptyHint="Custom context is optional. Enable it in the AI Context panel to give the agent source notes."
       composerHint="Stop, then Send to retry · Writes go into this card"
-      composerDisabled={hasPendingReview}
-      composerDisabledPlaceholder="Pending agent writes. Accept or reject via the yellow Review button…"
-      composerDisabledHint="Review pending. Accept or reject via the yellow Review button above"
+      composerDisabled={hasPendingReview || elsewhere}
+      composerDisabledPlaceholder={elsewhere ? WORKING_ELSEWHERE_HINT : 'Pending agent writes. Accept or reject via the yellow Review button…'}
+      composerDisabledHint={elsewhere ? WORKING_ELSEWHERE_HINT : 'Review pending. Accept or reject via the yellow Review button above'}
+      newChatMessage={agentNewChatMessage(session.isProcessing)}
       headerLeading={headerLeading}
       headerActions={
         <>

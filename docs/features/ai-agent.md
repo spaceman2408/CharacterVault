@@ -206,7 +206,7 @@ The thread is stored in the browser with the vault. Long threads keep a small wi
 
 - **Stop** (square while it is working) cancels the current run. Writes that already finished in that run still flush.
 - **Send** with an empty box retries the last request (same as the composer hint).
-- **New chat** asks first, then clears the saved thread for this panel only. The card stays as last written. Closing the panel or leaving the card keeps the conversation. It is hidden while a review is pending.
+- **New chat** asks first, then clears the saved thread for this panel only. The card stays as last written. If the Agent is working, it stops and nothing from that run is saved. Closing the panel or leaving the card keeps the conversation. It is hidden while a review is pending.
 - While a review is pending, the composer is disabled. Apply or discard the proposal first.
 - **Edit** (the pencil on your last message) puts its text back in the box. Nothing is removed until you send; then that message and the replies after it are replaced. The **×** cancels and keeps the chat as it was.
 - Delete a message to trim from that point; you cannot edit or delete while a run is in progress.
@@ -216,11 +216,17 @@ If you Stop while it is still thinking, Send is available again so you can retry
 
 ### Leaving mid-run {#leaving-mid-run}
 
-A run only writes when it finishes. So refreshing or closing the tab while a run is going makes the browser ask first, even with the tab in the background.
+On a card or lorebook, the Agent keeps working when you close the panel, switch to Orion, open something else, or go back to the library. Come back any time to watch it, or to find it finished. Several items can be worked on at once. A persona run still stops when you close the persona editor.
+
+- If you both changed the same thing, the run waits for [review](#review-edits) when you return.
+- Deleting an item stops its run first. The confirm tells you when one is going.
+- An item can only have one run at a time. In a second browser tab, its chat says **Working in another tab** until the run ends. If the item is open in both tabs, the result waits for review.
+
+A run only writes when it finishes. So refreshing or closing the browser tab while any run is going makes the browser ask first.
 
 A waiting review is saved with the chat. You can refresh, close the browser, or go elsewhere in the app, and it is still there when you come back to that card, lorebook, or persona. Deleting the item deletes its review too. The review of a persona you have not created yet is not kept.
 
-If you refresh mid-run anyway, those edits are lost. When you reopen the chat, that run says **Interrupted by leaving or refreshing the page**. Its write lines show struck through as **Not saved**, and the Agent is told nothing from that run landed. Ask again to redo the work.
+If you refresh mid-run anyway, those edits are lost. When you reopen the chat, that run says **Interrupted before it finished**. Its write lines show struck through as **Not saved**, and the Agent is told nothing from that run landed. Ask again to redo the work.
 
 ## Context meter
 

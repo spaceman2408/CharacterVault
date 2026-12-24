@@ -7,7 +7,7 @@
 import React, { useState, useEffect, useCallback } from 'react';
 import { createPortal } from 'react-dom';
 import { useLocation, useNavigate } from 'react-router-dom';
-import { CharacterAgentChat, type AgentToolTarget } from '../../agent';
+import { CharacterAgentChat, useAgentWorking, type AgentToolTarget } from '../../agent';
 import { useCharacterContext, CharacterEditorProvider, useCharacterEditorContext } from '../../context';
 import type { Character, CharacterBook, CharacterSection, CharacterSpec, SectionMeta } from '../../db/characterTypes';
 import { createEmptyCharacterBook, DEFAULT_EXPORT_CHECKLIST } from '../../db/characterTypes';
@@ -1106,7 +1106,7 @@ function CharacterWorkspaceInner({
     if (activeSection !== 'lorebook') setLorebookFocusEntry(null);
     if (activeSection !== 'alternate_greetings') setGreetingFocus(null);
   }, [activeSection]);
-  const [agentRunning, setAgentRunning] = useState(false);
+  const agentRunning = useAgentWorking('character', currentCharacter?.id);
 
   const customContextIncluded =
     customContextMeta.enabled && customContextMeta.charLength > 0;
@@ -1141,7 +1141,7 @@ function CharacterWorkspaceInner({
       book?: CharacterBook;
     },
   ) => {
-    if (currentCharacterId) await saveCard(currentCharacterId, build);
+    return currentCharacterId ? saveCard(currentCharacterId, build) : false;
   }, [currentCharacterId]);
 
   const getAgentCustomContext = useCallback(async (): Promise<string | null> => {
@@ -1408,7 +1408,6 @@ function CharacterWorkspaceInner({
                   customContextCharLength={customContextCharLength}
                   headerLeading={chatModeSwitch}
                   onClose={() => setIsChatOpen(false)}
-                  onRunningChange={setAgentRunning}
                   onOpenTarget={openAgentTarget}
                   requireReview={requireAgentReview}
                   keepEdits={agentKeepEdits}

@@ -47,7 +47,7 @@ describe('saving a run with review off', () => {
       chatOwnerType: 'character',
       getSpec: () => spec,
       getBook: () => book,
-      persist: async (build) => { written.push(build({ spec, book })); },
+      persist: async (build) => { written.push(build({ spec, book })); return true; },
       onPendingReview,
     }));
     await act(() => result.current.handleAsk('Rewrite the description'));
@@ -69,6 +69,70 @@ describe('saving a run with review off', () => {
     }));
   });
 
+  it('compares with a snapshot you rolled back to', async () => {
+    const rolledBack = await runCard({ description: 'From the snapshot.', scenario: 'Old plot.' });
+    expect(rolledBack.written).toEqual([{}]);
+    expect(rolledBack.onPendingReview).toHaveBeenCalledOnce();
+  });
+
+  const entry = { id: 1, comment: 'Harbor', keys: ['harbor'], content: 'Original.', enabled: true, extensions: {} };
+
+  async function runBook(tool: string, args: object, userEdit: (book: CharacterBook) => CharacterBook, gone = false) {
+    let book: CharacterBook = { ...createEmptyCharacterBook('World'), entries: [entry] };
+    const written: (CharacterBook | null)[] = [];
+    const onPendingReview = vi.fn();
+    mockRun(tool, args, () => { book = userEdit(book); });
+    const { result } = renderHook(() => useLorebookAgent({
+      ...shared,
+      chatOwnerType: 'lorebook',
+      getBook: () => book,
+      setBook: async (build) => {
+        if (gone) return false;
+        written.push(build(book));
+        return true;
+      },
+      onPendingReview,
+    }));
+    await act(() => result.current.handleAsk('Go'));
+    return { written, onPendingReview, error: result.current.error };
+  }
+
+  it.each([
+    ['you deleted the entry it edited', 'update_entry', { id: '1', content: 'Agent text.' }, (book: CharacterBook) => ({ ...book, entries: [] })],
+    ['it deleted the entry you edited', 'delete_entry', { id: '1' }, (book: CharacterBook) => ({ ...book, entries: [{ ...entry, content: 'Mine.' }] })],
+    ['the whole lorebook was replaced', 'update_entry', { id: '1', content: 'Agent text.' }, () => ({ ...createEmptyCharacterBook('New'), entries: [{ ...entry, content: 'From SillyTavern.' }] })],
+  ])('waits for review when %s', async (_, tool, args, userEdit) => {
+    const { written, onPendingReview } = await runBook(tool, args, userEdit);
+    expect(written).toEqual([null]);
+    expect(onPendingReview).toHaveBeenCalledOnce();
+  });
+
+  it('waits for review when you deleted the greeting it edited', async () => {
+    let spec = { name: 'Aria', description: '', scenario: '', first_mes: 'Hi', alternate_greetings: ['One', 'Two'] } as unknown as CharacterSpec;
+    const written: CharacterHostPersist[] = [];
+    const onPendingReview = vi.fn();
+    mockRun('update_greeting', { index: 2, content: 'Agent text.' }, () => { spec = { ...spec, alternate_greetings: ['One'] }; });
+    const { result } = renderHook(() => useCharacterAgent({
+      ...shared,
+      chatOwnerType: 'character',
+      getSpec: () => spec,
+      getBook: () => createEmptyCharacterBook('World'),
+      persist: async (build) => { written.push(build({ spec, book: createEmptyCharacterBook('World') })); return true; },
+      onPendingReview,
+    }));
+    await act(() => result.current.handleAsk('Rewrite the greeting'));
+    expect(written).toEqual([{}]);
+    expect(onPendingReview).toHaveBeenCalledOnce();
+  });
+
+  it('says so when the item was deleted in another tab', async () => {
+    const { written, onPendingReview, error } = await runBook('update_entry', { id: '1', content: 'Agent text.' }, (book) => book, true);
+    expect(written).toEqual([]);
+    expect(onPendingReview).not.toHaveBeenCalled();
+    expect(error).toContain('was deleted');
+    expect(document.body.textContent).toContain('Nothing was saved');
+  });
+
   it('opens a review when the user edited the same lorebook entry text', async () => {
     const entry = { id: 1, comment: 'Harbor', keys: ['harbor'], content: 'Original.', enabled: true, extensions: {} };
     let book: CharacterBook = { ...createEmptyCharacterBook('World'), entries: [entry] };
@@ -81,7 +145,7 @@ describe('saving a run with review off', () => {
       ...shared,
       chatOwnerType: 'lorebook',
       getBook: () => book,
-      setBook: async (build) => { written.push(build(book)); },
+      setBook: async (build) => { written.push(build(book)); return true; },
       onPendingReview,
     }));
     await act(() => result.current.handleAsk('Rewrite Harbor'));

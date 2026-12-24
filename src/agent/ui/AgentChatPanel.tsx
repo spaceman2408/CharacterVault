@@ -12,7 +12,9 @@ import { AgentReviewStatus } from './AgentReviewStatus';
 import { LiveSpeech } from './LiveSpeech';
 import { LiveThinking } from './LiveThinking';
 import {
+  agentNewChatMessage,
   CONTINUE_MESSAGE,
+  WORKING_ELSEWHERE_HINT,
   interruptedRunMessageIds,
   messageNotices,
   shouldRenderAgentMessage,
@@ -45,12 +47,14 @@ interface AgentChatPanelProps {
   mentionOptions: () => ComposerMention[];
   busyLabel: string;
   onSuggestion?: (text: string) => void;
+  /** Another tab is working on this item. */
+  elsewhere?: boolean;
 }
 
 export function AgentChatPanel({
   session, title, emptyBody, contextLabels, contextEmptyHint, composerHint, contextUsage,
   headerLeading, headerActions, onClose, onOpenTarget, showReasoning, requireReview,
-  pendingCount, reviewOpen, openReview, lookupTools, emptySuggestions, mentionOptions, busyLabel, onSuggestion,
+  pendingCount, reviewOpen, openReview, lookupTools, emptySuggestions, mentionOptions, busyLabel, onSuggestion, elsewhere = false,
 }: AgentChatPanelProps) {
   const review = pendingCount > 0;
   const handleAskGuarded = useCallback(
@@ -212,9 +216,10 @@ export function AgentChatPanel({
       contextLabels={contextLabels}
       contextEmptyHint={contextEmptyHint}
       composerHint={composerHint}
-      composerDisabled={review}
-      composerDisabledPlaceholder="Pending agent writes. Accept or reject via the yellow Review button…"
-      composerDisabledHint="Review pending. Accept or reject via the yellow Review button above"
+      composerDisabled={review || elsewhere}
+      composerDisabledPlaceholder={elsewhere ? WORKING_ELSEWHERE_HINT : 'Pending agent writes. Accept or reject via the yellow Review button…'}
+      composerDisabledHint={elsewhere ? WORKING_ELSEWHERE_HINT : 'Review pending. Accept or reject via the yellow Review button above'}
+      newChatMessage={agentNewChatMessage(session.isProcessing)}
       headerLeading={headerLeading}
       headerActions={
         <>

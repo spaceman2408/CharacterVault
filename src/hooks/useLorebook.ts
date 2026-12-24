@@ -10,6 +10,8 @@ import type {
   UpdateVaultLorebookInput,
   VaultLorebook,
 } from '../db/characterTypes';
+import { discardAgentRun } from '../agent/session/sessions';
+import { dropPendingChatWritesForOwner, pendingChatWritesForOwner } from '../services/ChatHistoryService';
 import { LOREBOOKS_CHANGED } from '../services/companion/lorebooks';
 import { bookUpdateInput, lorebookService } from '../services/LorebookService';
 import { queueSave, subscribeSaves } from '../services/itemSaves';
@@ -147,7 +149,11 @@ export function useLorebook(): [LorebookResult, LorebookOperations] {
   }, [dropLorebookPayload]);
 
   const deleteLorebook = useCallback(async (id: string) => {
+    const agentRunGone = await discardAgentRun('lorebook', id);
+    await pendingChatWritesForOwner('lorebook', id);
     await lorebookService.delete(id);
+    agentRunGone();
+    dropPendingChatWritesForOwner('lorebook', id);
     if (currentLorebookId === id) {
       dropLorebookPayload();
     }

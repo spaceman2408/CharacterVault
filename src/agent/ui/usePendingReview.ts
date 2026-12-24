@@ -2,6 +2,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import type { ChatOwnerType } from '../../db/characterTypes';
 import { generateMessageId } from '../../components/ai/utils';
 import { reviewStore } from '../../services/agentReviewStore';
+import { dropHeldReview, heldReview, holdReview, subscribeHeldReviews } from '../session/heldReviews';
 
 export interface PendingReview<T> {
   review: T | null;
@@ -42,6 +43,25 @@ export function usePendingReview<T>(
   useEffect(() => {
     if (!ownerId) return;
     const owner = { ownerType, ownerId };
+    const showHeld = (open: boolean) => {
+      const held = heldReview(owner);
+      if (!held) return;
+      if (held.id === currentRef.current?.id) {
+        currentRef.current.saved = held.saved;
+        setUnsaved(!held.saved);
+        return;
+      }
+      if (!hasChangesRef.current(held.payload as T)) {
+        dropHeldReview(owner);
+        return;
+      }
+      currentRef.current = { id: held.id, saved: held.saved };
+      setReview(held.payload as T);
+      setOpen(open);
+      setUnsaved(!held.saved);
+    };
+    showHeld(false);
+    const stopHeld = subscribeHeldReviews(() => showHeld(true));
     const stop = reviewStore.watch(owner, (row) => {
       const current = currentRef.current;
       if (!row) {
@@ -51,9 +71,11 @@ export function usePendingReview<T>(
       }
       if (row.id === current?.id) {
         current.saved = true;
+        setUnsaved(false);
         return;
       }
       const payload = row.items[0]?.payload as T | undefined;
+      if (current && !current.saved) return;
       if (payload === undefined || !hasChangesRef.current(payload)) {
         void reviewStore.clear(owner);
         return;
@@ -63,35 +85,26 @@ export function usePendingReview<T>(
       setUnsaved(false);
     });
     return () => {
+      stopHeld();
       stop();
       drop();
     };
   }, [drop, ownerId, ownerType]);
 
   const hold = useCallback(async (payload: T) => {
-    const id = generateMessageId();
-    currentRef.current = { id, saved: false };
+    if (ownerId) return holdReview(ownerType, ownerId, payload);
+    currentRef.current = { id: generateMessageId(), saved: false };
     setReview(payload);
     setOpen(true);
     setUnsaved(true);
-    if (!ownerId) return false;
-    const saved = await reviewStore.save({
-      ownerType,
-      ownerId,
-      id,
-      createdAt: new Date().toISOString(),
-      items: [{ type: ownerType, id: ownerId, payload }],
-    });
-    if (saved && currentRef.current?.id === id) {
-      currentRef.current.saved = true;
-      setUnsaved(false);
-    }
-    return saved;
+    return false;
   }, [ownerId, ownerType]);
 
   const settle = useCallback(() => {
     drop();
-    if (ownerId) void reviewStore.clear({ ownerType, ownerId });
+    if (!ownerId) return;
+    dropHeldReview({ ownerType, ownerId });
+    void reviewStore.clear({ ownerType, ownerId });
   }, [drop, ownerId, ownerType]);
 
   return { review, open, setOpen, unsaved, hold, settle };

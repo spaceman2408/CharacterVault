@@ -109,4 +109,25 @@ describe('usePendingReview', () => {
     expect(result.current).toMatchObject({ review: { text: 'draft' }, unsaved: true });
     expect(store.rows.size).toBe(0);
   });
+
+  it('does not open a review that finished while you were away', async () => {
+    const { result, unmount } = open();
+    const { hold } = result.current;
+    unmount();
+    store.full = true;
+    await act(async () => { await hold({ text: 'late' }); });
+    const back = open();
+    expect(back.result.current).toMatchObject({ review: { text: 'late' }, open: false, unsaved: true });
+    await act(async () => { back.result.current.settle(); });
+    expect(open().result.current.review).toBeNull();
+  });
+
+  it('opens one that finishes while the item is showing, even if you left in between', async () => {
+    const first = open();
+    const { hold } = first.result.current;
+    first.unmount();
+    const back = open();
+    await act(async () => { await hold({ text: 'new' }); });
+    expect(back.result.current).toMatchObject({ review: { text: 'new' }, open: true, unsaved: false });
+  });
 });

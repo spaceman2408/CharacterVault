@@ -34,6 +34,7 @@ import { clearRunMarker, writeRunMarker } from '../ui/runMarker';
 import { runUsage } from '../ui/runUsage';
 import { liveAgentSpeech } from '../ui/speechDraft';
 import type { AgentBusyAction } from '../ui/types';
+import { claimRun } from './runLock';
 import { AgentTranscript, emptyTranscript, type TranscriptView } from './transcript';
 
 export interface AgentSessionOptions {
@@ -43,7 +44,6 @@ export interface AgentSessionOptions {
   createHost: () => AgentHost;
   flushDraft: () => void | Promise<void>;
   lookupToolNames: ReadonlySet<string>;
-  onRunningChange?: (running: boolean) => void;
   /** Send earlier runs' write calls in full instead of one-line summaries. */
   keepEditsInContext?: boolean;
 }
@@ -61,6 +61,8 @@ export interface AgentSessionView {
   chat: TranscriptView;
   run: AgentRunView;
 }
+
+const WORKING_ELSEWHERE = 'Working in another tab. Wait for it to finish.';
 
 const IDLE: AgentRunView = {
   isProcessing: false,
@@ -94,7 +96,9 @@ export class AgentSession {
   private options!: AgentSessionOptions;
   private view: AgentSessionView;
   private readonly listeners = new Set<() => void>();
-  private closed = false;
+  private closed = true;
+  private claiming = false;
+  private work: { dropped: boolean; saving: boolean } | null = null;
   private draining = false;
   private aborted = false;
   private runId = 0;
@@ -132,11 +136,29 @@ export class AgentSession {
   }
 
   private get ready(): boolean {
-    return !this.closed && !this.draining && !this.view.run.isProcessing && this.chat.canSend;
+    return !this.closed && !this.claiming && !this.draining && !this.view.run.isProcessing && this.chat.canSend;
   }
 
   configure(options: AgentSessionOptions) {
     this.options = options;
+  }
+
+  get isOpen(): boolean {
+    return !this.closed;
+  }
+
+  get isWorking(): boolean {
+    return this.view.run.isProcessing;
+  }
+
+  /** Also true while a sent message waits for its lock. */
+  get isBusy(): boolean {
+    return this.claiming || this.isWorking;
+  }
+
+  /** Resolves once the latest run has saved. */
+  get finished(): Promise<void> {
+    return this.runEnd;
   }
 
   open() {
@@ -145,6 +167,11 @@ export class AgentSession {
     void this.chat.load(this.thread, this.options.lookupToolNames);
   }
 
+  /** Shows what another tab added to this chat. */
+  readonly reload = () => {
+    if (this.ready) void this.chat.load(this.thread, this.options.lookupToolNames);
+  };
+
   close() {
     this.closed = true;
     this.cutRun();
@@ -152,6 +179,7 @@ export class AgentSession {
   }
 
   readonly newChat = () => {
+    this.dropRun();
     this.cutRun();
     this.setRun({ livePromptTokens: null });
     this.chat.clear();
@@ -182,6 +210,19 @@ export class AgentSession {
     }
   };
 
+  /** The run going now saves nothing from here on. */
+  private dropRun() {
+    if (this.work) this.work.dropped = true;
+  }
+
+  /** Stops the run for good, saving none of it. Its marker stays, so a chat that lives on says so. */
+  readonly discard = async () => {
+    const work = this.isWorking ? this.work : null;
+    this.dropRun();
+    await this.drain();
+    if (work && !work.saving) writeRunMarker(this.thread, { reviewWaiting: false });
+  };
+
   /** Unlike `stop`, the run may not touch the chat again; it still saves its finished edits. */
   private cutRun() {
     this.runId += 1;
@@ -195,14 +236,42 @@ export class AgentSession {
     this.callTiming = null;
     this.lastAssistantId = null;
     this.setRun({ ...IDLE, livePromptTokens: this.view.run.livePromptTokens });
-    this.options.onRunningChange?.(false);
   }
 
-  readonly regenerate = async () => {
-    if (!this.ready) return;
+  readonly regenerate = () => this.claimed(async () => {
     const cut = this.chat.cutLastAnswer();
     if (cut) await this.start(cut.question, cut.prior);
-  };
+  });
+
+  private async claimed(begin: () => Promise<void>) {
+    if (!this.ready) return;
+    const work = this.runClaimed(begin);
+    this.runEnd = work.catch(() => undefined);
+    await work;
+  }
+
+  /** One run per item, whichever tab it was started from. */
+  private async runClaimed(begin: () => Promise<void>) {
+    const claim = claimRun(this.thread);
+    let release: (() => void) | null;
+    if (claim instanceof Promise) {
+      this.claiming = true;
+      // A broken lock must not block the agent; two tabs at once is the lesser problem.
+      release = await claim.catch(() => () => undefined);
+      this.claiming = false;
+    } else {
+      release = claim;
+    }
+    if (!release) {
+      this.chat.attachError(WORKING_ELSEWHERE, undefined, { save: false });
+      return;
+    }
+    try {
+      if (this.ready) await begin();
+    } finally {
+      release();
+    }
+  }
 
   readonly ask = async (question: string) => {
     if (!this.ready) return;
@@ -211,15 +280,17 @@ export class AgentSession {
       await this.regenerate();
       return;
     }
-    // Edit-and-send deletes first; let the older rows that delete pages back land before the new turn.
-    const refill = this.chat.takeRefill();
-    if (refill) {
-      await refill;
-      if (!this.ready) return;
-    }
-    const prior = this.chat.view.history;
-    this.chat.commit({ id: generateMessageId(), role: 'user', content: trimmed, timestamp: Date.now() });
-    await this.start(trimmed, prior);
+    await this.claimed(async () => {
+      // Edit-and-send deletes first; let the older rows that delete pages back land before the new turn.
+      const refill = this.chat.takeRefill();
+      if (refill) {
+        await refill;
+        if (!this.ready) return;
+      }
+      const prior = this.chat.view.history;
+      this.chat.commit({ id: generateMessageId(), role: 'user', content: trimmed, timestamp: Date.now() });
+      await this.start(trimmed, prior);
+    });
   };
 
   private async start(question: string, prior: ChatMessage[]) {
@@ -227,9 +298,7 @@ export class AgentSession {
       this.chat.attachError('Please configure AI settings first', undefined, { save: false });
       return;
     }
-    const run = this.run(question, prior);
-    this.runEnd = run.catch(() => undefined);
-    await run;
+    await this.run(question, prior);
   }
 
   private async run(question: string, prior: ChatMessage[]) {
@@ -251,6 +320,8 @@ export class AgentSession {
     const isCurrent = () => runId === this.runId;
     const isLive = () => isCurrent() && !this.aborted;
     writeRunMarker(thread, { reviewWaiting: false });
+    const work = { dropped: false, saving: false };
+    this.work = work;
     this.aborted = false;
     this.lastAssistantId = null;
     this.pendingStats = undefined;
@@ -258,7 +329,6 @@ export class AgentSession {
     this.clearStreamDraft();
     this.setRun({ isProcessing: true, busyAction: null });
     chat.clearErrors();
-    this.options.onRunningChange?.(true);
 
     const streaming = config.enableStreaming ?? true;
     let service: AIService | null = null;
@@ -344,7 +414,15 @@ export class AgentSession {
       aiService.onBilling = billing.collect;
       service = aiService;
       this.service = aiService;
-      const host = this.options.createHost();
+      const edits = this.options.createHost();
+      const host: AgentHost = {
+        ...edits,
+        flush: async () => {
+          if (work.dropped) return;
+          work.saving = true;
+          await edits.flush?.();
+        },
+      };
 
       const result = await runLoop({
         host,
@@ -414,7 +492,6 @@ export class AgentSession {
         this.service = null;
         this.clearStreamDraft();
         this.setRun({ isProcessing: false, isStreaming: false, busyAction: null });
-        this.options.onRunningChange?.(false);
         if (!this.aborted) noteRunFinished();
       } else {
         service?.abort();

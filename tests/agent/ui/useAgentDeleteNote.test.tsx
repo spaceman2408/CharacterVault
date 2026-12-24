@@ -1,0 +1,53 @@
+// @vitest-environment jsdom
+import { cleanup, fireEvent, render, screen } from '@testing-library/react';
+import { afterEach, describe, expect, it, vi } from 'vitest';
+
+const state = vi.hoisted(() => ({ working: new Set<string>(), reviews: new Set<string>() }));
+
+vi.mock('../../../src/agent/session/sessions', () => ({
+  isAgentWorking: (_: string, id: string) => state.working.has(id),
+  subscribeSessions: () => () => undefined,
+}));
+vi.mock('../../../src/services/agentReviewStore', () => ({
+  reviewStore: { has: async ({ ownerId }: { ownerId: string }) => state.reviews.has(ownerId) },
+}));
+
+import { useAgentDeleteNote } from '../../../src/agent/ui/useAgentWorking';
+
+function Note({ ids }: { ids: string[] }) {
+  return <button onClick={() => undefined}>{useAgentDeleteNote('character', ids) || 'nothing'}</button>;
+}
+
+afterEach(() => {
+  cleanup();
+  state.working.clear();
+  state.reviews.clear();
+});
+
+describe('what a delete confirm says about the agent', () => {
+  const note = async (...ids: string[]) => {
+    render(<Note ids={ids} />);
+    fireEvent.click(await screen.findByRole('button'));
+    await new Promise((resolve) => setTimeout(resolve, 0));
+    return screen.getByRole('button').textContent;
+  };
+
+  it('says nothing for an item it is not using', async () => {
+    state.working.add('other');
+    expect(await note('a')).toBe('nothing');
+  });
+
+  it('names a run and a waiting review on one item', async () => {
+    state.working.add('a');
+    state.reviews.add('a');
+    expect(await note('a')).toBe('The agent is still working on it and will stop. It has agent changes waiting for review.');
+  });
+
+  it('counts them when deleting several', async () => {
+    state.working.add('a').add('b');
+    state.reviews.add('c');
+    expect(await note('a', 'b', 'c')).toBe(
+      'The agent is still working on 2 of them and will stop. Agent changes are waiting for review in 1 of them.',
+    );
+  });
+});

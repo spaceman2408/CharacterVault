@@ -10,6 +10,8 @@ import type {
 import { createLorebookHost } from '../hosts/lorebook/createHost';
 import { applyLorebookReview, defaultDecisions, reviewLorebookChanges } from '../review/diff';
 import type { LorebookReviewPayload } from '../review/types';
+import { sayItemDeleted } from '../../services/agentReviewStore';
+import { openInAnotherTab } from '../../utils/editingLocks';
 import { LOREBOOK_LOOKUP_TOOLS } from './notices';
 import {
   lastUserMessageIndex,
@@ -19,8 +21,8 @@ import {
 
 export { lastUserMessageIndex };
 
-/** Receives the latest saved book and returns the book to write, or null to skip. */
-export type SetAgentBook = (build: (latest: CharacterBook) => CharacterBook | null) => Promise<void>;
+/** Receives the latest saved book and returns the book to write, or null to skip. Resolves false when the lorebook is gone. */
+export type SetAgentBook = (build: (latest: CharacterBook) => CharacterBook | null) => Promise<boolean>;
 
 export interface UseLorebookAgentOptions {
   aiConfig: AIConfig;
@@ -33,7 +35,6 @@ export interface UseLorebookAgentOptions {
   takeSnapshot: () => Promise<void>;
   shouldReview?: () => boolean;
   onPendingReview?: (pending: LorebookReviewPayload) => void;
-  onRunningChange?: (running: boolean) => void;
   chatOwnerType: ChatOwnerType;
   chatOwnerId: string;
   keepEditsInContext?: boolean;
@@ -54,7 +55,6 @@ export function useLorebookAgent(options: UseLorebookAgentOptions): UseLorebookA
     takeSnapshot,
     shouldReview,
     onPendingReview,
-    onRunningChange,
     chatOwnerType,
     chatOwnerId,
     keepEditsInContext,
@@ -75,13 +75,21 @@ export function useLorebookAgent(options: UseLorebookAgentOptions): UseLorebookA
       setBook: async (proposedBook) => {
         const renumbered = new Map<number, number>();
         const payload: LorebookReviewPayload = { originalBook, proposedBook };
+        if (await openInAnotherTab(chatOwnerId).catch(() => false)) {
+          forwardPendingReview(payload);
+          return;
+        }
         let conflict = false;
-        await setBook((latest) => {
+        const saved = await setBook((latest) => {
           renumbered.clear();
           const changes = reviewLorebookChanges(payload, latest);
           conflict = changes.some((change) => change.conflict);
           return conflict ? null : applyLorebookReview(payload, defaultDecisions(changes), latest, renumbered);
         });
+        if (!saved) {
+          sayItemDeleted('lorebook');
+          throw new Error('This lorebook was deleted, so nothing was saved.');
+        }
         if (conflict) forwardPendingReview(payload);
         noteRenumberedRef.current(renumbered);
       },
@@ -91,7 +99,7 @@ export function useLorebookAgent(options: UseLorebookAgentOptions): UseLorebookA
       shouldReview: checkShouldReview,
       onPendingReview: forwardPendingReview,
     });
-  }, [getBook, getCustomContext, setBook, takeSnapshot, checkShouldReview, forwardPendingReview, skills]);
+  }, [chatOwnerId, getBook, getCustomContext, setBook, takeSnapshot, checkShouldReview, forwardPendingReview, skills]);
 
   const session = useAgentSession({
     aiConfig,
@@ -99,7 +107,6 @@ export function useLorebookAgent(options: UseLorebookAgentOptions): UseLorebookA
     promptSettings,
     flushDraft,
     lookupToolNames: LOREBOOK_LOOKUP_TOOLS,
-    onRunningChange,
     createHost,
     chatOwnerType,
     chatOwnerId,

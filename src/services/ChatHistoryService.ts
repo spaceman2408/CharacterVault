@@ -163,14 +163,27 @@ async function trimOldestRows(
   await seqRange(thread, Dexie.minKey, minKeepSeq, true, false).delete();
 }
 
+/** A run can outlive its item when that is deleted in another tab. */
+async function putUnlessDeleted(row: StoredChatMessage): Promise<void> {
+  const owners = row.ownerType === 'character' ? characterDb.characters
+    : row.ownerType === 'lorebook' ? characterDb.lorebooks : null;
+  if (!owners) {
+    await characterDb.chatMessages.put(row);
+    return;
+  }
+  await characterDb.transaction('rw', owners, characterDb.chatMessages, async () => {
+    if (await owners.where('id').equals(row.ownerId).count() > 0) await characterDb.chatMessages.put(row);
+  });
+}
+
 async function persistRow(row: StoredChatMessage): Promise<void> {
   const thread = { ownerType: row.ownerType, ownerId: row.ownerId, panel: row.panel };
   try {
-    await characterDb.chatMessages.put(row);
+    await putUnlessDeleted(row);
   } catch (error) {
     if (!isQuotaExceeded(error)) throw error;
     await trimOldestRows(thread, Math.max(1, Math.floor(CHAT_DISK_MAX_PER_THREAD / 2)));
-    await characterDb.chatMessages.put(row);
+    await putUnlessDeleted(row);
   }
   await trimOldestRows(thread);
 }

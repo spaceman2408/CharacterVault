@@ -20,6 +20,7 @@ import {
   RUN_INTERRUPTED_TOOL,
   visibleToolEvents,
 } from '../ui/notices';
+import { workingInAnotherTab } from './runLock';
 import { clearRunMarker, readRunMarker, writeRunMarker } from '../ui/runMarker';
 import { renumberEntryEvents } from '../ui/toolTarget';
 import type { AgentToolEvent } from '../ui/types';
@@ -152,6 +153,9 @@ export class AgentTranscript {
       this.set({ hydrating: false, error: 'Could not load chat history.' });
       return;
     }
+    if (!readRunMarker(thread)) return;
+    // Another tab's run is not cut off, only not finished.
+    if (await workingInAnotherTab(thread).catch(() => false) || stale()) return;
     const marker = readRunMarker(thread);
     if (!marker) return;
     clearRunMarker(thread);

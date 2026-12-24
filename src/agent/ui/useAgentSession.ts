@@ -4,7 +4,7 @@ import { lastUserMessageIndex } from '../../components/ai/utils';
 import type { ChatOwnerType, ChatPanel } from '../../db/characterTypes';
 import { registerChatSessionFlush } from '../../utils/chatSessionFlush';
 import type { AgentRunView, AgentSession, AgentSessionOptions } from '../session/session';
-import { closeSession, openSession, sessionFor } from '../session/sessions';
+import { closeSession, keepsRunning, openSession, sessionFor } from '../session/sessions';
 import { clipAgentHistoryWindow } from '../session/transcript';
 import type { AgentToolEvent } from './types';
 
@@ -26,6 +26,8 @@ export interface UseAgentSessionReturn extends AgentRunView {
   handleNewChat: () => void;
   handleDeleteMessage: (messageId: string) => void;
   handleAbort: () => void;
+  /** Loads the chat again, for what another tab added. */
+  reload: () => void;
   clearError: () => void;
   /** Records the review result on the last run so the next run knows what landed. */
   noteReviewOutcome: (note: string) => void;
@@ -47,6 +49,7 @@ function sessionActions(session: AgentSession) {
     handleNewChat: session.newChat,
     handleDeleteMessage: session.deleteMessage,
     handleAbort: session.stop,
+    reload: session.reload,
     clearError: () => chat.setError(null),
     noteReviewOutcome: (note: string) => chat.noteReviewOutcome(note),
     holdRunForReview: (saved: Promise<boolean>) => chat.holdForReview(saved),
@@ -75,7 +78,7 @@ export function useAgentSession(options: UseAgentSessionOptions): UseAgentSessio
     return () => closeSession(session);
   }, [session]);
 
-  useEffect(() => registerChatSessionFlush(session.drain), [session]);
+  useEffect(() => (keepsRunning(session.thread) ? undefined : registerChatSessionFlush(session.drain)), [session]);
 
   return {
     ...run,

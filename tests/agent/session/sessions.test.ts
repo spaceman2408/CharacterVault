@@ -1,21 +1,28 @@
 // @vitest-environment jsdom
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { closeSession, openSession, sessionFor } from '../../../src/agent/session/sessions';
+import { closeSession, discardAgentRun, isAgentWorking, openSession, sessionFor } from '../../../src/agent/session/sessions';
+import { heldReview, holdReview } from '../../../src/agent/session/heldReviews';
+import { RUN_INTERRUPTED_TOOL } from '../../../src/agent/ui/notices';
+import { readRunMarker } from '../../../src/agent/ui/runMarker';
+import { reviewStore } from '../../../src/services/agentReviewStore';
 import { DEFAULT_SETTINGS } from '../../../src/db/characterTypes';
-import { fakeChatDisk, fakeHost, row } from '../ui/agentSessionHarness';
+import { fakeChatDisk, fakeHost, row, say, scriptModel, useTool as toolCall } from '../ui/agentSessionHarness';
 
 const thread = (ownerId: string, ownerType: 'character' | 'lorebook' = 'lorebook') =>
   ({ ownerType, ownerId, panel: 'agent' }) as const;
 
-afterEach(() => vi.restoreAllMocks());
+afterEach(() => {
+  vi.restoreAllMocks();
+  localStorage.clear();
+});
 
-function configured(ownerId: string) {
-  const session = sessionFor(thread(ownerId));
+function configured(ownerId: string, flush: () => Promise<void> = async () => undefined, ownerType: 'character' | 'lorebook' = 'lorebook') {
+  const session = sessionFor(thread(ownerId, ownerType));
   session.configure({
-    aiConfig: DEFAULT_SETTINGS.ai,
+    aiConfig: { ...DEFAULT_SETTINGS.ai, baseUrl: 'http://session.test/v1', modelId: 'mock', enableStreaming: true },
     samplerSettings: DEFAULT_SETTINGS.sampler,
     promptSettings: DEFAULT_SETTINGS.prompts,
-    createHost: () => fakeHost(),
+    createHost: () => fakeHost({ flush }),
     flushDraft: () => undefined,
     lookupToolNames: new Set(),
   });
@@ -48,5 +55,185 @@ describe('agent sessions', () => {
     closeSession(first);
     expect(sessionFor(thread('book-1'))).toBe(second);
     closeSession(second);
+  });
+});
+
+const settled = () => new Promise((resolve) => setTimeout(resolve, 0));
+
+/** Opens an item and starts a run that made one edit and is now waiting for the model. */
+async function working(ownerId: string, flush = vi.fn(async () => undefined), ownerType: 'character' | 'lorebook' = 'lorebook') {
+  const session = configured(ownerId, flush, ownerType);
+  openSession(session);
+  await settled();
+  const run = session.ask(`Work on ${ownerId}`);
+  await settled();
+  expect(session.isWorking).toBe(true);
+  return { session, flush, run };
+}
+
+const leaveBlocked = () => {
+  const event = new Event('beforeunload', { cancelable: true });
+  window.dispatchEvent(event);
+  return event.defaultPrevented;
+};
+
+describe('deleting an item while it is worked on', () => {
+  it.each(['character', 'lorebook'] as const)('stops the run, saves nothing and forgets the chat: %s', async (type) => {
+    fakeChatDisk();
+    const model = scriptModel([toolCall('update_entry', { id: 4 })]);
+    model.steps.push(model.hold(['Never finished']).step);
+    const { session, flush, run } = await working('doomed', undefined, type);
+    closeSession(session);
+    const deleted = await discardAgentRun(type, 'doomed');
+    await run;
+    expect(model.abort).toHaveBeenCalled();
+    expect(flush).not.toHaveBeenCalled();
+    expect(isAgentWorking(type, 'doomed')).toBe(false);
+    deleted();
+    expect(readRunMarker(thread('doomed', type))).toBeNull();
+    expect(leaveBlocked()).toBe(false);
+  });
+
+  it('only stops the deleted ones', async () => {
+    fakeChatDisk();
+    const model = scriptModel();
+    const holds = [model.hold(), model.hold(), model.hold()];
+    model.steps.push(...holds.map(({ step }) => step));
+    const [one, two, kept] = [await working('one'), await working('two'), await working('kept')];
+    for (const { session } of [one, two, kept]) closeSession(session);
+    await discardAgentRun('lorebook', 'one');
+    await discardAgentRun('lorebook', 'two');
+    expect(isAgentWorking('lorebook', 'kept')).toBe(true);
+    holds[2].release({ content: 'Kept going' });
+    await kept.run;
+    expect([one, two, kept].map(({ flush }) => flush.mock.calls.length)).toEqual([0, 0, 1]);
+  });
+
+  it('waits for a save that already began', async () => {
+    fakeChatDisk();
+    scriptModel([say('Done.')]);
+    let finish = () => {};
+    const { session, run } = await working('saving', vi.fn(() => new Promise<undefined>((resolve) => { finish = () => resolve(undefined); })));
+    closeSession(session);
+    let stopped = false;
+    const stopping = discardAgentRun('lorebook', 'saving').then(() => { stopped = true; });
+    await settled();
+    expect(stopped).toBe(false);
+    finish();
+    await Promise.all([run, stopping]);
+    expect(readRunMarker(thread('saving'))).toBeNull();
+  });
+
+  it('says the run was not saved when the delete fails', async () => {
+    fakeChatDisk();
+    const model = scriptModel([toolCall('update_entry', { id: 4 })]);
+    model.steps.push(model.hold().step);
+    const { session, run } = await working('stays');
+    closeSession(session);
+    await discardAgentRun('lorebook', 'stays');
+    await run;
+    const again = configured('stays');
+    openSession(again);
+    await vi.waitFor(() => expect(Object.values(again.getView().chat.toolEvents).flat().map((event) => event.toolName))
+      .toContain(RUN_INTERRUPTED_TOOL));
+    expect(again.getView().chat.history[0].content).toBe('Work on stays');
+    closeSession(again);
+  });
+
+  it('drops a review that is still in memory', async () => {
+    vi.spyOn(reviewStore, 'save').mockResolvedValue(false);
+    await holdReview('lorebook', 'reviewed', { text: 'new' });
+    expect(leaveBlocked()).toBe(true);
+    (await discardAgentRun('lorebook', 'reviewed'))();
+    expect(heldReview(thread('reviewed'))).toBeUndefined();
+    expect(leaveBlocked()).toBe(false);
+  });
+});
+
+describe('leaving while it works', () => {
+  it('carries on, saves, and shows the same run when you return', async () => {
+    const disk = fakeChatDisk();
+    const model = scriptModel([toolCall('update_entry', { id: 4 })]);
+    const held = model.hold(['Half a']);
+    model.steps.push(held.step);
+    const { session, flush, run } = await working('left');
+    const load = disk.rows('left').length;
+    for (let visit = 0; visit < 5; visit += 1) {
+      closeSession(session);
+      expect(sessionFor(thread('left'))).toBe(session);
+      openSession(session);
+    }
+    closeSession(session);
+    expect(model.abort).not.toHaveBeenCalled();
+    expect(leaveBlocked()).toBe(true);
+    expect(disk.rows('left')).toHaveLength(load);
+    held.release({ content: 'Finished' });
+    await run;
+    await settled();
+    expect(model.requests).toHaveLength(2);
+    expect(flush).toHaveBeenCalledTimes(1);
+    expect(disk.text('left')).toEqual(['Work on left', '', 'Finished']);
+    expect(leaveBlocked()).toBe(false);
+    expect(readRunMarker(thread('left'))).toBeNull();
+    expect(sessionFor(thread('left'))).not.toBe(session);
+  });
+
+  it('stays usable when it finishes while you are back', async () => {
+    fakeChatDisk();
+    const model = scriptModel();
+    const held = model.hold();
+    model.steps.push(held.step);
+    const { session, run } = await working('back');
+    closeSession(session);
+    openSession(session);
+    held.release({ content: 'Finished' });
+    await run;
+    await settled();
+    expect(session.getView().chat.history.map(({ content }) => content)).toEqual(['Work on back', 'Finished']);
+    await session.ask('More');
+    expect(session.getView().chat.history).toHaveLength(4);
+    closeSession(session);
+    expect(session.getView().chat.history).toEqual([]);
+  });
+
+  it('keeps finished edits when the provider fails while you are away', async () => {
+    const disk = fakeChatDisk();
+    const model = scriptModel([toolCall('update_entry', { id: 4 })]);
+    let reject = () => {};
+    model.steps.push((service, onChunk) => new Promise((_, no) => { reject = () => no(new Error('Key removed')); }).then(() => say('')(service, onChunk)));
+    const { session, flush, run } = await working('broken');
+    closeSession(session);
+    reject();
+    await run;
+    expect(flush).toHaveBeenCalledTimes(1);
+    expect(disk.rows('broken').at(-1)?.error).toContain('Key removed');
+  });
+
+  it('puts a failed save on the row', async () => {
+    const disk = fakeChatDisk();
+    const model = scriptModel([toolCall('update_entry', { id: 4 })]);
+    const held = model.hold();
+    model.steps.push(held.step);
+    const { session, run } = await working('full', vi.fn(async () => { throw new Error('Storage is full'); }));
+    closeSession(session);
+    held.release({ content: 'Finished' });
+    await run;
+    expect(disk.rows('full').at(-1)?.error).toContain('Storage is full');
+  });
+
+  it('stops one without touching the others', async () => {
+    fakeChatDisk();
+    const model = scriptModel();
+    const [first, second] = [model.hold(), model.hold()];
+    model.steps.push(first.step, second.step);
+    const [one, two] = [await working('first'), await working('second')];
+    closeSession(one.session);
+    two.session.stop();
+    await two.run;
+    expect(isAgentWorking('lorebook', 'first')).toBe(true);
+    first.release({ content: 'Still here' });
+    await one.run;
+    expect(one.flush).toHaveBeenCalledTimes(1);
+    closeSession(two.session);
   });
 });

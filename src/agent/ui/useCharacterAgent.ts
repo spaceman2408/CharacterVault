@@ -13,13 +13,15 @@ import type { CharacterHostPersist } from '../hosts/character/createHost';
 import { cloneSpec } from '../hosts/character/fields';
 import { applyCharacterReview, defaultDecisions, reviewCharacterChanges } from '../review/diff';
 import type { CharacterReviewPayload } from '../review/types';
+import { sayItemDeleted } from '../../services/agentReviewStore';
+import { openInAnotherTab } from '../../utils/editingLocks';
 import { CHARACTER_LOOKUP_TOOLS } from './notices';
 import { useAgentSession, type UseAgentSessionReturn } from './useAgentSession';
 
-/** Receives the latest saved card and returns what to write on top of it. */
+/** Receives the latest saved card and returns what to write on top of it. Resolves false when the card is gone. */
 export type PersistAgentCard = (
   build: (latest: { spec: CharacterSpec; book: CharacterBook }) => CharacterHostPersist,
-) => Promise<void>;
+) => Promise<boolean>;
 
 export interface UseCharacterAgentOptions {
   aiConfig: AIConfig;
@@ -33,7 +35,6 @@ export interface UseCharacterAgentOptions {
   takeSnapshot: () => Promise<void>;
   shouldReview?: () => boolean;
   onPendingReview?: (pending: CharacterReviewPayload) => void;
-  onRunningChange?: (running: boolean) => void;
   chatOwnerType: ChatOwnerType;
   chatOwnerId: string;
   keepEditsInContext?: boolean;
@@ -55,7 +56,6 @@ export function useCharacterAgent(options: UseCharacterAgentOptions): UseCharact
     takeSnapshot,
     shouldReview,
     onPendingReview,
-    onRunningChange,
     chatOwnerType,
     chatOwnerId,
     keepEditsInContext,
@@ -83,13 +83,21 @@ export function useCharacterAgent(options: UseCharacterAgentOptions): UseCharact
           originalBook,
           proposedBook: update.book,
         };
+        if (await openInAnotherTab(chatOwnerId).catch(() => false)) {
+          forwardPendingReview(payload);
+          return;
+        }
         let conflict = false;
-        await persist((latest) => {
+        const saved = await persist((latest) => {
           renumbered.clear();
           const changes = reviewCharacterChanges(payload, latest);
           conflict = changes.some((change) => change.conflict);
           return conflict ? {} : applyCharacterReview(payload, defaultDecisions(changes), latest, renumbered);
         });
+        if (!saved) {
+          sayItemDeleted('character');
+          throw new Error('This card was deleted, so nothing was saved.');
+        }
         if (conflict) forwardPendingReview(payload);
         noteRenumberedRef.current(renumbered);
       },
@@ -99,7 +107,7 @@ export function useCharacterAgent(options: UseCharacterAgentOptions): UseCharact
       shouldReview: checkShouldReview,
       onPendingReview: forwardPendingReview,
     });
-  }, [getBook, getCustomContext, getSpec, persist, takeSnapshot, checkShouldReview, forwardPendingReview, skills]);
+  }, [chatOwnerId, getBook, getCustomContext, getSpec, persist, takeSnapshot, checkShouldReview, forwardPendingReview, skills]);
 
   const session = useAgentSession({
     aiConfig,
@@ -107,7 +115,6 @@ export function useCharacterAgent(options: UseCharacterAgentOptions): UseCharact
     promptSettings,
     flushDraft,
     lookupToolNames: CHARACTER_LOOKUP_TOOLS,
-    onRunningChange,
     createHost,
     chatOwnerType,
     chatOwnerId,

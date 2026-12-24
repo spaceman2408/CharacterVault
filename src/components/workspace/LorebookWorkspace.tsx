@@ -15,7 +15,7 @@ import {
   PanelRight,
   Settings,
 } from 'lucide-react';
-import { LorebookAgentChat, type AgentToolTarget } from '../../agent';
+import { LorebookAgentChat, useAgentWorking, type AgentToolTarget } from '../../agent';
 import { useCharacterContext, useLorebookContext } from '../../context';
 import { LorebookEditor } from '../editor/LorebookEditor';
 import { LorebookHistoryModal } from '../history/LorebookHistoryModal';
@@ -110,7 +110,7 @@ export function LorebookWorkspace(): React.ReactElement {
     defaultChatPanel,
     currentLorebook?.id ?? null,
   );
-  const [agentRunning, setAgentRunning] = useState(false);
+  const agentRunning = useAgentWorking('lorebook', currentLorebook?.id);
   const findReplace = useFindReplace();
   const tavern = useTavernLorebooks();
   const [lorebookFocusEntry, setLorebookFocusEntry] = useState<{ id: number; nonce: number } | null>(
@@ -454,14 +454,20 @@ export function LorebookWorkspace(): React.ReactElement {
     [updateLorebookBook, scheduleLinkedSync],
   );
 
-  const getAgentBook = useCallback((): CharacterBook => {
-    return currentLorebookRef.current?.book ?? createEmptyCharacterBook();
-  }, []);
+  // The agent can ask after this lorebook was left and another one opened.
+  const getAgentBook = useMemo(() => {
+    let last = createEmptyCharacterBook();
+    return (): CharacterBook => {
+      const open = currentLorebookRef.current;
+      if (open && open.id === openLorebookId) last = open.book;
+      return last;
+    };
+  }, [openLorebookId]);
 
   const setAgentBook = useCallback(async (
     build: (latest: CharacterBook) => CharacterBook | null,
   ) => {
-    if (openLorebookId) await saveLorebook(openLorebookId, build);
+    return openLorebookId ? saveLorebook(openLorebookId, build) : false;
   }, [openLorebookId]);
 
   const getAgentCustomContext = useCallback(async (): Promise<string | null> => {
@@ -858,7 +864,6 @@ export function LorebookWorkspace(): React.ReactElement {
                   }
                   headerLeading={chatModeSwitch}
                   onClose={() => setIsChatOpen(false)}
-                  onRunningChange={setAgentRunning}
                   onOpenTarget={openAgentTarget}
                   requireReview={requireAgentReview}
                   keepEdits={agentKeepEdits}

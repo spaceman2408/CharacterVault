@@ -2,6 +2,7 @@
 import { act, cleanup } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { RUN_INTERRUPTED_TOOL, TURN_LIMIT_NOTICE } from '../../../src/agent/ui/notices';
+import { isAgentWorking, subscribeSessions } from '../../../src/agent/session/sessions';
 import { readRunMarker, writeRunMarker } from '../../../src/agent/ui/runMarker';
 import { DEFAULT_SETTINGS, type RequestCost } from '../../../src/db/characterTypes';
 import { AIError } from '../../../src/services/AIService';
@@ -119,14 +120,14 @@ describe('sending', () => {
         order.push('host made');
         return fakeHost({ flush: async () => { order.push('run saved'); } });
       },
-      onRunningChange: (running) => order.push(running ? 'busy' : 'idle'),
     });
-    order.length = 0;
+    const stop = subscribeSessions(() => order.push(isAgentWorking('lorebook', 'book-1') ? 'busy' : 'idle'));
     await session.ask('  Third  ');
 
     expect(model.requests[0].map((message) => message.role)).toEqual(['system', 'user', 'assistant', 'user', 'assistant', 'user']);
     expect(model.requests[0].at(-1)?.content).toBe('Third');
     expect(model.requests[1].at(-1)).toEqual({ role: 'tool', content: 'ok #4 Harbor' });
+    stop();
     expect(order).toEqual(['busy', 'draft saved', 'host made', 'run saved', 'idle']);
     expect(disk.text().slice(4)).toEqual(['Third', '', 'All done.']);
     expect(disk.rows().map((saved) => saved.seq)).toEqual([1, 2, 3, 4, 5, 6, 7]);
@@ -318,14 +319,15 @@ describe('New chat', () => {
     const model = scriptModel([toolCall('update_entry', { id: 4 })]);
     const held = model.hold(['Late text']);
     model.steps.push(held.step);
-    const running = vi.fn();
-    const session = await renderSession({ onRunningChange: running });
+    const flush = vi.fn(async () => undefined);
+    const session = await renderSession({ createHost: () => fakeHost({ flush }) });
     const run = await session.start('Go');
     act(() => session.now().handleNewChat());
     expect(session.now()).toMatchObject({ isProcessing: false, chatHistory: [], streamingContent: '', livePromptTokens: null });
-    expect(running).toHaveBeenLastCalledWith(false);
+    expect(isAgentWorking('lorebook', 'book-1')).toBe(false);
     expect(model.abort).toHaveBeenCalled();
     await run.finish();
+    expect(flush).not.toHaveBeenCalled();
     expect(session.shown()).toEqual([]);
     expect(disk.rows()).toEqual([]);
     expect(readRunMarker(thread)).toBeNull();
@@ -341,8 +343,7 @@ describe('New chat', () => {
     const newReply = model.hold();
     model.steps.push(oldReply.step, newReply.step);
     model.abort.mockImplementation(() => undefined);
-    const running = vi.fn();
-    const session = await renderSession({ onRunningChange: running });
+    const session = await renderSession();
     const oldRun = await session.start('Old');
     act(() => session.now().handleNewChat());
     const newRun = await session.start('New');
@@ -350,7 +351,7 @@ describe('New chat', () => {
     await oldRun.finish();
     expect(readRunMarker(thread)).toEqual({ reviewWaiting: false });
     expect(session.now().isProcessing).toBe(true);
-    expect(running).toHaveBeenLastCalledWith(true);
+    expect(isAgentWorking('lorebook', 'book-1')).toBe(true);
     newReply.release({ content: 'New answer' });
     await newRun.finish();
     expect(session.shown()).toEqual(['New', 'New answer']);
@@ -367,24 +368,24 @@ describe('New chat', () => {
   });
 });
 
-describe('leaving mid-run', () => {
+describe('leaving a persona mid-run', () => {
   it.each(['closing the panel', 'opening another item'])('stops, saves the finished edits and adds nothing late: %s', async (how) => {
     const disk = fakeChatDisk();
     const model = scriptModel([toolCall('update_entry', { id: 4 })]);
     model.steps.push(model.hold(['Never finished']).step);
     const flush = vi.fn(async () => undefined);
-    const running = vi.fn();
-    const session = await renderSession({ createHost: () => fakeHost({ flush }), onRunningChange: running });
+    const persona = { createHost: () => fakeHost({ flush }), chatOwnerType: 'persona' as const };
+    const session = await renderSession(persona);
     const run = await session.start('Go');
     if (how === 'closing the panel') session.unmount();
-    else await session.update({ createHost: () => fakeHost({ flush }), onRunningChange: running, chatOwnerId: 'book-2' });
+    else await session.update({ ...persona, chatOwnerId: 'book-2' });
     await run.finish();
     expect(model.abort).toHaveBeenCalled();
-    expect(running).toHaveBeenLastCalledWith(false);
+    expect(isAgentWorking('persona', 'book-1')).toBe(false);
     expect(flush).toHaveBeenCalledTimes(1);
     expect(disk.text()).toEqual(['Go', '']);
     expect(disk.rows('book-2')).toEqual([]);
-    expect(readRunMarker(thread)).toBeNull();
+    expect(readRunMarker({ ...thread, ownerType: 'persona' })).toBeNull();
   });
 
   it('waits for the edits to save before the app moves on, then accepts messages again', async () => {
@@ -392,7 +393,7 @@ describe('leaving mid-run', () => {
     const model = scriptModel();
     model.steps.push(model.hold().step);
     const saved = deferred();
-    const session = await renderSession({ createHost: () => fakeHost({ flush: () => saved.promise }) });
+    const session = await renderSession({ createHost: () => fakeHost({ flush: () => saved.promise }), chatOwnerType: 'persona' });
     await session.start('Go');
     let left = false;
     let leaving: Promise<void> = Promise.resolve();

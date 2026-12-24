@@ -19,6 +19,7 @@ import {
 } from '../utils/workspaceExclusive';
 import { discardPendingSavesForCharacter } from '../utils/characterPendingSaveDiscard';
 import { CHARACTERS_CHANGED } from '../services/companion/characters';
+import { discardAgentRun } from '../agent/session/sessions';
 import { flushChatSessions } from '../utils/chatSessionFlush';
 import { carryIntoCardSave, queueSave, subscribeSaves } from '../services/itemSaves';
 import {
@@ -225,9 +226,11 @@ export function useCharacter(): [CharacterResult, CharacterOperations] {
       for (const key of [...specUpdateSequenceRef.current.keys()]) {
         if (key.startsWith(`${characterId}:`)) specUpdateSequenceRef.current.delete(key);
       }
+      const agentRunGone = await discardAgentRun('character', characterId);
       await flushChatSessions().catch(() => undefined);
       await pendingChatWritesForOwner('character', characterId);
       await characterDb.deleteCharacter(characterId);
+      agentRunGone();
       dropPendingChatWritesForOwner('character', characterId);
       setCharacters((prev) => prev.filter((c) => c.id !== characterId));
       setCharacterListItems((prev) => prev.filter((c) => c.id !== characterId));

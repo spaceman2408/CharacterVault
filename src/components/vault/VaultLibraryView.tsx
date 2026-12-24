@@ -2,6 +2,8 @@ import React, { useMemo, useRef, useState } from 'react';
 import { showEphemeralToast } from '../../utils/ephemeralToast';
 import { ConfirmDialog } from '../ui/ConfirmDialog';
 import type { ConfirmTarget } from './types';
+import { useAgentDeleteNote } from '../../agent';
+import type { ChatOwnerType } from '../../db/characterTypes';
 import type { VaultLibrary } from './useVaultLibrary';
 import { useVaultSelection } from './useVaultSelection';
 import { VaultToolbar } from './VaultToolbar';
@@ -32,7 +34,7 @@ export interface VaultCardContext {
 }
 
 export interface VaultLibraryViewProps<T extends VaultLibraryItem> {
-  noun: [singular: string, plural: string];
+  noun: [singular: ChatOwnerType, plural: string];
   items: T[];
   library: VaultLibrary<T>;
   isLoading: boolean;
@@ -79,6 +81,9 @@ export function VaultLibraryView<T extends VaultLibraryItem>({
   const [isBulkBusy, setIsBulkBusy] = useState(false);
   const confirmBusyRef = useRef(false);
 
+  const deleteIds = deleteTarget ? [deleteTarget.id] : bulkDeleteOpen ? [...selection.selectedIds] : [];
+  const agentNote = useAgentDeleteNote(noun[0], deleteIds);
+  const deleteText = [deleteMessage, agentNote, "This can't be undone."].filter(Boolean).join(' ');
   const libraryTags = useMemo(() => collectLibraryTags(items), [items]);
   const allSelectedAreFavorites =
     selection.selectedItems.length > 0 && selection.selectedItems.every((item) => item.favorite === true);
@@ -260,7 +265,7 @@ export function VaultLibraryView<T extends VaultLibraryItem>({
       <ConfirmDialog
         open={bulkDeleteOpen}
         title={`Delete ${countLabel}?`}
-        message={`${deleteMessage} This can't be undone.`}
+        message={deleteText}
         confirmLabel={isBulkBusy ? 'Deleting…' : 'Delete'}
         variant="danger"
         onConfirm={() => {
@@ -274,7 +279,7 @@ export function VaultLibraryView<T extends VaultLibraryItem>({
       <ConfirmDialog
         open={deleteTarget !== null}
         title={`Delete “${deleteTarget?.name ?? ''}”?`}
-        message={`${deleteMessage} This can't be undone.`}
+        message={deleteText}
         confirmLabel="Delete"
         variant="danger"
         onConfirm={() =>

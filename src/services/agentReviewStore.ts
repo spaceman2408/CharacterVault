@@ -10,6 +10,15 @@ export interface ReviewOwner {
 
 const keyFor = ({ ownerType, ownerId }: ReviewOwner): [string, string] => [ownerType, ownerId];
 
+/** For a run or review that finds its item deleted, which only another tab can do. */
+export function sayItemDeleted(ownerType: ChatOwnerType): void {
+  showEphemeralToast({
+    type: 'error',
+    title: 'Nothing was saved',
+    message: `This ${ownerType === 'character' ? 'card' : ownerType} was deleted.`,
+  });
+}
+
 /** Reviews waiting for a decision, one per agent chat. */
 export const reviewStore = {
   /** Calls back with the saved review now and on every change, from any tab. */
@@ -32,13 +41,18 @@ export const reviewStore = {
   /** Resolves false when it could not be stored, so the caller can keep warning before a leave. */
   async save(row: StoredAgentReview): Promise<boolean> {
     try {
+      let deleted = false;
       await characterDb.transaction('rw', characterDb.characters, characterDb.lorebooks, characterDb.agentReviews, async () => {
         const items = row.ownerType === 'character' ? characterDb.characters
           : row.ownerType === 'lorebook' ? characterDb.lorebooks : null;
         // Nothing left to review once the item is deleted.
-        if (items && await items.where('id').equals(row.ownerId).count() === 0) return;
+        if (items && await items.where('id').equals(row.ownerId).count() === 0) {
+          deleted = true;
+          return;
+        }
         await characterDb.agentReviews.put(row);
       });
+      if (deleted) sayItemDeleted(row.ownerType);
       return true;
     } catch (error) {
       console.error('Failed to save the waiting review:', error);

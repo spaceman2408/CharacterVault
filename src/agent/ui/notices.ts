@@ -7,6 +7,14 @@ import { parseToolTarget } from './toolTarget';
 import type { AgentToolEvent } from './types';
 
 export const TURN_LIMIT_NOTICE = `Stopped at the ${DEFAULT_MAX_TURNS}-turn limit for one run.`;
+export const WORKING_ELSEWHERE_HINT = 'Working in another tab';
+
+export function agentNewChatMessage(isProcessing: boolean): string | undefined {
+  return isProcessing
+    ? 'This stops the agent without saving its changes, and clears the saved conversation for this panel.'
+    : undefined;
+}
+
 export const CONTINUE_MESSAGE = 'Continue where you left off.';
 
 export const LOREBOOK_LOOKUP_TOOLS = new Set([
@@ -38,10 +46,10 @@ export const RUN_INTERRUPTED_NOTE =
   'this run was interrupted by leaving or refreshing the page; none of its edits were saved.';
 
 export function interruptedRunNotice(wrote: boolean, reviewWaiting: boolean): string {
-  if (!wrote) return 'Interrupted by leaving or refreshing the page. Nothing was changed.';
+  if (!wrote) return 'Interrupted before it finished. Nothing was changed.';
   return reviewWaiting
     ? 'Interrupted by leaving or refreshing the page before review. These edits were not saved.'
-    : 'Interrupted by leaving or refreshing the page. These edits were not saved.';
+    : 'Interrupted before it finished. These edits were not saved.';
 }
 
 export const CHARACTER_LOOKUP_TOOLS = new Set([

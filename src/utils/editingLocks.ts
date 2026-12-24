@@ -28,6 +28,25 @@ export function editorOpenHere() {
   return openHere > 0;
 }
 
+let ownClient: Promise<string | undefined> | undefined;
+
+/** Lock listings name the tab by an id a page cannot read directly, so take a lock and look for it. */
+function ownClientId(): Promise<string | undefined> {
+  const name = `cv.tab:${crypto.randomUUID()}`;
+  return ownClient ??= new Promise((resolve, reject) => {
+    navigator.locks.request(name, async () => {
+      const { held } = await navigator.locks.query();
+      resolve(held?.find(lock => lock.name === name)?.clientId);
+    }).catch(reject);
+  });
+}
+
+export async function openInAnotherTab(id: string): Promise<boolean> {
+  if (!('locks' in navigator)) return false;
+  const [own, { held }] = await Promise.all([ownClientId(), navigator.locks.query()]);
+  return !!own && !!held?.some(lock => lock.name === PREFIX + id && lock.clientId !== own);
+}
+
 export async function openInEditor(ids: string[]): Promise<boolean> {
   if (!('locks' in navigator)) return false;
   const { held } = await navigator.locks.query();

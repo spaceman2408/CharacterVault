@@ -120,7 +120,7 @@ describe('messageNotices', () => {
 
   it('adds the interrupted-run notice from the message events', () => {
     expect(messageNotices(undefined, [okAdd, interrupted])).toEqual([
-      'Interrupted by leaving or refreshing the page. These edits were not saved.',
+      'Interrupted before it finished. These edits were not saved.',
     ]);
   });
 });
@@ -128,7 +128,7 @@ describe('messageNotices', () => {
 describe('interruptedRunNotice', () => {
   it('says nothing changed when the run had no writes', () => {
     expect(interruptedRunNotice(false, false)).toBe(
-      'Interrupted by leaving or refreshing the page. Nothing was changed.',
+      'Interrupted before it finished. Nothing was changed.',
     );
   });
 

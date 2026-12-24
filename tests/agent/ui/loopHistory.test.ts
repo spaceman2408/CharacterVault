@@ -116,7 +116,7 @@ describe('toLoopHistory', () => {
     const interrupted: AgentToolEvent = {
       toolName: RUN_INTERRUPTED_TOOL,
       ok: false,
-      message: 'Interrupted by leaving or refreshing the page. These edits were not saved.',
+      message: 'Interrupted before it finished. These edits were not saved.',
     };
     const history = [
       message('u1', 'user', 'Tighten the description and add Harbor'),
