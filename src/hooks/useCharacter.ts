@@ -20,6 +20,7 @@ import {
 import { discardPendingSavesForCharacter } from '../utils/characterPendingSaveDiscard';
 import { CHARACTERS_CHANGED } from '../services/companion/characters';
 import { flushChatSessions } from '../utils/chatSessionFlush';
+import { carryIntoCardSave, queueSave, subscribeSaves } from '../services/itemSaves';
 import {
   dropPendingChatWritesForOwner,
   pendingChatWritesForOwner,
@@ -46,7 +47,8 @@ interface CharacterOperations {
   openCharacter: (characterId: string) => Promise<void>;
   closeCharacter: () => void;
   deleteCharacter: (characterId: string) => Promise<void>;
-  updateCharacter: (characterId: string, input: UpdateCharacterInput) => Promise<Character>;
+  /** `shownAt` is the `updatedAt` of the card the edit was made on, so a background save it missed is kept. */
+  updateCharacter: (characterId: string, input: UpdateCharacterInput, shownAt?: string) => Promise<Character>;
   duplicateCharacter: (characterId: string, newName: string) => Promise<Character>;
   setCharacterFavorite: (characterId: string, favorite: boolean) => Promise<void>;
   refreshCharacters: () => Promise<void>;
@@ -133,6 +135,13 @@ export function useCharacter(): [CharacterResult, CharacterOperations] {
     return () => window.removeEventListener(CHARACTERS_CHANGED, refresh);
   }, [refreshCharacters]);
 
+  useEffect(() => subscribeSaves((saved) => {
+    if (saved.type !== 'character') return;
+    const { item } = saved;
+    setCharacters((prev) => prev.map((c) => (c.id === item.id ? item : c)));
+    setCharacterListItems((prev) => prev.map((c) => (c.id === item.id ? toCharacterListItem(item) : c)));
+  }), []);
+
   /**
    * Create a new character
    */
@@ -165,10 +174,14 @@ export function useCharacter(): [CharacterResult, CharacterOperations] {
     try {
       // Exclusive workspace: drop full lorebook before loading a full card
       dropOpenLorebookPayload();
-      const character = await characterDb.getCharacter(characterId);
-      if (character) {
+      // In the save queue, so a background save cannot land between reading the card and showing it.
+      const character = await queueSave(async () => {
+        const stored = await characterDb.getCharacter(characterId);
         // Replace - do not accumulate every previously opened card in heap
-        setCharacters([character]);
+        if (stored) setCharacters([stored]);
+        return stored;
+      });
+      if (character) {
 
         const lastOpenedAt = await characterDb.updateLastOpened(characterId);
         // Patch one list row - avoid reloading every thumbnail from IndexedDB
@@ -237,10 +250,11 @@ export function useCharacter(): [CharacterResult, CharacterOperations] {
    */
   const updateCharacter = useCallback(async (
     characterId: string,
-    input: UpdateCharacterInput
+    input: UpdateCharacterInput,
+    shownAt?: string,
   ): Promise<Character> => {
     try {
-      const updated = await characterDb.updateCharacter(characterId, input);
+      const updated = await characterDb.updateCharacter(characterId, () => carryIntoCardSave(characterId, input, shownAt));
       setCharacters((prev) =>
         prev.map((c) => (c.id === characterId ? updated : c))
       );

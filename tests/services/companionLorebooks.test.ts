@@ -25,8 +25,12 @@ vi.mock('../../src/db/CharacterDatabase', async importOriginal => {
         db.books.set(created.id, created);
         return created;
       },
-      updateLorebook: async (id: string, input: UpdateVaultLorebookInput) => {
-        const updated = mergeLorebookUpdate(db.books.get(id) as VaultLorebook, input, 'now');
+      updateLorebook: async (
+        id: string,
+        input: UpdateVaultLorebookInput | ((stored: VaultLorebook) => UpdateVaultLorebookInput),
+      ) => {
+        const stored = db.books.get(id) as VaultLorebook;
+        const updated = mergeLorebookUpdate(stored, typeof input === 'function' ? input(stored) : input, 'now');
         db.books.set(id, updated);
         return updated;
       },
@@ -39,7 +43,11 @@ vi.mock('../../src/db/CharacterDatabase', async importOriginal => {
         }
       },
       getCharacterIdsLinkedToLorebook: async () => ['linked'],
-      updateCharacterEmbeddedBook: async (id: string, book: unknown) => { db.embedded.set(id, book); return true; },
+      updateCharacterEmbeddedBook: async (id: string, build: (stored: unknown) => unknown) => {
+        const stored = { id, updatedAt: '', data: { spec: {} } };
+        db.embedded.set(id, build(stored));
+        return stored;
+      },
     },
   };
 });

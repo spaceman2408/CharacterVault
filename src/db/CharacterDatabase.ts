@@ -829,9 +829,15 @@ export class CharacterDatabase extends Dexie {
    * @param {UpdateCharacterInput} input - Update input
    * @returns {Promise<Character>} Updated character
    */
-  async updateCharacter(id: string, input: UpdateCharacterInput): Promise<Character> {
-    return this.rewriteCharacter(id, (character) =>
-      mergeCharacterUpdate(character, input, new Date().toISOString()));
+  /** `input` can be built from the stored card; returning null leaves the card as it is. */
+  async updateCharacter(
+    id: string,
+    input: UpdateCharacterInput | ((stored: Character) => UpdateCharacterInput | null),
+  ): Promise<Character> {
+    return this.rewriteCharacter(id, (character) => {
+      const update = typeof input === 'function' ? input(character) : input;
+      return update ? mergeCharacterUpdate(character, update, new Date().toISOString()) : character;
+    });
   }
 
   /** Reads and writes in one transaction, so a delete in between cannot bring the card back. */
@@ -842,6 +848,7 @@ export class CharacterDatabase extends Dexie {
         throw new Error(`Character with ID "${id}" not found`);
       }
       const updated = change(character);
+      if (updated === character) return character;
       await this.characters.put(updated);
       await this.syncCharacterListIndex(updated);
       return updated;
@@ -1435,13 +1442,19 @@ export class CharacterDatabase extends Dexie {
     return lorebook;
   }
 
-  async updateLorebook(id: string, input: UpdateVaultLorebookInput): Promise<VaultLorebook> {
+  /** `input` can be built from the stored lorebook; returning null leaves it as it is. */
+  async updateLorebook(
+    id: string,
+    input: UpdateVaultLorebookInput | ((stored: VaultLorebook) => UpdateVaultLorebookInput | null),
+  ): Promise<VaultLorebook> {
     return this.transaction('rw', this.lorebooks, this.lorebookListIndex, async () => {
       const existing = await this.lorebooks.get(id);
       if (!existing) {
         throw new Error(`Lorebook with ID "${id}" not found`);
       }
-      const updated = mergeLorebookUpdate(existing, input, new Date().toISOString());
+      const update = typeof input === 'function' ? input(existing) : input;
+      if (!update) return existing;
+      const updated = mergeLorebookUpdate(existing, update, new Date().toISOString());
       await this.lorebooks.put(updated);
       await this.syncLorebookListIndex(updated);
       return updated;
@@ -1793,15 +1806,18 @@ export class CharacterDatabase extends Dexie {
 
   /**
    * Replace a character's embedded lorebook.
-   * Returns false if the card is gone. Skips the put when the book is unchanged.
-   * Single get — does not re-read the card through updateCharacter.
+   * Returns null if the card is gone. Skips the put when the book is unchanged.
    */
-  async updateCharacterEmbeddedBook(id: string, book: CharacterBook): Promise<boolean> {
+  async updateCharacterEmbeddedBook(
+    id: string,
+    input: CharacterBook | ((stored: Character) => CharacterBook),
+  ): Promise<Character | null> {
     return this.transaction('rw', this.characters, this.characterListIndex, async () => {
       const character = await this.characters.get(id);
-      if (!character) return false;
+      if (!character) return null;
+      const book = typeof input === 'function' ? input(character) : input;
       if (JSON.stringify(character.data.characterBook ?? null) === JSON.stringify(book)) {
-        return true;
+        return character;
       }
 
       character.data = {
@@ -1811,7 +1827,7 @@ export class CharacterDatabase extends Dexie {
       character.updatedAt = new Date().toISOString();
       await this.characters.put(character);
       await this.syncCharacterListIndex(character);
-      return true;
+      return character;
     });
   }
 }

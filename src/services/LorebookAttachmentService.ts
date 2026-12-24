@@ -17,7 +17,10 @@ import {
   pendingCardSyncs,
   pendingVaultSyncIds,
 } from '../utils/pendingLinkedSync';
+import { announceSave, noteBookSave, noteCardSave, openEditorFor, queueSave } from './itemSaves';
 import { normalizeCardBook } from './LorebookConverter';
+import { bookUpdateInput } from './LorebookService';
+import { mergeBookEdits } from './mergeEdits';
 
 export interface ResolvedLorebookAttachment {
   lorebookId: string;
@@ -176,11 +179,22 @@ export class LorebookAttachmentService {
     return characterDb.getLinkedCharacterIdsByLorebook();
   }
 
+  /** The attached vault lorebook, when it holds the same entries as this card's own lorebook. */
+  async matchingVaultBook(characterId: string, book: CharacterBook | undefined): Promise<string | null> {
+    if (!book) return null;
+    const { lorebookIds } = await this.getAttachments(characterId);
+    const lorebookId = lorebookIds.length > 0 ? lorebookIds[lorebookIds.length - 1] : undefined;
+    if (!lorebookId) return null;
+    const vault = await characterDb.getLorebook(lorebookId);
+    if (!vault) return null;
+    return sameLorebookContent(cloneEmbeddedBook(book, vault.book.name || vault.name), vault.book) ? lorebookId : null;
+  }
+
   /**
    * After a card save, push its lorebook to the attached vault book and the
    * other linked characters. Only pushes when the card matched the vault book
    * before this save, so a card linked without copying keeps its own entries
-   * until Open in vault.
+   * until Open in vault. Runs inside the save queue.
    */
   async syncSavedEmbedded(
     characterId: string,
@@ -188,15 +202,32 @@ export class LorebookAttachmentService {
     next: CharacterBook | undefined,
   ): Promise<boolean> {
     if (!previous || !next || sameLorebookContent(previous, next)) return false;
-    const { lorebookIds } = await this.getAttachments(characterId);
-    const lorebookId = lorebookIds.length > 0 ? lorebookIds[lorebookIds.length - 1] : undefined;
+    const lorebookId = await this.matchingVaultBook(characterId, previous);
     if (!lorebookId) return false;
-    const vault = await characterDb.getLorebook(lorebookId);
-    if (!vault) return false;
-    const vaultName = vault.book.name || vault.name;
-    if (!sameLorebookContent(cloneEmbeddedBook(previous, vaultName), vault.book)) return false;
-    await this.writeEmbeddedToVault(lorebookId, next, vaultName, characterId);
+    await this.pushCardBook(lorebookId, previous, next, characterId);
     return true;
+  }
+
+  /** `previous` matched the vault book a moment ago; anything typed there since is kept. Runs inside the save queue. */
+  async pushCardBook(
+    lorebookId: string,
+    previous: CharacterBook,
+    next: CharacterBook,
+    exceptCharacterId: string,
+  ): Promise<void> {
+    if (sameLorebookContent(previous, next)) return;
+    let before: VaultLorebook | undefined;
+    const updated = await characterDb.updateLorebook(lorebookId, (stored) => {
+      const name = stored.book.name || stored.name;
+      const from = cloneEmbeddedBook(previous, name);
+      const to = cloneEmbeddedBook(next, name);
+      const book = sameLorebookContent(from, stored.book) ? to : mergeBookEdits(from, to, stored.book);
+      before = stored;
+      noteBookSave(stored, book);
+      return bookUpdateInput(book);
+    });
+    announceSave({ type: 'lorebook', item: updated });
+    await this.pushVaultBook(updated, before, exceptCharacterId);
   }
 
   /**
@@ -204,38 +235,63 @@ export class LorebookAttachmentService {
    * Used when opening the attached book from the character editor.
    * Also pushes the new vault book to every other linked character.
    */
-  async writeEmbeddedToVault(
+  writeEmbeddedToVault(
     lorebookId: string,
     embedded: CharacterBook,
     fallbackName: string,
     exceptCharacterId?: string,
   ): Promise<VaultLorebook> {
-    const book = cloneEmbeddedBook(embedded, fallbackName);
-    const updated = await characterDb.updateLorebook(lorebookId, {
-      book,
-      name: book.name?.trim() || undefined,
-      description: book.description,
+    return queueSave(async () => {
+      const updated = await characterDb.updateLorebook(
+        lorebookId,
+        bookUpdateInput(cloneEmbeddedBook(embedded, fallbackName)),
+      );
+      announceSave({ type: 'lorebook', item: updated });
+      await this.pushVaultBook(updated, undefined, exceptCharacterId);
+      return updated;
     });
-    await this.writeVaultToLinkedCharacters(lorebookId, updated, exceptCharacterId);
-    return updated;
+  }
+
+  /** Copy the vault book as it is now into every linked character's embedded lorebook. */
+  writeVaultToLinkedCharacters(lorebookId: string): Promise<number> {
+    return queueSave(async () => {
+      const vault = await characterDb.getLorebook(lorebookId);
+      return vault ? this.pushVaultBook(vault) : 0;
+    });
   }
 
   /**
    * Copy the vault book into every linked character's embedded lorebook.
-   * Each card gets its own clone. Missing cards are skipped.
+   * Each card gets its own clone. Missing cards are skipped. A card open in the
+   * editor that matched `before` keeps what was typed since. Runs inside the save queue.
    */
-  async writeVaultToLinkedCharacters(
-    lorebookId: string,
+  async pushVaultBook(
     vault: VaultLorebook,
+    before?: VaultLorebook,
     exceptCharacterId?: string,
   ): Promise<number> {
-    const characterIds = await characterDb.getCharacterIdsLinkedToLorebook(lorebookId);
+    const characterIds = await characterDb.getCharacterIdsLinkedToLorebook(vault.id);
     let written = 0;
     for (const characterId of characterIds) {
       if (characterId === exceptCharacterId) continue;
-      const book = cloneBookForEmbed(vault);
-      const exists = await characterDb.updateCharacterEmbeddedBook(characterId, book);
-      if (exists) written += 1;
+      const next = cloneBookForEmbed(vault);
+      const editor = openEditorFor('character', characterId);
+      const previous = before && cloneBookForEmbed(before);
+      const syncedBook = editor?.syncedBook?.();
+      const wasSynced = !!previous && !!syncedBook
+        && sameLorebookContent(cloneEmbeddedBook(syncedBook, previous.name || ''), previous);
+      const saved = await characterDb.updateCharacterEmbeddedBook(characterId, (stored) => {
+        const current = stored.data.characterBook;
+        const typedSince = wasSynced && !!current
+          && !sameLorebookContent(cloneEmbeddedBook(current, previous.name || ''), previous);
+        const book = typedSince ? mergeBookEdits(previous, next, current) : next;
+        noteCardSave(stored, { spec: stored.data.spec, book });
+        return book;
+      });
+      if (!saved) continue;
+      written += 1;
+      announceSave({ type: 'character', item: saved });
+      editor?.onBookSynced?.(next);
     }
     return written;
   }
@@ -245,7 +301,9 @@ export class LorebookAttachmentService {
     for (const [characterId, previous] of Object.entries(pendingCardSyncs())) {
       try {
         const character = await characterDb.getCharacter(characterId);
-        if (character) await this.syncSavedEmbedded(characterId, previous, character.data.characterBook);
+        if (character) {
+          await queueSave(() => this.syncSavedEmbedded(characterId, previous, character.data.characterBook));
+        }
         clearCardSyncPending(characterId);
       } catch (error) {
         console.error('Failed to finish an interrupted lorebook sync:', error);
@@ -254,7 +312,7 @@ export class LorebookAttachmentService {
     for (const lorebookId of pendingVaultSyncIds()) {
       try {
         const vault = await characterDb.getLorebook(lorebookId);
-        if (vault) await this.writeVaultToLinkedCharacters(lorebookId, vault);
+        if (vault) await this.writeVaultToLinkedCharacters(lorebookId);
         clearVaultSyncPending(lorebookId);
       } catch (error) {
         console.error('Failed to finish an interrupted lorebook sync:', error);

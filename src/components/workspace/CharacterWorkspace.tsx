@@ -31,6 +31,7 @@ import { characterExportService } from '../../services/CharacterExportService';
 import { exportToTavern } from '../../services/companion/characters';
 import { useCompanion } from '../../services/companion/connection';
 import { characterSnapshotService } from '../../services/CharacterSnapshotService';
+import { saveCard, snapshotCard } from '../../services/backgroundSaves';
 import { customContextService } from '../../services/CustomContextService';
 import { checkCardForExport, type ExportCheckFinding } from '../../services/exportChecklist';
 import { ExportChecklistDialog } from '../ui/ExportChecklistDialog';
@@ -1061,7 +1062,7 @@ function CharacterWorkspaceInner({
       return updateCharacter({
         name: spec.name,
         data: { spec, characterBook: card.book, extensions: character.data.extensions },
-      });
+      }, character.updatedAt);
     },
     [updateCharacter],
   );
@@ -1113,6 +1114,7 @@ function CharacterWorkspaceInner({
     ? customContextMeta.charLength
     : 0;
 
+  const currentCharacterId = currentCharacter?.id;
   const getAgentSpec = useCallback((): CharacterSpec => {
     return currentCharacter?.data.spec ?? {
       name: '',
@@ -1139,33 +1141,13 @@ function CharacterWorkspaceInner({
       book?: CharacterBook;
     },
   ) => {
-    // The entry draft queues a card save, so flush it before reading the latest card.
-    flushLorebookDraft();
-    const latest = await flushPendingSaves();
-    const character = latest ?? currentCharacter;
-    if (!character) return;
-    const update = build({
-      spec: character.data.spec,
-      book: character.data.characterBook ?? createEmptyCharacterBook(character.name),
-    });
-    if (!update.spec && !update.book) return;
-    const spec = update.spec ?? character.data.spec;
-    const book = update.book ?? character.data.characterBook;
-    await updateCharacter({
-      name: spec.name,
-      data: {
-        spec,
-        characterBook: book,
-        extensions: character.data.extensions,
-      },
-    });
-  }, [currentCharacter, flushPendingSaves, updateCharacter]);
+    if (currentCharacterId) await saveCard(currentCharacterId, build);
+  }, [currentCharacterId]);
 
   const getAgentCustomContext = useCallback(async (): Promise<string | null> => {
-    const characterId = currentCharacter?.id;
-    if (!characterId) return null;
-    return customContextService.getEnabledContent(characterId);
-  }, [currentCharacter?.id]);
+    if (!currentCharacterId) return null;
+    return customContextService.getEnabledContent(currentCharacterId);
+  }, [currentCharacterId]);
 
   const flushAgentCardDraft = useCallback(async () => {
     await flushPendingSaves();
@@ -1206,11 +1188,8 @@ function CharacterWorkspaceInner({
   }, [currentCharacter, flushPendingSaves, navigate]);
 
   const takeAgentSnapshot = useCallback(async () => {
-    const latest = await flushPendingSaves();
-    const character = latest ?? currentCharacter;
-    if (!character) return;
-    await characterSnapshotService.createSnapshot(character, 'auto');
-  }, [currentCharacter, flushPendingSaves]);
+    if (currentCharacterId) await snapshotCard(currentCharacterId);
+  }, [currentCharacterId]);
 
   const chatModeSwitch = (
     <ChatModeSwitch

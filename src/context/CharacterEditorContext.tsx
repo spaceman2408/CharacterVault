@@ -3,7 +3,7 @@
  * @module context/CharacterEditorContext
  */
 
-import React, { useState, useCallback, useEffect, useMemo, useRef } from 'react';
+import React, { useState, useCallback, useEffect, useLayoutEffect, useMemo, useRef } from 'react';
 import type { Character, CharacterBook, CharacterSection, SnapshotMetadata, SnapshotDiffEntry, CustomContextMeta, UpdateCharacterInput } from '../db/characterTypes';
 import type {
   SamplerSettings,
@@ -47,6 +47,8 @@ import {
   formatCustomContextChunk,
 } from '../services/CustomContextService';
 import { loadSnapshotDiff, openHistoryAfterFlush } from '../services/historyLifecycle';
+import { flushLorebookDraft } from '../components/editor/lorebook/draftFlush';
+import { carryIntoCardSave, queueSave, registerEditor } from '../services/itemSaves';
 import { lorebookAttachmentService } from '../services/LorebookAttachmentService';
 import { generateThumbnail } from '../utils/thumbnail';
 import { registerPendingSaveDiscard } from '../utils/characterPendingSaveDiscard';
@@ -166,18 +168,21 @@ export default function CharacterEditorProvider({ children, restoreSection }: Ch
   const currentCharacterRef = useRef<Character | null>(currentCharacter);
   const selectedTextRef = useRef(selectedText);
   const isHistoryOpenRef = useRef(isHistoryOpen);
-  // The lorebook as of the last queued sync, so each save is compared with the one before it in save order.
+  /** The version on screen, which lags behind `currentCharacterRef` right after a background save. */
+  const shownAtRef = useRef(currentCharacter?.updatedAt);
+  const updateCharacterPendingShownAtRef = useRef<Map<string, string | undefined>>(new Map());
   const linkedBookSyncRef = useRef<{
     characterId: string;
-    book: CharacterBook | undefined;
-    /** The lorebook as of the last finished sync, and how many syncs are still queued. */
+    /** The lorebook as last saved, and as of the last finished sync. */
+    latest: CharacterBook | undefined;
     synced: CharacterBook | undefined;
     pending: number;
     queue: Promise<void>;
   } | null>(null);
 
-  useEffect(() => {
+  useLayoutEffect(() => {
     currentCharacterRef.current = currentCharacter;
+    shownAtRef.current = currentCharacter?.updatedAt;
   }, [currentCharacter]);
 
   useEffect(() => {
@@ -245,41 +250,38 @@ export default function CharacterEditorProvider({ children, restoreSection }: Ch
     setSaveStatus('saved');
   }, []);
 
+  // Compares with what is saved now rather than with one save, so running it late or twice is harmless.
+  const syncLinkedBook = useCallback(async (state: NonNullable<typeof linkedBookSyncRef.current>): Promise<void> => {
+    const next = state.latest;
+    try {
+      await lorebookAttachmentService.syncSavedEmbedded(state.characterId, state.synced, next);
+      state.synced = next;
+    } catch (error) {
+      console.error('Failed to sync the lorebook to the linked vault book:', error);
+    }
+  }, []);
+
   const saveCharacter = useCallback(async (
     characterId: string,
     input: UpdateCharacterInput,
+    shownAt = shownAtRef.current,
   ): Promise<Character> => {
-    const before = currentCharacterRef.current;
-    const saved = await updateCharacterBase(characterId, input);
-
     let sync = linkedBookSyncRef.current;
     if (!sync || sync.characterId !== characterId) {
-      sync = {
-        characterId,
-        book: before?.id === characterId ? before.data.characterBook : undefined,
-        synced: before?.id === characterId ? before.data.characterBook : undefined,
-        pending: 0,
-        queue: Promise.resolve(),
-      };
+      const before = currentCharacterRef.current;
+      const book = before?.id === characterId ? before.data.characterBook : undefined;
+      sync = { characterId, latest: book, synced: book, pending: 0, queue: Promise.resolve() };
       linkedBookSyncRef.current = sync;
     }
     const state = sync;
-    const next = saved.data.characterBook;
+    const saved = await updateCharacterBase(characterId, input, shownAt);
+    state.latest = saved.data.characterBook;
     state.pending += 1;
-    state.queue = state.queue.then(async () => {
-      const previous = state.book;
-      state.book = next;
-      try {
-        await lorebookAttachmentService.syncSavedEmbedded(characterId, previous, next);
-        state.synced = next;
-      } catch (error) {
-        console.error('Failed to sync the lorebook to the linked vault book:', error);
-      } finally {
-        state.pending -= 1;
-      }
+    state.queue = queueSave(() => syncLinkedBook(state)).finally(() => {
+      state.pending -= 1;
     });
     return saved;
-  }, [updateCharacterBase]);
+  }, [syncLinkedBook, updateCharacterBase]);
 
   const commitQueuedCharacterUpdate = useCallback(async (requestKey: string, characterId: string): Promise<Character | null> => {
     const queuedInput = updateCharacterPendingInputRef.current.get(requestKey);
@@ -292,6 +294,7 @@ export default function CharacterEditorProvider({ children, restoreSection }: Ch
     // Edits queued during the write keep their own entry, timer, and resolvers.
     const currentResolvers = updateCharacterPendingResolversRef.current.get(requestKey);
     updateCharacterPendingResolversRef.current.delete(requestKey);
+    const shownAt = updateCharacterPendingShownAtRef.current.get(requestKey);
     const clearCommittedInput = () => {
       if (updateCharacterPendingInputRef.current.get(requestKey) === queuedInput) {
         updateCharacterPendingInputRef.current.delete(requestKey);
@@ -299,7 +302,7 @@ export default function CharacterEditorProvider({ children, restoreSection }: Ch
     };
 
     try {
-      const updated = await saveCharacter(characterId, queuedInput);
+      const updated = await saveCharacter(characterId, queuedInput, shownAt);
       clearCommittedInput();
 
       if (updateCharacterRequestVersionRef.current.get(requestKey) === nextVersion) {
@@ -367,7 +370,8 @@ export default function CharacterEditorProvider({ children, restoreSection }: Ch
     }
   }, [settleSaveStatus, updateSpecFieldBase]);
 
-  const flushPendingSaves = useCallback(async (): Promise<Character | null> => {
+  /** Without waiting for linked lorebooks, so a task in the save queue can use it. */
+  const commitPendingSaves = useCallback(async (): Promise<Character | null> => {
     const character = currentCharacterRef.current;
     if (!character) {
       return null;
@@ -394,15 +398,47 @@ export default function CharacterEditorProvider({ children, restoreSection }: Ch
       updates.push(commitQueuedSpecFieldUpdate(requestKey, characterId, field));
     }
 
-    if (updates.length === 0) {
-      await linkedBookSyncRef.current?.queue;
-      return character;
-    }
-
+    if (updates.length === 0) return character;
     const results = await Promise.all(updates);
-    await linkedBookSyncRef.current?.queue;
     return results.filter((result): result is Character => result !== null).at(-1) ?? character;
   }, [commitQueuedCharacterUpdate, commitQueuedSpecFieldUpdate]);
+
+  const flushPendingSaves = useCallback(async (): Promise<Character | null> => {
+    const saved = await commitPendingSaves();
+    await linkedBookSyncRef.current?.queue;
+    return saved;
+  }, [commitPendingSaves]);
+
+  useEffect(() => {
+    if (!currentCharacterId) return;
+    const ownSync = () => (linkedBookSyncRef.current?.characterId === currentCharacterId ? linkedBookSyncRef.current : null);
+    return registerEditor({
+      type: 'character',
+      id: currentCharacterId,
+      flush: async () => {
+        flushLorebookDraft();
+        await commitPendingSaves();
+      },
+      syncLinks: async () => {
+        const sync = ownSync();
+        if (sync?.pending) await syncLinkedBook(sync);
+      },
+      onSaved: (saved) => {
+        if (saved.type !== 'character' || currentCharacterRef.current?.id !== saved.item.id) return;
+        currentCharacterRef.current = saved.item;
+        const sync = ownSync();
+        if (sync) sync.latest = saved.item.data.characterBook;
+      },
+      syncedBook: () => {
+        const sync = ownSync();
+        return sync ? sync.synced : currentCharacterRef.current?.data.characterBook;
+      },
+      onBookSynced: (book) => {
+        const sync = ownSync();
+        if (sync) sync.synced = book;
+      },
+    });
+  }, [commitPendingSaves, currentCharacterId, syncLinkedBook]);
 
   const discardPendingSaves = useCallback((characterId: string): void => {
     const prefix = `${characterId}:`;
@@ -435,7 +471,10 @@ export default function CharacterEditorProvider({ children, restoreSection }: Ch
     const updatedAt = new Date().toISOString();
     let next = character;
     const queuedInput = updateCharacterPendingInputRef.current.get(`${prefix}updateCharacter`);
-    if (queuedInput) next = mergeCharacterUpdate(next, queuedInput, updatedAt);
+    if (queuedInput) {
+      const shownAt = updateCharacterPendingShownAtRef.current.get(`${prefix}updateCharacter`);
+      next = mergeCharacterUpdate(next, carryIntoCardSave(character.id, queuedInput, shownAt), updatedAt);
+    }
     for (const [requestKey, { value }] of specPendingValueRef.current) {
       if (!requestKey.startsWith(prefix)) continue;
       const field = requestKey.slice(prefix.length) as keyof Character['data']['spec'];
@@ -463,7 +502,7 @@ export default function CharacterEditorProvider({ children, restoreSection }: Ch
     void flushPendingSaves().then(() => {
       const sync = linkedBookSyncRef.current;
       // A failed push is swallowed by the queue, so only a finished one may clear the mark.
-      if (markedId && sync?.characterId === markedId && sync.pending === 0 && sync.synced === sync.book) {
+      if (markedId && sync?.characterId === markedId && sync.pending === 0 && sync.synced === sync.latest) {
         clearCardSyncPending(markedId);
       }
     });
@@ -625,7 +664,10 @@ export default function CharacterEditorProvider({ children, restoreSection }: Ch
   /**
    * Update the character
    */
-  const updateCharacter = useCallback(async (input: Partial<Character>): Promise<Character> => {
+  const updateCharacter = useCallback(async (
+    input: Partial<Character>,
+    shownAt = shownAtRef.current,
+  ): Promise<Character> => {
     const character = currentCharacterRef.current;
     if (!character) {
       throw new Error('No character is currently open');
@@ -643,6 +685,7 @@ export default function CharacterEditorProvider({ children, restoreSection }: Ch
       data: input.data ?? previousInput?.data,
     };
     updateCharacterPendingInputRef.current.set(requestKey, nextInput);
+    if (input.data) updateCharacterPendingShownAtRef.current.set(requestKey, shownAt);
 
     if (updateCharacterSaveTimerRef.current.has(requestKey)) {
       window.clearTimeout(updateCharacterSaveTimerRef.current.get(requestKey));

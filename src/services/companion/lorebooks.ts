@@ -99,7 +99,7 @@ async function replaceLorebook(id: string, incoming: CharacterBook) {
   if (sameLorebookContent(book, existing.book)) return existing;
   await lorebookSnapshotService.createFromLorebook(existing, 'auto');
   const updated = await lorebookService.update(id, { book, description: book.description || existing.description });
-  await lorebookAttachmentService.writeVaultToLinkedCharacters(id, updated);
+  await lorebookAttachmentService.writeVaultToLinkedCharacters(id);
   return updated;
 }
 

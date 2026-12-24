@@ -130,7 +130,8 @@ export interface CharacterEditorContextValue {
   /** Set the active section */
   setActiveSection: (section: CharacterSection) => void;
   /** Update the current character */
-  updateCharacter: (input: Partial<Character>) => Promise<Character>;
+  /** `shownAt` is the `updatedAt` of the card the edit was built from, when that isn't the one on screen. */
+  updateCharacter: (input: Partial<Character>, shownAt?: string) => Promise<Character>;
   /** Update a specific spec field */
   updateSpecField: (field: keyof Character['data']['spec'], value: string | string[]) => Promise<Character>;
   /** Commit queued debounced character/spec saves and return the latest card */

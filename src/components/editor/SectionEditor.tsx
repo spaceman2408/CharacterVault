@@ -653,7 +653,7 @@ export function SectionEditor({ section, focusEntry, focusGreeting, restoreEntry
                                 ? mergeLorebookEntries(current, lorebook)
                                 : lorebook,
                           },
-                        });
+                        }, latest.updatedAt);
                       })();
                     },
                   }

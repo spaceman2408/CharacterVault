@@ -33,7 +33,7 @@ import { useEditingLock } from '../../utils/editingLocks';
 import { registerPageHideFlush } from '../../utils/pageHideFlush';
 import { clearVaultSyncPending, markVaultSyncPending } from '../../utils/pendingLinkedSync';
 import { characterDb, mergeLorebookUpdate } from '../../db/CharacterDatabase';
-import { bookUpdateInput } from '../../services/LorebookService';
+import { bookUpdateInput, lorebookService } from '../../services/LorebookService';
 import { estimateEntryTokens } from '../editor/lorebook/utils';
 import type {
   CharacterBook,
@@ -65,6 +65,8 @@ import {
   formatCustomContextChunk,
 } from '../../services/CustomContextService';
 import { lorebookAttachmentService } from '../../services/LorebookAttachmentService';
+import { snapshotLorebook, saveLorebook } from '../../services/backgroundSaves';
+import { carryIntoBookSave, queueSave, registerEditor } from '../../services/itemSaves';
 import { lorebookSnapshotService } from '../../services/LorebookSnapshotService';
 import { showEphemeralToast } from '../../utils/ephemeralToast';
 import { LorebookCover } from '../vault/LorebookCover';
@@ -126,10 +128,13 @@ export function LorebookWorkspace(): React.ReactElement {
   const currentLorebookRef = useRef<VaultLorebook | null>(currentLorebook);
   const titleDraftRef = useRef(titleDraft);
   const pendingSaveRef = useRef<Promise<VaultLorebook | null>>(Promise.resolve(null));
-  const unsavedBookRef = useRef<{ lorebookId: string; book: CharacterBook } | null>(null);
+  const unsavedBookRef = useRef<{ lorebookId: string; book: CharacterBook; shownAt?: string } | null>(null);
   const linkedSyncTimerRef = useRef<number | null>(null);
   const linkedSyncGenerationRef = useRef(0);
-  const linkedSyncPromiseRef = useRef<Promise<void>>(Promise.resolve());
+  const linkedSyncDueRef = useRef<string | null>(null);
+  /** The version on screen, which lags behind `currentLorebookRef` right after a background save. */
+  const shownAtRef = useRef(currentLorebook?.updatedAt);
+  shownAtRef.current = currentLorebook?.updatedAt;
   currentLorebookIdRef.current = currentLorebook?.id ?? null;
   currentLorebookRef.current = currentLorebook;
   titleDraftRef.current = titleDraft;
@@ -358,11 +363,22 @@ export function LorebookWorkspace(): React.ReactElement {
     }
   }, []);
 
-  const syncLinkedCharacters = useCallback(async (lorebook: VaultLorebook) => {
+  /** Runs inside the save queue. */
+  const syncLinkedCharacters = useCallback(async () => {
+    const lorebookId = linkedSyncDueRef.current;
+    if (!lorebookId) return;
+    if (linkedSyncTimerRef.current !== null) {
+      window.clearTimeout(linkedSyncTimerRef.current);
+      linkedSyncTimerRef.current = null;
+    }
     const generation = linkedSyncGenerationRef.current;
     try {
-      await lorebookAttachmentService.writeVaultToLinkedCharacters(lorebook.id, lorebook);
-      if (generation === linkedSyncGenerationRef.current) clearVaultSyncPending(lorebook.id);
+      const saved = await lorebookService.get(lorebookId);
+      if (saved) await lorebookAttachmentService.pushVaultBook(saved);
+      if (generation === linkedSyncGenerationRef.current) {
+        linkedSyncDueRef.current = null;
+        clearVaultSyncPending(lorebookId);
+      }
     } catch (error) {
       console.error('Failed to sync lorebook to linked characters:', error);
     }
@@ -371,55 +387,47 @@ export function LorebookWorkspace(): React.ReactElement {
   const scheduleLinkedSync = useCallback(
     (lorebook: VaultLorebook) => {
       linkedSyncGenerationRef.current += 1;
+      linkedSyncDueRef.current = lorebook.id;
       markVaultSyncPending(lorebook.id);
       if (linkedSyncTimerRef.current !== null) {
         window.clearTimeout(linkedSyncTimerRef.current);
       }
       linkedSyncTimerRef.current = window.setTimeout(() => {
         linkedSyncTimerRef.current = null;
-        const run = syncLinkedCharacters(lorebook);
-        linkedSyncPromiseRef.current = run;
+        void queueSave(syncLinkedCharacters);
       }, LINKED_CHARACTER_SYNC_MS);
     },
     [syncLinkedCharacters],
   );
 
-  const flushLinkedSync = useCallback(
-    async (lorebook: VaultLorebook | null) => {
-      if (linkedSyncTimerRef.current !== null) {
-        window.clearTimeout(linkedSyncTimerRef.current);
-        linkedSyncTimerRef.current = null;
-        if (lorebook) {
-          await syncLinkedCharacters(lorebook);
-          return;
-        }
-      }
-      await linkedSyncPromiseRef.current;
-    },
-    [syncLinkedCharacters],
-  );
+  const flushLinkedSync = useCallback(() => queueSave(syncLinkedCharacters), [syncLinkedCharacters]);
 
+  const openLorebookId = currentLorebook?.id;
   useEffect(() => {
-    return () => {
-      // Leave paths already flushed. Only write here if a debounce is still pending
-      // (workspace dropped without handleClose / handleOpenLinkedCharacter).
-      if (linkedSyncTimerRef.current === null) return;
-      window.clearTimeout(linkedSyncTimerRef.current);
-      linkedSyncTimerRef.current = null;
-      const lorebook = currentLorebookRef.current;
-      if (lorebook) {
-        void lorebookAttachmentService
-          .writeVaultToLinkedCharacters(lorebook.id, lorebook)
-          .then(() => clearVaultSyncPending(lorebook.id));
-      }
-    };
-  }, []);
+    if (!openLorebookId) return;
+    return registerEditor({
+      type: 'lorebook',
+      id: openLorebookId,
+      flush: async () => {
+        flushLorebookDraft();
+        await pendingSaveRef.current;
+      },
+      syncLinks: syncLinkedCharacters,
+      onSaved: (saved) => {
+        if (saved.type !== 'lorebook' || currentLorebookRef.current?.id !== saved.item.id) return;
+        currentLorebookRef.current = saved.item;
+        // An edit still being written is newer than this one.
+        pendingSaveRef.current = pendingSaveRef.current.then((edit) =>
+          (edit?.id === saved.item.id && edit.updatedAt > saved.item.updatedAt ? edit : saved.item));
+      },
+    });
+  }, [openLorebookId, syncLinkedCharacters]);
 
   const handleBookChange = useCallback(
-    async (book: CharacterBook) => {
+    async (book: CharacterBook, shownAt = shownAtRef.current) => {
       const lorebook = currentLorebookRef.current;
       if (!lorebook) return;
-      const unsaved = { lorebookId: lorebook.id, book };
+      const unsaved = { lorebookId: lorebook.id, book, shownAt };
       unsavedBookRef.current = unsaved;
       setIsSaving(true);
       const save = (async () => {
@@ -427,7 +435,7 @@ export function LorebookWorkspace(): React.ReactElement {
           // A page-hide flush calls this and then writes synchronously; yielding keeps this
           // read-then-write from queuing ahead of that write, which unload would abort.
           await Promise.resolve();
-          const updated = await updateLorebookBook(lorebook.id, book);
+          const updated = await updateLorebookBook(lorebook.id, book, shownAt);
           if (unsavedBookRef.current === unsaved) unsavedBookRef.current = null;
           if (updated) {
             scheduleLinkedSync(updated);
@@ -453,28 +461,21 @@ export function LorebookWorkspace(): React.ReactElement {
   const setAgentBook = useCallback(async (
     build: (latest: CharacterBook) => CharacterBook | null,
   ) => {
-    flushLorebookDraft();
-    await pendingSaveRef.current;
-    const next = build(currentLorebookRef.current?.book ?? createEmptyCharacterBook());
-    if (next) await handleBookChange(next);
-  }, [handleBookChange]);
+    if (openLorebookId) await saveLorebook(openLorebookId, build);
+  }, [openLorebookId]);
 
   const getAgentCustomContext = useCallback(async (): Promise<string | null> => {
-    const lorebookId = currentLorebookIdRef.current;
-    if (!lorebookId) return null;
-    return customContextService.getEnabledContent(lorebookId, 'lorebook');
-  }, []);
+    if (!openLorebookId) return null;
+    return customContextService.getEnabledContent(openLorebookId, 'lorebook');
+  }, [openLorebookId]);
 
   const flushAgentDraft = useCallback(() => {
     flushLorebookDraft();
   }, []);
 
   const takeAgentSnapshot = useCallback(async () => {
-    await pendingSaveRef.current;
-    const lorebook = currentLorebookRef.current;
-    if (!lorebook) return;
-    await lorebookSnapshotService.createFromLorebook(lorebook, 'auto');
-  }, []);
+    if (openLorebookId) await snapshotLorebook(openLorebookId);
+  }, [openLorebookId]);
 
   const handleTitleBlur = useCallback(async () => {
     const lorebook = currentLorebookRef.current;
@@ -487,7 +488,7 @@ export function LorebookWorkspace(): React.ReactElement {
         ...lorebook.book,
         name: next,
       },
-    });
+    }, lorebook.updatedAt);
     currentLorebookRef.current = updated;
     scheduleLinkedSync(updated);
   }, [updateLorebook, scheduleLinkedSync]);
@@ -506,10 +507,10 @@ export function LorebookWorkspace(): React.ReactElement {
           ...lorebook.book,
           name: nextName,
         },
-      });
+      }, lorebook.updatedAt);
     }
     currentLorebookRef.current = latest;
-    await flushLinkedSync(latest);
+    await flushLinkedSync();
     return latest;
   }, [updateLorebook, flushLinkedSync]);
 
@@ -523,7 +524,9 @@ export function LorebookWorkspace(): React.ReactElement {
     if (!book && !renamed) return;
     const updatedAt = new Date().toISOString();
     let next = lorebook;
-    if (book) next = mergeLorebookUpdate(next, bookUpdateInput(book), updatedAt);
+    if (book) {
+      next = mergeLorebookUpdate(next, carryIntoBookSave(next.id, bookUpdateInput(book), unsaved?.shownAt), updatedAt);
+    }
     if (renamed) next = mergeLorebookUpdate(next, { name: title, book: { ...next.book, name: title } }, updatedAt);
     characterDb.putLorebookBeforeUnload(next);
     markVaultSyncPending(next.id);
@@ -544,12 +547,12 @@ export function LorebookWorkspace(): React.ReactElement {
     async (lorebook: VaultLorebook, book: CharacterBook): Promise<VaultLorebook> => {
       const name = book.name?.trim();
       if (name && name !== lorebook.name) {
-        const updated = await updateLorebook(lorebook.id, { name, book });
+        const updated = await updateLorebook(lorebook.id, { name, book }, lorebook.updatedAt);
         currentLorebookRef.current = updated;
         scheduleLinkedSync(updated);
         return updated;
       }
-      await handleBookChange(book);
+      await handleBookChange(book, lorebook.updatedAt);
       return currentLorebookRef.current ?? lorebook;
     },
     [updateLorebook, scheduleLinkedSync, handleBookChange],

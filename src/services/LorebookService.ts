@@ -11,6 +11,7 @@ import type {
   VaultLorebook,
 } from '../db/characterTypes';
 import { createEmptyCharacterBook } from '../db/characterTypes';
+import { carryIntoBookSave } from './itemSaves';
 import { convertToSTLorebook, importLorebook } from './LorebookConverter';
 
 /** Filename stem used as the imported book name. Keeps Windows copy suffixes. */
@@ -60,12 +61,8 @@ export class LorebookService {
     return characterDb.createLorebook(input);
   }
 
-  async update(id: string, input: UpdateVaultLorebookInput): Promise<VaultLorebook> {
-    return characterDb.updateLorebook(id, input);
-  }
-
-  async updateBook(id: string, book: CharacterBook): Promise<VaultLorebook> {
-    return characterDb.updateLorebook(id, bookUpdateInput(book));
+  async update(id: string, input: UpdateVaultLorebookInput, shownAt?: string): Promise<VaultLorebook> {
+    return characterDb.updateLorebook(id, () => carryIntoBookSave(id, input, shownAt));
   }
 
   async delete(id: string): Promise<void> {
