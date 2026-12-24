@@ -1,7 +1,7 @@
 import Dexie, { liveQuery } from 'dexie';
 import { characterDb } from '../db';
 import type { ChatOwnerType, StoredAgentReview } from '../db/characterTypes';
-import { normalizeChatSettings } from './chat/chatPresets';
+import { personaExists } from './chat/personaExists';
 import { showEphemeralToast } from '../utils/ephemeralToast';
 
 export interface ReviewOwner {
@@ -20,13 +20,8 @@ export function sayItemDeleted(ownerType: ChatOwnerType): void {
   });
 }
 
-async function itemExists({ ownerType, ownerId, items }: StoredAgentReview): Promise<boolean> {
-  if (ownerType === 'persona') {
-    // A new persona has nothing in the vault to look for yet.
-    if ((items[0]?.payload as { isNew?: boolean } | undefined)?.isNew) return true;
-    const settings = await characterDb.settings.get('app-settings');
-    return normalizeChatSettings(settings?.chat).personaLibrary.items.some((item) => item.id === ownerId);
-  }
+async function itemExists({ ownerType, ownerId }: ReviewOwner): Promise<boolean> {
+  if (ownerType === 'persona') return personaExists(ownerId);
   const table = ownerType === 'character' ? characterDb.characters : characterDb.lorebooks;
   return await table.where('id').equals(ownerId).count() > 0;
 }

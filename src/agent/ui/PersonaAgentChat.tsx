@@ -4,6 +4,7 @@ import { useCharacterContext } from '../../context';
 import { characterDb } from '../../db';
 import { DEFAULT_SETTINGS, type PersonaEntry, type PersonaLibrary } from '../../db/characterTypes';
 import { activeAgentSkills } from '../../services/agentSkills';
+import { setPersonaUncreated } from '../../services/chat/personaExists';
 import { applyModelBinding } from '../../services/resolveOperationConfig';
 import { estimateTokens } from '../../services/AIService';
 import { createPersonaHost, type PersonaReview } from '../hosts/persona/createHost';
@@ -71,6 +72,8 @@ export function PersonaAgentChat({ draft, isNew, library, visible, onSettings, o
   const busy = session.isProcessing || !!review;
   const elsewhere = useWorkingInAnotherTab('persona', draft.id, session.reload);
   useLeaveWarning(session.isProcessing || unsaved);
+  // Not undone on leaving: the run may still be going.
+  useEffect(() => { setPersonaUncreated(draft.id, isNew); }, [draft.id, isNew]);
   useEffect(() => { onBusy(session.isProcessing); }, [session.isProcessing, onBusy]);
   useEffect(() => { onReviewWaiting(!!review); }, [review, onReviewWaiting]);
   const changes = useMemo(() => review ? personaChanges(review, draft) : [], [review, draft]);

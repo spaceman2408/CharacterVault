@@ -1,5 +1,6 @@
 import type { PersonaEntry } from '../../db/characterTypes';
 import { reviewStore } from '../../services/agentReviewStore';
+import { setPersonaUncreated } from '../../services/chat/personaExists';
 import { chatHistoryService } from '../../services/ChatHistoryService';
 import type { PersonaReview } from '../hosts/persona/createHost';
 import { discardAgentRun } from './sessions';
@@ -58,6 +59,7 @@ export async function discardPersonaDraft(id: string): Promise<void> {
   const owner = { ownerType: 'persona', ownerId: id } as const;
   const runGone = await discardAgentRun('persona', id);
   releasePersonaDraft(id);
+  setPersonaUncreated(id, false);
   runGone();
   await Promise.all([reviewStore.clear(owner), chatHistoryService.clear({ ...owner, panel: 'agent' })]);
 }

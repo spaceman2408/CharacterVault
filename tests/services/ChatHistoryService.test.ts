@@ -56,6 +56,8 @@ function betweenRows(
 
 vi.mock('../../src/db', () => ({
   characterDb: {
+    characters: { where: () => ({ equals: () => ({ count: async () => 1 }) }) },
+    transaction: async (...args: unknown[]) => (args.at(-1) as () => Promise<void>)(),
     chatMessages: {
       put: async (row: StoredChatMessage) => {
         const index = rows.findIndex((existing) => existing.id === row.id);
