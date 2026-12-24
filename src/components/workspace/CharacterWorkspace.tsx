@@ -597,8 +597,8 @@ function CharacterHeader({
   };
 
   return (
-    <header className="h-16 flex items-center justify-between px-4 md:px-6 bg-surface/60 backdrop-blur-xl border-b border-border/60 shrink-0 kb-open:[&:not(:focus-within)]:hidden">
-      <div className="flex items-center gap-3 md:gap-4">
+    <header className="h-16 flex items-center justify-between px-2 sm:px-4 md:px-6 bg-surface/60 backdrop-blur-xl border-b border-border/60 shrink-0 kb-open:[&:not(:focus-within)]:hidden">
+      <div className="flex min-w-0 items-center gap-2 sm:gap-3 md:gap-4">
         <button
           onClick={onClose}
           className="p-2 text-fg-muted hover:text-accent hover:bg-accent-soft rounded-xl transition-all duration-200 focus:outline-none focus:ring-2 focus:ring-accent active:scale-95 shrink-0"
@@ -656,7 +656,7 @@ function CharacterHeader({
                   role="status"
                   aria-live="polite"
                   title="Changes appear when the run finishes. Use Snapshots to roll back."
-                  className="text-accent animate-pulse sm:ml-2"
+                  className="truncate text-accent animate-pulse sm:ml-2"
                 >
                   {AGENT_NAME} writing
                 </span>
@@ -666,7 +666,7 @@ function CharacterHeader({
         </div>
       </div>
 
-      <div className="flex items-center gap-1 md:gap-2">
+      <div className="flex shrink-0 items-center sm:gap-1 md:gap-2">
         {/* Mobile panel toggle buttons */}
         {isMobile && (
           <>
@@ -856,7 +856,7 @@ function ExportDropdown({ onExportJSON, onExportPNG, onExportTavern }: ExportDro
       >
         <Download className="w-4 h-4" />
         <span className="hidden md:inline">Export</span>
-        <ChevronDown className={`w-3 h-3 transition-transform ${isOpen ? 'rotate-180' : ''}`} />
+        <ChevronDown className={`hidden sm:block w-3 h-3 transition-transform ${isOpen ? 'rotate-180' : ''}`} />
       </button>
 
       {isOpen && menuPosition && createPortal(
