@@ -47,6 +47,7 @@ import { characterSuggestions } from './suggestions';
 import type { AgentToolTarget } from './types';
 import { useCharacterAgent, type PersistAgentCard } from './useCharacterAgent';
 import { useLeaveWarning } from './useLeaveWarning';
+import { usePendingReview } from './usePendingReview';
 
 export interface CharacterAgentChatProps {
   aiConfig: AIConfig;
@@ -95,18 +96,19 @@ export function CharacterAgentChat({
   chatOwnerType,
   chatOwnerId,
 }: CharacterAgentChatProps): React.ReactElement {
-  const [review, setReview] = useState<CharacterReviewPayload | null>(null);
-  const [reviewOpen, setReviewOpen] = useState(false);
+  const { review, open: reviewOpen, setOpen: setReviewOpen, unsaved, hold, settle } = usePendingReview<CharacterReviewPayload>(
+    chatOwnerType,
+    chatOwnerId,
+    (pending) => reviewCharacterChanges(pending, { spec: getSpec(), book: getBook() }).length > 0,
+  );
   const [isApplyingReview, setIsApplyingReview] = useState(false);
   const shouldReview = useCallback(() => requireReview, [requireReview]);
-  const holdRunRef = useRef<() => void>(() => undefined);
+  const holdRunRef = useRef<(saved: Promise<boolean>) => void>(() => undefined);
 
   const handlePendingReview = useCallback((pending: CharacterReviewPayload) => {
     if (diffCharacterReview(pending).length === 0) return;
-    holdRunRef.current();
-    setReview(pending);
-    setReviewOpen(true);
-  }, []);
+    holdRunRef.current(hold(pending));
+  }, [hold]);
 
   const session = useCharacterAgent({
     aiConfig,
@@ -130,7 +132,7 @@ export function CharacterAgentChat({
   useEffect(() => {
     holdRunRef.current = holdRunForReview;
   }, [holdRunForReview]);
-  useLeaveWarning(session.isProcessing || review != null);
+  useLeaveWarning(session.isProcessing || unsaved);
 
   const latestSpec = getSpec();
   const latestBook = getBook();
@@ -156,20 +158,18 @@ export function CharacterAgentChat({
         if (stale) return;
         noteRenumberedEntries(renumbered);
         noteReviewOutcome(formatReviewOutcome(reviewChanges, decisions, renumbered));
-        setReview(null);
-        setReviewOpen(false);
+        settle();
       } finally {
         setIsApplyingReview(false);
       }
     },
-    [noteRenumberedEntries, noteReviewOutcome, persist, review, reviewChanges, takeSnapshot],
+    [noteRenumberedEntries, noteReviewOutcome, persist, review, reviewChanges, settle, takeSnapshot],
   );
 
   const handleDiscardReview = useCallback(() => {
     noteReviewOutcome(formatReviewOutcome([], null));
-    setReview(null);
-    setReviewOpen(false);
-  }, [noteReviewOutcome]);
+    settle();
+  }, [noteReviewOutcome, settle]);
 
   const handleAskGuarded = useCallback(
     (question: string) => {
@@ -179,7 +179,7 @@ export function CharacterAgentChat({
       }
       return session.handleAsk(question);
     },
-    [review, session],
+    [review, session, setReviewOpen],
   );
 
   const handleContinue = useCallback(() => {
@@ -192,7 +192,7 @@ export function CharacterAgentChat({
       return Promise.resolve();
     }
     return session.handleRegenerate();
-  }, [review, session]);
+  }, [review, session, setReviewOpen]);
 
   // The review outcome is noted on the last agent reply, so deleting replies would move it to an earlier run.
   const handleDeleteGuarded = useCallback(
@@ -203,7 +203,7 @@ export function CharacterAgentChat({
       }
       session.handleDeleteMessage(messageId);
     },
-    [review, session],
+    [review, session, setReviewOpen],
   );
 
   const { lastUserIndex, editingId, startEdit, cancelEdit, commitEdit } = useEditLastMessage(
@@ -219,7 +219,7 @@ export function CharacterAgentChat({
       }
       startEdit(message, setComposerText);
     },
-    [review, startEdit],
+    [review, setReviewOpen, startEdit],
   );
 
   const handleComposerAsk = useCallback(

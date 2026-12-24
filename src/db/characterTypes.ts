@@ -341,6 +341,16 @@ export interface StoredChatResponseStats {
   reasoningTokens?: number;
 }
 
+/** Agent changes waiting for the user's decision, one row per agent chat. */
+export interface StoredAgentReview {
+  ownerType: ChatOwnerType;
+  ownerId: UUID;
+  id: string;
+  createdAt: Timestamp;
+  /** What the run changed. The payload shape belongs to the agent package. */
+  items: { type: ChatOwnerType; id: UUID; payload: unknown }[];
+}
+
 /** Vault-local Orion/Agent transcript row. Not part of card export. */
 export interface StoredChatMessage {
   /** UI message id (`msg_<uuid>` or legacy `msg_${timestamp}_${random}`). */

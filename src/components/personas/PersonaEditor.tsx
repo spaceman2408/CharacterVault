@@ -2,6 +2,7 @@ import { CharacterSettingsPanel } from '../settings';
 import { estimateTokens } from '../../services/AIService';
 import { PortalTarget } from '../ui/PortalTarget';
 import { useEffect, useRef, useState } from 'react';
+import { reviewStore } from '../../services/agentReviewStore';
 import { chatHistoryService } from '../../services/ChatHistoryService';
 import { PersonaAgentChat } from '../../agent';
 import { Bot, CircleAlert, CircleCheck, Copy, Download, Eye, ImagePlus, Pencil, Trash2, X } from 'lucide-react';
@@ -96,6 +97,7 @@ export function PersonaEditor({ library, initial, isNew, onSave, onSaveToTavern,
   const [agent, setAgent] = useState<'closed' | 'open' | 'hidden'>('closed');
   const [settingsOpen, setSettingsOpen] = useState(false);
   const [agentBusy, setAgentBusy] = useState(false);
+  const [reviewWaiting, setReviewWaiting] = useState(false);
   const [portalTarget, setPortalTarget] = useState<HTMLDivElement | null>(null);
   const expanded = agent === 'open';
   const [draft, setDraft] = useState(initial);
@@ -116,6 +118,17 @@ export function PersonaEditor({ library, initial, isNew, onSave, onSaveToTavern,
     modal.showModal();
     return () => modal.close();
   }, []);
+
+  useEffect(() => {
+    if (isNew) return;
+    let stale = false;
+    // Mounting the hidden agent loads the waiting review and marks the button.
+    void reviewStore.has({ ownerType: 'persona', ownerId: initial.id }).then(
+      found => { if (found && !stale) setAgent(current => current === 'closed' ? 'hidden' : current); },
+      () => undefined,
+    );
+    return () => { stale = true; };
+  }, [initial.id, isNew]);
 
   const dirty = fields.some(([key]) => draft[key] !== baseline.draft[key]) ||
     (draft.title ?? '') !== (baseline.draft.title ?? '') || draft.link !== baseline.draft.link ||
@@ -175,11 +188,11 @@ export function PersonaEditor({ library, initial, isNew, onSave, onSaveToTavern,
             title="Export persona as JSON" onClick={() => downloadPersona(draft)}>
             <Download className="size-4" aria-hidden="true" /> <span className="hidden sm:inline">Export JSON</span>
           </button>
-          <button type="button" aria-label="Persona agent" aria-expanded={expanded} title={expanded ? 'Hide persona agent' : 'Open persona agent'}
+          <button type="button" aria-label="Persona agent" aria-expanded={expanded} title={expanded ? 'Hide persona agent' : reviewWaiting ? 'Review waiting' : 'Open persona agent'}
             className={`${button} ${expanded || agentBusy ? 'bg-accent-soft text-accent' : ''}`} disabled={busy || discard}
             onClick={() => setAgent(expanded ? 'hidden' : 'open')}>
             <Bot className="size-5" aria-hidden="true" />
-            {agentBusy && <span className="size-2 rounded-full bg-accent" />}
+            {(agentBusy || reviewWaiting) && <span className={`size-2 rounded-full ${agentBusy ? 'bg-accent' : 'bg-warning'}`} />}
           </button>
           <button type="button" aria-label="Close persona editor" className={button} disabled={busy} onClick={close}>
             <X aria-hidden="true" className="size-5" />
@@ -305,7 +318,7 @@ export function PersonaEditor({ library, initial, isNew, onSave, onSaveToTavern,
           <div className="h-full">
             <PortalTarget value={portalTarget}>
               <PersonaAgentChat draft={draft} library={library} isNew={isNew} visible={expanded}
-                onSettings={() => setSettingsOpen(true)} onApply={setDraft} onBusy={setAgentBusy} onClose={() => setAgent('hidden')} />
+                onSettings={() => setSettingsOpen(true)} onApply={setDraft} onBusy={setAgentBusy} onReviewWaiting={setReviewWaiting} onClose={() => setAgent('hidden')} />
             </PortalTarget>
           </div>
         )}

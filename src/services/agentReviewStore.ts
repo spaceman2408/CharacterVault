@@ -1,0 +1,56 @@
+import { liveQuery } from 'dexie';
+import { characterDb } from '../db';
+import type { ChatOwnerType, StoredAgentReview } from '../db/characterTypes';
+import { showEphemeralToast } from '../utils/ephemeralToast';
+
+export interface ReviewOwner {
+  ownerType: ChatOwnerType;
+  ownerId: string;
+}
+
+const keyFor = ({ ownerType, ownerId }: ReviewOwner): [string, string] => [ownerType, ownerId];
+
+/** Reviews waiting for a decision, one per agent chat. */
+export const reviewStore = {
+  /** Calls back with the saved review now and on every change, from any tab. */
+  watch(owner: ReviewOwner, next: (row: StoredAgentReview | undefined) => void): () => void {
+    const subscription = liveQuery(() => characterDb.agentReviews.get(keyFor(owner))).subscribe({
+      next,
+      error: (error) => {
+        console.error('Failed to load the waiting review:', error);
+        next(undefined);
+      },
+    });
+    return () => subscription.unsubscribe();
+  },
+
+  async has(owner: ReviewOwner): Promise<boolean> {
+    if (!owner.ownerId) return false;
+    return (await characterDb.agentReviews.get(keyFor(owner))) !== undefined;
+  },
+
+  /** Resolves false when it could not be stored, so the caller can keep warning before a leave. */
+  async save(row: StoredAgentReview): Promise<boolean> {
+    try {
+      await characterDb.agentReviews.put(row);
+      return true;
+    } catch (error) {
+      console.error('Failed to save the waiting review:', error);
+      showEphemeralToast({
+        type: 'error',
+        title: 'Review not saved',
+        message: 'Finish it before you leave, or it will be lost.',
+        durationMs: 6000,
+      });
+      return false;
+    }
+  },
+
+  async clear(owner: ReviewOwner): Promise<void> {
+    try {
+      await characterDb.agentReviews.delete(keyFor(owner));
+    } catch (error) {
+      console.error('Failed to clear the finished review:', error);
+    }
+  },
+};

@@ -17,6 +17,7 @@ import type { ReviewDecisions } from '../review/types';
 import { AgentChatPanel } from './AgentChatPanel';
 import { useAgentSession } from './useAgentSession';
 import { useLeaveWarning } from './useLeaveWarning';
+import { usePendingReview } from './usePendingReview';
 import { agentSamplerSettings } from './agentSampler';
 import { contextMeterHistory, keptEditsOptions } from './loopHistory';
 import { formatAgentBusyLabel } from './busyLabel';
@@ -33,17 +34,20 @@ interface Props {
   onSettings: () => void;
   onClose: () => void;
   onBusy: (busy: boolean) => void;
+  onReviewWaiting: (waiting: boolean) => void;
   onApply: (update: (latest: PersonaEntry) => PersonaEntry) => void;
 }
 
-export function PersonaAgentChat({ draft, isNew, library, visible, onSettings, onClose, onBusy, onApply }: Props) {
+export function PersonaAgentChat({ draft, isNew, library, visible, onSettings, onClose, onBusy, onReviewWaiting, onApply }: Props) {
   const { settings, characterListItems: characters } = useCharacterContext();
   const samplerSettings = settings?.sampler ?? DEFAULT_SETTINGS.sampler;
   const aiConfig = applyModelBinding(settings?.ai ?? DEFAULT_SETTINGS.ai, settings?.agentModel);
   const skills = activeAgentSkills(settings);
   const keepEdits = settings?.ui?.agentKeepEdits ?? false;
-  const [review, setReview] = useState<PersonaReview | null>(null);
-  const [reviewOpen, setReviewOpen] = useState(false);
+  // A new persona has no saved item to come back to, so its review stays in memory with the draft.
+  const { review, open: reviewOpen, setOpen: setReviewOpen, unsaved, hold, settle } = usePendingReview<PersonaReview>(
+    'persona', isNew ? '' : draft.id, pending => personaChanges(pending, draft).length > 0,
+  );
   const [mode, setMode] = useState('');
   const [query, setQuery] = useState('');
   const selectedSource = useRef<{ id: string; copyPortrait: boolean } | undefined>(undefined);
@@ -56,9 +60,7 @@ export function PersonaAgentChat({ draft, isNew, library, visible, onSettings, o
     ...hostOptions,
     source: selectedSource.current,
     onReview: pending => {
-      session.holdRunForReview();
-      setReview(pending);
-      setReviewOpen(true);
+      session.holdRunForReview(hold(pending));
     },
   });
   const session = useAgentSession({
@@ -67,14 +69,15 @@ export function PersonaAgentChat({ draft, isNew, library, visible, onSettings, o
     chatOwnerType: 'persona', chatOwnerId: draft.id, chatPanel: 'agent', keepEditsInContext: keepEdits,
   });
   const busy = session.isProcessing || !!review;
-  useLeaveWarning(busy);
-  useEffect(() => { onBusy(busy); }, [busy, onBusy]);
+  const locked = session.isProcessing || (isNew && !!review);
+  useLeaveWarning(session.isProcessing || unsaved);
+  useEffect(() => { onBusy(locked); }, [locked, onBusy]);
+  useEffect(() => { onReviewWaiting(!!review); }, [review, onReviewWaiting]);
   const changes = useMemo(() => review ? personaChanges(review, draft) : [], [review, draft]);
   function finish(decisions: ReviewDecisions | null) {
     if (decisions) onApply(latest => applyPersonaReview(latest, changes, decisions));
     session.noteReviewOutcome(formatReviewOutcome(changes, decisions));
-    setReview(null);
-    setReviewOpen(false);
+    settle();
   }
 
   const sampler = agentSamplerSettings(samplerSettings);

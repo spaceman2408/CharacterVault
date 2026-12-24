@@ -26,6 +26,7 @@ import { lorebookMentions, skillMentions } from './mentions';
 import { lorebookSuggestions } from './suggestions';
 import type { AgentToolTarget } from './types';
 import { useLeaveWarning } from './useLeaveWarning';
+import { usePendingReview } from './usePendingReview';
 import { useLorebookAgent, type SetAgentBook } from './useLorebookAgent';
 
 export interface LorebookAgentChatProps {
@@ -81,18 +82,19 @@ export function LorebookAgentChat({
   chatOwnerType,
   chatOwnerId,
 }: LorebookAgentChatProps): React.ReactElement {
-  const [review, setReview] = useState<LorebookReviewPayload | null>(null);
-  const [reviewOpen, setReviewOpen] = useState(false);
+  const { review, open: reviewOpen, setOpen: setReviewOpen, unsaved, hold, settle } = usePendingReview<LorebookReviewPayload>(
+    chatOwnerType,
+    chatOwnerId,
+    (pending) => reviewLorebookChanges(pending, getBook()).length > 0,
+  );
   const [isApplyingReview, setIsApplyingReview] = useState(false);
   const shouldReview = useCallback(() => requireReview, [requireReview]);
-  const holdRunRef = useRef<() => void>(() => undefined);
+  const holdRunRef = useRef<(saved: Promise<boolean>) => void>(() => undefined);
 
   const handlePendingReview = useCallback((pending: LorebookReviewPayload) => {
     if (diffLorebookReview(pending).length === 0) return;
-    holdRunRef.current();
-    setReview(pending);
-    setReviewOpen(true);
-  }, []);
+    holdRunRef.current(hold(pending));
+  }, [hold]);
 
   const session = useLorebookAgent({
     aiConfig,
@@ -115,7 +117,7 @@ export function LorebookAgentChat({
   useEffect(() => {
     holdRunRef.current = holdRunForReview;
   }, [holdRunForReview]);
-  useLeaveWarning(session.isProcessing || review != null);
+  useLeaveWarning(session.isProcessing || unsaved);
 
   const latestBook = getBook();
   const reviewChanges = useMemo(
@@ -140,20 +142,18 @@ export function LorebookAgentChat({
         if (stale) return;
         noteRenumberedEntries(renumbered);
         noteReviewOutcome(formatReviewOutcome(reviewChanges, decisions, renumbered));
-        setReview(null);
-        setReviewOpen(false);
+        settle();
       } finally {
         setIsApplyingReview(false);
       }
     },
-    [noteRenumberedEntries, noteReviewOutcome, review, reviewChanges, setBook, takeSnapshot],
+    [noteRenumberedEntries, noteReviewOutcome, review, reviewChanges, setBook, settle, takeSnapshot],
   );
 
   const handleDiscardReview = useCallback(() => {
     noteReviewOutcome(formatReviewOutcome([], null));
-    setReview(null);
-    setReviewOpen(false);
-  }, [noteReviewOutcome]);
+    settle();
+  }, [noteReviewOutcome, settle]);
 
   const contextLabels = useMemo(() => {
     const labels = ['Entry catalog'];

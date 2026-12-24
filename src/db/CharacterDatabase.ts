@@ -33,6 +33,7 @@ import type {
   UpdateVaultLorebookInput,
   CharacterLorebookAttachments,
   CharacterBook,
+  StoredAgentReview,
   StoredChatMessage,
   VaultChat,
   VaultChatNode,
@@ -322,6 +323,7 @@ export class CharacterDatabase extends Dexie {
   chatNodes!: Table<VaultChatNode, string>;
   personaPortraits!: Table<string, string>;
   personaThumbnails!: Table<string, string>;
+  agentReviews!: Table<StoredAgentReview, [string, string]>;
 
   constructor() {
     super('character-vault-db');
@@ -660,6 +662,7 @@ export class CharacterDatabase extends Dexie {
 
     this.version(18).stores({ personaPortraits: '' });
     this.version(19).stores({ personaThumbnails: '' });
+    this.version(20).stores({ agentReviews: '[ownerType+ownerId]' });
   }
 
   private async syncLorebookListIndex(lorebook: VaultLorebook): Promise<void> {
@@ -906,6 +909,7 @@ export class CharacterDatabase extends Dexie {
         this.chatMessages,
         this.chats,
         this.chatNodes,
+        this.agentReviews,
         this.storedImages,
         this.settings,
       ],
@@ -928,6 +932,7 @@ export class CharacterDatabase extends Dexie {
         await this.characterCustomContext.delete(id);
         await this.characterLorebookAttachments.delete(id);
         await this.chatMessages.where('[ownerType+ownerId]').equals(['character', id]).delete();
+        await this.agentReviews.delete(['character', id]);
         const prefs = await this.settings.get('app-settings');
         if (prefs?.lastActiveCharacterId === id) {
           await this.settings.put({ ...prefs, lastActiveCharacterId: undefined });
@@ -1470,6 +1475,7 @@ export class CharacterDatabase extends Dexie {
         this.characterLorebookAttachments,
         this.lorebookCustomContext,
         this.chatMessages,
+        this.agentReviews,
       ],
       async () => {
         await this.lorebooks.delete(id);
@@ -1478,6 +1484,7 @@ export class CharacterDatabase extends Dexie {
         await this.lorebookSnapshotIndex.where('lorebookId').equals(id).delete();
         await this.lorebookCustomContext.delete(id);
         await this.chatMessages.where('[ownerType+ownerId]').equals(['lorebook', id]).delete();
+        await this.agentReviews.delete(['lorebook', id]);
 
         // Drop attach references to this book
         const attachments = await this.characterLorebookAttachments.toArray();

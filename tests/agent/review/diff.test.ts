@@ -612,3 +612,9 @@ describe('edits made while the agent worked', () => {
     expect(reviewIsStale(shown, current, decisions)).toBe(false);
   });
 });
+
+it('does not add an entry again when the review was already applied', () => {
+  const payload = { originalBook: book([]), proposedBook: book([entry({ id: 1, content: 'New.' })]) };
+  expect(reviewLorebookChanges(payload, payload.proposedBook)).toEqual([]);
+  expect(reviewLorebookChanges(payload, book([entry({ id: 1, content: 'Mine.' })]))).toMatchObject([{ kind: 'entry-added' }]);
+});

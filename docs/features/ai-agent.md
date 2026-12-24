@@ -216,9 +216,11 @@ If you Stop while it is still thinking, Send is available again so you can retry
 
 ### Leaving mid-run {#leaving-mid-run}
 
-A run only writes when it finishes, and a waiting review only writes when you apply it. So refreshing or closing the tab while a run is going, or while a review is waiting, makes the browser ask first. That also happens with the tab in the background. With the Agent idle, the page leaves without asking.
+A run only writes when it finishes. So refreshing or closing the tab while a run is going makes the browser ask first, even with the tab in the background.
 
-If you leave anyway (refresh mid-run, refresh with a review waiting, or go back to the library with a review waiting), those edits are lost. When you reopen the chat, that run says **Interrupted by leaving or refreshing the page**. Its write lines show struck through as **Not saved**, and the Agent is told nothing from that run landed. Ask again to redo the work.
+A waiting review is saved with the chat. You can refresh, close the browser, or go elsewhere in the app, and it is still there when you come back to that card, lorebook, or persona. Deleting the item deletes its review too. The review of a persona you have not created yet is not kept.
+
+If you refresh mid-run anyway, those edits are lost. When you reopen the chat, that run says **Interrupted by leaving or refreshing the page**. Its write lines show struck through as **Not saved**, and the Agent is told nothing from that run landed. Ask again to redo the work.
 
 ## Context meter
 

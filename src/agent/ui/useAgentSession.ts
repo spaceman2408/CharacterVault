@@ -56,6 +56,7 @@ import {
 } from './notices';
 import { estimateToolTokens } from '../hosts/toolTokens';
 import { estimatePromptTokens } from './promptUsage';
+import { reviewStore } from '../../services/agentReviewStore';
 import { clearRunMarker, readRunMarker, writeRunMarker } from './runMarker';
 import type { AgentBusyAction, AgentToolEvent } from './types';
 
@@ -143,8 +144,8 @@ export interface UseAgentSessionReturn {
   clearError: () => void;
   /** Records the review result on the last run so the next run knows what landed. */
   noteReviewOutcome: (note: string) => void;
-  /** Call when a run's writes are staged for review, so leaving before review is noted on the next load. */
-  holdRunForReview: () => void;
+  /** Call when a run's writes are staged for review. Until `saved` resolves true, leaving is noted on the next load. */
+  holdRunForReview: (saved: Promise<boolean>) => void;
   /** After a save that gave the run's added entries new ids, so its rows and history name the saved ids. */
   noteRenumberedEntries: (renumbered: ReadonlyMap<number, number>) => void;
   isAIConfigured: boolean;
@@ -384,8 +385,12 @@ export function useAgentSession(options: UseAgentSessionOptions): UseAgentSessio
     appendToolEvent(target, { toolName: REVIEW_NOTE_TOOL, ok: true, message: note });
   }, [appendToolEvent]);
 
-  const holdRunForReview = useCallback(() => {
-    writeRunMarker(threadRef(), { reviewWaiting: true });
+  const holdRunForReview = useCallback((saved: Promise<boolean>) => {
+    const thread = threadRef();
+    writeRunMarker(thread, { reviewWaiting: true });
+    void saved.then((ok) => {
+      if (ok && readRunMarker(thread)?.reviewWaiting) clearRunMarker(thread);
+    });
   }, []);
 
   const noteRenumberedEntries = useCallback((renumbered: ReadonlyMap<number, number>) => {
@@ -585,7 +590,11 @@ export function useAgentSession(options: UseAgentSessionOptions): UseAgentSessio
         const marker = readRunMarker(thread);
         if (marker) {
           clearRunMarker(thread);
-          noteInterruptedRun(marker.reviewWaiting);
+          // Closed between saving the review and clearing its marker: the review is still there.
+          const kept = marker.reviewWaiting ? reviewStore.has(thread).catch(() => false) : Promise.resolve(false);
+          void kept.then((found) => {
+            if (!found && !cancelled) noteInterruptedRun(marker.reviewWaiting);
+          });
         }
       })
       .catch(async () => {

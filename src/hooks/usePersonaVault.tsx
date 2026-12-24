@@ -5,6 +5,8 @@ import { PersonaEditor } from '../components/personas/PersonaEditor';
 import { PersonaTransfers } from '../components/companion/PersonaTransfers';
 import { ConfirmDialog } from '../components/ui/ConfirmDialog';
 import { commitPersonas, copyPersona, deletePersona, markPersonaOpened, readPersonaEntry, readPersonaVault, savePersona } from '../services/chat/personaVault';
+import { reviewStore } from '../services/agentReviewStore';
+import { chatHistoryService } from '../services/ChatHistoryService';
 import { fallbackPersona } from '../services/chat/personaLibrary';
 import { useCompanion } from '../services/companion/connection';
 import { previewPersonas, sendPersona, type PersonaPreview } from '../services/companion/personas';
@@ -78,7 +80,13 @@ export function usePersonaVault(visible: boolean) {
       <ConfirmDialog
         open title="Delete persona?" variant="danger" confirmLabel="Delete" onCancel={close}
         message={`Remove “${initial.name || 'User'}” from this Vault?${notice} Past message names and SillyTavern stay unchanged.`}
-        onConfirm={() => { close(); void commitPersonas(current => deletePersona(current, initial)).catch(fail); }}
+        onConfirm={() => {
+          close();
+          void commitPersonas(current => deletePersona(current, initial)).then(() => Promise.all([
+            reviewStore.clear({ ownerType: 'persona', ownerId: initial.id }),
+            chatHistoryService.clear({ ownerType: 'persona', ownerId: initial.id, panel: 'agent' }),
+          ])).catch(fail);
+        }}
       />
     );
   } else if (action?.type === 'transfer') {

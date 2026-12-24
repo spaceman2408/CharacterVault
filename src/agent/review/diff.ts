@@ -315,6 +315,10 @@ function rebaseBookChanges(
       const { merged, changed, conflict } = mergeKeys(original, proposed, latest, BOOK_SETTING_KEYS);
       return changed ? [{ ...change, summary: bookSettingsSummary(latest, merged), ...(conflict && { conflict }) }] : [];
     }
+    if (change.kind === 'entry-added') {
+      const current = find(latest, change.entryId);
+      return current && snapshotValuesMatch(find(proposed, change.entryId), current) ? [] : [change];
+    }
     return [change];
   });
 }
