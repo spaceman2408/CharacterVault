@@ -44,7 +44,7 @@ describe('create_item', () => {
       alternate_greetings: ['Ahoy, you.', 'Rain,\nagain.'], creator_notes: 'Hi', height: '6ft',
       entries: [entry('Yard', 'yard, dock', 'Tar.'), entry('Fire', ['fire', 'burn'], 'Long ago, {{char}} ran.')],
     });
-    expect(result.message).toBe('Created character “Maren” (2 entries)\nid n1\nSaved in the vault. Your editing tools still change only the open item.\nignored unknown fields: height');
+    expect(result.message).toBe('Created character “Maren” (2 entries)\nid n1\nSaved in the vault. Your editing tools still change only the open item. To change this one, use update_item with its id.\nignored unknown fields: height');
     expect(made).toHaveLength(1);
     expect(made[0]).toMatchObject({
       type: 'character', name: 'Maren',
@@ -54,6 +54,25 @@ describe('create_item', () => {
       },
       book: { entries: [{ name: 'Yard', keys: ['yard', 'dock'] }, { name: 'Fire', keys: ['fire', 'burn'], content: 'Long ago, {{char}} ran.' }] },
     });
+  });
+
+  it.each([
+    ['a list written as text', '["Hello, you.", "Rain, again."]', ['Hello, you.', 'Rain, again.']],
+    ['that text cut at every comma', ['["Hello', 'you."', '"Rain', 'again."]'], ['Hello, you.', 'Rain, again.']],
+    ['cut text with bare quotes and line breaks', ['["*Dawn', 'cold.*\n\n"You', 'there', 'pull."', 'she says."]'], ['*Dawn, cold.*\n\n"You, there, pull.", she says.']],
+    ['one plain greeting', 'Hello, you.', ['Hello, you.']],
+    ['a greeting that opens with a bracket', ['[Night, rain.] "Hey."', 'Hi.'], ['[Night, rain.] "Hey."', 'Hi.']],
+  ])('reads greetings from %s', async (_label, alternate_greetings, expected) => {
+    const { made, create } = setup();
+    await create({ type: 'character', name: 'Pia', description: 'A ferrywoman.', alternate_greetings });
+    expect(made[0]).toMatchObject({ spec: { alternate_greetings: expected } });
+  });
+
+  it('rejoins entries that were cut at commas', async () => {
+    const { made, create } = setup();
+    const text = JSON.stringify([entry('A', 'a, b', 'One, two.')]);
+    await create({ type: 'lorebook', name: 'Coast', entries: text.split(',').map((part) => part.trim()) });
+    expect(made[0]).toMatchObject({ book: { entries: [{ name: 'A', keys: ['a', 'b'], content: 'One, two.' }] } });
   });
 
   it('makes a lorebook and a persona', async () => {

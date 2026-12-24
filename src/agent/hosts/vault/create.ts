@@ -16,19 +16,41 @@ export const MAX_CREATES_PER_RUN = 10;
 
 type Parsed<T> = { ok: true; value: T } | { ok: false; message: string };
 
+function parseJsonList(raw: string): unknown[] | null {
+  for (const text of [raw, raw.replace(/\n/g, '\\n')]) {
+    try {
+      const parsed: unknown = JSON.parse(text);
+      if (Array.isArray(parsed)) return parsed;
+    } catch {
+      // try the next form
+    }
+  }
+  return null;
+}
+
+/** Some models write a list as text, and their host then cuts that text at every comma. */
+function rejoinCutList(list: unknown[]): string | null {
+  if (typeof list[0] !== 'string' || !/^\s*\[\s*["{]/.test(list[0])) return null;
+  const text = list.join(', ');
+  return /["}]\s*\]\s*$/.test(text) ? text : null;
+}
+
 function parseList(raw: string | undefined): unknown[] | null {
   if (!raw?.trim()) return [];
-  try {
-    const parsed: unknown = JSON.parse(raw);
-    return Array.isArray(parsed) ? parsed : null;
-  } catch {
-    return null;
-  }
+  const list = parseJsonList(raw);
+  const cut = list && rejoinCutList(list);
+  return cut ? parseJsonList(cut) : list;
 }
 
 function parseGreetings(raw: string | undefined): string[] {
-  const list = parseList(raw);
-  return (list ? list.map(String) : [raw!]).filter((greeting) => greeting.trim());
+  if (!raw?.trim()) return [];
+  const list = parseJsonList(raw);
+  const text = list ? rejoinCutList(list) : raw;
+  const greetings = text === null ? list! : parseJsonList(text)
+    // Text with bare quotes inside is not JSON, so only the quotes around each greeting can part it.
+    ?? text.match(/^\s*\[\s*"([\s\S]*)"\s*\]\s*$/)?.[1].split(/"\s*,\s*"/)
+    ?? [text];
+  return greetings.map(String).filter((greeting) => greeting.trim());
 }
 
 function entryHeaders(entry: Record<string, unknown>): Record<string, string> {
@@ -111,7 +133,7 @@ export async function createItem(source: VaultSource, action: ParsedAction): Pro
     message: [
       `Created ${value.type} “${itemName(value)}”${size}`,
       `id ${id}`,
-      'Saved in the vault. Your editing tools still change only the open item.',
+      'Saved in the vault. Your editing tools still change only the open item. To change this one, use update_item with its id.',
       ignored.length > 0 ? `ignored unknown fields: ${ignored.join(', ')}` : '',
     ].filter(Boolean).join('\n'),
   };
