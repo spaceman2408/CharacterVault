@@ -54,6 +54,14 @@ function Step({ number, title, children }: { number: number; title: string; chil
   );
 }
 
+function PhoneNote() {
+  return (
+    <p className="px-1 leading-relaxed text-fg-muted">
+      <b className="font-medium text-fg">On phones:</b> works, with limits. Phones put background tabs to sleep, so if a transfer doesn't go through, open the other tab for a moment and try again. For regular use, a computer is more reliable.
+    </p>
+  );
+}
+
 export function CompanionGuide() {
   const hosted = location.origin === DEFAULT_VAULT_ORIGIN;
   return (
@@ -94,6 +102,7 @@ export function CompanionGuide() {
           </Step>
         </ol>
       </SettingsGroup>
+      <PhoneNote />
       <SettingsGroup title="Having trouble?" collapsible defaultOpen={false}>
         <Problem title="No Vault tab opened">Allow pop-ups for SillyTavern in your browser, then connect again.</Problem>
         <Problem title="The codes don't match">Don't connect. Close the Vault tab and start again from SillyTavern.</Problem>
@@ -124,16 +133,19 @@ const SENDS = [
 
 export function CompanionSendGuide() {
   return (
-    <SettingsGroup title="Send from SillyTavern">
-      {SENDS.map(({ title, text, ...shot }) => (
-        <div key={title} className="space-y-3 p-4 leading-relaxed">
-          <div>
-            <h4 className="font-semibold">{title}</h4>
-            <p className="text-fg-muted">{text}</p>
+    <>
+      <SettingsGroup title="Send from SillyTavern">
+        {SENDS.map(({ title, text, ...shot }) => (
+          <div key={title} className="space-y-3 p-4 leading-relaxed">
+            <div>
+              <h4 className="font-semibold">{title}</h4>
+              <p className="text-fg-muted">{text}</p>
+            </div>
+            <Shot {...shot} />
           </div>
-          <Shot {...shot} />
-        </div>
-      ))}
-    </SettingsGroup>
+        ))}
+      </SettingsGroup>
+      <PhoneNote />
+    </>
   );
 }
