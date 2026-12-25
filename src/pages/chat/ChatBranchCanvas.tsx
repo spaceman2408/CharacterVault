@@ -67,7 +67,7 @@ export const ChatBranchCanvas = memo(function ChatBranchCanvas({
   onClose,
   ...actions
 }: ChatBranchCanvasProps): React.ReactElement {
-  const { list, current, canGoBack } = useChatBranches(tree, path, chat);
+  const { list, current, canGoBack, starting } = useChatBranches(tree, path, chat);
   const [size] = useState<BoxSize>(() => {
     // Boxes grow with the browser's text size, or larger text wouldn't fit.
     const unit = (parseFloat(getComputedStyle(document.documentElement).fontSize) || 16) / 16;
@@ -339,7 +339,9 @@ export const ChatBranchCanvas = memo(function ChatBranchCanvas({
               </div>
             </>
           ) : (
-            <p className="px-4 py-4 text-sm text-fg-muted">No branches yet. Use Branch on a message to start one.</p>
+            <p className="px-4 py-4 text-sm text-fg-muted">
+              {starting ? 'Your new branch shows up here once it has a message.' : 'No branches yet. Use Branch from here on a message to start one.'}
+            </p>
           )}
         </div>
       </div>

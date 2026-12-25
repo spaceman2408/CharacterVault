@@ -127,6 +127,13 @@ describe('ChatBranchesPanel', () => {
     expect(screen.queryByRole('button', { name: /^(Rename|Delete) Main$/ })).toBeNull();
   });
 
+  it('says a branch is waiting for its first message instead of that there are none', () => {
+    const plain = buildChatTree(nodes.slice(0, 3));
+    render(<ChatBranchesPanel {...props} tree={plain} path={[plain.byId.get('m1')!]} />);
+    expect(screen.queryByText(/No branches yet/)).toBeNull();
+    expect(screen.getByText(/once it has a message/)).toBeTruthy();
+  });
+
   it('says so when there is nothing to show', () => {
     const plain = buildChatTree(nodes.slice(0, 3));
     render(<ChatBranchesPanel {...props} tree={plain} path={resolveActivePath(plain, 'm3')} />);

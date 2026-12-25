@@ -78,7 +78,7 @@ export const ChatBranchesPanel = memo(function ChatBranchesPanel({
   onExpand,
   onClose,
 }: ChatBranchesPanelProps): React.ReactElement {
-  const { list, current, canGoBack } = useChatBranches(tree, path, chat);
+  const { list, current, canGoBack, starting } = useChatBranches(tree, path, chat);
   const rows = useMemo(() => branchGraph(list, current), [list, current]);
   const step = Math.min(LANE, GRAPH_WIDTH / (Math.max(0, ...rows.map((row) => row.lane)) + 1));
   const graphWidth = rows.reduce((widest, row) => Math.max(widest, row.lane + 1), 1) * step;
@@ -124,6 +124,7 @@ export const ChatBranchesPanel = memo(function ChatBranchesPanel({
           </button>
         </div>
       )}
+      {starting && <p className="px-4 py-4 text-sm text-fg-muted">Your new branch shows up here once it has a message.</p>}
       {rows.length > 1 ? (
         <ol ref={listRef} className="relative flex-1 overflow-y-auto px-3 py-3">
           {rows.map((row) => {
@@ -158,7 +159,7 @@ export const ChatBranchesPanel = memo(function ChatBranchesPanel({
           })}
         </ol>
       ) : (
-        <p className="px-4 py-4 text-sm text-fg-muted">No branches yet. Use Branch on a message to start one.</p>
+        !starting && <p className="px-4 py-4 text-sm text-fg-muted">No branches yet. Use Branch from here on a message to start one.</p>
       )}
     </ChatSidePanel>
   );
