@@ -3,7 +3,7 @@
 The **AI Creation Studio** is a dedicated workspace for generating complete character cards from scratch. Describe a concept or pick tags, and the AI writes the fields you enabled — name and description always, first message and examples if you leave them on.
 
 ::: tip
-AI Creation Studio requires an AI provider. See [AI Setup](/configuration/ai-setup). It uses the model set on **Settings → AI Config**; Vega and toolbar model mappings on the Prompts tab do not apply.
+AI Creation Studio requires an AI provider. See [AI Setup](/configuration/ai-setup). It uses the model set on **Settings → AI**; the models you set for Vega and toolbar prompts do not apply.
 :::
 
 ## Opening the Studio
@@ -102,11 +102,11 @@ When you click **Generate Character**, the AI writes enabled fields in order:
 3. **First Message** — if enabled
 4. **Example Dialogue** — if enabled
 
-Toggle First Message and Examples in **Settings → Creation Studio → Generation Fields**.
+Toggle First Message and Examples in **Settings → Creation Studio → Generation fields**.
 
 **During generation:**
 - Each field streams as the AI writes
-- With a thinking model, the field shows an open **Thinking** block while it generates, like Orion, and folds it once the field is done. Raise **Reasoning effort** if the model skips thinking
+- With a thinking model, the field shows an open **Thinking** block while it generates, like Orion, and folds it once the field is done. Raise **Effort** under **Settings → AI → Generation** if the model skips thinking
 - A progress indicator shows the current field
 - Fields that are done can be edited; later fields use your edit
 - **Save to Vault** is hidden until the run finishes, including Retry and Regenerate
@@ -244,7 +244,7 @@ Generation can consume significant tokens depending on your model and sampler. M
 - Try a different model or sampler settings
 
 **Generation is too slow**
-- Lower **Max Tokens** in Sampler settings
+- Lower **Max tokens** under **Settings → AI → Sampler**
 - Use a faster model
 - Turn off First Message or Examples if you do not need them yet
 

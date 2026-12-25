@@ -5,9 +5,9 @@ Character Vault's AI features (Orion, Vega, the AI toolbar, and AI Creation Stud
 ## Quick start
 
 1. Click the gear (**Settings**) in the library header or the character workspace header.
-2. On **AI Config**, pick a preset or **Custom URL**. Nano-GPT is selected by default.
+2. On the **AI** page, pick an **Endpoint**, or **Custom URL**. Nano-GPT is selected by default.
 3. Paste your API key (leave it blank for a local server or any endpoint that doesn't need one).
-4. Click **Fetch models** and pick a model. The model can't be typed in on this tab; if Fetch models fails, fix the URL, key, or [CORS](#local-backends) first.
+4. Click **Fetch models** and pick a model. The model can't be typed in on this page; if Fetch models fails, fix the URL, key, or [CORS](#local-backends) first.
 5. Close the panel. Settings save automatically as you change them.
 
 Orion and Vega won't run until a model is set.
@@ -18,31 +18,41 @@ CharacterVault calls your AI server directly from the browser, so a local server
 
 - Use the server's OpenAI-compatible base URL ending in `/v1`, for example LM Studio `http://127.0.0.1:1234/v1`, KoboldCpp `http://localhost:5001/v1`, or Ollama `http://localhost:11434/v1`.
 - Enable CORS on the server: the **Enable CORS** server setting in LM Studio, or the `OLLAMA_ORIGINS` environment variable for Ollama.
-- Leave **API Key** blank, then click **Fetch models** yourself (models are only fetched automatically for presets with a saved key).
+- Leave **API key** blank, then click **Fetch models** yourself (models are only fetched automatically for presets with a saved key).
 - **Failed to fetch** or **Network error** usually means the server isn't running or CORS is blocking the browser.
 - The hosted app is served over https. `localhost` / `127.0.0.1` work, but a plain-http LAN address (another machine on your network) is usually blocked by the browser.
 
 ## Opening Settings
 
-1. Click the gear (**Settings**) in the library header, or **Settings** in the character workspace header (icon only on small screens; on phones in the library it is under **More**).
-3. The settings modal opens with eight tabs: **AI Config**, **Sampler**, **Prompts**, **Character Workspace**, **Vega skills**, **Creation Studio**, **Sections**, and **Backup**.
-4. Changes save automatically, a moment after you make them. Prompt text saves when you click out of the box. The footer shows **Saving…**, **Saved**, or **Not saved** with the reason, for example a prompt missing `${text}`.
+Click the gear (**Settings**) in the library header, or **Settings** in the character workspace header (icon only on small screens). On phones in the library it is under **More actions**.
+
+The pages are listed on the left. On a phone you see the list first, then the page you pick. The search box above the list finds any setting by name.
+
+| Page | What's there |
+| :--- | :--- |
+| [**AI**](#ai-config-tab) | Endpoint, key, model, reasoning, and sampler |
+| [**Prompts**](#prompts-tab) | The AI toolbar's buttons and prompts, and a model for each |
+| [**Chat**](#chat-page) | Roleplay chat: look, presets, prompts, world info, guides, and summaries |
+| [**Vega**](#agent-skills-tab) | Vega's model, edits, personas, and skills |
+| **Appearance** | Light and dark themes, and the mascot |
+| [**Editor**](#editor-page) | Default chat panel, links, export check, colors, macros, and spellcheck |
+| [**Sections**](#sections-tab) | Which tabs the character editor shows, and in what order |
+| [**Creation Studio**](#creation-studio-tab) | What the Studio generates, its tags, and its prompts |
+| [**Backup**](#backup-tab) | Export or import your settings |
+
+Changes save automatically, a moment after you make them. Prompt text saves when you click out of the box. The footer shows **Saving…**, **Saved**, or **Not saved** with the reason, for example a prompt missing `${text}`.
 
 Close the panel with **Close** or `Escape`. Anything still waiting is saved first. A change that can't be saved (the footer says why) is dropped when you close. If settings fail to load, saving stays off and **Try again** reloads them, so nothing is overwritten.
 
-To undo a change, change it back. In a prompt box, `Ctrl+Z` / `⌘+Z` also undoes **Reset to default** and inserted variables while you are still on that tab.
+To undo a change, change it back. In a prompt box, `Ctrl+Z` / `⌘+Z` also undoes **Reset to default** and inserted variables while you are still on that page.
 
-## AI Config Tab
+## AI {#ai-config-tab}
 
-### Security Notice
+### Endpoint {#api-base-url}
 
-At the top of the AI Config tab, a security banner reminds you that your API key is stored locally in your browser. Click **Clear AI Settings** to reset all AI configuration to defaults — your characters are not affected. A confirmation step prevents accidental clears. The clear happens immediately and removes saved keys for **every** provider, not just the current one, along with remembered models, the NanoGPT and OpenRouter options, and the streaming/reasoning toggles. [Saved presets](#saved-presets) stay in the dropdown, but without their keys. Prompt templates, **per-prompt model mappings**, and **Vega** model mapping on the Prompts tab are kept (they do not store secrets).
+Choose a provider from the **Endpoint** dropdown, or select **Custom URL** to type in any OpenAI-compatible endpoint:
 
-### API Base URL
-
-Choose a provider preset from the dropdown, or select **Custom URL** to type in any OpenAI-compatible endpoint:
-
-| Preset | Base URL | When to Use |
+| Endpoint | Base URL | When to Use |
 | :--- | :--- | :--- |
 | **Nano-GPT** | `https://nano-gpt.com/api/v1` | NanoGPT hosted endpoint. Supports provider selection and subscription billing. |
 | **Synthetic** | `https://api.synthetic.new/v1` | OpenAI-compatible endpoint. Prefer `syn:` aliases so you always get the latest recommended model. |
@@ -57,31 +67,29 @@ Choose a provider preset from the dropdown, or select **Custom URL** to type in 
 | **LM Studio / localhost** | `http://127.0.0.1:1234/v1` | Local inference with LM Studio. |
 | **Custom URL** | Any URL | Any OpenAI-compatible endpoint (e.g., a self-hosted API). |
 
-Nano-GPT is selected by default. When you switch presets, the text field below updates. Each base URL keeps its own saved key and model, so you can switch between providers without re-entering them.
+Nano-GPT is selected by default. When you switch, the **Base URL** field below updates. Each base URL keeps its own saved key and model, so you can switch between providers without re-entering them.
 
 #### Saved presets {#saved-presets}
 
-A saved preset remembers an endpoint and the model you picked, under a name of your choice. Use them to keep a custom endpoint in the dropdown, or to switch between favorite models on one provider, such as Kimi, GLM and DeepSeek on OpenRouter.
+A saved preset remembers an endpoint and the model you picked, under a name of your choice. Use them to switch between favorite models with one click, such as Kimi, GLM, and DeepSeek on OpenRouter.
 
-1. Pick a preset or **Custom URL** and enter the URL.
+1. Pick an endpoint, or **Custom URL** and enter the URL.
 2. Pick a model.
-3. Click **Save as preset** under the URL field. The name starts as the provider and model, like `OpenRouter · kimi-k3`. Press **Enter** or **Save preset**.
+3. In the **Preset** row at the top, click **Save as preset**. The name starts as the provider and model, like `OpenRouter · kimi-k3`. Press **Enter** or **Save**.
 
-It appears under **Saved** in the dropdown. Picking it switches to that endpoint and model. Presets on the same endpoint share its key, so you enter an OpenRouter key once for all your OpenRouter presets. A custom endpoint saved before you pick a model uses whichever model you last chose for it. If you change the model while a saved preset is selected, the dropdown goes back to the plain provider (or **Custom URL**), and **Save as preset** saves the new pair.
+Your presets are in the **Preset** dropdown. Picking one switches to that endpoint and model. Presets on the same endpoint share its key, so you enter an OpenRouter key once for all your OpenRouter presets. If you then pick a different model, the dropdown goes back to **None** and you can save the new pair.
 
-Saved presets also appear under **Saved** in the endpoint lists on the Prompts tab, for toolbar prompts and Vega. Picking one there sets both its endpoint and its model. See [Per-prompt model routing](#per-prompt-model-routing).
+Saved presets also appear in the robot menu in [Chat](/features/chat), and under **Saved** in the endpoint lists for toolbar prompts, Vega, and summaries. Picking one there sets both its endpoint and its model. See [Per-prompt model routing](#per-prompt-model-routing).
 
-To remove one, pick it and click **Remove preset**, then confirm. Only the preset goes away: the URL, key and model stay as they are.
+To remove one, pick it and click **Remove**, then confirm. Only the preset goes away: the URL, key and model stay as they are.
 
-Next to **Get your key**, the Nano-GPT and Synthetic presets also show **New? Sign up (referral)**. That's a referral link: signing up through it supports CharacterVault, and you get a perk too. On NanoGPT you get 5% off usage. On Synthetic you get $10 in subscription credit when you subscribe (it doesn't stack with other offers). Use the provider's plain site if you prefer.
+Next to **Get your key**, the Nano-GPT and Synthetic endpoints also show **New? Sign up (referral)**. That's a referral link: signing up through it supports CharacterVault, and you get a perk too. On NanoGPT you get 5% off usage. On Synthetic you get $10 in subscription credit when you subscribe (it doesn't stack with other offers). Use the provider's plain site if you prefer.
 
-The helper text below the URL field changes based on the selected preset. For custom URLs, it reads: "Pick a preset above or enter a custom OpenAI-compatible endpoint."
-
-### API Key
+### API key
 
 Enter your API key in the masked field. It looks like a password, but it is a normal text field so browsers do not treat the settings panel as a login form. The key is saved per base URL — if you switch providers and come back, your key is restored.
 
-Some presets include a link to the provider's key management page — click **Get your key ↗** next to the API Key label.
+Many endpoints include a link to the provider's key page: **Get your key ↗** by the **API key** label.
 
 ::: warning
 Your API key is stored locally in your browser's storage. It could be accessed by malicious browser extensions or if someone gains physical access to your unlocked computer.
@@ -89,14 +97,14 @@ Your API key is stored locally in your browser's storage. It could be accessed b
 
 ### Sign in with NanoGPT (PKCE)
 
-When the **Nano-GPT** preset is selected, a **Sign in with NanoGPT** button appears below the API Key field (after an "or" divider). Instead of pasting an API key, you can sign in with your NanoGPT account — CharacterVault walks you through a secure OAuth flow using PKCE (Proof Key for Code Exchange), no client secret stored anywhere, no password ever seen by this app.
+With the **Nano-GPT** endpoint, a **Sign in with NanoGPT** button appears below the API key field. Instead of pasting an API key, you can sign in with your NanoGPT account — CharacterVault walks you through a secure OAuth flow using PKCE (Proof Key for Code Exchange), no client secret stored anywhere, no password ever seen by this app.
 
 **How it works**
 
 1. Click **Sign in with NanoGPT**. A new browser window/tab opens to NanoGPT's authorization page.
 2. Approve the request on NanoGPT's site.
 3. NanoGPT redirects back to a small relay page that returns the authorization code to CharacterVault.
-4. CharacterVault exchanges the code (plus the one-time PKCE verifier) for an API key and drops it into the API Key field for you.
+4. CharacterVault exchanges the code (plus the one-time PKCE verifier) for an API key and drops it into the API key field for you.
 5. Your available models are **automatically fetched** — the model dropdown is populated as soon as sign-in completes, so you can pick a model and start chatting immediately.
 
 The success toast confirms the result, e.g. **"Signed in. Fetched 47 models."**
@@ -110,7 +118,7 @@ PKCE sign-in works best on desktop browsers. Mobile support depends on the brows
 - **Chrome on Android** — Works. The sign-in opens in a new tab and returns successfully.
 - **Other mobile browsers** — May work, may not. Some mobile browsers handle popup/tab handoff differently and can fail to relay the authorization code back to the app. If sign-in doesn't complete on your phone, paste an API key manually instead.
 
-If you're on mobile and the button doesn't progress past "Signing in...", open the page in Chrome or paste your API key directly into the API Key field.
+If you're on mobile and the button doesn't progress past "Signing in...", open the page in Chrome or paste your API key directly into the API key field.
 :::
 
 You can still paste an API key manually at any time — the two flows are interchangeable.
@@ -128,7 +136,7 @@ Click the model field (or **Fetch models**) to load and choose a model. Selectio
 
 Model selections are saved per base URL, so switching providers remembers your last chosen model for each.
 
-This is your **global default** model, used by Orion chat, AI Creation Studio, Vega when its mapping is Default, and any toolbar prompt still set to **Default** on the [Prompts tab](#prompts-tab).
+This is your **global default** model, used by Orion, AI Creation Studio, Vega when its model is Default, [Chat](/features/chat), and any toolbar prompt still set to **Default** on the [Prompts page](#prompts-tab).
 
 On **Synthetic**, `syn:` aliases (Large text, Small text, and vision variants) are listed first; embedding-only models are omitted. On **OpenRouter**, the picker uses display names and drops non-text models. Both adapters seed reasoning-effort allowlists when the catalog reports them.
 
@@ -136,7 +144,7 @@ With an OpenRouter API key, the list only shows models that key can use. Models 
 
 ### Provider (NanoGPT and OpenRouter)
 
-Some models support **provider selection** — choosing which backend (host) serves the request. When available, a **Provider** control appears below the model selector. It uses the same sheet pattern as the model picker. Each provider shows its per-1k-token pricing for input and output.
+Some models support **provider selection** — choosing which backend (host) serves the request. When available, a **Provider** control (called **Host** on OpenRouter) appears below the model selector. It uses the same sheet pattern as the model picker. Each provider shows its per-1k-token pricing for input and output.
 
 - **Platform default** — Let NanoGPT or OpenRouter pick the host.
 - **Specific provider** — Pick a named provider to control cost, latency, or quality.
@@ -155,7 +163,7 @@ The list comes from the model's endpoints, so one host can appear more than once
 
 #### Minimum quantization {#minimum-quantization}
 
-Below **Provider**, OpenRouter shows **Minimum quantization** and a **Hide unknown** switch. Lower-precision hosts are cheaper but can write worse output; these skip them.
+Below **Host**, OpenRouter shows **Minimum quantization** and a **Hide unknown** switch. Lower-precision hosts are cheaper but can write worse output; these skip them.
 
 | Option | Default | What it does |
 | :--- | :--- | :--- |
@@ -168,9 +176,9 @@ Both apply to every request, including models with a pinned host: a pinned host 
 Some models, such as Kimi K2.5, are trained to run at int4, so their int4 hosts are full quality. An **8-bit** floor skips those hosts. Use **4-bit** for these models.
 :::
 
-### NanoGPT Account overview
+### NanoGPT account {#nanogpt-account-overview}
 
-When the Nano-GPT preset is selected, a **NanoGPT Account** card shows:
+With the Nano-GPT endpoint, the **Account** group shows:
 
 - **Balance** (USD / Nano) from NanoGPT’s check-balance API  
 - **Subscription status** (active / grace / not active) and weekly input-token quota when available  
@@ -181,7 +189,7 @@ Refresh is rate-limited (about 30 seconds). Closing and reopening Settings withi
 
 ### Synthetic Usage
 
-When the **Synthetic** preset is selected, a **Synthetic Usage** card shows live subscription limits from Synthetic’s `/v2/quotas` API:
+With the **Synthetic** endpoint, the **Account** group shows live subscription limits from Synthetic’s `/v2/quotas` API:
 
 - **Five-hour requests** — rolling request count, remaining, and next tick
 - **Weekly credits** — remaining credit amount and next regeneration time when Synthetic reports them
@@ -192,7 +200,7 @@ Paste a Synthetic API key to load usage. Billing details live on [synthetic.new/
 
 ### OpenRouter Usage
 
-When the **OpenRouter** preset is selected, an **OpenRouter Usage** card reads `GET /api/v1/key` for the current inference key:
+With the **OpenRouter** endpoint, the **Account** group reads `GET /api/v1/key` for the current inference key:
 
 - **Spend** — today, this week, this month, and all time (USD)
 - **Key spending limit** — used / remaining and whether the cap resets, when the key has one
@@ -201,9 +209,9 @@ When the **OpenRouter** preset is selected, an **OpenRouter Usage** card reads `
 
 Refresh is rate-limited (about 30 seconds). Closing and reopening Settings within about a minute reuses the last result. Spend is this **API key’s** OpenRouter credit usage — a normal inference key does not return account balance. Manage credits at [openrouter.ai/settings/credits](https://openrouter.ai/settings/credits).
 
-### OpenRouter Options {#openrouter-options}
+### OpenRouter options {#openrouter-options}
 
-When the base URL is OpenRouter, an **OpenRouter Options** card appears. Your account's privacy settings, ignored providers, and guardrails on openrouter.ai still apply on top of these.
+With the OpenRouter endpoint, an **OpenRouter** group appears. Your account's privacy settings, ignored providers, and guardrails on openrouter.ai still apply on top of these.
 
 | Option | Default | What it does |
 | :--- | :--- | :--- |
@@ -215,7 +223,7 @@ When the base URL is OpenRouter, an **OpenRouter Options** card appears. Your ac
 
 The privacy options apply to every request, including models with a pinned host. A pinned host that doesn't meet them is skipped, or the request fails when **Only use this host** is on. If no host qualifies, OpenRouter's error links to its own privacy settings, and CharacterVault adds which of these options is on.
 
-**Free models only** and **Zero data retention only** filter the model picker on AI Config and the model pickers on the [Prompts tab](#prompts-tab), including Vega. A model you already picked stays selected even when a filter hides it.
+**Free models only** and **Zero data retention only** filter the model pickers on the AI, [Prompts](#prompts-tab), Chat, and Vega pages. A model you already picked stays selected even when a filter hides it.
 
 #### Exacto and Vega {#exacto-and-the-agent}
 
@@ -227,59 +235,54 @@ OpenRouter's **Auto Exacto** runs by default on every request that includes tool
 Vega runs for Claude models on OpenRouter are marked cacheable, so the provider can read the prompt back from its cache. Exacto can switch hosts partway through a Vega run, which loses prompt-cache hits. If cache hits matter more to you, leave this off and set **Host priority** to **Cheapest**, or pin a host, so Vega stays on one host. See [Vega → Prompt caching](/features/ai-agent#prompt-caching).
 :::
 
-### NanoGPT Options
+### NanoGPT options {#nanogpt-options}
 
-When the NanoGPT preset is selected, three additional toggles appear:
+With the Nano-GPT endpoint, a **NanoGPT** group appears with three toggles:
 
-- **Subscription models only** — When on, clicking **Fetch** only returns models included in your NanoGPT subscription. When off, paid models are also listed.
+- **Subscription models only** — When on, clicking **Fetch models** only returns models included in your NanoGPT subscription. When off, paid models are also listed.
 - **Pay-as-you-go billing** — Force pay-as-you-go pricing even with an active subscription. This is required for provider selection on subscription-covered models: with **Subscription models only** on and this off, the **Provider** picker is grayed out and your subscription picks the provider.
 - **Cache-capable provider routing** — Route each request to a provider that supports prompt caching for lower cost and latency. When on, CharacterVault sends `caching: true` on chat completions, and NanoGPT sticks to a matching cache-capable provider across follow-up requests by default. This is capability-based routing: if no cache-capable provider is available for a model, the request **fails** rather than silently falling back — so leave it off for models you aren't sure about. It works alongside a selected provider; an explicit **Provider** choice (if set) still sends `X-Provider`.
 
-### Advanced Options
+### Generation {#advanced-options}
 
-Three toggle switches control streaming and reasoning:
+Three switches control streaming and reasoning:
 
 | Option | Default | What It Does |
 | :--- | :--- | :--- |
-| **Enable streaming** | On | AI responses appear in real-time as they're generated. When off, the full response appears at once after completion. |
-| **Enable reasoning** | On | Requests thinking/reasoning from models that support it (DeepSeek, Qwen/QwQ, OpenAI o-series, OpenRouter reasoning models). Turning it off asks OpenRouter and NanoGPT models to skip reasoning. Models that always think fall back to their lowest effort. On other providers it only stops CharacterVault from asking, so models that think by default still think. |
+| **Streaming** | On | AI responses appear in real-time as they're generated. When off, the full response appears at once after completion. |
+| **Reasoning** | On | Requests thinking/reasoning from models that support it (DeepSeek, Qwen/QwQ, OpenAI o-series, OpenRouter reasoning models). Turning it off asks OpenRouter and NanoGPT models to skip reasoning. Models that always think fall back to their lowest effort. On other providers it only stops CharacterVault from asking, so models that think by default still think. |
 | **Show reasoning** | On | When reasoning is enabled, the AI's thinking process is shown in a collapsible section before the response. |
 
 Some proprietary models (such as the OpenAI o-series) reason but never return their thinking text. Settings shows a note under the model when you pick one.
 
-When reasoning is enabled, a **Reasoning Effort** dropdown appears (Minimal through Max / Extra high). Which levels a model accepts depends on the provider: GPT-style models often use Minimal–High (and Extra high), while many SOTA thinking models (DeepSeek V4, GLM-5.x, Kimi, etc.) mainly use High and Max.
+When reasoning is on, an **Effort** dropdown appears (Minimal through Max / Extra high). Which levels a model accepts depends on the provider: GPT-style models often use Minimal–High (and Extra high), while many SOTA thinking models (DeepSeek V4, GLM-5.x, Kimi, etc.) mainly use High and Max.
 
 Full guide: [Reasoning Effort](/configuration/reasoning-effort).
 
-## Sampler Tab
+### Sampler {#sampler-tab}
 
-See [Sampler Settings](/configuration/sampler-settings) for a full explanation of every parameter.
+- **Quick preset** — One-click **Creative**, **Balanced**, or **Factual**.
+- **Temperature** and **Top P** sliders.
+- **Max tokens** slider and **Context length** dropdown.
 
-The Sampler tab includes:
+See [Sampler Settings](/configuration/sampler-settings) for a full explanation of every setting.
 
-- **Quick Presets** — One-click **Creative**, **Balanced**, or **Factual** presets.
-- **Primary Samplers** — Temperature and Top P sliders.
-- **Output & Context** — Max Tokens slider and Context Length dropdown.
+### Clear AI settings {#security-notice}
 
-## Prompts Tab
+Your API key is stored locally in your browser. To remove it, use **Clear AI settings** at the bottom of the AI page. It asks first, and your characters are not affected.
 
-The Prompts tab lets you pick a **model for Vega**, edit the **user prompt templates** used by each AI toolbar operation, and optionally **route each operation to a different endpoint and model**.
+Once you confirm, it removes saved keys for **every** provider, not just the current one, along with remembered models, the NanoGPT and OpenRouter options, and the streaming/reasoning toggles. [Saved presets](#saved-presets) stay, but without their keys. Prompt templates, **per-prompt models**, and Vega's model are kept (they do not store secrets), so you will need keys again before a mapped endpoint works.
 
-### Vega model {#agent-model}
+## Prompts {#prompts-tab}
 
-The **Vega** card at the top of the tab uses the same endpoint and model picker as a toolbar op:
+Choose the AI toolbar's buttons, edit the prompt behind each one, and optionally give it its own endpoint and model.
 
-- **Default (AI Config)** keeps the global model.
-- Or choose a preset (or custom URL) you already saved a key for, then pick or type a model ID.
-- Or pick one of your [saved presets](#saved-presets) under **Saved**, which sets the model too.
+- **Toolbar buttons** — Reorder and remove buttons. See [Text Editor → AI Toolbar](/features/editor#ai-toolbar).
+- **Add buttons** — Put removed ones back, or create your own with a label, icon, color, prompt, and model.
+- **Primary operations** — Enhance, Rephrase, and Custom. Click one to expand and edit it.
+- **Polish operations** — Shorten, Lengthen, Vivid, Emotion, and Fix.
 
-Characters and lorebooks share this mapping. Sampler, streaming, and reasoning stay global. See [Vega](/features/ai-agent#model-for-agent).
-
-Prompts below that are divided into three groups:
-
-- **Toolbar Buttons** — Reorder, hide, and re-add toolbar buttons, or create custom buttons with their own label, icon, color, prompt, and model mapping. See [Text Editor → AI Toolbar](/features/editor#ai-toolbar).
-- **Primary Operations** — Enhance, Rephrase, Custom. Each prompt is in a collapsible section. Click to expand and edit in a text area.
-- **Polish Operations** — Shorten, Lengthen, Vivid, Emotion, Fix. Same collapsible layout.
+Vega's model is on the [Vega page](#agent-model).
 
 ### Prompt text
 
@@ -291,8 +294,8 @@ Under each expanded prompt, **Model for this prompt** controls which API endpoin
 
 | Control | What it does |
 | :--- | :--- |
-| **Endpoint** | **Default (AI Config)** uses your global base URL + model. Or pick Nano-GPT, Synthetic, OpenRouter, Minimax, LM Studio / localhost, or a custom URL you already configured. Your [saved presets](#saved-presets) are listed by name under **Saved**; picking one sets its model as well. |
-| **Model** | When not on Default: open the same style of model sheet as AI Config, **Fetch models** for that endpoint, or type a model ID manually. |
+| **Endpoint** | **Default (AI settings)** uses the endpoint and model from the AI page. Or pick another provider, LM Studio / localhost, or a custom URL you already set up. Your [saved presets](#saved-presets) are listed by name under **Saved**; picking one sets its model as well. |
+| **Model** | When not on Default: open the same style of model sheet as the AI page, **Fetch models** for that endpoint, or type a model ID manually. |
 
 **Examples**
 
@@ -302,7 +305,7 @@ Under each expanded prompt, **Model for this prompt** controls which API endpoin
 
 **Requirements**
 
-- API keys are still managed on the **AI Config** tab (including per–base URL memory). The Prompts tab only **selects** among endpoints you've set up there. An endpoint with no key still fetches models; if it does need a key, you get its own error.
+- API keys are managed on the **AI** page. The Prompts page only **selects** among endpoints you've set up there. An endpoint with no key still fetches models; if it does need a key, you get its own error.
 - A mapped prompt must have both an endpoint and a non-empty model ID. Until it does, settings don't save and the footer names the prompt.
 - Collapsed prompt headers show `→ {modelId}` when a mapping is set.
 
@@ -310,52 +313,73 @@ Under each expanded prompt, **Model for this prompt** controls which API endpoin
 
 | Surface | Uses |
 | :--- | :--- |
-| **Vega** (character or lorebook chat) | Prompts tab **Vega** mapping, or global default |
-| AI toolbar ops (Enhance, Fix, and the rest) | Per-prompt map, or global default |
-| Lorebook **AI key generation** (✨) | The **Custom / instruct** mapping if set, otherwise global |
-| **Orion** chat | Always global AI Config |
-| **AI Creation Studio** | Always global AI Config |
+| **Vega** | **Settings → Vega → Model**, or the AI page |
+| AI toolbar ops (Enhance, Fix, and the rest) | **Model for this prompt**, or the AI page |
+| Lorebook **AI key generation** (✨) | The model set for **Custom**, or the AI page |
+| [**Chat**](/features/chat) | The AI page |
+| [Chat summaries](/features/chat#summaries) | **Settings → Chat → Summaries → Model for summaries**, or the AI page |
+| **Orion** | The AI page |
+| **AI Creation Studio** | The AI page |
 
-Sampler, streaming, and reasoning settings remain global (Sampler / AI Config tabs).
-
-**Clear AI Settings** removes keys and the global model, but keeps your prompt **text** and **model mappings** (you will need keys again before a mapped endpoint works).
+Sampler, streaming, and reasoning settings always come from the AI page.
 
 For full details on placeholders and the toolbar, see [Customizing AI Operation Prompts](/features/editor#customizing-ai-operation-prompts).
 
-## Character Workspace Tab
+## Chat {#chat-page}
 
-Workspace UI preferences (this used to share a **Studio** tab with Creation Studio).
+Settings for roleplay [Chat](/features/chat):
 
-- **Chat panel:** default Ask AI chat when you open a character or lorebook: **Orion** (talks, does not write the card) or **Vega** (writes the open card or book). You can still switch in the chat header. See [Vega](/features/ai-agent).
-- **Edits:** **Review Vega's edits before applying** stages Vega writes into a diff modal instead of applying them when the run finishes. See [Vega → Review edits](/features/ai-agent#review-edits). **Remember earlier edits in the chat** (off by default) shows Vega exactly what it wrote in earlier runs. See [Vega → Remember earlier edits](/features/ai-agent#remember-earlier-edits).
-- **Creator Notes:** **Warn about remote content in Creator Notes preview** (on by default) says when the notes load images, fonts, or styles from another site. See [Creator Notes → Sandboxed Rendering](/features/creator-notes#sandboxed-rendering).
+- **AI** shows the endpoint, model, thinking, and sampler that Chat uses. They come from the AI page.
+- **Display** — message style, text size, width, and whether `Enter` sends.
+- **Preset**, **World info**, **Prompts**, and **Prompt order** — what the AI is sent, and in what order. See [What the AI reads](/features/chat#what-the-ai-reads).
+- **[Guides](/features/chat#guides)** and **[Summaries](/features/chat#summaries)**.
+
+## Vega {#agent-skills-tab}
+
+### Model {#agent-model}
+
+**Model for Vega** uses the same endpoint and model picker as a toolbar prompt:
+
+- **Default (AI settings)** uses the model from the AI page.
+- Or choose an endpoint you already saved a key for, then pick or type a model ID.
+- Or pick one of your [saved presets](#saved-presets) under **Saved**, which sets the model too.
+
+Characters, lorebooks, and personas share it. Sampler, streaming, and reasoning stay global. See [Vega](/features/ai-agent#model-for-agent).
+
+### Edits, personas, and skills
+
+- **Edits:** **Review Vega's edits before applying** lets you check each edit before it lands. See [Vega → Review edits](/features/ai-agent#review-edits). **Remember earlier edits in the chat** (off by default) shows Vega exactly what it wrote in earlier runs. See [Vega → Remember earlier edits](/features/ai-agent#remember-earlier-edits).
+- **Personas:** a preferred description length and a writing skill for persona requests.
+- **Skills:** instructions Vega loads for a kind of task, such as writing greetings. Turn skills on or off, edit the ones that come with the app, add your own, or move them as files with **Import**, **Export all**, and **Select**. See [Vega → Skills](/features/ai-agent#skills).
+- **Tools glossary:** every tool Vega can call. Click a name to copy it into a skill.
+
+## Editor {#editor-page}
+
+- **Chat panel:** which chat Ask AI opens on: **Orion** (talks, does not write the card) or **Vega** (writes the open card or book). You can still switch in the chat header.
+- **Links and previews:** **Open Markdown image links with Ctrl+click**, and **Warn about remote content in Creator Notes preview**, which says when the notes load images, fonts, or styles from another site. Both are on by default. See [Markdown image links](/features/editor#markdown-image-links) and [Creator Notes → Sandboxed Rendering](/features/creator-notes#sandboxed-rendering).
 - **Export:** **Check cards before export** (on by default) lists likely mistakes before a card downloads. See [Import & Export → Check before export](/features/import-export#check-before-export).
-- **Editor links** and **Spellcheck:** covered under [Editor](/features/editor).
+- **Roleplay colors**, **Name macros**, and **Spellcheck:** covered under [Editor](/features/editor#editor-features).
 
-## Vega skills Tab {#agent-skills-tab}
-
-Instructions [Vega](/features/ai-agent) loads for a kind of task, such as writing greetings. Turn skills on or off, edit the ones that come with the app, add your own, or move them as files with **Import**, **Export all**, and **Select**. **Tools glossary** at the bottom lists every tool Vega can call; click a name to copy it into a skill. See [Vega → Skills](/features/ai-agent#skills).
-
-## Creation Studio Tab
+## Creation Studio {#creation-studio-tab}
 
 Preferences for [AI Creation Studio](/features/ai-creation-studio):
 
-- **Generation Fields:** Name and Description always run. Toggle **First Message** and **Examples** independently.
-- **Tag Browser:** hide NSFW (Kink & Fetish) and hide individual tag categories.
-- **Generation Prompts:** editable templates per field, with `${concept}` / `${name}` / `${description}` required where listed. Click a chip under a prompt to insert its variable at the cursor. **Reset to defaults** restores stock prompts.
+- **Generation fields:** Name and Description always run. Toggle **First Message** and **Examples** independently.
+- **Tag browser:** hide NSFW (Kink & Fetish) and hide individual tag categories.
+- **Generation prompts:** editable templates per field, with `${concept}` / `${name}` / `${description}` required where listed. Click a chip under a prompt to insert its variable at the cursor. **Reset to defaults** restores stock prompts.
 - **Lucky vortex:** the **I'm Feeling Lucky** animation. Toggle it off if the visual effect gets distracting or slows down your device.
 
-## Sections Tab
+## Sections {#sections-tab}
 
-The Sections tab lets you customize the editor's section tab strip. Hide tabs you don't use, reorder the rest, and reset to defaults at any time. See [Section Tab Layout](/configuration/section-layout) for the full guide.
+Choose which tabs the character editor shows. Hide tabs you don't use, reorder the rest, and reset to defaults at any time. See [Section Tab Layout](/configuration/section-layout) for the full guide.
 
-## Backup Tab {#backup-tab}
+## Backup {#backup-tab}
 
 Export or import **settings only** (no character cards or lorebooks). For a ZIP of the whole vault, use the library header **Backup** instead. See [Import & Export → Vault backup](/features/import-export#vault-backup).
 
 ### Export settings
 
-Downloads AI config, sampler, prompts (including per-prompt and Vega model mappings), Vega skills, studio preferences and favorite tags, workspace UI, and section layout as a JSON file.
+Downloads your settings as a JSON file, including per-prompt and Vega models, Vega skills, chat presets, and favorite tags. Theme and mascot choices are not included. Neither are personas, which are in [vault backups](/features/import-export#vault-backup).
 
 - Export uses your **saved** settings, so a change the footer shows as **Not saved** is left out.
 - **Include API keys** is off by default. Turn it on only to move your own setup between browsers. That file contains live keys.
@@ -370,34 +394,34 @@ Choosing a backup file asks **Restore settings from backup?** first. **Restore**
 
 If a request fails with a network or server error and the base URL doesn't end in `/v1`, the error message suggests adding `/v1` to the URL. This catches a common configuration mistake with OpenAI-compatible endpoints.
 
-## Context Length & Max Tokens
+## Context length & Max tokens
 
-These are set on the **Sampler** tab:
+These are under **Settings → AI → Sampler**:
 
-- **Context Length** — Dropdown from 2K to 1M tokens, plus a Custom option (4,096–1,000,000). This is the total window (input + output).
-- **Max Tokens** — Slider from 100 to 8,100 (step 100). The maximum tokens the AI will generate per response.
+- **Context length** — Dropdown from 2K to 1M tokens, plus a Custom option (4,096–1,000,000). This is the total window (input + output).
+- **Max tokens** — Slider from 100 to 8,100 (step 100). The maximum tokens the AI will generate per response.
 
 ::: warning
-The AI needs room for both input and output. About 256 tokens are reserved as a safety margin, so the room left for input is Context Length − Max Tokens − 256. The AI toolbar shows a warning if that leaves no room.
+The AI needs room for both input and output. About 256 tokens are reserved as a safety margin, so the room left for input is Context length − Max tokens − 256. The AI toolbar shows a warning if that leaves no room.
 :::
 
 ## Troubleshooting Context Warnings
 
 | Warning | Cause | Fix |
 | :--- | :--- | :--- |
-| **"Selection is too long"** | Selected text exceeds the available context window | Select less text or increase Context Length |
-| **"Please adjust Max Tokens..."** | Max Tokens is equal to or larger than Context Length | Lower Max Tokens or raise Context Length on the Sampler tab |
-| **"AI needs a larger context..."** | Max Tokens is within ~256 tokens of Context Length | Raise Context Length or lower Max Tokens |
+| **"Selection is too long"** | Selected text exceeds the available context window | Select less text or increase Context length |
+| **"Please adjust Max Tokens..."** | Max tokens is equal to or larger than Context length | Lower Max tokens or raise Context length under **Settings → AI → Sampler** |
+| **"AI needs a larger context..."** | Max tokens is within ~256 tokens of Context length | Raise Context length or lower Max tokens |
 
 ### How Truncation Works
 
 When the total input exceeds the context window:
 
 - **In Chat (Orion)**: The system prompt (Orion persona) and current question are kept. Context entries from the AI Context panel (pinned sections, then custom context) are included next. Older conversation history is dropped first.
-- **In Vega chat**: Catalogs, optional custom context, and the current request stay. Full field and entry bodies are read with tools and counted in the live meter. Raise Context Length for large books.
+- **In Vega chat**: Catalogs, optional custom context, and the current request stay. Full field and entry bodies are read with tools and counted in the live meter. Raise Context length for large books.
 - **In Editor (AI Toolbar)**: The selected text is kept. Context entries are dropped first if space is tight.
 
-Pin fewer sections, trim custom context, or raise **Context Length** on the Sampler tab if you hit limits often. See [AI Context Panel](/features/ai-context).
+Pin fewer sections, trim custom context, or raise **Context length** under **Settings → AI → Sampler** if you hit limits often. See [AI Context Panel](/features/ai-context).
 
 ## Next Steps
 

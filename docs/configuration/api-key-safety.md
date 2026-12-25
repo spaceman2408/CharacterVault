@@ -22,7 +22,7 @@ So CharacterVault keeps keys local, sends them only to the provider you set up, 
 - Keys stay in this browser's storage for the CharacterVault site. They are never sent to a CharacterVault server.
 - AI requests go straight from your browser to your provider.
 - Backups leave keys out unless you check **Include API keys**. A backup that includes them is as sensitive as the keys themselves.
-- **Clear AI Settings** at the top of **Settings → AI Config** removes the saved keys for every provider.
+- **Clear AI settings** at the bottom of **Settings → AI** removes the saved keys for every provider.
 - Scripts in imported cards' Creator Notes never run, so a card can't read your settings.
 
 ## Protect yourself with limits and rotation
@@ -46,7 +46,7 @@ Many providers let you cap how much a key, or the whole account, can spend. Set 
 Rotating means making a new key, pasting it into CharacterVault, and deleting the old one at the provider.
 
 1. Create a new key in your provider's dashboard.
-2. Paste it into **Settings → AI Config → API Key** for that provider.
+2. Paste it into **Settings → AI → API key** for that provider.
 3. Revoke the old key at the provider.
 
 Rotate every few months, and right away if:
@@ -63,7 +63,7 @@ Look at your provider's usage or activity page now and then. Requests you didn't
 ### Keep your browser clean
 
 - Install only browser extensions you trust. Extensions with access to all sites can read page storage.
-- On a shared or public computer, click **Clear AI Settings** before you leave, or use a private window.
+- On a shared or public computer, click **Clear AI settings** before you leave, or use a private window.
 - Don't paste keys into chats, screenshots, or bug reports. If you do, rotate the key.
 
 ## Use a separate browser for CharacterVault
@@ -74,7 +74,7 @@ For the most isolation, install a browser you don't already use and keep it only
 - **Use it only for CharacterVault.** Don't browse, sign in to other sites, or open links in it. Make it the only thing that browser is for.
 - **Keep it updated.** Leave automatic updates on so security fixes arrive.
 
-Browsers don't share storage, so your library won't follow you to the new browser automatically. In your current browser, use **Backup** in the library header to make a ZIP, then **Import** it in the new browser. Paste your API keys in fresh instead of including them in the backup, and delete the ZIP when you're done. Once everything is there, click **Clear AI Settings** in your old browser so the keys only live in one place.
+Browsers don't share storage, so your library won't follow you to the new browser automatically. In your current browser, use **Backup** in the library header to make a ZIP, then **Import** it in the new browser. Paste your API keys in fresh instead of including them in the backup, and delete the ZIP when you're done. Once everything is there, click **Clear AI settings** in your old browser so the keys only live in one place.
 
 By maintaining these habits, the chance of your key leaking or being used against your will is low. Safety starts with you.
 

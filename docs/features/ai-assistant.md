@@ -5,7 +5,7 @@ Character Vault includes a built-in AI assistant called **Orion** that helps you
 ::: tip
 Orion requires an AI provider to be configured. See [AI Setup](/configuration/ai-setup) to get connected first.
 
-Orion always uses the model set on **Settings → AI Config**. The inline AI toolbar and [Vega](/features/ai-agent) can each be pointed at a different model on **Settings → Prompts**.
+Orion always uses the model set on **Settings → AI**. The inline AI toolbar can use other models on **Settings → Prompts**, and [Vega](/features/ai-agent) on **Settings → Vega**.
 :::
 
 ## Which AI feature do I want?
@@ -91,7 +91,7 @@ Orion works with models that output reasoning/thinking content (DeepSeek R1, Qwe
 - While a reply is streaming, **Thinking** starts **expanded**
 - After the reply, it is collapsed; expand it if you want to read the committed thinking
 
-To enable and configure reasoning, see [AI Setup → Advanced Options](/configuration/ai-setup#advanced-options). The (i) **Response stats** button on a finished reply shows **TTFT** (time to first token), speed in t/s, the model, and the provider. On NanoGPT it also shows what the reply cost. A reply you stopped early shows no cost line.
+To enable and configure reasoning, see [AI Setup → Generation](/configuration/ai-setup#advanced-options). The (i) **Response stats** button on a finished reply shows **TTFT** (time to first token), speed in t/s, the model, and the provider. On NanoGPT it also shows what the reply cost. A reply you stopped early shows no cost line.
 
 ## Next Steps
 

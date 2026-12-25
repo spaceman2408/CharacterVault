@@ -309,7 +309,7 @@ Idle, the meter is catalogs + custom context + what is still in the chat. Raise 
 
 The estimate counts the tool definitions Vega sends. Vega runs with a context length of at least 64,000 tokens even when the sampler is set lower, so a small window no longer leaves Vega no room for its own reads. See [Prompt caching](#prompt-caching).
 
-The sampler **Max Tokens** slider does not cap Vega output the same way. Vega completions use a larger output budget so tool calls are less likely to cut off.
+The sampler **Max tokens** slider does not cap Vega output the same way. Vega completions use a larger output budget so tool calls are less likely to cut off.
 
 ## Prompt caching {#prompt-caching}
 
@@ -460,7 +460,7 @@ The model started a call and ran out of output, or emitted broken JSON. Characte
 - Prefer a current tool-calling model (**Qwen3.8**, **DeepSeek V4**, **GLM-5.3**, **Kimi K3**, or **Gemma 4**) over a chat-only instruct
 - Split the job, or step up a size, if a small local keeps cutting off (“rewrite description” vs “rebuild the lorebook”)
 
-Vega output is **not** capped by the Sampler **Max Tokens** slider; raising that slider will not fix a model that cannot close a call.
+Vega output is **not** capped by the Sampler **Max tokens** slider; raising that slider will not fix a model that cannot close a call.
 
 ### Context meter is full / prompt too long
 

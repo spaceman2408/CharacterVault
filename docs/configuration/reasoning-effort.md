@@ -1,6 +1,6 @@
 # Reasoning Effort
 
-Reasoning effort controls **how hard the model thinks** before it writes a final answer. Character Vault sends this as part of the chat request when **Enable reasoning** is on (Settings → AI Config → Advanced Options).
+Reasoning effort controls **how hard the model thinks** before it writes a final answer. Character Vault sends this as part of the chat request when **Reasoning** is on (**Settings → AI → Generation**).
 
 This page explains what each level means, which models use which levels, and how Character Vault handles providers that only accept a subset of values.
 
@@ -8,9 +8,9 @@ This page explains what each level means, which models use which levels, and how
 
 | Setting | What it does |
 | :--- | :--- |
-| **Enable reasoning** | Requests thinking / chain-of-thought from models that support it. On by default. Turning it off only stops CharacterVault from asking; models that think by default still think. |
+| **Reasoning** | Requests thinking / chain-of-thought from models that support it. On by default. Turning it off only stops CharacterVault from asking; models that think by default still think. |
 | **Show reasoning** | When on, the model’s thinking is shown in a collapsible section before the answer. |
-| **Reasoning Effort** | How much thinking budget to request (only shown when reasoning is enabled). |
+| **Effort** | How much thinking budget to request (only shown when reasoning is enabled). |
 
 Reasoning is useful for harder tasks: multi-step rewrites, consistency checks, complex character logic, or long instructions. It is usually slower and uses more tokens (and cost) than a normal reply.
 
@@ -97,7 +97,7 @@ If a parameter is completely unsupported (not just a bad value), Character Vault
 | OpenAI peak reasoning | **Extra high** when the model supports it |
 | Cost / latency sensitive | Lower effort, or disable reasoning |
 
-Thinking usually counts against [Max Tokens](/configuration/sampler-settings#max-tokens). If replies come back cut off or empty at higher effort, raise Max Tokens or step the effort down.
+Thinking usually counts against [Max tokens](/configuration/sampler-settings#max-tokens). If replies come back cut off or empty at higher effort, raise Max tokens or step the effort down.
 
 Higher effort does **not** always improve creative prose. For roleplay flavor and style, sampler settings (temperature, top-p, etc.) often matter more. Use high effort when the task is **logical or multi-step**, not only when you want “more words.”
 
@@ -112,6 +112,6 @@ Higher effort does **not** always improve creative prose. For roleplay flavor an
 ## Finding this in the app
 
 1. Open **Settings** (gear in the library or workspace header).  
-2. **Settings** → **AI Config** → **Advanced Options**.  
-3. Turn on **Enable reasoning**.  
-4. Choose **Reasoning Effort**. It saves automatically.
+2. Open the **AI** page and go to **Generation**.  
+3. Turn on **Reasoning**.  
+4. Choose an **Effort**. It saves automatically.

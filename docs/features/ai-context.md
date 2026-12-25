@@ -21,7 +21,7 @@ The panel lives on the left side of the workspace. Click the **AI Context** butt
 
 From top to bottom the panel shows:
 
-1. **Usage** — estimated tokens for pinned sections and custom context (when enabled), against your sampler context length. The real room for input is smaller: Context Length minus Max Tokens minus ~256.
+1. **Usage** — estimated tokens for pinned sections and custom context (when enabled), against your sampler context length. The real room for input is smaller: Context length minus Max tokens minus ~256.
 2. **Custom** — optional free-text block for this character (see [Custom Context](#custom-context)).
 3. **Selected** — chips for card sections currently pinned; **Clear all** removes section pins only.
 4. **Section list** — searchable checklist of eligible card sections. Toggle a row to pin or unpin it.
@@ -95,7 +95,7 @@ The usage bar changes color as you approach the limit:
 - Yellow — between 50% and 80%
 - Red — over 80% (shows an over-limit warning)
 
-The context limit comes from your current sampler settings (**Settings → Sampler → Context Length**).
+The context limit comes from your current sampler settings (**Settings → AI → Sampler → Context length**).
 
 ::: tip
 The token count shown here is an estimate. Different models tokenize text differently, so your actual usage may be higher or lower. Treat the percentage as a rough guide rather than an exact number.

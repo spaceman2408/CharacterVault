@@ -23,13 +23,13 @@ Yes. The shared editor runs a Hunspell-backed spellchecker (the same engine Libr
 
 The checker automatically skips code fences (`` ``` ``), inline `` `code` `` spans, `{{macro}}` placeholders, Markdown image constructs, URLs/emails, HTML tags, numeric tokens, and ALL-CAPS acronyms — so JSON in Extensions and macros in Greetings won't be wrongly flagged. Hyphenated compounds pass when each segment is a valid word.
 
-Toggle it on or off in **Settings → Character Workspace → Spellcheck**. The English dictionary is fetched once on first use and cached locally, so it works offline. Additional languages can be added by bundling new `.aff`/`.dic` pairs.
+Toggle it on or off in **Settings → Editor → Spellcheck**. The English dictionary is fetched once on first use and cached locally, so it works offline. Additional languages can be added by bundling new `.aff`/`.dic` pairs.
 
 [Learn more →](/features/editor#spellcheck)
 :::
 
 ::: details Can I open Markdown image links from the editor?
-Yes. Syntax like `![alt](https://…)` is always highlighted. Ctrl+click it (⌘+click on Mac, or tap on a touch screen) to open the URL. You’ll get a leave-app safety warning first. A plain click just places the cursor. Turn this off under **Settings → Character Workspace → Editor links → Open Markdown image links with Ctrl+click**.
+Yes. Syntax like `![alt](https://…)` is always highlighted. Ctrl+click it (⌘+click on Mac, or tap on a touch screen) to open the URL. You’ll get a leave-app safety warning first. A plain click just places the cursor. Turn this off under **Settings → Editor → Links and previews → Open Markdown image links with Ctrl+click**.
 
 [Learn more →](/features/editor#markdown-image-links)
 :::
@@ -67,10 +67,9 @@ In the lorebook editor, **Options → Map** (or book settings **Map**) shows whi
 To use the AI toolbar, Orion, or Vega, you must configure an AI provider:
 
 1. Click the gear icon (**Settings**) in the library header or the workspace header
-2. Go to the **AI Config** tab
-3. Pick a preset. For NanoGPT you can use **Sign in with NanoGPT** instead of pasting a key
-4. Paste your API key
-5. Click **Fetch models** and pick a model. Settings save automatically
+2. On the **AI** page, pick an **Endpoint**. For NanoGPT you can use **Sign in with NanoGPT** instead of pasting a key
+3. Paste your API key
+4. Click **Fetch models** and pick a model. Settings save automatically
 
 For step-by-step instructions, see [AI Setup](/configuration/ai-setup). Local servers (LM Studio, KoboldCpp, Ollama) need CORS enabled; see [AI Setup → Local backends](/configuration/ai-setup#local-backends).
 :::
@@ -103,7 +102,7 @@ The AI toolbar sits at the top of every text editor and offers several operation
 | **Emotion** | Enhance emotional expression |
 | **Fix** | Grammar and clarity improvements |
 
-The buttons are customizable: reorder, hide, and re-add them, or create your own custom buttons with their own prompts and models, under **Settings → Prompts → Toolbar Buttons**.
+The buttons are customizable: reorder, hide, and re-add them, or create your own custom buttons with their own prompts and models, under **Settings → Prompts**.
 
 Suggestions preview **in the editor as ghost text** at your selection. Accept (`Ctrl+Enter` / `⌘+Enter`) commits the edit; Reject (`Escape`) keeps the original.
 
@@ -165,17 +164,17 @@ Also be aware that:
 - Malicious browser extensions could potentially access it
 - Anyone with physical access to your unlocked computer could access it
 
-You can clear your AI settings at any time from the AI Config tab by clicking **Clear AI Settings**. See [AI Setup → Security Notice](/configuration/ai-setup#security-notice).
+You can remove your keys at any time with **Clear AI settings** at the bottom of **Settings → AI**. See [AI Setup → Clear AI settings](/configuration/ai-setup#security-notice).
 
 For why keys aren't encrypted, and how to limit the damage from a leaked key, see [API Key Safety](/configuration/api-key-safety).
 :::
 
 :::: details What is the NanoGPT sign-in button?
-When the **Nano-GPT** preset is selected in Settings → AI Config, you'll see a **Sign in with NanoGPT** button next to the API Key field. It signs you in using OAuth with PKCE (Proof Key for Code Exchange):
+When the **Nano-GPT** endpoint is selected in **Settings → AI**, you'll see a **Sign in with NanoGPT** button below the API key field. It signs you in using OAuth with PKCE (Proof Key for Code Exchange):
 
 1. Click the button — a new window/tab opens to NanoGPT.
 2. Approve the request on NanoGPT's site.
-3. CharacterVault exchanges the approval for an API key and drops it into the API Key field.
+3. CharacterVault exchanges the approval for an API key and drops it into the API key field.
 4. Your available models are auto-fetched and the model picker is populated.
 
 Your NanoGPT password is never seen by CharacterVault, and no client secret is stored in the app. You can still paste an API key manually at any time — the two flows are interchangeable.
@@ -185,7 +184,7 @@ The flow opens a new window or tab. If your browser blocks popups for this site,
 :::
 
 ::: warning Mobile browser support
-Works on **Chrome for Android**. Other mobile browsers may not relay the authorization code back to the app correctly. If sign-in doesn't complete on your phone, paste your NanoGPT API key into the API Key field manually.
+Works on **Chrome for Android**. Other mobile browsers may not relay the authorization code back to the app correctly. If sign-in doesn't complete on your phone, paste your NanoGPT API key into the API key field manually.
 :::
 
 See [AI Setup → Sign in with NanoGPT](/configuration/ai-setup#sign-in-with-nanogpt-pkce) for the full walkthrough.
@@ -301,8 +300,8 @@ Usually nothing is selected. Every button except **Custom** stays dimmed until y
 
 If they are still dimmed with text selected, the toolbar says why:
 
-- **Selection too long** — The selected text exceeds the AI's context window. Select less text or increase **Context Length** in **Settings → Sampler**.
-- **Max Tokens not below Context Length** — Lower **Max Tokens** or raise **Context Length** in **Settings → Sampler**.
+- **Selection too long** — The selected text exceeds the AI's context window. Select less text or increase **Context length** under **Settings → AI → Sampler**.
+- **Max tokens not below Context length** — Lower **Max tokens** or raise **Context length** under **Settings → AI → Sampler**.
 :::
 
 ::: details My API requests are failing
@@ -311,7 +310,7 @@ Common causes include:
 - **Missing /v1 in URL** — If your base URL doesn't end in `/v1`, the error message will suggest adding it. This is a common configuration mistake with OpenAI-compatible endpoints.
 - **Invalid API key** — Verify your key is correct and hasn't expired. Check your provider's dashboard for status.
 - **Wrong model** — Ensure the model ID matches what your provider offers. Use the **Fetch models** button in Settings to see available models.
-- **Context length too small** — If you're sending too much content, increase the Context Length in Settings → Sampler tab.
+- **Context length too small** — If you're sending too much content, increase the Context length under **Settings → AI → Sampler**.
 
 See [AI Setup → Troubleshooting](/configuration/ai-setup#troubleshooting-context-warnings) for more.
 :::
@@ -320,8 +319,8 @@ See [AI Setup → Troubleshooting](/configuration/ai-setup#troubleshooting-conte
 This appears when your content exceeds the configured context length. Solutions:
 
 - Select less text for AI operations
-- Increase **Context Length** in Settings → Sampler tab
-- Decrease **Max Tokens** to leave more room for input
+- Increase **Context length** under **Settings → AI → Sampler**
+- Decrease **Max tokens** to leave more room for input
 
 The system reserves a 256-token safety margin automatically.
 :::
@@ -330,26 +329,26 @@ The system reserves a 256-token safety margin automatically.
 Yes, all built-in toolbar operation prompts are customizable:
 
 1. Open **Settings** in the workspace header
-2. Go to the **Prompts** tab
+2. Go to the **Prompts** page
 3. Edit the prompt template for any operation
 
 Each prompt must include `${text}` as a placeholder (the selected or full editor content). The Custom operation also requires `${instruction}`. See [Text Editor → Customizing AI Operation Prompts](/features/editor#customizing-ai-operation-prompts).
 :::
 
 ::: details How do I add my own toolbar button?
-On **Settings → Prompts**, the **Toolbar Buttons** card has a **New custom button** form. Give it a label, icon, and color, then write a prompt template containing `${text}`. The button appears at the end of every editor toolbar and can have its own model mapping, just like the built-ins. See [Text Editor → Custom Buttons](/features/editor#custom-buttons).
+On **Settings → Prompts**, use **New custom button** under **Add buttons**. Give it a label, icon, and color, then write a prompt template containing `${text}`. The button appears at the end of every editor toolbar and can have its own model mapping, just like the built-ins. See [Text Editor → Custom Buttons](/features/editor#custom-buttons).
 :::
 
 ::: details Can each toolbar button use a different model?
-Yes. On **Settings → Prompts**, expand any operation and set **Model for this prompt**. You can keep **Default (AI Config)** or point that op at another endpoint (any provider preset, LM Studio, a saved custom endpoint, or a custom URL) and model. Keys are configured on the **AI Config** tab first. Custom buttons you create get the same picker inside their button editor.
+Yes. On **Settings → Prompts**, expand any operation and set **Model for this prompt**. You can keep **Default (AI settings)** or point that op at another endpoint (any provider preset, LM Studio, a saved custom endpoint, or a custom URL) and model. Add keys on the **AI** page first. Custom buttons you create get the same picker inside their button editor.
 
-Orion chat and AI Creation Studio always use the global AI Config model. **Vega** uses the **Vega** mapping at the top of the Prompts tab (Default follows AI Config). Lorebook ✨ key generation follows the **Custom** prompt mapping when set.
+Chat, Orion, and AI Creation Studio always use the model on the AI page. **Vega** has its own setting under **Settings → Vega → Model**. Lorebook ✨ key generation uses the model set for the **Custom** prompt.
 
 See [AI Setup → Per-prompt model routing](/configuration/ai-setup#per-prompt-model-routing) and [Editor → Per-operation model routing](/features/editor#per-operation-model-routing).
 :::
 
 ::: details The NanoGPT sign-in button does nothing
-Your browser is most likely blocking the popup that opens NanoGPT's authorization page. Click the popup-blocker icon in your browser's address bar and allow popups for this site, then click **Sign in with NanoGPT** again. On mobile, prefer Chrome — other mobile browsers may not relay the authorization code back to the app, in which case paste your API key manually into the API Key field instead.
+Your browser is most likely blocking the popup that opens NanoGPT's authorization page. Click the popup-blocker icon in your browser's address bar and allow popups for this site, then click **Sign in with NanoGPT** again. On mobile, prefer Chrome — other mobile browsers may not relay the authorization code back to the app, in which case paste your API key manually into the API key field instead.
 :::
 
 ::: details How do I report a bug or request a feature?

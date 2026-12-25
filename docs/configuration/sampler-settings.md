@@ -4,15 +4,14 @@ Sampler settings control how the AI generates text — balancing creativity and 
 
 ## Accessing Sampler Settings
 
-1. Open a character in the workspace.
-2. Click **Settings** in the workspace header.
-3. Click the **Sampler** tab.
+1. Click **Settings** in the library or workspace header.
+2. On the **AI** page, go to **Sampler**.
 
 ## Quick Presets
 
-Three built-in presets set Temperature, Top P, and Max Tokens with one click. They **do not change** your current context length.
+Three built-in presets set Temperature, Top P, and Max tokens with one click. They **do not change** your current context length.
 
-| Preset | Temp | Top P | Max Tokens | Best For |
+| Preset | Temp | Top P | Max tokens | Best For |
 | :--- | :--- | :--- | :--- | :--- |
 | **Creative** | 1.1 | 0.95 | 2048 | Brainstorming, storytelling, expanding descriptions |
 | **Balanced** | 0.8 | 1.0 | 2048 | General-purpose writing and editing |
@@ -52,7 +51,7 @@ Nucleus sampling — considers only tokens whose cumulative probability is below
 
 ## Output & Context
 
-### Max Tokens
+### Max tokens
 
 The maximum number of tokens the AI will generate in a single response.
 
@@ -62,11 +61,11 @@ The maximum number of tokens the AI will generate in a single response.
 
 **Range**: 100 – 8,100 (step: 100)
 
-With reasoning on, many models count their thinking against Max Tokens, so a long think can use it all up and leave the reply cut off or empty. When nothing was written, the toolbar says the model used up Max Tokens before writing any text. Raise Max Tokens, or lower [Reasoning Effort](/configuration/reasoning-effort). Vega uses its own larger output budget instead of this slider.
+With reasoning on, many models count their thinking against Max tokens, so a long think can use it all up and leave the reply cut off or empty. When nothing was written, the toolbar says the model used up Max tokens before writing any text. Raise Max tokens, or lower [Reasoning Effort](/configuration/reasoning-effort). Vega uses its own larger output budget instead of this slider.
 
 On `api.openai.com` this is sent as `max_completion_tokens`, which OpenAI's reasoning models require. If another host rejects `max_tokens` and asks for `max_completion_tokens`, Character Vault renames it, retries, and keeps using the new name for that model until you reload.
 
-### Context Length
+### Context length
 
 The total token window for AI requests (input + output combined). Choose a preset from the dropdown, or select **Custom…** to enter any value from 4,096 to 1,000,000 tokens.
 
@@ -87,7 +86,7 @@ The total token window for AI requests (input + output combined). Choose a prese
 Choose a context length that matches or is lower than the maximum supported by your selected model. Larger windows allow the AI to work with more text but cost more and take longer. Providers may reject requests if the window exceeds what the model supports.
 
 ::: warning
-The Max Tokens slider goes up to 8,100; imported values are capped at 8,192 on save. Context Length is clamped to 2,048–1,000,000 on save (custom entries require at least 4,096 in the UI).
+The Max tokens slider goes up to 8,100; imported values are capped at 8,192 on save. Context length is clamped to 2,048–1,000,000 on save (custom entries require at least 4,096 in the UI).
 :::
 
 ## Tips
