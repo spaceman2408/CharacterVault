@@ -40,6 +40,7 @@ nav: [
 {
         text: 'Features',
         items: [
+          { text: 'Chat', link: '/features/chat' },
           { text: 'AI Creation Studio', link: '/features/ai-creation-studio' },
           { text: 'AI Assistant Orion', link: '/features/ai-assistant' },
           { text: 'Vega (AI agent)', link: '/features/ai-agent' },

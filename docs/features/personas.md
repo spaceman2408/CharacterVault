@@ -1,6 +1,6 @@
 # Personas
 
-A persona is who **you** are in a roleplay chat with one of your characters: a name, a description, and an optional portrait. It tells the AI who it's talking to.
+A persona is who **you** are in a [roleplay chat](/features/chat) with one of your characters: a name, a description, and an optional portrait. It tells the AI who it's talking to.
 
 Personas have their own **Personas** tab next to Characters and Lorebooks. They stay in your browser like the rest of your vault.
 
