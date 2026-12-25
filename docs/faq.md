@@ -281,6 +281,10 @@ Use the library **Backup** ZIP before clearing browser data. See [Import & Expor
 :::
 ::::
 
+::: details Can Safari delete my vault?
+Yes. Safari can delete a site's saved data if you don't open the site for 7 days. Back up regularly, or on an iPhone or iPad, add CharacterVault to your Home Screen. See [Safari deletes saved data](/features/import-export#safari).
+:::
+
 ::: details Can I use Character Vault offline?
 Partly. The app has no offline install, so you need a connection to load it. Once it is open, it keeps working without a connection: you can create, edit, organize, import, and export characters. For full offline use, [run it locally](/getting-started/installation#option-2-run-locally).
 

@@ -27,7 +27,7 @@ What leaves the browser when you export:
 | Custom AI context, lorebook links | No | Yes |
 | Orion/Vega conversations, snapshots | No | No |
 
-Clearing site data, or switching to another browser or device, leaves your library behind. Keep a [vault backup](/features/import-export#vault-backup) somewhere safe. A backup with chats holds your private roleplay messages, so store it accordingly.
+Clearing site data, or switching to another browser or device, leaves your library behind. Safari can also [delete it after 7 days without a visit](/features/import-export#safari). Keep a [vault backup](/features/import-export#vault-backup) somewhere safe. A backup with chats holds your private roleplay messages, so store it accordingly.
 
 A vault or settings backup can include **API keys** only if you opt in on export. Treat that file as a secret: anyone with it can use your provider quota.
 

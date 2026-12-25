@@ -19,6 +19,7 @@ import { VaultModals } from './VaultModals';
 import { CharacterVaultView } from './CharacterVaultView';
 import { LorebookVaultView } from './LorebookVaultView';
 import { PersonaVaultView } from './PersonaVaultView';
+import { SafariNote } from './SafariNote';
 import { ThumbnailNote } from './ThumbnailNote';
 import { CharacterSettingsPanel } from '../settings/CharacterSettingsPanel';
 import type { SettingsTabId } from '../settings/types';
@@ -271,6 +272,8 @@ export function CharacterSelectionView(): React.ReactElement {
           </div>
           {vaultTab === 'characters' && <ThumbnailNote />}
         </div>
+
+        {characterListItems.length + lorebookListItems.length > 0 && <SafariNote onBackup={io.handleBackupClick} />}
 
         <VaultModals
           isCreating={isCreating}

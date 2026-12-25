@@ -62,6 +62,23 @@ From the library header, click **Backup** to download a ZIP of the whole vault:
 
 Use this periodically so a browser wipe does not erase your vault. For settings alone, see [Settings → Backup](/configuration/ai-setup#backup-tab).
 
+### Safari deletes saved data {#safari}
+
+If you use Safari and don't open CharacterVault for **7 days**, Safari can delete everything saved for the site, including your whole vault. This is [a rule in Safari](https://webkit.org/tracking-prevention/) for every website, and CharacterVault can't turn it off.
+
+To keep your vault safe:
+
+- **Back up regularly.** Click **Backup** in the library header and keep the ZIP somewhere outside the browser, such as Files or iCloud Drive.
+- **On an iPhone or iPad, add CharacterVault to your Home Screen.** Apple says Home Screen apps don't follow the 7-day rule.
+
+The Home Screen app keeps its own storage, so it starts empty. To move your vault there:
+
+1. In Safari, click **Backup** and save the ZIP. Tick **Include chats** and **Include API keys** if you want them to come along.
+2. Tap **Share → Add to Home Screen**. If you see **Open as Web App**, leave it on.
+3. Open CharacterVault from the Home Screen, click **Import**, and pick the ZIP.
+
+From then on, always open it from the Home Screen. Changes in one don't show up in the other. Keep making backups there too.
+
 ## Exporting Characters
 
 Open a character and click **Export** in the toolbar, or use the export button on its card in the library. You have two choices, plus **Export to SillyTavern** while the [Companion](/features/companion) is connected:
