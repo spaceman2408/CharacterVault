@@ -50,6 +50,7 @@ nav: [
           { text: 'Lorebook Editor', link: '/features/lorebook-editor' },
           { text: 'Recursion Map Guide', link: '/features/recursion-map-guide' },
           { text: 'Lorebook Vault', link: '/features/lorebook-vault' },
+          { text: 'Personas', link: '/features/personas' },
           { text: 'Creator Notes Preview', link: '/features/creator-notes' },
           { text: 'SillyTavern Companion', link: '/features/companion' },
           { text: 'Import & Export', link: '/features/import-export' },

@@ -48,7 +48,7 @@ You start these yourself, so SillyTavern doesn't ask for approval. If the vault 
 | To send | In SillyTavern | What happens in the vault |
 | :--- | :--- | :--- |
 | **Character** | Open the character, then **Export → Send to CharacterVault** | Added as a new character every time, with its full-size image and linked lorebook |
-| **Persona** | **Persona Management → Send to CharacterVault** | Added once, then updated when it changes |
+| **[Persona](/features/personas)** | **Persona Management → Send to CharacterVault** | Added once, then updated when it changes |
 | **Lorebook** | Open it in **World Info** and choose the paper plane | Added once, then updated when it changes |
 
 If you edited the persona or lorebook in the vault since the last transfer, SillyTavern asks before replacing it. A lorebook with the same name counts too, and there you can also choose **Keep both**. Replacing a lorebook saves the old version as a [snapshot](/features/lorebook-vault#snapshots) and updates its linked characters.

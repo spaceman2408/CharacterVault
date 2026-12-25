@@ -153,6 +153,7 @@ The full docs are at **[vault.charactervault.app/docs](https://vault.characterva
 - [Lorebook editor](https://vault.charactervault.app/docs/features/lorebook-editor) and recursion map
 - [Vega](https://vault.charactervault.app/docs/features/ai-agent) and [AI setup](https://vault.charactervault.app/docs/configuration/ai-setup)
 - [Import & export](https://vault.charactervault.app/docs/features/import-export)
+- [Personas](https://vault.charactervault.app/docs/features/personas)
 - [SillyTavern Companion](https://vault.charactervault.app/docs/features/companion)
 - [Snapshots & history](https://vault.charactervault.app/docs/features/snapshots-history)
 - [FAQ](https://vault.charactervault.app/docs/faq) · [Changelog](https://vault.charactervault.app/docs/changelog)
