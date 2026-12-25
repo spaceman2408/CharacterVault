@@ -21,6 +21,7 @@ CharacterVault is a browser-based tool for building character cards with the V2/
 - **Give Vega skills** — named instructions it loads on demand when your request matches, so asks like writing greetings or tightening prose follow your own rules
 - **Save snapshots** at any point and roll back to them later, section by section
 - **Import and export** PNG cards with embedded data and JSON files, compatible with SillyTavern, TavernAI, and other tools
+- **Pair with SillyTavern** using the [Companion](/features/companion) to send characters, personas, and lorebooks both ways
 - **Organize in bulk**: select many characters or lorebooks to favorite, tag, export, or delete at once, and filter either library by tags
 - **Back up the vault** as a ZIP of cards, lorebooks, and settings, and restore it later without wiping what you already have
 - **Stay in control** with local IndexedDB storage, dark and light themes, and no cloud dependencies
@@ -31,6 +32,7 @@ CharacterVault is a browser-based tool for building character cards with the V2/
 - [Creating & Editing Characters](/getting-started/creating-characters)
 - [Lorebook Vault](/features/lorebook-vault)
 - [Import & Export](/features/import-export)
+- [SillyTavern Companion](/features/companion)
 - [Configure the AI assistant](/configuration/ai-setup)
 - [Vega](/features/ai-agent)
 - [FAQ](/faq)
