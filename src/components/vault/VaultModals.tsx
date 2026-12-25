@@ -96,11 +96,11 @@ export function VaultModals({
               <h3 className="text-lg font-semibold text-fg">Backup Vault?</h3>
             </div>
             <p className="text-fg-muted mb-2">
-              Download a ZIP of every character, standalone lorebook, and your settings.
+              Download a ZIP of every character, standalone lorebook, persona, and your settings.
             </p>
             <p className="text-sm text-fg-subtle mb-4">
               Cards with images export as PNG; cards without export as JSON. Lorebooks export
-              as SillyTavern JSON. Snapshots and Orion chats are not included. This may take a
+              as SillyTavern JSON. Snapshots, Orion and Vega chats are not included. This may take a
               moment for large vaults.
             </p>
             <label className="flex items-start gap-3 text-sm text-fg-muted cursor-pointer mb-4">
@@ -231,7 +231,8 @@ export function VaultModals({
                   </div>
                 )}
                 <p className="text-sm text-fg-subtle mb-6">
-                  Restore adds copies. Nothing already in your vault is changed or deleted.
+                  Restore adds copies. Nothing already in your vault is deleted.
+                  {restorePreview.settings && ' Your settings are replaced.'}
                 </p>
                 <div className="flex gap-3 justify-end">
                   <button

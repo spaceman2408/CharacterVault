@@ -110,9 +110,9 @@ Click **Import** in the header to open a file picker, or **drag and drop** one o
 
 ## Vault backup
 
-Click **Backup** in the header to download a ZIP of every character, standalone lorebook, and your settings. Cards with images export as PNG (embedded data); cards without an image export as JSON. Lorebooks export as SillyTavern JSON. API keys are off unless you opt in.
+Click **Backup** in the header to download a ZIP of every character, standalone lorebook, persona, and your settings. Cards with images export as PNG (embedded data); cards without an image export as JSON. Lorebooks export as SillyTavern JSON. API keys are off unless you opt in.
 
-**Import** that ZIP (or drop it on the library) to restore. Cards and lorebooks are added as copies; settings in the backup replace settings on this device. See [Import & Export → Vault backup](/features/import-export#vault-backup).
+**Import** that ZIP (or drop it on the library) to restore. Cards, lorebooks and personas are added as copies; settings in the backup replace settings on this device. See [Import & Export → Vault backup](/features/import-export#vault-backup).
 
 ## Settings from the vault
 

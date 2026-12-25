@@ -17,6 +17,8 @@ import {
   type SettingsBackupFile,
 } from './SettingsBackupService';
 import { normalizeMacroHighlight, normalizeRoleplayHighlight } from '../db/characterTypes';
+import { normalizeChatSettings } from './chat/chatPresets';
+import { restorePersonas, withPersonaLibrary } from './chat/personaLibrary';
 import { isDefaultAgentSkills } from './agentSkills';
 import { characterDb } from '../db/CharacterDatabase';
 import type { CharacterBook, VaultChat, VaultChatNode, VaultLorebook } from '../db/characterTypes';
@@ -443,7 +445,11 @@ export class VaultRestoreService {
       );
     }
 
-    const currentSettings = await characterSettingsService.getSettings();
+    const currentSettings = await characterSettingsService.getSettings({ includePortraits: true });
+    const chat = data.chat && withPersonaLibrary(
+      data.chat,
+      restorePersonas(normalizeChatSettings(currentSettings.chat).personaLibrary, data.chat.personaLibrary),
+    );
     const spellcheck = data.ui.spellcheck ?? { enabled: true, language: 'en', ignoredWords: [], customWords: [] };
     await characterSettingsService.saveSettings({
       ...currentSettings,
@@ -467,11 +473,11 @@ export class VaultRestoreService {
       hiddenSections: data.hiddenSections,
       contextSectionIds: data.contextSectionIds,
       studio: data.studio,
-      ...(data.chat ? { chat: data.chat } : {}),
+      ...(chat ? { chat } : {}),
       ...(data.agentSkills
         ? { agentSkills: isDefaultAgentSkills(data.agentSkills) ? undefined : data.agentSkills }
         : {}),
-    }, data.chat ? 'replace' : undefined);
+    }, chat ? 'replace' : undefined);
 
     const storedSpell = await characterSettingsService.getSpellcheckSettings();
     await characterSettingsService.saveSpellcheckSettings({

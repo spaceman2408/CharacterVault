@@ -48,6 +48,7 @@ From the library header, click **Backup** to download a ZIP of the whole vault:
 **Import** a `.zip` (or drag it onto the library). CharacterVault previews how many cards and lorebooks it found, and whether settings (and keys) are present.
 
 - **Cards and lorebooks are added as copies.** Nothing already in the vault is deleted.
+- **Personas are added too.** If you changed a persona since the backup, you keep yours and get the backup's version as a second one.
 - **Settings in a full backup replace settings on this device.** A backup without keys keeps the keys already here.
 - Older cards-only ZIPs (before 1.6.0) still restore as content only.
 
