@@ -402,6 +402,8 @@
   max-width: 420px;
   height: 290px;
 
+  /* Vega stands at the right end. */
+  .tour-head-end { margin-left: 0; }
   > svg { flex: 1; width: 100%; min-height: 0; }
   text { font-size: 13px; font-weight: 600; fill: var(--fg); }
   rect { fill: var(--muted); stroke: var(--border-strong); }
