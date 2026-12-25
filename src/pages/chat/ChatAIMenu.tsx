@@ -10,6 +10,10 @@ import {
 } from '../../components/settings/config/aiBaseUrlPresets';
 import { characterSettingsService } from '../../services/CharacterSettingsService';
 
+/** Matches `w-72` below, and the space kept at the screen's edges. */
+const MENU_WIDTH = 288;
+const EDGE = 8;
+
 interface ChatAIMenuProps {
   ai: AIConfig | null;
   sampler: SamplerSettings;
@@ -51,7 +55,7 @@ export function ChatAIMenu({ ai, sampler, buttonClassName, onOpenSettings }: Cha
       return;
     }
     const rect = buttonRef.current?.getBoundingClientRect();
-    if (rect) setPosition({ top: rect.bottom + 4, right: window.innerWidth - rect.right });
+    if (rect) setPosition({ top: rect.bottom + 4, right: Math.max(EDGE, Math.min(window.innerWidth - rect.right, window.innerWidth - MENU_WIDTH - EDGE)) });
   };
 
   const choose = async (preset: CustomBaseUrlPreset) => {
