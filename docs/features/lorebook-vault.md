@@ -37,7 +37,7 @@ The library works like the character grid ([Vault Organization](/features/vault-
 
 - **Favorites**: star a book to pin it to the top. Full [vault backups](/features/import-export#vault-backup) keep the star.
 - **Sort**: **Name**, **Recent** (last opened), or **Created**. The choice is remembered separately from the Characters tab.
-- **Continue**: opens the book you used last.
+- **Continue** (the button with a book's name, next to sort): opens the book you used last.
 - **Tags**: click tags in the row under the toolbar, or on a card, to [filter by tag](/features/vault-organization#filter-by-tag).
 - **Select**: [bulk select](/features/vault-organization#bulk-select) books to favorite, tag, export as one ZIP, or delete.
 

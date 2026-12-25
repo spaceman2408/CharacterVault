@@ -6,7 +6,7 @@ CharacterVault plays well with the wider character card ecosystem. Whether you'r
 
 Click **Import** in the vault header, then select one or more files — or drag and drop PNG/JSON files onto the library. CharacterVault accepts PNG images with embedded data or JSON files, and can import many at once.
 
-What **Import** takes depends on the active tab. The **Characters** tab takes PNG/JSON cards. The **Lorebooks** tab takes lorebook JSON. Both accept a vault backup ZIP. Importing the same card twice creates a duplicate.
+What **Import** takes depends on the active tab. The **Characters** tab takes PNG/JSON cards. The **Lorebooks** tab takes lorebook JSON. Both accept a vault backup ZIP. The **Personas** tab takes one [persona file](/features/personas#move-personas) at a time. Importing the same card twice creates a duplicate.
 
 ### PNG Files
 
@@ -24,12 +24,16 @@ All three load cleanly into your vault. V3-only fields (such as group-only greet
 
 ### From SillyTavern
 
-The **[SillyTavern CharacterVault Export Extension](https://github.com/spaceman2408/SillyTavern-CharacterVaultExport)** adds an "Export to CharacterVault" button right inside SillyTavern's export menu. When you use it, the extension copies the character to your clipboard and opens CharacterVault's **Import** page. That page reads the clipboard (your browser may ask for permission) and shows a preview before importing. You can also paste manually. No need to save files.
+Pair the two apps with the **[SillyTavern Companion](/features/companion)** to send characters, personas, and lorebooks both ways, without saving files.
+
+### Paste a card
+
+Open the import page at `https://vault.charactervault.app/#/import` and click **Paste from Clipboard**, or paste card JSON into the box. You see a preview before anything is imported. The older **CharacterVault Export** extension for SillyTavern uses this page too.
 
 ## Vault backup {#vault-backup}
 
 ::: tip What is not in a vault ZIP
-Orion/Vega **chats** and **snapshots** stay in this browser only. They are not written into PNG/JSON cards and are not included in vault Backup ZIPs. Notes under **AI Context → Custom**, lorebook **links**, and library lorebook **tags** are not in single card or lorebook exports, but vault Backup ZIPs keep them. See [Custom Context](/features/ai-context#custom-context) and [Privacy](/privacy).
+**Orion/Vega conversations** and **snapshots** stay in this browser only. Roleplay [chats](/features/chat) are left out unless you tick **Include chats**.
 :::
 
 From the library header, click **Backup** to download a ZIP of the whole vault:
@@ -38,17 +42,21 @@ From the library header, click **Backup** to download a ZIP of the whole vault:
 | :--- | :--- |
 | `characters/` | Cards **with** an image as PNG (embedded data); cards **without** one as JSON (V3). |
 | `lorebooks/` | Standalone vault lorebooks as SillyTavern-oriented JSON |
-| `settings.json` | App settings (AI config, sampler, prompts, studio including favorite tags, workspace, layout) |
-| `manifest.json` | Backup kind, date, counts, whether API keys were included, favorite characters, lorebook links and tags, and custom context notes |
+| `settings.json` | App settings, and your [personas](/features/personas) with their portraits |
+| `chats.json` | Roleplay chats with their branches and swipes. Only with **Include chats**. |
+| `manifest.json` | Backup kind, date, counts, whether API keys were included, favorites, lorebook links and tags, and [custom context](/features/ai-context#custom-context) notes |
 
 **Include API keys** is off by default. Turn it on only when you are moving your own setup between browsers. Anyone with that file can spend your AI quota.
 
+**Include chats** is off by default too. Your chats are private, so think about where you keep a backup that has them.
+
 ### Restore
 
-**Import** a `.zip` (or drag it onto the library). CharacterVault previews how many cards and lorebooks it found, and whether settings (and keys) are present.
+**Import** a `.zip` (or drag it onto the library). CharacterVault previews how many cards, lorebooks, and chats it found, and whether settings (and keys) are present.
 
 - **Cards and lorebooks are added as copies.** Nothing already in the vault is deleted.
 - **Personas are added too.** If you changed a persona since the backup, you keep yours and get the backup's version as a second one.
+- **Chats come back with the restored cards.** A chat that's still in your vault is kept as it is and skipped.
 - **Settings in a full backup replace settings on this device.** A backup without keys keeps the keys already here.
 - Older cards-only ZIPs (before 1.6.0) still restore as content only.
 
@@ -56,7 +64,7 @@ Use this periodically so a browser wipe does not erase your vault. For settings 
 
 ## Exporting Characters
 
-Open a character and click **Export** in the toolbar. You have two choices:
+Open a character and click **Export** in the toolbar, or use the export button on its card in the library. You have two choices, plus **Export to SillyTavern** while the [Companion](/features/companion) is connected:
 
 ### PNG
 
@@ -80,7 +88,7 @@ Before the file downloads, CharacterVault checks the card and lists likely mista
 
 **Go to** opens the field in the editor (from the library, **Open card** opens the character). **Export anyway** downloads it as it is, and **Cancel** stops. A card with nothing to flag downloads straight away.
 
-The check is on by default. Turn it off in **Settings → Character Workspace → Export → Check cards before export**.
+The check is on by default. Turn it off in **Settings → Editor → Export → Check cards before export**.
 
 ## What Each Format Includes
 

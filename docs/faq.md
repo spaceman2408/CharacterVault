@@ -3,7 +3,7 @@
 ## General
 
 ::: details What is Character Vault?
-Character Vault is a browser-based tool for creating, editing, and organizing roleplay character cards. It supports the V2/V3 character card specification and runs in your browser with no account. Your library is stored only in your browser. Nothing is uploaded unless you use optional AI features, which talk to the provider you configure. It is compatible with SillyTavern and similar tools.
+Character Vault is a browser-based tool for creating, editing, and organizing roleplay character cards. It supports the V2/V3 character card specification and runs in your browser with no account. Your library is stored only in your browser. Two optional features send data out: AI features talk to the provider you configure, and the [SillyTavern Companion](/features/companion) may pass encrypted transfers through a [relay](/privacy#companion). It is compatible with SillyTavern and similar tools.
 :::
 
 ::: details Do I need to install anything?
@@ -40,6 +40,7 @@ You can:
 - **Edit every field** of a V2/V3 character card: description, personality, greetings, lorebook, creator notes, and extensions
 - **Keep standalone lorebooks** in a second vault library (World Info), with import/export, snapshots, and optional linking to characters (linked books stay in sync)
 - **Use AI to help you write** through Orion (chat), **Vega** (writes the open card or lorebook, with an optional review diff), **AI Creation Studio** (generate a card from a concept or tags), and an AI toolbar with enhance, rephrase, shorten, fix, and other operations
+- **[Chat](/features/chat) with your characters** as any of your [personas](/features/personas)
 - **Save snapshots** at any point and roll back to previous versions, either the entire card or individual sections
 - **Import and export** PNG cards with embedded data and JSON files, compatible with SillyTavern, TavernAI, and other tools
 - **Back up the vault** as a ZIP of cards, lorebooks, and settings, and restore it later
@@ -214,21 +215,11 @@ See [Import & Export](/features/import-export) for details.
 :::
 
 ::: details Can I import directly from SillyTavern?
-Yes, there are several ways:
+Yes. Pair the two apps with the **[SillyTavern Companion](/features/companion)**, a free SillyTavern extension. You can then send characters, personas, and lorebooks both ways, without saving files.
 
-**Option 1: SillyTavern CharacterVault Export Extension**
+You can also export a PNG or JSON card from SillyTavern and **Import** it, or [paste card JSON](/features/import-export#paste-a-card).
 
-A SillyTavern extension (not a browser extension) that adds "Export to CharacterVault" to SillyTavern's export menu. When you use it, the extension copies the character to your clipboard in a format CharacterVault understands — no need to save files manually.
-
-**Option 2: Clipboard Import**
-
-The extension uses this path, and you can also paste any card JSON yourself:
-
-1. Copy the character data (from the extension, or any card JSON)
-2. Open the import page at `https://vault.charactervault.app/#/import`
-3. Click **Paste from Clipboard**, or paste into the paste box
-
-See [Installation → SillyTavern Integration](/getting-started/installation#sillytavern-integration).
+The older **CharacterVault Export** extension still works, but the Companion replaces it.
 :::
 
 ## Snapshots & History
@@ -268,20 +259,20 @@ Storage notes:
 ## Storage & Data
 
 ::: details Where is my data stored?
-Your library is stored only in your browser, using IndexedDB. Nothing is uploaded unless you use optional AI features, which talk to the provider you configure. Local data includes character cards and images, standalone lorebooks, snapshot history, AI configuration and settings, and UI preferences.
+Your library is stored only in your browser, using IndexedDB. It leaves the browser only if you use AI features, which talk to the provider you configure, or the [SillyTavern Companion](/privacy#companion). Local data includes character cards and images, standalone lorebooks, personas, chats, snapshot history, AI configuration and settings, and UI preferences.
 :::
 
 ::: details How do I back up my vault?
-Use **Backup** in the library header for a ZIP of every card, standalone lorebook, and your settings. **Import** that ZIP later to restore — cards and lorebooks are added as copies; settings in the backup replace settings on this device. API keys are not included unless you check **Include API keys**.
+Use **Backup** in the library header for a ZIP of every card, standalone lorebook, persona, and your settings. **Import** that ZIP later to restore. Cards, lorebooks, and personas are added; settings in the backup replace settings on this device. API keys and roleplay chats are not included unless you tick **Include API keys** and **Include chats**.
 
-For settings only, use **Settings → Backup**. Chats and snapshots are not in either backup. Custom AI context is in the vault Backup ZIP only.
+For settings only, use **Settings → Backup**. Orion/Vega conversations and snapshots are not in either backup. Personas, roleplay chats, and custom AI context can only go in the vault Backup ZIP.
 
 See [Import & Export → Vault backup](/features/import-export#vault-backup).
 :::
 
 :::: details What happens if I clear my browser data?
 ::: warning What happens when you clear your browser data:
-Your cache, local storage, IndexedDB will remove all your characters, lorebooks, settings, chats, and snapshot history.
+Your cache, local storage, IndexedDB will remove all your characters, lorebooks, personas, settings, chats, and snapshot history.
 :::
 
 ::: danger BACKUP YOUR VAULT

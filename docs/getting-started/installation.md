@@ -46,17 +46,11 @@ npm run build
 
 The production build outputs to the `dist/` directory.
 
-## SillyTavern Integration
+## Connect SillyTavern {#sillytavern-integration}
 
-Export characters directly from SillyTavern to Character Vault using the **[SillyTavern CharacterVault Export Extension](https://github.com/spaceman2408/SillyTavern-CharacterVaultExport)**. This companion SillyTavern extension (not a browser extension) adds an "Export to CharacterVault" option in the main export menu. It copies the character to your clipboard for CharacterVault's import page.
+The **[SillyTavern Companion](/features/companion)** is a free SillyTavern extension that pairs SillyTavern with your vault. You can then send characters, personas, and lorebooks both ways, without saving files. Choose **Companion** at the top of your library for the setup steps, or read the [guide](/features/companion#install-and-connect).
 
-### Clipboard Import
-
-The extension uses the clipboard import page. You can also paste any card JSON there yourself:
-
-1. Copy the character data (from the extension, or any card JSON).
-2. Open the import page at `https://vault.charactervault.app/#/import`.
-3. Click **Paste from Clipboard**, or paste into the paste box.
+It replaces the older **CharacterVault Export** extension, which only copied characters to your clipboard. That one still works if you have it.
 
 ## What's Next?
 

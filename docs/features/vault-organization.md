@@ -1,15 +1,16 @@
 # Vault Organization
 
-The home vault is your library for **characters** and **standalone lorebooks**. Both stay in local IndexedDB; no account is required.
+The home vault holds three libraries: **characters**, **lorebooks**, and **personas**. They all stay in your browser. No account is required.
 
-## Characters and Lorebooks tabs
+## The three tabs
 
 | Tab | Contents |
 | :--- | :--- |
-| **Characters** | Portrait grid of character cards (this page’s focus) |
-| **Lorebooks** | Standalone World Info library ([Lorebook Vault](/features/lorebook-vault)) |
+| **Characters** | Your character cards (this page’s focus) |
+| **Lorebooks** | Standalone World Info books ([Lorebook Vault](/features/lorebook-vault)) |
+| **Personas** | Who you are in chats ([Personas](/features/personas)) |
 
-The last selected tab is remembered in the browser.
+The last selected tab is remembered in the browser. The **Companion** button beside the tabs [connects SillyTavern](/features/companion).
 
 ## Character library grid
 
@@ -21,11 +22,11 @@ All characters are displayed as portrait-style cards in a responsive grid that a
 | Tablet | 3 |
 | Desktop | 4 |
 
-On desktop, each card shows the character's portrait thumbnail, name, tag chips, **Opened …** / **Edited …** lines, and a compact **active / total** token chip. On mobile, cards show only the image and name. Sort the grid by name, recent activity, or date created (see below).
+Every card has a tall portrait with the name below it. A character without an image gets a drawn cover. On desktop, the card also shows tags, when you last opened and edited it, and its [token count](#token-estimates). On mobile, cards show only the image and name. Sort the grid by name, recent activity, or date created (see below).
 
 ### Favorites {#favorites}
 
-Click the star in the top-left corner of a card to make it a favorite (on desktop it shows on hover until starred). Favorites stay at the top of the grid in every sort and search, in that sort's order. Click the star again to remove it. [Vault backups](/features/import-export#vault-backup) keep favorites, and restoring one stars those characters again. Exported cards do not carry the star.
+Click the star on a card to make it a favorite. On desktop it's in the top-left corner and shows on hover until starred. On mobile it's at the bottom right of the portrait. Favorites stay at the top of the grid in every sort and search, in that sort's order. Click the star again to remove it. [Vault backups](/features/import-export#vault-backup) keep favorites, and restoring one stars those characters again. Exported cards do not carry the star.
 
 ## Search
 
@@ -68,7 +69,7 @@ Uses the same byte-based estimator as the AI context panel. Click the **active /
 
 ## Continue
 
-When you have at least one character, a **Continue** pill appears in the library toolbar next to sort. It is hidden while you search. It jumps straight to the character you most recently opened (or most recently updated), so you can pick up right where you left off.
+When you have at least one character, a button with that character's portrait and name appears next to the sort buttons. It is hidden while you search. It jumps straight to the character you most recently opened (or most recently updated), so you can pick up right where you left off.
 
 ## Bulk select {#bulk-select}
 
@@ -89,8 +90,9 @@ Card actions appear in the top-right of each portrait. On mobile they stay visib
 
 | Action | Description |
 | :--- | :--- |
+| **Chat** | Opens this character's [chats](/features/chat). On mobile it's at the bottom left of the portrait. |
 | **Card details** | Shows tags, token breakdown, and last opened / edited times |
-| **Export** | Download this card as PNG or JSON without opening the editor |
+| **Export** | Download this card as PNG or JSON without opening the editor, or send it to SillyTavern while the [Companion](/features/companion) is connected |
 | **Duplicate** | After confirmation, creates a copy of the character with " (Copy)" appended to the name |
 | **Delete** | Removes the character from your vault after a confirmation dialog |
 
@@ -110,13 +112,13 @@ Click **Import** in the header to open a file picker, or **drag and drop** one o
 
 ## Vault backup
 
-Click **Backup** in the header to download a ZIP of every character, standalone lorebook, persona, and your settings. Cards with images export as PNG (embedded data); cards without an image export as JSON. Lorebooks export as SillyTavern JSON. API keys are off unless you opt in.
+Click **Backup** in the header to download a ZIP of every character, standalone lorebook, persona, and your settings. Cards with images export as PNG (embedded data); cards without an image export as JSON. Lorebooks export as SillyTavern JSON. API keys and roleplay chats are left out unless you tick them.
 
 **Import** that ZIP (or drop it on the library) to restore. Cards, lorebooks and personas are added as copies; settings in the backup replace settings on this device. See [Import & Export → Vault backup](/features/import-export#vault-backup).
 
 ## Settings from the vault
 
-The vault header includes **Settings** (also under **More** on a narrow screen). The same panel as in the workspace: AI Config, Sampler, Prompts, Character Workspace, Vega skills, Creation Studio, Sections, and Backup.
+The vault header includes **Settings** (under **More actions** on a phone). It's the same panel as in the editor: AI, Prompts, Chat, Vega, Appearance, Editor, Sections, Creation Studio, and Backup.
 
 ## Pagination
 
@@ -124,7 +126,11 @@ The character library paginates automatically (12 cards per page). Page numbers 
 
 ## Lorebook library
 
-The **Lorebooks** tab uses the same library: search, sort, favorites, tag filter, **Continue**, bulk select, and paging. For create / import / open / export / delete of standalone books, see [Lorebook Vault](/features/lorebook-vault).
+The **Lorebooks** tab uses the same library: search, sort, favorites, tag filter, [continue button](#continue), bulk select, and paging. For create / import / open / export / delete of standalone books, see [Lorebook Vault](/features/lorebook-vault).
+
+## Personas library
+
+The **Personas** tab has the same look, with a grid or list view and its own sorting. It has no favorites, tags, or bulk select. See [Personas](/features/personas).
 
 ## Loading
 
@@ -132,10 +138,10 @@ When the library first loads, skeleton placeholders appear while character thumb
 
 ## Offline-First Storage
 
-All character data is stored locally in your browser. No server is required to use CharacterVault.
+Your whole library is stored locally in your browser. No server is required to use CharacterVault.
 
 ::: warning
-AI features (Orion, Vega, AI toolbar) require an internet connection to reach your configured API endpoint.
+AI features (Chat, Orion, Vega, AI toolbar) need to reach the AI you set up. That takes an internet connection, unless the model runs on your own computer.
 :::
 
 ## Next Steps
