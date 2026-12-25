@@ -82,7 +82,7 @@ export const SamplerGroup: React.FC<SettingsTabProps> = ({ draft, setDraft }) =>
           value={settings.topP}
           min={0}
           max={1}
-          step={0.05}
+          step={0.01}
           onChange={(v) => updateSetting('topP', v)}
           formatValue={(v) => v.toFixed(2)}
         />

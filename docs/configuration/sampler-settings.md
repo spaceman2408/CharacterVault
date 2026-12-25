@@ -47,7 +47,7 @@ Nucleus sampling — considers only tokens whose cumulative probability is below
 | 0.95 | Slightly open (Creative preset) |
 | 1.0 | No top-p filtering (Balanced / app default) |
 
-**Range**: 0.0 – 1.0 (step: 0.05)
+**Range**: 0.0 – 1.0 (step: 0.01)
 
 ## Output & Context
 
