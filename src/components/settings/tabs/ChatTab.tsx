@@ -28,6 +28,7 @@ import {
 import { ConfirmDialog } from '../../ui/ConfirmDialog';
 import { CharacterNoteEditor } from '../components/CharacterNoteEditor';
 import { GuideSettings } from '../components/GuideSettings';
+import { NumberInput } from '../components/NumberInput';
 import { PromptOrder } from '../components/PromptOrder';
 import { SettingsGroup } from '../components/SettingsGroup';
 import { SummarySettings } from '../components/SummarySettings';
@@ -144,32 +145,6 @@ function PromptControls({ id, prompt, onChange, onDelete }: {
         <Trash2 className="h-4 w-4" />
       </button>
     </>
-  );
-}
-
-function WorldInfoNumber({ id, value, min, max, className, onChange }: {
-  id: string;
-  value: number;
-  min: number;
-  max: number;
-  className: string;
-  onChange: (value: number) => void;
-}) {
-  const [text, setText] = useState<string>();
-  return (
-    <input
-      id={id}
-      type="number"
-      min={min}
-      max={max}
-      value={text ?? value}
-      onChange={(event) => {
-        setText(event.target.value);
-        if (event.target.value) onChange(Number(event.target.value));
-      }}
-      onBlur={() => setText(undefined)}
-      className={className}
-    />
   );
 }
 
@@ -616,7 +591,7 @@ export const ChatTab: React.FC<SettingsTabProps> = ({ draft, setDraft, helpers, 
                       onChange={(v) => updateWorldInfo(key, v, min, max)}
                     />
                   </div>
-                  <WorldInfoNumber
+                  <NumberInput
                     id={`chat-wi-${key}`}
                     min={min}
                     max={max}

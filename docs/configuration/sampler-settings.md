@@ -17,7 +17,7 @@ Three built-in presets set Temperature, Top P, and Max tokens with one click. Th
 | **Balanced** | 0.8 | 1.0 | 2048 | General-purpose writing and editing |
 | **Factual** | 0.5 | 0.9 | 1024 | Grammar fixes, factual rewrites, concise edits |
 
-Select a preset to apply its values, then fine-tune individual parameters as needed.
+Select a preset to apply its values, then fine-tune individual parameters as needed. Drag a slider, or type the number below it. Typed numbers are rounded and kept within the allowed range.
 
 ## Primary Samplers
 

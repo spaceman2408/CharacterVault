@@ -5,6 +5,7 @@
 
 import React from 'react';
 import { AlertCircle } from 'lucide-react';
+import { NumberInput } from './NumberInput';
 
 export interface SliderControlProps {
   id: string;
@@ -74,15 +75,19 @@ export const SliderControl: React.FC<SliderControlProps> = ({
         />
         {!hideScale && <div className="flex justify-between items-center mt-1.5">
           <span className="text-xs text-fg-muted">{formatValue(min)}</span>
-          <span
-            className={`text-sm font-semibold ${
-              showWarning
-                ? 'text-warning'
-                : 'text-fg-muted'
+          <NumberInput
+            id={`${id}-value`}
+            ariaLabel={typeof label === 'string' ? `${label} value` : undefined}
+            min={min}
+            max={max}
+            step={step}
+            value={formatValue(value)}
+            // Typed numbers snap to the precision shown, not to `step`: 2048 max tokens is valid.
+            onChange={(v) => onChange(Math.min(max, Math.max(min, Number(formatValue(v)))))}
+            className={`min-h-11 w-24 rounded-lg border border-border-strong bg-surface px-2 text-center text-sm font-semibold tabular-nums outline-none! focus:ring-2 focus:ring-accent/50 md:min-h-8 ${
+              showWarning ? 'text-warning' : 'text-fg'
             }`}
-          >
-            {formatValue(value)}
-          </span>
+          />
           <span className="text-xs text-fg-muted">{formatValue(max)}</span>
         </div>}
         {showWarning && warningMessage && (

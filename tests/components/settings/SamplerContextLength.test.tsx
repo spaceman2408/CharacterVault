@@ -47,3 +47,24 @@ describe('custom context length field', () => {
     expect(input.value).toBe('50000');
   });
 });
+
+describe('typed sampler values', () => {
+  it.each([
+    ['Top P value', 'topP', '0.99', 0.99, '0.99'],
+    ['Top P value', 'topP', '0.001', 0, '0.00'],
+    ['Top P value', 'topP', '0.987', 0.99, '0.99'],
+    ['Top P value', 'topP', '5', 1, '1.00'],
+    ['Top P value', 'topP', '-1', 0, '0.00'],
+    ['Temperature value', 'temperature', '0.72', 0.7, '0.7'],
+    ['Max tokens value', 'maxTokens', '2048', 2048, '2048'],
+    ['Max tokens value', 'maxTokens', '5', 100, '100'],
+  ] as const)('%s: %s typed as %s', (label, key, typed, saved, shown) => {
+    render(<Harness />);
+    const input = screen.getByLabelText(label) as HTMLInputElement;
+    fireEvent.change(input, { target: { value: typed } });
+    expect(input.value).toBe(typed);
+    expect(drafts[drafts.length - 1].sampler[key]).toBe(saved);
+    fireEvent.blur(input);
+    expect(input.value).toBe(shown);
+  });
+});
