@@ -449,6 +449,7 @@ export class VaultRestoreService {
       ...currentSettings,
       ui: {
         ...currentSettings.ui,
+        editorFontSize: data.ui.editorFontSize,
         showLuckyVortex: data.ui.showLuckyVortex ?? true,
         markdownImageOpenLinks: data.ui.markdownImageOpenLinks ?? true,
         defaultChatPanel: data.ui.defaultChatPanel ?? 'orion',

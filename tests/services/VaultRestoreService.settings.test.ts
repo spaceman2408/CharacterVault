@@ -39,6 +39,15 @@ function mockStorage() {
 }
 
 describe('vaultRestoreService.applySettingsBackup', () => {
+  it('restores the editor font size', async () => {
+    const saveSettings = mockStorage();
+    await vaultRestoreService.applySettingsBackup(buildSettingsBackup(savedSettings({ editorFontSize: 19 }), false));
+    expect(saveSettings).toHaveBeenCalledWith(
+      expect.objectContaining({ ui: expect.objectContaining({ editorFontSize: 19 }) }),
+      'replace',
+    );
+  });
+
   it('restores agentKeepEdits when the backup had it on', async () => {
     const saveSettings = mockStorage();
     await vaultRestoreService.applySettingsBackup(
