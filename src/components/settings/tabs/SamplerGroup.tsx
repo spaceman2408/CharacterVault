@@ -69,9 +69,9 @@ export const SamplerGroup: React.FC<SettingsTabProps> = ({ draft, setDraft }) =>
           value={settings.temperature}
           min={0}
           max={2}
-          step={0.1}
+          step={0.01}
           onChange={(v) => updateSetting('temperature', v)}
-          formatValue={(v) => v.toFixed(1)}
+          formatValue={(v) => v.toFixed(2)}
         />
       </SettingsRow>
       <SettingsRow id="sampler-top-p" label="Top P" htmlFor="topP" wide>

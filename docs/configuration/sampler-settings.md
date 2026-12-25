@@ -34,7 +34,7 @@ Controls randomness in generation. Lower values produce more focused, determinis
 | 1.1 – 1.3 | Creative and varied (Creative preset uses 1.1) |
 | 1.5 – 2.0 | Highly unpredictable — pair with a lower Top P |
 
-**Range**: 0.0 – 2.0 (step: 0.1)
+**Range**: 0.0 – 2.0 (step: 0.01)
 
 ### Top P
 
