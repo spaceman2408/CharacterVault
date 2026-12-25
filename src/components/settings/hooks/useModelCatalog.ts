@@ -302,7 +302,7 @@ export function useModelCatalog({
           [fetchedUrl]: { models, fetchedAt: Date.now(), subscriptionOnly },
         }));
         setModelFetchErrorByBaseUrl((prev) => withoutKey(prev, fetchedUrl));
-        addToast('success', `Fetched ${models.length} models`);
+        addToast('success', `Fetched ${models.length} ${models.length === 1 ? 'model' : 'models'}`);
       } catch (err) {
         if (!mountedRef.current || !isOpenRef.current || isAbortError(err)) return;
         const message = err instanceof AIError ? err.message : 'Failed to fetch models';
