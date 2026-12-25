@@ -8,6 +8,7 @@ import { AlertCircle, Bookmark, Loader2, LogIn, Trash2 } from 'lucide-react';
 import {
   AI_BASE_URL_PRESETS,
   builtinPresetForUrl,
+  findSavedPreset,
   getStoredApiKey,
   getStoredModelId,
   isPresetUrl,
@@ -128,15 +129,13 @@ export const AIConfigTab: React.FC<SettingsTabProps> = (props) => {
   const currentModel = localAIConfig.modelId;
   const builtinPreset = builtinPresetForUrl(currentUrl);
   const builtinId = builtinPreset?.id;
-  const savedIndex = savedPresets.findIndex(
-    (preset) =>
-      normalizeBaseUrl(preset.baseUrl) === currentUrl && (preset.modelId ?? '') === currentModel
-  );
-  const savedPreset = savedIndex >= 0 ? savedPresets[savedIndex] : undefined;
+  // Older presets have no model and match their endpoint with any model.
+  const savedPreset = findSavedPreset(savedPresets, currentUrl, currentModel);
+  const isAlreadySaved = !!savedPreset && (savedPreset.modelId ?? '') === currentModel;
   const currentKey = `${currentUrl}\n${currentModel}`;
-  const canSavePreset = !!currentUrl && !savedPreset && (!builtinPreset || !!currentModel);
+  const canSavePreset = !!currentUrl && !isAlreadySaved && (!builtinPreset || !!currentModel);
   const isNaming = canSavePreset && naming?.key === currentKey;
-  const presetHint = savedPreset
+  const presetHint = isAlreadySaved
     ? undefined
     : !currentUrl
       ? 'Set an endpoint and model, then save them as a preset.'
@@ -243,7 +242,7 @@ export const AIConfigTab: React.FC<SettingsTabProps> = (props) => {
       {savedPresets.length > 0 ? (
         <select
           aria-label="Preset"
-          value={savedPreset ? String(savedIndex) : ''}
+          value={savedPreset ? String(savedPresets.indexOf(savedPreset)) : ''}
           onChange={(e) => {
             const preset = savedPresets[Number(e.target.value)];
             if (preset) selectSavedPreset(preset);
@@ -262,7 +261,7 @@ export const AIConfigTab: React.FC<SettingsTabProps> = (props) => {
       ) : (
         <span className="text-xs text-fg-muted">None saved</span>
       )}
-      {!savedPreset && (
+      {!isAlreadySaved && (
         <button
           type="button"
           disabled={!canSavePreset}
