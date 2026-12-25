@@ -145,6 +145,9 @@ function useLinger<T>(value: T | null): { shown: T | null; leaving: boolean } {
   return { shown: value ?? last, leaving: value === null };
 }
 
+/** The `h-16` header with the staging banner above it. He sits behind them, so he must not end up there. */
+const HEADER_HEIGHT = 108;
+
 interface DockProps {
   rows: NamedRow[];
   onOpen: (row: NamedRow) => Promise<void>;
@@ -158,7 +161,7 @@ interface DockProps {
 }
 
 function Dock({ rows, onOpen, here, quiet, needsModel, onAsk }: DockProps) {
-  const { buttonRef, spot, dragging, endsDrag, dragHandlers } = useDraggableSpot('cv.agentDockSpot');
+  const { buttonRef, spot, dragging, endsDrag, dragHandlers } = useDraggableSpot('cv.agentDockSpot', HEADER_HEIGHT);
   const rootRef = useRef<HTMLDivElement>(null);
   const clicksRef = useRef<number[]>([]);
   const [note, setNote] = useState<Note | null>(null);

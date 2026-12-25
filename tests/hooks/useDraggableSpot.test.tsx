@@ -1,12 +1,12 @@
 // @vitest-environment jsdom
-import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
+import { act, cleanup, createEvent, fireEvent, render, screen } from '@testing-library/react';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import { useDraggableSpot } from '../../src/hooks/useDraggableSpot';
 
 const onClick = vi.fn();
 
-function Button() {
-  const { buttonRef, spot, endsDrag, dragHandlers } = useDraggableSpot('spot');
+function Button({ header }: { header?: number }) {
+  const { buttonRef, spot, endsDrag, dragHandlers } = useDraggableSpot('spot', header);
   return (
     <button ref={buttonRef} {...dragHandlers} onClick={() => { if (!endsDrag()) onClick(); }}>
       {spot ? `${spot.left},${spot.top}` : 'corner'}
@@ -30,10 +30,12 @@ beforeEach(() => {
   vi.stubGlobal('PointerEvent', class extends MouseEvent {
     readonly pointerId: number;
     readonly isPrimary: boolean;
+    readonly pointerType: string;
     constructor(type: string, init: PointerEventInit = {}) {
       super(type, init);
       this.pointerId = init.pointerId ?? 0;
       this.isPrimary = init.isPrimary ?? false;
+      this.pointerType = init.pointerType ?? '';
     }
   });
 });
@@ -82,4 +84,34 @@ it('goes back to where it was dropped after a phone keyboard closes', () => {
   expect(shown()).toBe('100,392');
   resize(height);
   expect(shown()).toBe('100,600');
+});
+
+it('stays below the header, also from a spot saved under it', async () => {
+  localStorage.setItem('spot', '{"left":50,"top":20}');
+  render(<Button header={64} />);
+  await vi.waitFor(() => expect(shown()).toBe('50,72'));
+  drag(50, -500);
+  expect(shown()).toBe('50,72');
+});
+
+it('goes back after a quick swipe, but stays where a slower touch drops it', () => {
+  const touch = (ms: number) => {
+    const button = screen.getByRole('button');
+    const send = (type: 'pointerDown' | 'pointerMove' | 'pointerUp', time: number, y: number) => {
+      const event = createEvent[type](button, { ...point(0, y), pointerType: 'touch' });
+      Object.defineProperty(event, 'timeStamp', { value: time });
+      fireEvent(button, event);
+    };
+    send('pointerDown', 1000, 0);
+    send('pointerMove', 1000 + ms / 2, 200);
+    send('pointerUp', 1000 + ms, 200);
+    fireEvent.click(button);
+  };
+  render(<Button />);
+  touch(150);
+  expect(shown()).toBe('corner');
+  expect(localStorage.getItem('spot')).toBeNull();
+  expect(onClick).not.toHaveBeenCalled();
+  touch(600);
+  expect(shown()).toBe('8,200');
 });
