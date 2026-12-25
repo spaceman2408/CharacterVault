@@ -738,20 +738,19 @@ function ChatView({ characterId, chatId }: { characterId: string; chatId: string
               {session.error && (
                 <div className={`flex items-start gap-3 rounded-xl border border-danger/40 bg-danger-soft text-danger-soft-fg px-4 py-3 text-sm ${inset}`}>
                   <span className="flex-1">{session.error}</span>
-                  {session.needsSetup ? (
+                  {session.needsSetup && (
                     <button onClick={() => openSettings('ai')} className="font-medium hover:underline shrink-0">
                       Open Settings
                     </button>
-                  ) : (
-                    lastRole === 'user' && (
-                      <button
-                        onClick={() => void session.generate()}
-                        className="flex items-center gap-1 font-medium hover:underline shrink-0"
-                      >
-                        <RotateCcw className="w-3.5 h-3.5" />
-                        Retry
-                      </button>
-                    )
+                  )}
+                  {lastRole === 'user' && (
+                    <button
+                      onClick={() => void session.generate()}
+                      className="flex items-center gap-1 font-medium hover:underline shrink-0"
+                    >
+                      <RotateCcw className="w-3.5 h-3.5" />
+                      Retry
+                    </button>
                   )}
                 </div>
               )}
