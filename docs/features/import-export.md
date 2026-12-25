@@ -74,8 +74,11 @@ To keep your vault safe:
 The Home Screen app keeps its own storage, so it starts empty. To move your vault there:
 
 1. In Safari, click **Backup** and save the ZIP. Tick **Include chats** and **Include API keys** if you want them to come along.
-2. Tap **Share → Add to Home Screen**. If you see **Open as Web App**, leave it on.
-3. Open CharacterVault from the Home Screen, click **Import**, and pick the ZIP.
+2. Tap the small menu icon on the left of the address, then **Share → Add to Home Screen**. If Safari shows a **Share** button, tap that instead.
+3. Turn on **Open as Web App**, then tap **Add**.
+4. Open CharacterVault from the Home Screen, click **Import**, and pick the ZIP.
+
+If **Add to Home Screen** isn't in the list, scroll to the bottom, tap **Edit Actions**, and add it. See [Apple's guide](https://support.apple.com/guide/iphone/open-as-web-app-iphea86e5236/ios).
 
 From then on, always open it from the Home Screen. Changes in one don't show up in the other. Keep making backups there too.
 
