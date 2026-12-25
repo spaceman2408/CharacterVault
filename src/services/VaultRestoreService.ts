@@ -19,7 +19,7 @@ import {
 import { normalizeMacroHighlight, normalizeRoleplayHighlight } from '../db/characterTypes';
 import { isDefaultAgentSkills } from './agentSkills';
 import { characterDb } from '../db/CharacterDatabase';
-import type { VaultChat, VaultChatNode, VaultLorebook } from '../db/characterTypes';
+import type { CharacterBook, VaultChat, VaultChatNode, VaultLorebook } from '../db/characterTypes';
 import { notifyFavoritesChanged, setFavoriteTags } from '../pages/ai-creation-studio/tags/tagData';
 
 export interface RestorePreview {
@@ -188,6 +188,17 @@ async function restoreChats(
     }
     return { chatsImported, chatsSkipped: data.chats.length - chatsImported };
   });
+}
+
+/** Same entry texts and keys. Everything else can differ between a card file and a lorebook file. */
+function sameEntryTexts(left: CharacterBook, right: CharacterBook): boolean {
+  const texts = (book: CharacterBook) =>
+    JSON.stringify(
+      book.entries
+        .map(({ keys, content }) => JSON.stringify([keys.map((key) => key.trim()).filter(Boolean), content.trim()]))
+        .sort(),
+    );
+  return texts(left) === texts(right);
 }
 
 export class VaultRestoreService {
@@ -370,6 +381,7 @@ export class VaultRestoreService {
    * The card file and the lorebook file come back with small format
    * differences, and linked sync stops while the two copies differ. The card's
    * copy is the more complete one, so it is written to the vault book.
+   * A card can also be linked while keeping its own entries; then both stay.
    */
   private async restoreLinks(
     links: FullBackupLink[],
@@ -393,7 +405,7 @@ export class VaultRestoreService {
       for (const characterId of linkedIds) {
         try {
           const embedded = (await characterDb.getCharacter(characterId))?.data.characterBook;
-          if (!embedded) continue;
+          if (!embedded || !sameEntryTexts(embedded, lorebook.book)) continue;
           await lorebookAttachmentService.writeEmbeddedToVault(lorebook.id, embedded, lorebook.name, characterId);
           break;
         } catch {
