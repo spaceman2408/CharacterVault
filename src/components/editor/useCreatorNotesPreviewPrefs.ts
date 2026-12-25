@@ -1,4 +1,5 @@
-import { useCallback, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
+import { onBrowserSettingsRestored } from '../../utils/browserSettings';
 
 export type CreatorNotesPreviewWidth = 'full' | 'wide' | 'panel' | 'phone';
 export type CreatorNotesPreviewBackdrop = 'dark' | 'light' | 'checker';
@@ -66,6 +67,7 @@ export function useCreatorNotesPreviewPrefs(): [
   (patch: Partial<CreatorNotesPreviewPrefs>) => void,
 ] {
   const [prefs, setPrefs] = useState(readPrefs);
+  useEffect(() => onBrowserSettingsRestored(() => setPrefs(readPrefs())), []);
 
   const updatePrefs = useCallback((patch: Partial<CreatorNotesPreviewPrefs>) => {
     setPrefs((prev) => {

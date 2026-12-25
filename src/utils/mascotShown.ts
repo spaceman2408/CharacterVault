@@ -1,4 +1,5 @@
 import { useSyncExternalStore } from 'react';
+import { onBrowserSettingsRestored } from './browserSettings';
 
 const KEY = 'cv.mascotHidden';
 
@@ -17,6 +18,8 @@ function show(next: boolean): void {
   shown = next;
   listeners.forEach((listener) => listener());
 }
+
+onBrowserSettingsRestored(() => show(load()));
 
 export function setMascotShown(next: boolean): void {
   show(next);

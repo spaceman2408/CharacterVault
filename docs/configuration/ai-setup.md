@@ -379,7 +379,7 @@ Export or import **settings only** (no character cards or lorebooks). For a ZIP 
 
 ### Export settings
 
-Downloads your settings as a JSON file, including per-prompt and Vega models, Vega skills, chat presets, and favorite tags. Theme and mascot choices are not included. Neither are personas, which are in [vault backups](/features/import-export#vault-backup).
+Downloads all your settings as a JSON file. That's every page here, plus favorite tags and choices like library sorting and panel sizes. Personas are in [vault backups](/features/import-export#vault-backup).
 
 - Export uses your **saved** settings, so a change the footer shows as **Not saved** is left out.
 - **Include API keys** is off by default. Turn it on only to move your own setup between browsers. That file contains live keys.

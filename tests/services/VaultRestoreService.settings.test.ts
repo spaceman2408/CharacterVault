@@ -39,6 +39,15 @@ function mockStorage() {
 }
 
 describe('vaultRestoreService.applySettingsBackup', () => {
+  it('restores the theme with a vault backup', async () => {
+    mockStorage();
+    localStorage.setItem('theme-dark', 'ember');
+    const backup = buildSettingsBackup(savedSettings(), false);
+    localStorage.setItem('theme-dark', 'forest');
+    await vaultRestoreService.applySettingsBackup(backup);
+    expect(localStorage.getItem('theme-dark')).toBe('ember');
+  });
+
   it('restores the editor font size', async () => {
     const saveSettings = mockStorage();
     await vaultRestoreService.applySettingsBackup(buildSettingsBackup(savedSettings({ editorFontSize: 19 }), false));

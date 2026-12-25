@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
+import { onBrowserSettingsRestored } from '../../utils/browserSettings';
 import type { VaultSortMode } from './types';
 import { getVaultPageSize } from './utils';
 import {
@@ -33,6 +34,7 @@ export function useVaultLibrary<T extends VaultLibraryItem>(
   const [searchQuery, setSearchQuery] = useState('');
   const [selectedTags, setSelectedTags] = useState<string[]>([]);
   const [sortMode, setSortMode] = useState<VaultSortMode>(() => readSortMode(sortStorageKey));
+  useEffect(() => onBrowserSettingsRestored(() => setSortMode(readSortMode(sortStorageKey))), [sortStorageKey]);
   const pageSize = getVaultPageSize();
   const [currentPage, setCurrentPage] = useState(1);
 

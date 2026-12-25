@@ -43,6 +43,7 @@ import { ChatSummaryEditor } from './ChatSummaryEditor';
 import { ChatPersonaMenu } from './ChatPersonaMenu';
 import { ChatAuthorsNotePanel } from './ChatAuthorsNotePanel';
 import { branchTitle } from './branchText';
+import { onBrowserSettingsRestored } from '../../utils/browserSettings';
 import { loadBranchView, saveBranchView, type BranchView } from './branchViewPreference';
 import { ChatBranchCanvas } from './ChatBranchCanvas';
 import { ChatBranchesPanel } from './ChatBranchesPanel';
@@ -82,6 +83,7 @@ function ChatView({ characterId, chatId }: { characterId: string; chatId: string
   const [panel, setPanel] = useState<'inspector' | 'note' | 'branches' | 'greetings' | null>(null);
   const [branchFocus, setBranchFocus] = useState<{ parentId: string | null } | undefined>(undefined);
   const [branchView, setBranchView] = useState(loadBranchView);
+  useEffect(() => onBrowserSettingsRestored(() => setBranchView(loadBranchView())), []);
   const showBranchView = useCallback((view: BranchView) => {
     setBranchView(view);
     saveBranchView(view);

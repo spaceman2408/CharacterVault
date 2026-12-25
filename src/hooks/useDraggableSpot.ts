@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
+import { onBrowserSettingsRestored } from '../utils/browserSettings';
 
 const DRAG_THRESHOLD_PX = 5;
 const EDGE_MARGIN_PX = 8;
@@ -41,9 +42,11 @@ export function useDraggableSpot(storageKey: string) {
     // From where it was dropped, so it goes back once a phone keyboard closes.
     const onResize = () => setSpot((current) => place(readSpot(storageKey) ?? current));
     window.addEventListener('resize', onResize);
+    const stopListening = onBrowserSettingsRestored(() => setSpot(place(readSpot(storageKey))));
     return () => {
       cancelAnimationFrame(frame);
       window.removeEventListener('resize', onResize);
+      stopListening();
     };
   }, [storageKey]);
 

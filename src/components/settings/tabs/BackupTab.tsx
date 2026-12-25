@@ -10,6 +10,7 @@ import {
   withoutPersonas,
 } from '../../../services/SettingsBackupService';
 import { getFavoriteTags } from '../../../pages/ai-creation-studio/tags/tagData';
+import { restoreBrowserSettings } from '../../../utils/browserSettings';
 import { SettingsGroup } from '../components/SettingsGroup';
 import { SettingsRow } from '../components/SettingsRow';
 import { SettingsToggle } from '../components/SettingsToggle';
@@ -73,6 +74,7 @@ export const BackupTab: React.FC<SettingsTabProps> = ({ setDraft, addToast }) =>
     const backup = pendingBackup;
     setPendingBackup(null);
     setDraft((prev) => applyBackupToDraft(prev, backup));
+    restoreBrowserSettings(backup.settings.browser);
     setAppliedNotice(`Restored settings from the backup of ${describeBackupDate(backup)}.`);
   };
 
@@ -102,7 +104,7 @@ export const BackupTab: React.FC<SettingsTabProps> = ({ setDraft, addToast }) =>
         <SettingsRow
           id="backup-export-file"
           label="Settings file"
-          description="AI config, sampler, prompts, chat presets, studio, favorited tags, workspace and layout, as JSON. Personas are in vault backups."
+          description="All your settings, as JSON. Personas are in vault backups."
         >
           <button
             type="button"

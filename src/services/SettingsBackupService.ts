@@ -50,6 +50,7 @@ import { normalizeChatSettings } from './chat/chatPresets';
 import { persistableAIConfig } from './CharacterSettingsService';
 import { normalizeModelBinding, normalizePromptModelMap } from './resolveOperationConfig';
 import { prunePromptModelsForToolbar } from './toolbarConfig';
+import { normalizeBrowserSettings, readBrowserSettings, type BrowserSettings } from '../utils/browserSettings';
 
 export const SETTINGS_BACKUP_KIND = 'charactervault-settings';
 export const SETTINGS_BACKUP_VERSION = 1;
@@ -76,6 +77,8 @@ export interface SettingsBackupData {
   agentSkills?: AgentSkill[];
   /** Missing in older backups; restoring one keeps the current chat settings. */
   chat?: ChatSettings;
+  /** Missing in older backups; restoring one keeps the current ones. */
+  browser?: BrowserSettings;
 }
 
 export interface SettingsBackupFile {
@@ -312,6 +315,7 @@ export function normalizeBackupData(value: unknown): SettingsBackupData {
     contextSectionIds: normalizeSectionList(raw.contextSectionIds),
     agentSkills: normalizeAgentSkills(raw.agentSkills),
     chat: isRecord(raw.chat) ? normalizeChatSettings(raw.chat) : undefined,
+    browser: normalizeBrowserSettings(raw.browser),
   };
 }
 
@@ -338,6 +342,7 @@ export function buildSettingsBackup(
     contextSectionIds: saved.contextSectionIds,
     agentSkills: resolveAgentSkills(saved.agentSkills),
     chat: normalizeChatSettings(saved.chat),
+    browser: readBrowserSettings(),
   });
   data.ai.availableModels = [];
   return {

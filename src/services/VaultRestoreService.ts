@@ -16,6 +16,7 @@ import {
   parseSettingsBackup,
   type SettingsBackupFile,
 } from './SettingsBackupService';
+import { restoreBrowserSettings } from '../utils/browserSettings';
 import { normalizeMacroHighlight, normalizeRoleplayHighlight } from '../db/characterTypes';
 import { normalizeChatSettings } from './chat/chatPresets';
 import { restorePersonas, withPersonaLibrary } from './chat/personaLibrary';
@@ -489,6 +490,7 @@ export class VaultRestoreService {
 
     setFavoriteTags(data.studioFavorites);
     notifyFavoritesChanged();
+    restoreBrowserSettings(data.browser);
   }
 }
 

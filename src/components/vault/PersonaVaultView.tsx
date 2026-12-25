@@ -1,4 +1,5 @@
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
+import { onBrowserSettingsRestored } from '../../utils/browserSettings';
 import { Check, ContactRound, Copy, LayoutGrid, Link2, List, Pencil, Send, Trash2 } from 'lucide-react';
 import type { PersonaEntry } from '../../db/characterTypes';
 import type { usePersonaVault } from '../../hooks/usePersonaVault';
@@ -29,14 +30,17 @@ const VIEWS: View[] = ['grid', 'list'];
 
 /** A choice remembered between visits, starting from the first option. */
 function useStoredChoice<T extends string>(key: string, choices: T[]) {
-  const [value, setValue] = useState<T>(() => {
+  const read = () => {
     try {
       const stored = localStorage.getItem(key);
       return choices.find(choice => choice === stored) ?? choices[0];
     } catch {
       return choices[0];
     }
-  });
+  };
+  const [value, setValue] = useState<T>(read);
+  const readRef = useRef(read);
+  useEffect(() => onBrowserSettingsRestored(() => setValue(readRef.current())), []);
   const change = (next: T) => {
     setValue(next);
     try {

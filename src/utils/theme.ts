@@ -1,4 +1,5 @@
 import { useSyncExternalStore } from 'react';
+import { onBrowserSettingsRestored } from './browserSettings';
 
 export type ThemeMode = 'light' | 'dark';
 
@@ -70,6 +71,8 @@ function show(next: ThemeState): void {
   listeners.forEach((listener) => listener());
   requestAnimationFrame(() => requestAnimationFrame(() => root.classList.remove('theme-switching')));
 }
+
+onBrowserSettingsRestored(() => show(loadState()));
 
 function change(next: ThemeState): void {
   show(next);
