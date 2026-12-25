@@ -624,7 +624,7 @@ function CharacterHeader({
               {currentCharacter.name}
             </h1>
             <p className="flex items-center gap-2 text-xs">
-              <span className="hidden text-fg-muted sm:inline">
+              <span className="hidden shrink-0 text-fg-muted xl:inline">
                 Editing character
               </span>
               <span
@@ -637,14 +637,14 @@ function CharacterHeader({
                       ? 'Saving changes locally…'
                       : 'All changes saved locally'
                 }
-                className={`inline-flex items-center gap-1 ${saveTextClass}`}
+                className={`inline-flex shrink-0 items-center gap-1 ${saveTextClass}`}
               >
                 <span aria-hidden="true" className={`h-1.5 w-1.5 rounded-full ${saveDotClass}`} />
                 <span className="hidden sm:inline">{saveLabel}</span>
               </span>
               {cardTokens ? (
                 <span
-                  className="hidden whitespace-nowrap tabular-nums text-fg-subtle md:inline"
+                  className="hidden truncate tabular-nums text-fg-subtle md:inline"
                   title={`Active: ${cardTokens.active.toLocaleString()} tokens sent every message (name, description, appearance, personality, scenario, system, post-history, examples). Total: ${cardTokens.total.toLocaleString()}, adding greetings and lorebook entries.`}
                 >
                   <span className="text-accent">{formatTokenEstimate(cardTokens.active)}</span> active ·{' '}
@@ -731,7 +731,7 @@ function CharacterHeader({
           title="Chat with this character"
         >
           <MessageCircleMore className="w-4 h-4" />
-          <span className="hidden md:inline">Chat</span>
+          <span className="hidden lg:inline">Chat</span>
         </button>
 
         <button
@@ -740,7 +740,7 @@ function CharacterHeader({
           title="Find & Replace (Ctrl+Shift+F)"
         >
           <Search className="w-4 h-4" />
-          <span className="hidden md:inline">Find</span>
+          <span className="hidden lg:inline">Find</span>
         </button>
 
         <button
@@ -750,7 +750,7 @@ function CharacterHeader({
           title="Open revisions"
         >
           <History className="w-4 h-4" />
-          <span className="hidden md:inline">Snapshots</span>
+          <span className="hidden lg:inline">Snapshots</span>
         </button>
 
         <button
@@ -759,7 +759,7 @@ function CharacterHeader({
           title="AI Settings"
         >
           <Settings className="w-4 h-4" />
-          <span className="hidden md:inline">Settings</span>
+          <span className="hidden lg:inline">Settings</span>
         </button>
         
         {/* Export Dropdown */}
@@ -855,7 +855,7 @@ function ExportDropdown({ onExportJSON, onExportPNG, onExportTavern }: ExportDro
         title="Export character"
       >
         <Download className="w-4 h-4" />
-        <span className="hidden md:inline">Export</span>
+        <span className="hidden lg:inline">Export</span>
         <ChevronDown className={`hidden sm:block w-3 h-3 transition-transform ${isOpen ? 'rotate-180' : ''}`} />
       </button>
 
