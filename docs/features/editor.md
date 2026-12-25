@@ -351,7 +351,7 @@ Provide only the generated text without any additional commentary.
 ```
 
 ::: warning Not yet customizable
-The no-selection prompt is currently hardcoded and cannot be edited on the Prompts page. Customization for this prompt is planned for a future release.
+The no-selection prompt is currently hardcoded and cannot be edited on the Prompts page.
 :::
 
 > Don't worry if you forget — you can't save a prompt without the required placeholders. An error message will remind you to include them.

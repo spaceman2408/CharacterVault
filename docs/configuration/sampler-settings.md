@@ -57,9 +57,9 @@ The maximum number of tokens the AI will generate in a single response.
 
 - Lower values (100–500) produce concise replies.
 - Medium values (1024–2048) work well for most character content.
-- Higher values (4096–8192) allow detailed, long-form responses.
+- Higher values (4096 and up) allow detailed, long-form responses.
 
-**Range**: 100 – 8,100 (step: 100)
+**Range**: 100 – 16,384 (step: 100)
 
 With reasoning on, many models count their thinking against Max tokens, so a long think can use it all up and leave the reply cut off or empty. When nothing was written, the toolbar says the model used up Max tokens before writing any text. Raise Max tokens, or lower [Reasoning Effort](/configuration/reasoning-effort). Vega uses its own larger output budget instead of this slider.
 
@@ -86,7 +86,7 @@ The total token window for AI requests (input + output combined). Choose a prese
 Choose a context length that matches or is lower than the maximum supported by your selected model. Larger windows allow the AI to work with more text but cost more and take longer. Providers may reject requests if the window exceeds what the model supports.
 
 ::: warning
-The Max tokens slider goes up to 8,100; imported values are capped at 8,192 on save. Context length is clamped to 2,048–1,000,000 on save (custom entries require at least 4,096 in the UI).
+Max tokens is capped at 16,384 on save. Context length is clamped to 2,048–1,000,000 on save (custom entries require at least 4,096 in the UI).
 :::
 
 ## Tips

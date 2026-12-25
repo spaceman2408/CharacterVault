@@ -14,7 +14,7 @@ Orion always uses the model set on **Settings → AI**. The inline AI toolbar ca
 | :--- | :--- | :--- |
 | **Orion** | **Ask AI** panel (chat bubble icon) | Chats about your card. Never edits it; copy its text into a field yourself. |
 | **AI toolbar** | Select text in the editor | Rewrites, expands, or fixes the selection in place. See [Editor → AI Toolbar](/features/editor#ai-toolbar). |
-| **[Vega](/features/ai-agent)** | **Ask AI** panel (robot icon) | Edits the open card or lorebook for you, with a snapshot first (or a review step). |
+| **[Vega](/features/ai-agent)** | **Ask AI** panel (robot icon) | Edits the open card or lorebook for you, with a snapshot first (or a review step). Also writes personas and can reach the rest of your vault. |
 | **[AI Creation Studio](/features/ai-creation-studio)** | **AI Create** in the vault header | Generates a new card (name, description, first message, examples) from a concept or tags. |
 
 ## Opening the AI Panels

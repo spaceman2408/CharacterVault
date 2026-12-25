@@ -176,7 +176,7 @@ Ask Vega to delete a character, lorebook, or persona, such as *Delete the old Ma
 
 ## Custom context
 
-Optional source notes (world bible, outline, paste dump) live in **AI Context → Custom**. Enable the block if you want Vega to treat it as material. It is still vault-local: not on the PNG/JSON card, not in SillyTavern fields.
+Optional source notes (world bible, outline, paste dump) live in **AI Context → Custom**: the left panel on a character, or the block above the entry list in a standalone lorebook. Enable the block if you want Vega to treat it as material. It is still vault-local: not on the PNG/JSON card, not in SillyTavern fields.
 
 Vega prefers filling empty fields and staying consistent with those notes. You do not have to pin card sections.
 

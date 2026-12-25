@@ -8,7 +8,7 @@ This page explains what each level means, which models use which levels, and how
 
 | Setting | What it does |
 | :--- | :--- |
-| **Reasoning** | Requests thinking / chain-of-thought from models that support it. On by default. Turning it off only stops CharacterVault from asking; models that think by default still think. |
+| **Reasoning** | Requests thinking / chain-of-thought from models that support it. On by default. Turning it off asks OpenRouter and NanoGPT models to skip thinking. On other providers it only stops CharacterVault from asking, so models that think by default still think. |
 | **Show reasoning** | When on, the model’s thinking is shown in a collapsible section before the answer. |
 | **Effort** | How much thinking budget to request (only shown when reasoning is enabled). |
 

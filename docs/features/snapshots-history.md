@@ -7,6 +7,7 @@ Snapshots are not taken automatically as you type. One is created:
 - When you first open a card.
 - When you click **Save snapshot**.
 - Before [Vega](/features/ai-agent) writes, and when you apply a Vega review.
+- Before a [Find & Replace](/features/editor#find-replace).
 - Before a restore, holding the draft it replaces.
 
 ## Snapshot Types
@@ -33,7 +34,7 @@ On mobile, the timeline appears as a horizontal scrolling strip at the top inste
 
 The left sidebar lists every snapshot for the character, ordered newest-first, with the **Opened card** baseline pinned last:
 
-- **Badge** — Shows the snapshot type (Opened card, Manual save point, Vega auto save point, Pre-restore save point).
+- **Badge** — Shows the snapshot type (Opened card, Manual save point, Vega auto save point, Find & Replace save point, Pre-restore save point).
 - **Timestamp** — The time of day the snapshot was created. The full date shows when you select it.
 - **Changed indicator** — An amber dot appears when the snapshot's content differs from your current draft. It uses the same check as the diff, so a dot always means there is something to see.
 - **Delete button** — Non-baseline snapshots can be deleted individually (the trash icon on the right). Baseline snapshots are protected and cannot be removed.

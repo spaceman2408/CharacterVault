@@ -38,12 +38,12 @@ Yes. Syntax like `![alt](https://…)` is always highlighted. Ctrl+click it (⌘
 You can:
 
 - **Edit every field** of a V2/V3 character card: description, personality, greetings, lorebook, creator notes, and extensions
-- **Keep standalone lorebooks** in a second vault library (World Info), with import/export, snapshots, and optional linking to characters (linked books stay in sync)
-- **Use AI to help you write** through Orion (chat), **Vega** (writes the open card or lorebook, with an optional review diff), **AI Creation Studio** (generate a card from a concept or tags), and an AI toolbar with enhance, rephrase, shorten, fix, and other operations
+- **Keep standalone lorebooks** in their own library (World Info), with import/export, snapshots, and optional linking to characters (linked books stay in sync)
+- **Use AI to help you write** through Orion (chat), **Vega** (writes the open card, lorebook, or persona and can reach the rest of your vault, with an optional review), **AI Creation Studio** (generate a card from a concept or tags), and an AI toolbar with enhance, rephrase, shorten, fix, and other operations
 - **[Chat](/features/chat) with your characters** as any of your [personas](/features/personas)
 - **Save snapshots** at any point and roll back to previous versions, either the entire card or individual sections
 - **Import and export** PNG cards with embedded data and JSON files, compatible with SillyTavern, TavernAI, and other tools
-- **Back up the vault** as a ZIP of cards, lorebooks, and settings, and restore it later
+- **Back up the vault** as a ZIP of cards, lorebooks, personas, and settings, and restore it later
 - **Stay in control** with local IndexedDB storage, dark and light themes
 :::
 
@@ -80,6 +80,7 @@ Character Vault works with any OpenAI-compatible endpoint. Presets are available
 - **Nano-GPT** — hosted endpoint with provider selection
 - **Synthetic** — hosted endpoint with `syn:` aliases and a live usage card
 - **OpenRouter** — multi-model gateway with key spend, optional spending cap, host selection, and routing and privacy options
+- **OpenAI** and **Google Gemini** — direct endpoints for GPT and Gemini models
 - **Minimax** — OpenAI-compatible endpoint
 - **Moonshot (Kimi)**, **Z.ai (GLM)**, **Z.ai Coding Plan**, and **DeepSeek** — direct endpoints for those models
 - **LM Studio / localhost** — local inference
@@ -122,7 +123,7 @@ Orion uses your configured AI provider and understands Character Vault's feature
 :::
 
 ::: details What is Vega?
-**Vega** is an AI agent that **writes** the character or lorebook you have open. You ask for a fill or a revision; when the run finishes, those fields and entries update. Orion does not do that.
+**Vega** is an AI agent that **writes** the character, lorebook, or persona you have open. It can also find, create, and change your other items. You ask for a fill or a revision; when the run finishes, those fields and entries update. Orion does not do that.
 
 1. Open **Ask AI** and click the robot icon (**Vega**) at the left of the chat header
 2. Optionally enable [custom context](/features/ai-context#custom-context) as source notes
@@ -137,7 +138,7 @@ Optional: enable **Settings → Vega → Review Vega's edits before applying**. 
 ::: details What are Vega skills?
 Skills are instructions Vega loads for one kind of task, such as writing greetings or tightening prose. It picks one when your request matches the skill's **when to use** line and shows **Used skill** on its reply. Type `@` in Vega chat to pick one yourself.
 
-Three ship with the app. Add your own, edit them, or switch them off on **Settings → Vega → Skills**. See [Vega → Skills](/features/ai-agent#skills).
+Five ship with the app. Add your own, edit them, or switch them off on **Settings → Vega → Skills**. See [Vega → Skills](/features/ai-agent#skills).
 :::
 
 ::: details What is AI Creation Studio?
@@ -147,9 +148,9 @@ See [AI Creation Studio](/features/ai-creation-studio).
 :::
 
 ::: details What is custom context?
-**Custom context** is free-text notes you paste for one character in the **AI Context** panel. When enabled, those notes are sent to Orion, Vega, and the AI toolbar. Orion and the toolbar also use any pinned card sections; Vega reads the card with tools and does not use section pins.
+**Custom context** is free-text notes you paste for one character in the **AI Context** panel, or for one lorebook in its **AI context** block. When enabled, those notes are sent to Orion, Vega, and the AI toolbar. Orion and the toolbar also use any pinned card sections; Vega reads the card with tools and does not use section pins.
 
-- Stored only in this browser, per character (IndexedDB)
+- Stored only in this browser, per character or lorebook (IndexedDB)
 - Not part of PNG/JSON export or SillyTavern card data
 - Soft token warnings if the block is large; requests still respect your context window
 
@@ -205,7 +206,7 @@ For PNG files, the data is stored in a special metadata chunk inside the image. 
 :::
 
 ::: details How do I export a character?
-Open a character and click the export (download) icon in the character header, or open the card's menu in the library. You have two options:
+Open a character and click the export (download) icon in the character header, or the export button on its card in the library. You have two options:
 
 - **Export PNG** — embeds the card in the image as a V2 `chara` chunk for the widest compatibility. Works with SillyTavern, CharacterVault, and other compatible apps. The card needs a character image; JPEG, WebP, and other formats are converted to PNG on export.
 - **Export JSON** — uses the V3 wrapper (`chara_card_v3`). Includes name, description, personality, scenario, greetings, lorebook, creator information, tags, and notes (but not the character image).
@@ -243,6 +244,7 @@ You can restore the entire card or restore individual sections. Each restore aut
 | **Manual save point** | When you click **Save snapshot** in the Snapshots modal. |
 | **Pre-restore save point** | Automatically just before a restore (full card or section) replaces your draft, so you can undo the restore. |
 | **Vega auto save point** | Automatically before Vega writes to the card, or when you apply a Vega review. |
+| **Find & Replace save point** | Automatically just before a Find & Replace changes the card. |
 :::
 
 ::: details How many snapshots can I keep?
@@ -282,7 +284,7 @@ Use the library **Backup** ZIP before clearing browser data. See [Import & Expor
 ::: details Can I use Character Vault offline?
 Partly. The app has no offline install, so you need a connection to load it. Once it is open, it keeps working without a connection: you can create, edit, organize, import, and export characters. For full offline use, [run it locally](/getting-started/installation#option-2-run-locally).
 
-AI features (Orion, Vega, and AI toolbar) require an internet connection to reach your configured API endpoint.
+AI features (Chat, Orion, Vega, and the AI toolbar) also need to reach the AI you set up. That takes a connection, unless the model runs on your own computer.
 :::
 
 ## Troubleshooting

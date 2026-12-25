@@ -24,7 +24,7 @@ From the **Lorebooks** tab you can:
 | Action | Description |
 | :--- | :--- |
 | **Search** | Filter by name, tags, description, or linked character name |
-| **Create** | New empty book; opens in the lorebook workspace |
+| **New Lorebook** | New empty book; opens in the lorebook workspace |
 | **Import** | One or more SillyTavern / CharacterVault lorebook JSON files |
 | **Open** | Click a row to edit the book |
 | **Export** | Download that book as JSON |

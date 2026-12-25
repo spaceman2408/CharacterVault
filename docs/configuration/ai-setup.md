@@ -399,7 +399,7 @@ If a request fails with a network or server error and the base URL doesn't end i
 These are under **Settings → AI → Sampler**:
 
 - **Context length** — Dropdown from 2K to 1M tokens, plus a Custom option (4,096–1,000,000). This is the total window (input + output).
-- **Max tokens** — Slider from 100 to 8,100 (step 100). The maximum tokens the AI will generate per response.
+- **Max tokens** — Slider from 100 to 16,384 (step 100). The maximum tokens the AI will generate per response.
 
 ::: warning
 The AI needs room for both input and output. About 256 tokens are reserved as a safety margin, so the room left for input is Context length − Max tokens − 256. The AI toolbar shows a warning if that leaves no room.

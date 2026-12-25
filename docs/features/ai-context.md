@@ -5,6 +5,8 @@ The **AI Context** panel is a docked side panel that lets you control what gets 
 - **Character card sections** you pin (Description, Personality, Scenario, and so on)
 - Optional **custom context** — free-text notes you paste for this character
 
+A standalone lorebook has no sections to pin, so it has no panel. Its [custom context](#custom-context) is in the **AI context** block above the entry list.
+
 Pinned sections feed the **Orion** chat assistant and the **AI toolbar** (Enhance, Rephrase, Shorten, lorebook key generation, and similar ops). Think of the panel as choosing what those tools "see" when they help you write or edit.
 
 [Vega](/features/ai-agent) does not use section pins. In Vega mode this panel keeps **custom context** and hides the pin list (pins come back when you switch to Orion). Vega reads the card or book with tools instead.
@@ -38,15 +40,15 @@ Not every character field appears in the context panel. These sections are exclu
 
 Sections you hide on the [Sections tab](/configuration/section-layout) are left out too. The **Lorebook** row appears once the character has a lorebook (even an empty one).
 
-Section pins apply to every character. Custom context is per character.
+Section pins apply to every character. Custom context is per character or lorebook.
 
 ## Custom Context
 
-**Custom context** is a single free-text block you can paste or type for the **currently open character**. Use it for notes that are not (or not yet) part of the card: world facts, style guides, reference dumps, WIP outlines, or anything else you want Orion and the toolbar to see.
+**Custom context** is a single free-text block you can paste or type for the **character or standalone lorebook you have open**. Use it for notes that are not (or not yet) part of the card: world facts, style guides, reference dumps, WIP outlines, or anything else you want Orion and the toolbar to see.
 
 ### Adding and editing
 
-1. Open the **AI Context** panel.
+1. Open the **AI Context** panel. In a standalone lorebook, use the **AI context** block above the entry list.
 2. Under **Custom**, click **Add custom context…** (or the pencil if you already have text).
 3. In the modal, paste or type your notes.
 4. Leave **Include in AI context when enabled** checked if you want it used on the next request.
@@ -57,8 +59,8 @@ The modal shows a live token estimate and soft warnings when the block is large 
 ### Enabling and removing
 
 - **Checkbox** on the Custom row — include or exclude the saved text without deleting it.
-- **Remove** — deletes the custom context for this character (confirm first).
-- Empty save (clear the textarea and save) also clears storage for that character.
+- **Remove** — deletes the custom context for this character or lorebook (confirm first).
+- Empty save (clear the textarea and save) also clears it.
 
 ### What uses custom context?
 
@@ -74,11 +76,11 @@ Pinned sections are sent in the order you pinned them, then custom context. When
 
 ### Storage and privacy
 
-- Stored **only in this browser** (IndexedDB), **per character**.
+- Stored **only in this browser** (IndexedDB), **per character or lorebook**.
 - **Not** written into the character card `spec`, **not** included in PNG/JSON export, and **not** part of SillyTavern-compatible card data.
 - **Not** included in snapshots/history of the card.
-- Duplicating a character **copies** its custom context to the new card.
-- Deleting a character removes its custom context with it.
+- Duplicating a character or lorebook **copies** its custom context to the new one.
+- Deleting a character or lorebook removes its custom context with it.
 - Switching characters does not leave the previous character's text in the open editor; the full body is loaded only when you open the modal or when an AI request needs it.
 
 ::: warning Export and backup

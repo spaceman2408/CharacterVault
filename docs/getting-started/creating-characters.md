@@ -18,7 +18,7 @@ Click **Import** in the library header, or drag PNG or JSON cards onto the libra
 2. Type a name in the **Character name...** box.
 3. Click **Create**.
 
-Your new character opens in the editor, ready to fill in. On the **Lorebooks** and **Personas** tabs, the same button makes a new lorebook or persona.
+Your new character opens in the editor, ready to fill in. On the **Lorebooks** and **Personas** tabs, the button reads **New Lorebook** or **New Persona**.
 
 ### Bring them from SillyTavern
 
