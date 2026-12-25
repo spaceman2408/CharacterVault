@@ -12,11 +12,13 @@ import { receivePushes, restoreCompanion } from './services/companion/connection
 import { receiveTavernCard } from './services/companion/characters';
 import { receiveTavernLorebook } from './services/companion/lorebooks';
 import { receiveTavernPersona } from './services/companion/personas';
+import { watchKeyboardGap } from './utils/keyboardGap';
 
 receivePushes('card', receiveTavernCard);
 receivePushes('persona', receiveTavernPersona);
 receivePushes('lorebook', receiveTavernLorebook);
 void restoreCompanion();
+watchKeyboardGap();
 
 const rootElement = document.getElementById('root');
 

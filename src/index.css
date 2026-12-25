@@ -106,6 +106,16 @@ body,
   overflow: hidden;
 }
 
+/* See utils/keyboardGap.ts. html keeps the plain height, to measure against. */
+body,
+#root {
+  height: calc(100dvh + var(--keyboard-gap, 0px));
+}
+
+@utility h-dvh {
+  height: calc(100dvh + var(--keyboard-gap, 0px));
+}
+
 /* ============================================================================
    MOBILE SAFE AREA
    ============================================================================ */

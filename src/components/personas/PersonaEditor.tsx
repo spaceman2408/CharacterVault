@@ -212,7 +212,7 @@ export function PersonaEditor({ library, initial, isNew, kept, showAgent = false
         if (expanded) setAgent('hidden');
         else close();
       }}
-      className={`persona-editor m-auto max-h-none ${expanded ? 'open:flex h-dvh sm:h-[90dvh] lg:h-[min(43rem,96dvh)] w-full lg:w-[min(76rem,100%)]' : 'lg:open:flex w-[min(48rem,100%)]'} max-w-none overflow-hidden bg-surface text-fg shadow-2xl backdrop:bg-overlay backdrop:backdrop-blur-sm sm:rounded-2xl sm:border sm:border-border`}
+      className={`persona-editor m-auto max-sm:mt-0 max-h-none ${expanded ? 'open:flex h-dvh sm:h-[90dvh] lg:h-[min(43rem,96dvh)] w-full lg:w-[min(76rem,100%)]' : 'lg:open:flex w-[min(48rem,100%)]'} max-w-none overflow-hidden bg-surface text-fg shadow-2xl backdrop:bg-overlay backdrop:backdrop-blur-sm sm:rounded-2xl sm:border sm:border-border`}
     >
       <div ref={setPortalTarget} />
       <div className={expanded ? 'hidden min-w-0 flex-1 flex-col lg:flex' : 'flex h-dvh flex-col sm:h-auto sm:max-h-[90dvh] lg:min-w-0 lg:flex-1'}>
