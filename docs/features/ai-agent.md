@@ -285,7 +285,15 @@ If you Stop while it is still thinking, Send is available again so you can retry
 
 Vega keeps working when you close the panel, switch to Orion, open something else, or go back to the library. Come back any time to watch it, or to find it finished. Several items can be worked on at once. If you leave a new persona you have not created yet, its draft is kept with what you typed: click the mascot to open it again, or to discard it.
 
-A small **hooded mascot** sits in the corner of every page except the Creation Studio, and shows what Vega is up to: busy, waiting for your review, or stopped early. The number beside him is how many items are working, waiting for review, or finished. Click him for the list, then click an item to open it with Vega showing. You can also stop a run from there. Drag him to move him.
+A small **hooded mascot** sits in the corner of every page except the Creation Studio, and shows what Vega is up to: busy, waiting for your review, or stopped early. The number beside him is how many items are working, waiting for review, or finished. Drag him to move him.
+
+What clicking him does depends on what Vega is doing:
+
+- **Something is working or waiting:** he lists it. Click an item to open it with Vega showing. You can also stop a run, or dismiss one that has ended.
+- **Nothing is going on:** he opens a small text box. Type what you want and press **Enter**. If a card or lorebook is open, the message is about that one. Otherwise pick what it's for with the button under the box, which starts on **New card**. **New card** makes a card and Vega starts writing it. The message goes to that item's own Vega chat.
+- **No AI model yet:** he offers to set one up.
+
+When a run you aren't watching ends, a speech bubble says so. Click the words to open the item. In a roleplay chat he only speaks up when changes are waiting for your review.
 
 Turn him off in **Settings → Appearance → Mascot**. He still appears while Vega is busy or waiting somewhere you are not looking.
 
