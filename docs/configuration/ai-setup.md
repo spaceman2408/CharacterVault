@@ -33,8 +33,8 @@ The pages are listed on the left. On a phone you see the list first, then the pa
 | [**AI**](#ai-config-tab) | Endpoint, key, model, reasoning, and sampler |
 | [**Prompts**](#prompts-tab) | The AI toolbar's buttons and prompts, and a model for each |
 | [**Chat**](#chat-page) | Roleplay chat: look, presets, prompts, world info, guides, and summaries |
-| [**Vega**](#agent-skills-tab) | Vega's model, edits, personas, and skills |
-| **Appearance** | Light and dark themes, and the mascot |
+| [**Vega**](#agent-skills-tab) | Vega's model, edits, mascot, personas, and skills |
+| **Appearance** | Light and dark themes |
 | [**Editor**](#editor-page) | Default chat panel, links, export check, colors, macros, and spellcheck |
 | [**Sections**](#sections-tab) | Which tabs the character editor shows, and in what order |
 | [**Creation Studio**](#creation-studio-tab) | What the Studio generates, its tags, and its prompts |
@@ -346,9 +346,10 @@ Settings for roleplay [Chat](/features/chat):
 
 Characters, lorebooks, and personas share it. Sampler, streaming, and reasoning stay global. See [Vega](/features/ai-agent#model-for-agent).
 
-### Edits, personas, and skills
+### Edits, mascot, personas, and skills {#edits-personas-and-skills}
 
 - **Edits:** **Review Vega's edits before applying** lets you check each edit before it lands. See [Vega → Review edits](/features/ai-agent#review-edits). **Remember earlier edits in the chat** (off by default) shows Vega exactly what it wrote in earlier runs. See [Vega → Remember earlier edits](/features/ai-agent#remember-earlier-edits).
+- **Mascot:** **Show the mascot in the corner** (on by default). See [Vega → Leaving mid-run](/features/ai-agent#leaving-mid-run).
 - **Personas:** a preferred description length and a writing skill for persona requests.
 - **Skills:** instructions Vega loads for a kind of task, such as writing greetings. Turn skills on or off, edit the ones that come with the app, add your own, or move them as files with **Import**, **Export all**, and **Select**. See [Vega → Skills](/features/ai-agent#skills).
 - **Tools glossary:** every tool Vega can call. Click a name to copy it into a skill.

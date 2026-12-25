@@ -101,6 +101,7 @@ export const SETTINGS_TABS: SettingsTabModule[] = [
     groups: [
       { id: 'agent-model', label: 'Model' },
       { id: 'agent-edits', label: 'Edits' },
+      { id: 'agent-mascot', label: 'Mascot' },
       { id: 'agent-persona', label: 'Personas' },
       { id: 'agent-skills', label: 'Skills' },
       { id: 'agent-glossary', label: 'Tools glossary' },
@@ -115,7 +116,6 @@ export const SETTINGS_TABS: SettingsTabModule[] = [
     groups: [
       { id: 'appearance-light', label: 'Light themes' },
       { id: 'appearance-dark', label: 'Dark themes' },
-      { id: 'appearance-mascot', label: 'Mascot' },
     ],
     Component: AppearanceTab,
   },

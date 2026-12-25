@@ -267,6 +267,14 @@ export const SETTINGS_INDEX: SettingEntry[] = [
     { id: 'agent-review', label: `Review ${AGENT_NAME}'s edits before applying`, keywords: 'agent approve deny stage' },
     { id: 'agent-keep-edits', label: 'Remember earlier edits in the chat', keywords: 'agent tokens history' },
   ]),
+  ...group('agent', 'agent-mascot', 'Mascot', [
+    {
+      id: 'mascot-shown',
+      label: 'Show the mascot in the corner',
+      desc: `When off, he still appears while ${AGENT_NAME} is busy or waiting somewhere else.`,
+      keywords: 'agent sessions pet corner button hide',
+    },
+  ]),
   ...group('agent', 'agent-persona', 'Personas', [
     { id: 'persona-length', label: 'Preferred description length', keywords: 'persona agent compact balanced detailed custom tokens' },
     { id: 'persona-writing', label: 'Writing skill', keywords: 'persona agent instructions' },
@@ -302,14 +310,6 @@ export const SETTINGS_INDEX: SettingEntry[] = [
     [{ id: 'appearance-dark-themes', label: 'Dark theme', keywords: 'appearance color colour look black amoled oled violet purple forest green ember orange brown high contrast night mode' }],
     false
   ),
-  ...group('appearance', 'appearance-mascot', 'Mascot', [
-    {
-      id: 'mascot-shown',
-      label: 'Show the mascot in the corner',
-      desc: `When off, he still appears while ${AGENT_NAME} is busy or waiting somewhere else.`,
-      keywords: 'agent sessions pet corner button hide',
-    },
-  ]),
 
   ...group(
     'editor',

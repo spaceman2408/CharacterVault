@@ -1,10 +1,7 @@
 import React from 'react';
 import { Check } from 'lucide-react';
-import { setMascotShown, useMascotShown } from '../../../utils/mascotShown';
 import { setTheme, THEMES, useTheme, type AppTheme, type ThemeMode } from '../../../utils/theme';
 import { SettingsGroup } from '../components/SettingsGroup';
-import { SettingsToggle } from '../components/SettingsToggle';
-import { AGENT_NAME } from '../../../utils/agentName';
 
 const MODES: Array<{ mode: ThemeMode; title: string }> = [
   { mode: 'light', title: 'Light themes' },
@@ -45,7 +42,6 @@ const ThemeTile: React.FC<{ theme: AppTheme; active: boolean }> = ({ theme, acti
 
 export const AppearanceTab: React.FC = () => {
   const state = useTheme();
-  const mascotShown = useMascotShown();
   const current = state[state.mode];
 
   return (
@@ -62,16 +58,6 @@ export const AppearanceTab: React.FC = () => {
       <p className="px-1 text-xs text-fg-muted">
         The sun and moon button switches between your last light and dark theme.
       </p>
-      <SettingsGroup id="appearance-mascot" title="Mascot">
-        <SettingsToggle
-          trailing
-          id="mascot-shown"
-          checked={mascotShown}
-          onChange={setMascotShown}
-          label="Show the mascot in the corner"
-          description={`When off, he still appears while ${AGENT_NAME} is busy or waiting somewhere else.`}
-        />
-      </SettingsGroup>
     </div>
   );
 };

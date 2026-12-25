@@ -5,9 +5,11 @@ import { SettingsToggle } from '../components/SettingsToggle';
 import type { SettingsTabProps } from '../types';
 import { SkillsTab } from './SkillsTab';
 import { AGENT_NAME } from '../../../utils/agentName';
+import { setMascotShown, useMascotShown } from '../../../utils/mascotShown';
 
 export const AgentTab: React.FC<SettingsTabProps> = (props) => {
   const { draft, setDraft, helpers } = props;
+  const mascotShown = useMascotShown();
 
   return (
     <div className="space-y-6">
@@ -56,6 +58,17 @@ export const AgentTab: React.FC<SettingsTabProps> = (props) => {
           onChange={(checked) => setDraft((prev) => ({ ...prev, agentKeepEdits: checked }))}
           label="Remember earlier edits in the chat"
           description="Sends the text of earlier edits with each message, so follow-ups find them. Costs more tokens."
+        />
+      </SettingsGroup>
+
+      <SettingsGroup id="agent-mascot" title="Mascot">
+        <SettingsToggle
+          trailing
+          id="mascot-shown"
+          checked={mascotShown}
+          onChange={setMascotShown}
+          label="Show the mascot in the corner"
+          description={`When off, he still appears while ${AGENT_NAME} is busy or waiting somewhere else.`}
         />
       </SettingsGroup>
 
