@@ -109,6 +109,7 @@ function ChatView({ characterId, chatId }: { characterId: string; chatId: string
   const [awayFromBottom, setAwayFromBottom] = useState(false);
   const [editRequest, setEditRequest] = useState<{ id: string; n: number } | null>(null);
   const inputRef = useRef<HTMLTextAreaElement>(null);
+  const composerResizedRef = useRef(false);
 
   const { tree, path, items, draft, summaryDraft, suggestedRange } = session;
   const charName = character?.name ?? '';
@@ -238,7 +239,10 @@ function ChatView({ characterId, chatId }: { characterId: string; chatId: string
     const content = contentRef.current;
     if (!el || !content) return;
     const observer = new ResizeObserver(() => {
-      if (stickToBottomRef.current) el.scrollTop = el.scrollHeight;
+      // A growing message box covers the end of the chat instead of pushing it up with every new line.
+      const typing = composerResizedRef.current;
+      composerResizedRef.current = false;
+      if (stickToBottomRef.current && !typing) el.scrollTop = el.scrollHeight;
       followRef.current();
     });
     observer.observe(el);
@@ -249,8 +253,18 @@ function ChatView({ characterId, chatId }: { characterId: string; chatId: string
   useLayoutEffect(() => {
     const el = inputRef.current;
     if (!el) return;
+    const chat = scrollRef.current;
+    const scrollTop = chat?.scrollTop ?? 0;
+    const before = el.style.height;
     el.style.height = 'auto';
     el.style.height = `${Math.min(el.scrollHeight, 240)}px`;
+    if (el.style.height === before) {
+      // Measuring made the chat taller for a moment, which can move it.
+      if (chat && chat.scrollTop !== scrollTop) chat.scrollTop = scrollTop;
+    } else if (before) {
+      composerResizedRef.current = true;
+      if (chat) chat.scrollTop = scrollTop;
+    }
   }, [composerText, session.textSize]);
 
   const { showLatest: drawLatest, follow } = messageWindow;
