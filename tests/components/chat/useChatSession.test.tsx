@@ -2,7 +2,7 @@
 import { act, cleanup, renderHook } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { characterDb } from '../../../src/db/CharacterDatabase';
-import { DEFAULT_SETTINGS, type Character, type VaultChatNode } from '../../../src/db/characterTypes';
+import { DEFAULT_GUIDE_PROMPT, DEFAULT_SETTINGS, type Character, type VaultChatNode } from '../../../src/db/characterTypes';
 import type { ChatOpening } from '../../../src/pages/chat/chatOpening';
 import { useChatSession } from '../../../src/pages/chat/useChatSession';
 import { AIService } from '../../../src/services/AIService';
@@ -222,7 +222,7 @@ describe('guides', () => {
     const request = answer('Guided.');
     const session = open();
     await act(() => session.current.guide('reply', 'She lies'));
-    expect(lastMessage(request)).toBe('[Take the following into special consideration for your next message: She lies]');
+    expect(lastMessage(request)).toBe(DEFAULT_GUIDE_PROMPT.replace('{{input}}', 'She lies'));
     expect(chatService.addNode).toHaveBeenCalledOnce();
     expect(chatService.addNode).toHaveBeenCalledWith('chat', 'b', 'character', 'Guided.', expect.anything());
   });

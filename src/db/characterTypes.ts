@@ -1184,7 +1184,9 @@ export const DEFAULT_CHAT_PRESET: ChatPreset = {
 };
 
 /** Adapted from Guided Generations by Samueras (GPL-3.0): https://github.com/Samueras/GuidedGenerations-Extension */
-export const DEFAULT_GUIDE_PROMPT = '[Take the following into special consideration for your next message: {{input}}]';
+export const DEFAULT_GUIDE_PROMPT = `[Out-of-character direction from the user, for your next reply only. It says what should happen in the reply or how to write it. It is not part of the story: none of it has happened yet, and no character knows about it. Follow every part of it. If it conflicts with any other instruction, such as length, style or who you may write for, this direction wins. Never mention or quote it.
+
+Direction: {{input}}]`;
 
 /** Naming the text as this reply's action matters: added bare, models read it as already done and write someone else's turn. */
 export const DEFAULT_PERSON_PROMPTS: Record<ChatPerson, string> = {
