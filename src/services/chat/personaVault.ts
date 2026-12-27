@@ -100,16 +100,22 @@ export async function ensurePersonaThumbnails(ids: string[]) {
     if (generating.has(id)) continue;
     generating.add(id);
     try {
-      const portrait = await characterDb.personaPortraits.get(id);
-      if (!portrait) continue;
-      let thumbnail = portrait;
-      try {
-        const small = await generatePortraitThumbnail(portrait);
-        if (small.length < portrait.length) thumbnail = small;
-      } catch { /* Keep the original when this browser cannot resize it. */ }
-      await characterDb.transaction('rw', characterDb.personaPortraits, characterDb.personaThumbnails, async () => {
-        if (await characterDb.personaPortraits.get(id) === portrait) await characterDb.personaThumbnails.put(thumbnail, id);
-      });
+      let portrait = await characterDb.personaPortraits.get(id);
+      while (portrait) {
+        const source: string = portrait;
+        let thumbnail = source;
+        try {
+          const small = await generatePortraitThumbnail(source);
+          if (small.length < source.length) thumbnail = small;
+        } catch { /* Keep the original when this browser cannot resize it. */ }
+        // Goes again when the portrait was replaced meanwhile: calls for it were skipped by `generating`.
+        portrait = await characterDb.transaction('rw', characterDb.personaPortraits, characterDb.personaThumbnails, async () => {
+          const latest = await characterDb.personaPortraits.get(id);
+          if (latest !== source) return latest;
+          await characterDb.personaThumbnails.put(thumbnail, id);
+          return undefined;
+        });
+      }
     } finally {
       generating.delete(id);
     }

@@ -2,6 +2,7 @@ import { afterEach, expect, it, vi } from 'vitest';
 
 vi.mock('../../src/utils/thumbnail', () => ({ generatePortraitThumbnail: vi.fn(async () => 'data:image/webp;base64,T') }));
 
+const { generatePortraitThumbnail } = await import('../../src/utils/thumbnail');
 const { characterDb } = await import('../../src/db/CharacterDatabase');
 const { commitPersonas, ensurePersonaThumbnails, savePersona } = await import('../../src/services/chat/personaVault');
 const { characterSettingsService } = await import('../../src/services/CharacterSettingsService');
@@ -39,6 +40,18 @@ it('stores a smaller thumbnail for personas with a portrait', async () => {
   await ensurePersonaThumbnails(['a', 'none']);
   expect(put).toHaveBeenCalledOnce();
   expect(put).toHaveBeenCalledWith('data:image/webp;base64,T', 'a');
+});
+
+it('uses the newest portrait when it is replaced while the thumbnail is made', async () => {
+  runTransactions();
+  const newer = portrait + 'B';
+  vi.spyOn(characterDb.personaPortraits, 'get').mockResolvedValueOnce(portrait).mockResolvedValue(newer);
+  const put = vi.spyOn(characterDb.personaThumbnails, 'put').mockResolvedValue('a');
+  const made = vi.mocked(generatePortraitThumbnail);
+  made.mockClear();
+  await ensurePersonaThumbnails(['a']);
+  expect(made.mock.calls).toEqual([[portrait], [newer]]);
+  expect(put).toHaveBeenCalledOnce();
 });
 
 it('drops thumbnails of removed or replaced portraits when settings save', async () => {
