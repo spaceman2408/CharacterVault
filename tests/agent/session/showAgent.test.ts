@@ -28,7 +28,7 @@ it('gives the persona vault any persona, and nothing else', () => {
   onPersonaRequest(show)();
   requestAgentChat('persona', 'p');
   onPersonaRequest(show)();
-  expect(show.mock.calls).toEqual([['p']]);
+  expect(show.mock.calls).toEqual([['p', true]]);
 });
 
 it('reaches an editor that is already open', () => {

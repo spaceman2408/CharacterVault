@@ -10,7 +10,7 @@ import { flushChatSessions } from '../utils/chatSessionFlush';
 import { showEphemeralToast } from '../utils/ephemeralToast';
 
 interface OpenOptions {
-  /** Cards and lorebooks: also show the agent chat. Personas always open with it. */
+  /** Also show the agent chat. Personas always do when there is room beside the fields. */
   showAgent?: boolean;
   /** Sent in the agent chat once it shows. */
   message?: string;
@@ -61,7 +61,7 @@ export function useOpenVaultItem() {
           return false;
         }
         await saveOpenItem();
-        requestAgentChat(type, id, message);
+        requestAgentChat(type, id, message, showAgent);
         return true;
       }
       const isCard = type === 'character';

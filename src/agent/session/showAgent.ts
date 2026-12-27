@@ -5,13 +5,16 @@ type Owner = { ownerType: ChatOwnerType; ownerId: string };
 /** Long enough for an item to open. Later than that, sending it would come as a surprise. */
 const MESSAGE_WAIT_MS = 10_000;
 
-let requested: Owner | null = null;
+let requested: (Owner & { chatFirst: boolean }) | null = null;
 let unsent: (Owner & { message: string; at: number }) | null = null;
 const listeners = new Set<() => void>();
 
-/** Asks the editor of an item, now or once it opens, to show the agent chat, and to send `message` there. */
-export function requestAgentChat(ownerType: ChatOwnerType, ownerId: string, message?: string): void {
-  requested = { ownerType, ownerId };
+/**
+ * Asks the editor of an item, now or once it opens, to show the agent chat, and to send `message` there.
+ * `chatFirst` false: a persona shows its fields instead when there is no room for both.
+ */
+export function requestAgentChat(ownerType: ChatOwnerType, ownerId: string, message?: string, chatFirst = true): void {
+  requested = { ownerType, ownerId, chatFirst };
   unsent = message ? { ownerType, ownerId, message, at: Date.now() } : null;
   listeners.forEach((listener) => listener());
 }
@@ -32,15 +35,15 @@ export function subscribeAgentRequests(listener: () => void): () => void {
 }
 
 /** Personas open in a dialog over any page, so `PersonaRequests` answers for all of them. */
-export function onPersonaRequest(show: (id: string) => void): () => void {
-  return answer((owner) => owner.ownerType === 'persona', ({ ownerId }) => show(ownerId));
+export function onPersonaRequest(show: (id: string, chatFirst: boolean) => void): () => void {
+  return answer((owner) => owner.ownerType === 'persona', ({ ownerId, chatFirst }) => show(ownerId, chatFirst));
 }
 
 export function onAgentChatRequest(ownerType: ChatOwnerType, ownerId: string, show: () => void): () => void {
   return answer((owner) => owner.ownerType === ownerType && owner.ownerId === ownerId, show);
 }
 
-function answer(mine: (owner: Owner) => boolean, show: (owner: Owner) => void): () => void {
+function answer(mine: (owner: Owner) => boolean, show: (request: Owner & { chatFirst: boolean }) => void): () => void {
   const check = () => {
     if (!requested || !mine(requested)) return;
     const answered = requested;

@@ -37,15 +37,16 @@ export function usePersonaVault(visible: boolean, answersRequests = false) {
 
   useEffect(() => {
     if (!answersRequests || loading) return;
-    return onPersonaRequest(id => {
+    return onPersonaRequest((id, chatFirst) => {
+      const showAgent = chatFirst || window.innerWidth >= 1024;
       void (async () => {
         const entry = await readPersonaEntry(id);
         if (entry) {
-          setAction({ type: 'edit', initial: entry, isNew: false, showAgent: true });
+          setAction({ type: 'edit', initial: entry, isNew: false, showAgent });
           return;
         }
         const draft = await findPersonaDraft(id);
-        if (draft) setAction({ type: 'edit', initial: draft.entry, isNew: true, kept: { makeActive: draft.makeActive }, showAgent: true });
+        if (draft) setAction({ type: 'edit', initial: draft.entry, isNew: true, kept: { makeActive: draft.makeActive }, showAgent });
       })().catch(fail);
     });
   }, [answersRequests, loading]);
