@@ -139,7 +139,7 @@ const OWN_COLORS = '[--rp-dialogue:currentColor] [--rp-action:currentColor] [--r
 const LOOKS: Record<ChatStyle, StyleLook> = {
   cv: {
     root: (isUser) => `group cv-line ${isUser ? 'cv-row' : 'cv-panel'}`,
-    avatar: (isUser) => (isUser ? 'cv-face' : 'cv-portrait'),
+    avatar: () => 'cv-portrait',
     column: () => 'cv-body min-w-0 flex flex-col',
     text: () => MUTED_EM,
     thinking: 'mb-2',

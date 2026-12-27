@@ -18,7 +18,7 @@
 }
 
 .cv-row {
-  padding: 16px 14px 16px 80px;
+  padding: 16px 14px 16px 88px;
   background: color-mix(in srgb, var(--muted) 65%, var(--bg));
 }
 
@@ -62,6 +62,8 @@
   left: 12px;
   width: 64px;
   height: 96px;
+  border-radius: 10px;
+  background: var(--surface);
 }
 
 .cv-picture {
@@ -85,29 +87,24 @@
 }
 
 /* Drawn portraits grow on hover in the library. */
-.cv-portrait svg,
-.cv-face svg {
+.cv-portrait svg {
   scale: none;
 }
 
-.cv-row > .cv-face {
-  position: absolute;
+.cv-row > .cv-portrait {
   top: 16px;
-  left: 14px;
-  width: 52px;
-  height: 78px;
 }
 
-.cv-panel + .cv-row > .cv-face {
+.cv-panel + .cv-row > .cv-portrait {
   top: calc(var(--tuck) + 18px);
 }
 
-.cv-row + .cv-row > .cv-face {
+.cv-row + .cv-row > .cv-portrait {
   top: 4px;
 }
 
 .cv-row > .cv-body {
-  min-height: 96px;
+  min-height: 115px;
 }
 
 .cv-panel .cv-header {
@@ -123,6 +120,7 @@
 
 @container cv-scene (min-width: 36rem) {
   .cv-panel {
+    min-height: 174px;
     padding: 16px 22px 14px 142px;
   }
 
@@ -131,23 +129,24 @@
     padding-right: 22px;
   }
 
-  /* Short replies get a smaller card, held to the text's side of the column. */
   .cv-portrait {
-    right: calc(100% - 122px);
-    left: auto;
-    width: auto;
-    height: min(156px, calc(100% + 2px));
-    aspect-ratio: 2 / 3;
+    left: 18px;
+    width: 104px;
+    height: 156px;
   }
 
-  .cv-row > .cv-face {
-    left: 58px;
-    width: 64px;
-    height: 96px;
+  /* The user's picture overlaps the panel above; the panel's min-height keeps its message number clear. */
+  .cv-panel + .cv-row > .cv-portrait {
+    z-index: 1;
+    top: -6px;
   }
 
   .cv-row > .cv-body {
-    min-height: 114px;
+    min-height: 175px;
+  }
+
+  .cv-panel + .cv-row > .cv-body {
+    min-height: 137px;
   }
 
   .cv-panel .cv-header {
