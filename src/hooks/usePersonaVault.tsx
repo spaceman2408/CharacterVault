@@ -22,7 +22,7 @@ const fail = (error: unknown) => showEphemeralToast({
   type: 'error', title: 'Could not save persona', message: error instanceof Error ? error.message : 'Try again.',
 });
 
-export function usePersonaVault(visible: boolean) {
+export function usePersonaVault(visible: boolean, answersRequests = false) {
   const [action, setAction] = useState<Action | null>(null);
   const connection = useCompanion();
   const snapshot = useLiveQuery(async () => ({ library: await readPersonaVault(false), visible }), [visible]);
@@ -36,7 +36,7 @@ export function usePersonaVault(visible: boolean) {
   const agentNote = useAgentDeleteNote('persona', deleting);
 
   useEffect(() => {
-    if (!visible || loading) return;
+    if (!answersRequests || loading) return;
     return onPersonaRequest(id => {
       void (async () => {
         const entry = await readPersonaEntry(id);
@@ -48,7 +48,7 @@ export function usePersonaVault(visible: boolean) {
         if (draft) setAction({ type: 'edit', initial: draft.entry, isNew: true, kept: { makeActive: draft.makeActive }, showAgent: true });
       })().catch(fail);
     });
-  }, [visible, loading]);
+  }, [answersRequests, loading]);
 
   // Lists hold thumbnails only; actions that change or send a persona load its full portrait first.
   const withEntry = (id: string, then: (entry: PersonaEntry) => void) => {

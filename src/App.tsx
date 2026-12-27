@@ -4,11 +4,12 @@
  */
 
 import { Suspense, useEffect } from 'react';
-import { Routes, Route } from 'react-router-dom';
+import { Routes, Route, useLocation } from 'react-router-dom';
 import { CharacterProvider, useCharacterContext, LorebookProvider, useLorebookContext } from './context';
 import { CharacterWorkspace, LorebookWorkspace } from './components/workspace';
 import { CharacterSelectionView } from './components/vault';
 import { AgentDock } from './components/AgentDock';
+import { PersonaRequests } from './components/personas/PersonaRequests';
 import { StagingTesterNotes } from './components/StagingTesterNotes';
 import { ImportPage } from './pages/ImportPage';
 import { CompanionPage } from './pages/CompanionPage';
@@ -59,6 +60,8 @@ function AppContent({ personas = false }: { personas?: boolean }): React.ReactNo
 }
 
 function App(): React.ReactElement {
+  const { pathname } = useLocation();
+
   useEffect(() => {
     window.addEventListener('dragover', blockStrayFileDrop);
     window.addEventListener('drop', blockStrayFileDrop);
@@ -84,6 +87,8 @@ function App(): React.ReactElement {
           </Routes>
         </Suspense>
         <AgentDock />
+        {/* Keyed so the browser's Back button closes the dialog too. */}
+        <PersonaRequests key={pathname} />
         <StagingTesterNotes />
       </LorebookProvider>
     </CharacterProvider>

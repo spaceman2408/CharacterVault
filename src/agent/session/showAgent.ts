@@ -31,7 +31,7 @@ export function subscribeAgentRequests(listener: () => void): () => void {
   };
 }
 
-/** Personas open in a dialog of the persona vault, so the vault answers for all of them. */
+/** Personas open in a dialog over any page, so `PersonaRequests` answers for all of them. */
 export function onPersonaRequest(show: (id: string) => void): () => void {
   return answer((owner) => owner.ownerType === 'persona', ({ ownerId }) => show(ownerId));
 }

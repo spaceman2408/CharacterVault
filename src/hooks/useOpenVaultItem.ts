@@ -62,7 +62,6 @@ export function useOpenVaultItem() {
         }
         await saveOpenItem();
         requestAgentChat(type, id, message);
-        if (pathname !== '/personas') await navigate('/personas');
         return true;
       }
       const isCard = type === 'character';
