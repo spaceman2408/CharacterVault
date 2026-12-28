@@ -135,25 +135,28 @@ function LorebookEditorInner({
   const [bulkApplyArmed, setBulkApplyArmed] = useState(false);
   const [pendingBulkAction, setPendingBulkAction] = useState<'delete' | 'duplicate' | 'exit' | null>(null);
 
-  useEffect(() => {
-    const timeoutId = setTimeout(() => {
-      setDraftLorebook(normalizedPropLorebook);
-      setSelectedEntryIndex((prev) =>
-        prev >= (normalizedPropLorebook.entries.length || 0) ? 0 : prev,
-      );
-      setPendingDeleteId((pending) =>
-        pending !== null && normalizedPropLorebook.entries.some((entry) => entry.id === pending)
-          ? pending
-          : null,
-      );
-      setPendingDuplicateId((pending) =>
-        pending !== null && normalizedPropLorebook.entries.some((entry) => entry.id === pending)
-          ? pending
-          : null,
-      );
-    }, 0);
-    return () => clearTimeout(timeoutId);
-  }, [normalizedPropLorebook]);
+  // Taken over while rendering, not in an effect: a save built from the old draft after the new
+  // book counts as shown would write over it.
+  const [shownLorebook, setShownLorebook] = useState(normalizedPropLorebook);
+  if (shownLorebook !== normalizedPropLorebook) {
+    const nextEntries = normalizedPropLorebook.entries;
+    const openId = draftLorebook.entries[selectedEntryIndex]?.id;
+    const nextIndex = nextEntries.findIndex((entry) => entry.id === openId);
+    const keepPending = (pending: number | null) =>
+      nextEntries.some((entry) => entry.id === pending) ? pending : null;
+    setShownLorebook(normalizedPropLorebook);
+    setDraftLorebook(normalizedPropLorebook);
+    if (nextIndex >= 0) {
+      setSelectedEntryIndex(nextIndex);
+    } else {
+      setSelectedEntryIndex(Math.max(0, Math.min(selectedEntryIndex, nextEntries.length - 1)));
+      if (openId !== undefined) setIsMobileViewOpen(false);
+    }
+    setPendingDeleteId(keepPending);
+    setPendingDuplicateId(keepPending);
+  }
+  const draftRef = useRef(draftLorebook);
+  draftRef.current = draftLorebook;
 
   const entries = draftLorebook.entries;
   const entriesRef = useRef(entries);
@@ -238,6 +241,7 @@ function LorebookEditorInner({
 
   const persistLorebook = useCallback(
     (updatedLorebook: CharacterBook) => {
+      draftRef.current = updatedLorebook;
       setDraftLorebook(updatedLorebook);
       onChange(updatedLorebook);
     },
@@ -246,11 +250,15 @@ function LorebookEditorInner({
 
   const handleEntryPersistUpdate = useCallback(
     (updatedEntry: LorebookEntry) => {
-      const newEntries = [...entries];
-      newEntries[safeSelectedIndex] = updatedEntry;
-      persistLorebook(buildUpdatedLorebook(newEntries, bookName, bookDescription));
+      // An entry that is closing saves its last edits here after the list may have changed.
+      const book = draftRef.current;
+      if (!book.entries.some((entry) => entry.id === updatedEntry.id)) return;
+      persistLorebook({
+        ...book,
+        entries: book.entries.map((entry) => (entry.id === updatedEntry.id ? updatedEntry : entry)),
+      });
     },
-    [entries, safeSelectedIndex, bookName, bookDescription, buildUpdatedLorebook, persistLorebook],
+    [persistLorebook],
   );
 
   const handleAddEntry = useCallback(() => {
