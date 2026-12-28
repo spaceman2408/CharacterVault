@@ -27,7 +27,7 @@ export function ToolEventList({
         }
         const ok = event.ok;
         const lookup = isLookupEvent(event);
-        const notSaved = ok && lost && !lookup && !outlivesRun(event);
+        const notSaved = ok && (lost || event.denied) && !lookup && !outlivesRun(event);
         const clickable = Boolean(ok && !notSaved && event.target && onOpenTarget);
         const Icon = !ok ? X : lookup ? (event.toolName === 'read_skill' ? ScrollText : Eye) : Check;
         const className = `flex w-full items-start gap-1.5 rounded-md px-2 py-1 text-left text-xs leading-5 ${

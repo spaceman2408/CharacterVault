@@ -259,6 +259,8 @@ describe('writeRecapLine', () => {
   it('counts successful writes only', () => {
     expect(writeRecapLine([okAdd])).toBe('1 edit');
     expect(writeRecapLine([okAdd, okUpdate])).toBe('2 edits');
+    expect(writeRecapLine([okAdd, { ...okUpdate, denied: true }])).toBe('1 edit');
+    expect(writeRecapLine([{ ...okAdd, denied: true }])).toBe('Not saved');
     expect(writeRecapLine([failed])).toBeNull();
     expect(writeRecapLine([])).toBeNull();
   });

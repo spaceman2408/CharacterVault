@@ -313,6 +313,12 @@ export class AgentTranscript {
     if (target) this.appendToolEvent(target.id, { toolName: REVIEW_NOTE_TOOL, ok: true, message: note });
   }
 
+  noteDeniedEdits(isDenied: (event: AgentToolEvent) => boolean) {
+    this.updateRunEvents((events) => (
+      events.some(isDenied) ? events.map((event) => (isDenied(event) ? { ...event, denied: true } : event)) : events
+    ));
+  }
+
   holdForReview(saved: Promise<boolean>) {
     const { thread } = this;
     if (!thread) return;
@@ -323,12 +329,15 @@ export class AgentTranscript {
   }
 
   noteRenumberedEntries(renumbered: ReadonlyMap<number, number>) {
-    if (renumbered.size === 0) return;
+    if (renumbered.size > 0) this.updateRunEvents((events) => renumberEntryEvents(events, renumbered));
+  }
+
+  private updateRunEvents(update: (events: AgentToolEvent[]) => AgentToolEvent[]) {
     const { history } = this.view;
     for (const message of history.slice(lastUserMessageIndex(history) + 1)) {
       const events = this.view.toolEvents[message.id];
       if (!events) continue;
-      const next = renumberEntryEvents(events, renumbered);
+      const next = update(events);
       if (next === events) continue;
       this.set({ toolEvents: { ...this.view.toolEvents, [message.id]: next } });
       this.persist(message);

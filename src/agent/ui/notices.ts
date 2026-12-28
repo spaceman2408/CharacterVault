@@ -171,7 +171,7 @@ export function foldToolRows(events: AgentToolEvent[]): ToolRow[] {
   const rows: ToolRow[] = [];
   const byKey = new Map<string, ToolRow>();
   for (const event of events) {
-    const key = JSON.stringify([event.toolName, event.ok, formatToolEvent(event), event.target ?? null]);
+    const key = JSON.stringify([event.toolName, event.ok, formatToolEvent(event), event.target ?? null, event.denied ?? false]);
     const row = byKey.get(key);
     if (row) {
       row.count += 1;
@@ -308,8 +308,9 @@ export function toAgentToolEvent(
 }
 
 export function writeRecapLine(events: AgentToolEvent[], lost = false): string | null {
-  const n = events.filter((event) => event.ok && !isNoChangeWrite(event) && !outlivesRun(event)).length;
-  if (n === 0) return null;
-  if (lost) return 'Not saved';
+  const edits = events.filter((event) => event.ok && !isNoChangeWrite(event) && !outlivesRun(event));
+  if (edits.length === 0) return null;
+  const n = lost ? 0 : edits.filter((event) => !event.denied).length;
+  if (n === 0) return 'Not saved';
   return n === 1 ? '1 edit' : `${n} edits`;
 }

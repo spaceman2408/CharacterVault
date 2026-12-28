@@ -29,4 +29,6 @@ export interface AgentToolEvent {
   target?: AgentToolTarget | VaultItemTarget;
   /** Arguments of a successful write, kept so later runs can be shown exactly what was sent. */
   call?: AgentToolCallArgs;
+  /** The user turned this edit down in the review. */
+  denied?: boolean;
 }

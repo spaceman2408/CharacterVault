@@ -31,6 +31,8 @@ export interface UseAgentSessionReturn extends AgentRunView {
   clearError: () => void;
   /** Records the review result on the last run so the next run knows what landed. */
   noteReviewOutcome: (note: string) => void;
+  /** Marks the last run's edits the user turned down. Call before `noteRenumberedEntries`. */
+  noteDeniedEdits: (isDenied: (event: AgentToolEvent) => boolean) => void;
   /** Call when a run's writes are staged for review. Until `saved` resolves true, leaving is noted on the next load. */
   holdRunForReview: (saved: Promise<boolean>) => void;
   /** After a save that gave the run's added entries new ids, so its rows and history name the saved ids. */
@@ -52,6 +54,7 @@ function sessionActions(session: AgentSession) {
     reload: session.reload,
     clearError: () => chat.setError(null),
     noteReviewOutcome: (note: string) => chat.noteReviewOutcome(note),
+    noteDeniedEdits: (isDenied: (event: AgentToolEvent) => boolean) => chat.noteDeniedEdits(isDenied),
     holdRunForReview: (saved: Promise<boolean>) => chat.holdForReview(saved),
     noteRenumberedEntries: (renumbered: ReadonlyMap<number, number>) => chat.noteRenumberedEntries(renumbered),
     handleLoadOlder: () => chat.loadOlder(),

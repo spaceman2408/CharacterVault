@@ -10,6 +10,7 @@ import { applyModelBinding } from '../../services/resolveOperationConfig';
 import { contextUsage, historyTokens } from '../hosts/contextUsage';
 import type { AgentItem } from '../items/types';
 import { AgentReviewModal, type GroupDecisions, type ReviewGroup } from '../review/AgentReviewModal';
+import { isDeniedEdit } from '../review/denied';
 import { formatReviewOutcome } from '../review/diff';
 import { AgentChatPanel } from './AgentChatPanel';
 import { DeleteItemDialog } from './DeleteItemDialog';
@@ -144,6 +145,7 @@ export function AgentChat<P>({
           if (other) left.others.push({ type: other.type, id: other.id, name: other.name, payload: other.payload });
           else left.own = review.own;
         } else if (result === 'saved' && group.changes.length > 0) {
+          session.noteDeniedEdits((event) => isDeniedEdit(event, group, decisions));
           if (!other) session.noteRenumberedEntries(renumbered);
           const outcome = formatReviewOutcome(group.changes, chosen, renumbered);
           outcomes.push(other ? `In “${other.name}” (${other.type}): ${outcome}` : outcome);
@@ -169,6 +171,7 @@ export function AgentChat<P>({
   }, [noteReviewOutcome, nothingLeft, settle]);
 
   const discard = () => {
+    session.noteDeniedEdits((event) => groups.some((group) => isDeniedEdit(event, group, null)));
     session.noteReviewOutcome(formatReviewOutcome([], null));
     settle();
   };

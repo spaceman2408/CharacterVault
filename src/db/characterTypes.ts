@@ -290,6 +290,7 @@ export interface StoredChatToolEvent {
     | { type: 'entry'; id: number }
     | { type: 'item'; itemType: ChatOwnerType; id: string };
   call?: { headers: Record<string, string>; body: string };
+  denied?: boolean;
 }
 
 export interface AgentRunUsage {
