@@ -16,7 +16,7 @@ import type { ChatMessage, SetComposerText } from './types';
 import { composerDraft, useComposerDraft } from './composerDrafts';
 import { ChatMessage as ChatMessageComponent, FoldedText } from './components';
 import { useAutoScroll } from './hooks';
-import { canRetryEmptySend } from './utils';
+import { canRetryEmptySend, lastUserMessageIndex } from './utils';
 import { findMentionRanges, useComposerMentions, type ComposerMention } from './composerMentions';
 import { MentionHighlights } from './MentionHighlights';
 import { CHAT_UI_HARD_WINDOW } from '../../services/ChatHistoryService';
@@ -137,6 +137,7 @@ export function AIChatView({
 
   const { containerRef: chatContainerRef } = useAutoScroll({
     isStreaming,
+    followKey: chatHistory[lastUserMessageIndex(chatHistory)]?.id,
     dependencies: [chatHistory, streamingContent, streamingReasoning, isProcessing],
   });
 
