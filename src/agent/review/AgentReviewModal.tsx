@@ -405,12 +405,10 @@ function ChangeRow({
           {isEditing && decision.approved ? (
             <div className="space-y-2">
               {(change.kind === 'entry-added' || change.kind === 'entry-updated') && (
-                <input
-                  value={(decision.editedKeys ?? entryProposedKeys(change)).join(', ')}
-                  onChange={(e) => onEditKeys(e.target.value)}
-                  placeholder="Keys, comma separated"
-                  className="w-full rounded-lg border border-accent/40 bg-bg px-2.5 py-1.5 text-xs text-fg outline-none focus:ring-2 focus:ring-accent/30"
-                  aria-label={`Edited keys for ${label}`}
+                <KeysInput
+                  keys={decision.editedKeys ?? entryProposedKeys(change)}
+                  onChange={onEditKeys}
+                  label={`Edited keys for ${label}`}
                 />
               )}
               <textarea
@@ -457,6 +455,27 @@ function ChangeRow({
         </div>
       )}
     </article>
+  );
+}
+
+/** Keeps the text as typed: rebuilding it from the parsed keys would eat every comma and space. */
+function KeysInput({ keys, onChange, label }: {
+  keys: string[];
+  onChange: (raw: string) => void;
+  label: string;
+}): React.ReactElement {
+  const [text, setText] = useState(() => keys.join(', '));
+  return (
+    <input
+      value={text}
+      onChange={(e) => {
+        setText(e.target.value);
+        onChange(e.target.value);
+      }}
+      placeholder="Keys, comma separated"
+      className="w-full rounded-lg border border-accent/40 bg-bg px-2.5 py-1.5 text-xs text-fg outline-none focus:ring-2 focus:ring-accent/30"
+      aria-label={label}
+    />
   );
 }
 

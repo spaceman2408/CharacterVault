@@ -39,6 +39,19 @@ function row(label: string): HTMLElement {
 }
 
 describe('AgentReviewModal', () => {
+  it('takes commas and spaces while typing lorebook keys', () => {
+    const onApply = vi.fn();
+    render(<AgentReviewModal reviewId="review-1" isApplying={false} onApply={onApply} onDiscard={vi.fn()} onMinimize={vi.fn()} groups={[{
+      key: 'own', type: 'lorebook', changes: [{ id: 'entry:1', kind: 'entry-added', entryId: 1, title: 'Fog', keys: ['lighthouse'], content: 'Thick.' }],
+    }]} />);
+    fireEvent.click(screen.getByRole('button', { name: 'Edit proposed Fog' }));
+    const input = screen.getByLabelText('Edited keys for Fog') as HTMLInputElement;
+    for (const letter of ', sea fog') fireEvent.change(input, { target: { value: input.value + letter } });
+    expect(input.value).toBe('lighthouse, sea fog');
+    fireEvent.click(screen.getByRole('button', { name: 'Apply 1' }));
+    expect(onApply.mock.calls[0][0].own['entry:1'].editedKeys).toEqual(['lighthouse', 'sea fog']);
+  });
+
   it('keeps edits and denials when it is closed and opened again', () => {
     renderModal();
     fireEvent.click(screen.getByRole('button', { name: 'Edit proposed Description' }));
