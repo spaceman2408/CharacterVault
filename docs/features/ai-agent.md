@@ -257,7 +257,7 @@ To let Vega see exactly what it wrote in earlier runs, turn on **Settings → Ve
 - **Write recap:** speech from a turn that also called tools stays on the message. If there was no speech, a count such as **2 edits** sits above the tool list. Writes that changed nothing are not counted.
 - **Used skill:** a reply that loaded a [skill](#skills) lists **Used skill “Name”**, and the spinner reads *Reading skill “Name”* while it loads.
 - **Status line:** while a tool runs, the spinner names what it is working on, such as *Updating Description*, *Reading entry “Harbor”*, or *Searching “harbor”*. An entry added earlier in the same run shows by id (*entry #4*).
-- **Turn limit:** a run that stops at the [loop-turn cap](#limits-per-run) says so on its last message, with a **Continue** button that sends “Continue where you left off.”
+- **Turn limit:** a run that stops at the [loop-turn cap](#limits-per-run) says so on its last message. That and an error both come with a **Continue** button that sends “Continue where you left off.”
 - **Starter suggestions:** an empty chat offers a few first requests based on what the card or book is missing, such as *Write a description*, *Write 2 alternate greetings*, or *Build a lorebook from my custom context*. It never suggests Appearance, Personality, Scenario, System prompt, or Post-history. A finished card gets the usual *Audit this card* style chips.
 - **Header:** a shield icon means [review](#review-edits) is on, and a yellow **Review N** button means a proposal is waiting. **New chat** is the speech bubble with a plus.
 - **Finished in the background:** if a run ends while you are on another tab or in another app, the page title starts with **Vega finished** until you come back.
@@ -272,14 +272,14 @@ The thread is stored in the browser with the vault. Long threads keep a small wi
 ### Chat controls
 
 - **Stop** (square while it is working) cancels the current run. Writes that already finished in that run still flush.
-- **Send** with an empty box retries the last request (same as the composer hint).
+- **Send** with an empty box retries the last request if Vega had not said anything yet. The hint under the box then reads *Send to try again*.
 - **New chat** asks first, then clears the saved thread for this panel only. The card stays as last written. If Vega is working, it stops and none of its edits are saved; items it already created stay in your vault. Closing the panel or leaving the card keeps the conversation. It is hidden while a review is pending.
 - While a review is pending, the composer is disabled. Apply or discard the proposal first.
 - **Edit** (the pencil on your last message) puts its text back in the box. Nothing is removed until you send; then that message and the replies after it are replaced. The **×** cancels and keeps the chat as it was.
 - Delete a message to trim from that point; you cannot edit or delete while a run is in progress.
 - **@-mentions:** type `@` to pick a field, alternate greeting, lorebook entry, or [skill](#skills). It inserts plain text such as `@Description`, `@Greeting 2`, `@“Harbor” (#4)`, or `@Cut AI Slop`, highlighted in the message box, and Vega reads it as that item. **↑** / **↓** move, **Enter** or **Tab** picks, **Esc** closes the list.
 
-If you Stop while it is still thinking, Send is available again so you can retry or type a new ask.
+If you Stop after Vega has said something, type what to do next, or use **Regenerate** on the reply to start over.
 
 ### Leaving mid-run {#leaving-mid-run}
 

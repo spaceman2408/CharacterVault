@@ -146,9 +146,6 @@ export function AIChatView({
   const effectivePlaceholder = composerDisabled
     ? (composerDisabledPlaceholder ?? placeholder)
     : placeholder;
-  const effectiveHint = composerDisabled
-    ? (composerDisabledHint ?? composerHint)
-    : composerHint;
 
   useLayoutEffect(() => {
     if (inputRef.current) fitComposerHeight(inputRef.current);
@@ -184,6 +181,9 @@ export function AIChatView({
 
   const canRetry = !composerDisabled && canRetryEmptySend(chatHistory, showRegenerate);
   const retriesOnSend = canRetry && !askQuestion.trim();
+  const effectiveHint = composerDisabled
+    ? (composerDisabledHint ?? composerHint)
+    : retriesOnSend && !isProcessing ? 'Send to try again' : composerHint;
 
   const handleRetry = async () => {
     const retry = handleRegenerate();

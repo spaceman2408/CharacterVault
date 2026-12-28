@@ -42,10 +42,10 @@ describe('AgentChatMessage turn-limit notice', () => {
     expect(screen.queryByRole('button', { name: 'Continue' })).toBeNull();
   });
 
-  it('never offers Continue on an error notice', () => {
-    renderMessage(['Provider returned 500'], vi.fn());
+  it('offers Continue once after an error', () => {
+    renderMessage(['Provider returned 500', 'Interrupted before it finished.'], vi.fn());
     expect(screen.getByText('Provider returned 500')).toBeTruthy();
-    expect(screen.queryByRole('button', { name: 'Continue' })).toBeNull();
+    expect(screen.getAllByRole('button', { name: 'Continue' })).toHaveLength(1);
   });
 });
 

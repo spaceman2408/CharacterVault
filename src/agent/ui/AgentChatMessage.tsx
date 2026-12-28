@@ -47,7 +47,7 @@ export const AgentChatMessage = memo(function AgentChatMessage({
   onDelete: (messageId: string) => void;
   onOpenTarget?: (target: NonNullable<AgentToolEvent['target']>) => void;
   onDeleteItem?: (target: VaultItemTarget) => void;
-  /** Shown on the turn-limit notice; pass only for the latest message. */
+  /** Shown on the last notice; pass only for the latest message. */
   onContinue?: () => void;
   /** Pass only for the last user message. */
   onEdit?: () => void;
@@ -152,11 +152,11 @@ function NoticeList({
             }`}
           >
             <span className="min-w-0 flex-1">{notice}</span>
-            {turnLimit && onContinue ? (
+            {noticeIndex === notices.length - 1 && onContinue ? (
               <button
                 type="button"
                 onClick={onContinue}
-                className="shrink-0 rounded-md border border-warning/40 px-2 font-medium hover:opacity-90"
+                className="shrink-0 rounded-md border border-current/40 px-2 font-medium hover:opacity-90"
               >
                 Continue
               </button>
