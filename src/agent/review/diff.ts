@@ -82,7 +82,10 @@ export function diffSpecChanges(
   const beforeGreetings = original.alternate_greetings ?? [];
   const afterGreetings = proposed.alternate_greetings ?? [];
   if (JSON.stringify(beforeGreetings) !== JSON.stringify(afterGreetings)) {
-    if (afterGreetings.length > beforeGreetings.length) {
+    // Slot by slot, a moved greeting reads as two rewrites, and denying one of them would lose a greeting.
+    const moved = afterGreetings.some((after, index) =>
+      index < beforeGreetings.length && after !== beforeGreetings[index] && beforeGreetings.includes(after));
+    if (!moved && afterGreetings.length > beforeGreetings.length) {
       const overlap = beforeGreetings.length;
       afterGreetings.slice(0, overlap).forEach((after, index) => {
         const before = beforeGreetings[index] ?? '';
@@ -94,7 +97,7 @@ export function diffSpecChanges(
         const index = overlap + offset;
         changes.push({ id: `greeting:${index}`, kind: 'greeting', index, before: '', after, added: true });
       });
-    } else if (beforeGreetings.length === afterGreetings.length) {
+    } else if (!moved && beforeGreetings.length === afterGreetings.length) {
       afterGreetings.forEach((after, index) => {
         const before = beforeGreetings[index] ?? '';
         if (before !== after) {
@@ -228,10 +231,7 @@ function rebaseGreetings(
   const wholeList: AgentReviewChange[] = [
     { id: 'greetings', kind: 'greetings', before: latest, after: proposed, conflict: true },
   ];
-  const agentReordered = changes.some(
-    (change) => change.kind === 'greeting' && !change.added && original.includes(change.after),
-  );
-  const editedInPlace = !agentReordered && latest.length === original.length
+  const editedInPlace = latest.length === original.length
     && latest.every((text, index) => text === original[index] || !original.includes(text));
   const locate = (text: string): number => {
     const index = latest.indexOf(text);

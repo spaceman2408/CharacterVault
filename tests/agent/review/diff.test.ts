@@ -108,6 +108,18 @@ describe('diffSpecChanges', () => {
     ]);
   });
 
+  it.each([
+    ['one is deleted and another added', ['Door.', 'Tea.'], ['Tea.', 'Ladder.']],
+    ['one is deleted and two added', ['Door.', 'Tea.'], ['Tea.', 'Ladder.', 'Rope.']],
+    ['they swap places', ['Door.', 'Tea.'], ['Tea.', 'Door.']],
+  ])('keeps greetings as one change when %s, so denying loses none', (_, before, after) => {
+    const original = spec({ alternate_greetings: before });
+    const changes = diffSpecChanges(original, spec({ alternate_greetings: after }));
+    expect(changes).toEqual([{ id: 'greetings', kind: 'greetings', before, after }]);
+    const approved = applySpecDecisions(original, changes, defaultDecisions(changes));
+    expect(approved?.alternate_greetings).toEqual(after);
+  });
+
   it('falls back to a whole-list change when greetings are removed', () => {
     const changes = diffSpecChanges(
       spec({ alternate_greetings: ['Hi.', 'Bye.'] }),
