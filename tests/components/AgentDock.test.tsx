@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
+import { act, cleanup, createEvent, fireEvent, render, screen } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import type { AgentRow } from '../../src/agent';
@@ -233,6 +233,20 @@ it('goes away by itself, but not while you type or after you have typed', () => 
   expect(document.activeElement).toBe(button());
   tap();
   expect(box().value).toBe('a blacksmith');
+});
+
+it('is ready to type in after a mouse click, but brings up no keyboard on touch', () => {
+  show();
+  const press = (pointerType: string) => {
+    const event = createEvent.click(button()!, { detail: 1 });
+    Object.defineProperty(event, 'pointerType', { value: pointerType });
+    fireEvent(button()!, event);
+  };
+  press('touch');
+  expect(document.activeElement).not.toBe(box());
+  press('touch');
+  press('mouse');
+  expect(document.activeElement).toBe(box());
 });
 
 it('makes a new card from the library, and keeps your words when that fails', async () => {

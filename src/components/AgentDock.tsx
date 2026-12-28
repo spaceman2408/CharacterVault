@@ -215,6 +215,8 @@ function Dock({ rows, onOpen, here, quiet, needsModel, onAsk }: DockProps) {
 
   const click = (event: React.MouseEvent) => {
     if (endsDrag()) return;
+    // On a touch screen focus would bring up the keyboard.
+    const byMouse = (event.nativeEvent as PointerEvent).pointerType === 'mouse';
     setPokes((count) => count + 1);
     clicksRef.current = [...clicksRef.current.filter((time) => event.timeStamp - time < TICKLE_WINDOW_MS), event.timeStamp];
     if (clicksRef.current.length >= TICKLE_CLICKS) {
@@ -227,7 +229,7 @@ function Dock({ rows, onOpen, here, quiet, needsModel, onAsk }: DockProps) {
     } else if (needsModel) {
       setNote({ kind: 'setup' });
     } else {
-      setNote({ kind: 'ask', line: vegaGreeting({ name: here?.name, woken: action === 'doze', turn: pokes }), focus: event.detail === 0 });
+      setNote({ kind: 'ask', line: vegaGreeting({ name: here?.name, woken: action === 'doze', turn: pokes }), focus: event.detail === 0 || byMouse });
       markVegaMet();
     }
   };
