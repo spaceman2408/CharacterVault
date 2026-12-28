@@ -15,6 +15,7 @@ import {
   agentNewChatWarning,
   CONTINUE_MESSAGE,
   interruptedRunMessageIds,
+  lastRunKeptEdits,
   messageNotices,
   shouldRenderAgentMessage,
   shownToolEvents,
@@ -24,6 +25,7 @@ import {
 } from './notices';
 import type { AgentToolEvent, VaultItemTarget } from './types';
 import { AGENT_NAME } from '../../utils/agentName';
+import { showEphemeralToast } from '../../utils/ephemeralToast';
 
 interface AgentChatPanelProps {
   draftKey: string;
@@ -74,13 +76,19 @@ export function AgentChatPanel({
     void handleAskGuarded(CONTINUE_MESSAGE);
   }, [handleAskGuarded]);
 
+  const sayEditsStay = useCallback(() => {
+    if (!lastRunKeptEdits(session.chatHistory, session.toolEventsByMessageId)) return;
+    showEphemeralToast({ type: 'info', title: "The last try's edits stay", message: 'New ones go on top of them.' });
+  }, [session.chatHistory, session.toolEventsByMessageId]);
+
   const handleRegenerateGuarded = useCallback(() => {
     if (review) {
       openReview();
       return Promise.resolve();
     }
+    sayEditsStay();
     return session.handleRegenerate();
-  }, [openReview, review, session]);
+  }, [openReview, review, sayEditsStay, session]);
 
   // The review outcome is noted on the last agent reply, so deleting replies would move it to an earlier run.
   const handleDeleteGuarded = useCallback(
@@ -112,10 +120,13 @@ export function AgentChatPanel({
 
   const handleComposerAsk = useCallback(
     (question: string) => {
-      if (!review) commitEdit();
+      if (!review) {
+        if (editingId) sayEditsStay();
+        commitEdit();
+      }
       return handleAskGuarded(question);
     },
-    [commitEdit, handleAskGuarded, review],
+    [commitEdit, editingId, handleAskGuarded, review, sayEditsStay],
   );
 
   const lostMessageIds = useMemo(

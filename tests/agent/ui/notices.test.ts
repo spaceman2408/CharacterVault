@@ -5,6 +5,7 @@ import {
   foldToolRows,
   interruptedRunMessageIds,
   interruptedRunNotice,
+  lastRunKeptEdits,
   messageNotices,
   REVIEW_NOTE_TOOL,
   RUN_INTERRUPTED_TOOL,
@@ -122,6 +123,22 @@ describe('messageNotices', () => {
     expect(messageNotices(undefined, [okAdd, interrupted])).toEqual([
       'Interrupted before it finished. These edits were not saved.',
     ]);
+  });
+});
+
+describe('lastRunKeptEdits', () => {
+  const history = [{ id: 'u1', role: 'user' }, { id: 'a1', role: 'assistant' }, { id: 'u2', role: 'user' }, { id: 'a2', role: 'assistant' }];
+
+  it('counts only saved edits of the last run', () => {
+    expect(lastRunKeptEdits(history, { a2: [okRead, okAdd] })).toBe(true);
+    expect(lastRunKeptEdits(history, { a1: [okAdd], a2: [okRead] })).toBe(false);
+    expect(lastRunKeptEdits(history, { a2: [{ ...okAdd, denied: true }] })).toBe(false);
+    expect(lastRunKeptEdits(history, { a2: [okAdd, { toolName: RUN_INTERRUPTED_TOOL, ok: false, message: '' }] })).toBe(false);
+  });
+
+  it('counts a new item even when the run was cut off', () => {
+    const created: AgentToolEvent = { toolName: 'create_item', ok: true, message: 'Created character “Bo”' };
+    expect(lastRunKeptEdits(history, { a2: [created, { toolName: RUN_INTERRUPTED_TOOL, ok: false, message: '' }] })).toBe(true);
   });
 });
 

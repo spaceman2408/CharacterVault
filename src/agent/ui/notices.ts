@@ -1,6 +1,7 @@
 import { CREATE_ITEM_TOOL, DELETE_ITEM_TOOL, VAULT_LOOKUP_TOOLS } from '../hosts/vault/schemas';
 import { DEFAULT_MAX_TURNS } from '../core/runLoop';
 import type { ActionResult, ParsedAction } from '../core/types';
+import { lastUserMessageIndex } from '../../components/ai/utils';
 import { stripFences } from '../core/stripFences';
 import { formatToolEvent, isNoChangeWrite } from './formatToolEvent';
 import { parseToolTarget } from './toolTarget';
@@ -305,6 +306,19 @@ export function toAgentToolEvent(
     event.call = { headers: { ...action.headers }, body: action.body };
   }
   return event;
+}
+
+/** Edits and new items of the last run that are in the vault, whatever happens to its messages. */
+export function lastRunKeptEdits(
+  history: { id: string; role: string }[],
+  toolEventsByMessageId: Record<string, AgentToolEvent[]>,
+): boolean {
+  const lost = interruptedRunMessageIds(history, toolEventsByMessageId);
+  return history.slice(lastUserMessageIndex(history) + 1).some(({ id }) => (toolEventsByMessageId[id] ?? []).some((event) => (
+    isCreatedItem(event)
+    || (event.ok && !event.denied && !lost.has(id) && !isLookupEvent(event) && !isNoChangeWrite(event)
+      && !isDeleteRequest(event) && event.toolName !== REVIEW_NOTE_TOOL && event.toolName !== RUN_INTERRUPTED_TOOL)
+  )));
 }
 
 export function writeRecapLine(events: AgentToolEvent[], lost = false): string | null {
