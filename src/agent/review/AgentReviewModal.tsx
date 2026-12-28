@@ -1,6 +1,6 @@
 import { estimateTokens } from '../../services/AIService';
 import { PortalTarget } from '../../components/ui/PortalTarget';
-import { useContext, useEffect, useMemo, useState } from 'react';
+import { useContext, useEffect, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import {
   Book,
@@ -29,6 +29,7 @@ import {
 import type { ChatOwnerType } from '../../db/characterTypes';
 import { itemWord } from '../../services/agentReviewStore';
 import { SettingList } from '../../components/history/SnapshotChangeList';
+import { keepDecisionDraft, readDecisionDraft } from './decisionDraft';
 import { countApproved, defaultDecisions, formatGreetingsForEdit, greetingsEditSeparator } from './diff';
 import type { AgentReviewChange, ReviewDecision, ReviewDecisions } from './types';
 import { AGENT_NAME } from '../../utils/agentName';
@@ -45,6 +46,8 @@ export interface ReviewGroup {
 export type GroupDecisions = Record<string, ReviewDecisions>;
 
 interface AgentReviewModalProps {
+  /** Closing and opening the same review again keeps what was decided in it. */
+  reviewId: string;
   groups: ReviewGroup[];
   isApplying: boolean;
   onApply: (decisions: GroupDecisions) => void;
@@ -475,6 +478,15 @@ function defaultRowDecisions(rows: ReviewRow[]): ReviewDecisions {
   return Object.fromEntries(rows.map(({ key, change }) => [key, defaultDecisions([change])[change.id]]));
 }
 
+/** New conflicts go back to denied; everything else keeps the user's decisions and edits. */
+function carryDecisions(rows: ReviewRow[], prev: ReviewDecisions): ReviewDecisions {
+  const next = defaultRowDecisions(rows);
+  for (const { key, change } of rows) {
+    if (prev[key]) next[key] = change.conflict ? { ...prev[key], approved: false } : prev[key];
+  }
+  return next;
+}
+
 const isBookChange = ({ kind }: AgentReviewChange) => kind.startsWith('entry-') || kind === 'book-settings';
 
 function GroupTitle({ group }: { group: ReviewGroup }): React.ReactElement {
@@ -492,6 +504,7 @@ function GroupTitle({ group }: { group: ReviewGroup }): React.ReactElement {
 }
 
 export function AgentReviewModal({
+  reviewId,
   groups,
   isApplying,
   onApply,
@@ -501,27 +514,31 @@ export function AgentReviewModal({
   const portalTarget = useContext(PortalTarget);
   const rows: ReviewRow[] = groups.flatMap((group) =>
     group.changes.map((change) => ({ key: rowKey(group, change), group, change })));
-  const [decisions, setDecisions] = useState<ReviewDecisions>(() => defaultRowDecisions(rows));
+  const rowsKey = rows.map(({ key, change }) => `${key}:${change.conflict ?? false}`).join('\n');
+  const [decisions, setDecisions] = useState<ReviewDecisions>(() => {
+    const kept = readDecisionDraft(reviewId);
+    if (!kept) return defaultRowDecisions(rows);
+    return kept.rowsKey === rowsKey ? kept.decisions : carryDecisions(rows, kept.decisions);
+  });
   const [expanded, setExpanded] = useState<ReadonlySet<string>>(
     () => initiallyExpanded(rows),
   );
   const [confirmDiscard, setConfirmDiscard] = useState(false);
 
-  // An item can change while the modal is open. New conflicts go back to denied;
-  // everything else keeps the user's decisions and edits.
-  const rowsKey = rows.map(({ key, change }) => `${key}:${change.conflict ?? false}`).join('\n');
+  // An item can change while the modal is open.
+  const decidedRowsRef = useRef(rowsKey);
   useEffect(() => {
-    setDecisions((prev) => {
-      const next = defaultRowDecisions(rows);
-      for (const { key, change } of rows) {
-        if (prev[key]) next[key] = change.conflict ? { ...prev[key], approved: false } : prev[key];
-      }
-      return next;
-    });
+    if (decidedRowsRef.current === rowsKey) return;
+    decidedRowsRef.current = rowsKey;
+    setDecisions((prev) => carryDecisions(rows, prev));
     setExpanded(initiallyExpanded(rows));
     setConfirmDiscard(false);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [rowsKey]);
+
+  useEffect(() => {
+    keepDecisionDraft(reviewId, { rowsKey, decisions });
+  }, [decisions, reviewId, rowsKey]);
 
   useEffect(() => {
     const handleKey = (event: KeyboardEvent) => {

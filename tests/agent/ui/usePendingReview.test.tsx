@@ -66,14 +66,14 @@ describe('usePendingReview', () => {
     const { hold } = result.current;
     unmount();
     await act(async () => { await hold(own('late')); });
-    expect(open().result.current.review).toEqual(own('late'));
+    expect(open().result.current.review).toMatchObject(own('late'));
   });
 
   it('forgets a settled review here and in another tab', async () => {
     const here = open();
     const otherTab = open();
     await act(async () => { await here.result.current.hold(own('new')); });
-    expect(otherTab.result.current.review).toEqual(own('new'));
+    expect(otherTab.result.current.review).toMatchObject(own('new'));
     await act(async () => { here.result.current.settle(); });
     expect(here.result.current.review).toBeNull();
     expect(otherTab.result.current.review).toBeNull();
@@ -100,7 +100,7 @@ describe('usePendingReview', () => {
     const first = open('card', () => false);
     await act(async () => { await first.result.current.hold({ others: [other] }); });
     first.unmount();
-    expect(open('card', () => false).result.current.review).toEqual({ own: undefined, others: [other] });
+    expect(open('card', () => false).result.current.review).toMatchObject({ own: undefined, others: [other] });
   });
 
   it('shows each item only its own review', async () => {
@@ -109,7 +109,7 @@ describe('usePendingReview', () => {
     rerender({ id: 'two' });
     expect(result.current.review).toBeNull();
     rerender({ id: 'one' });
-    expect(result.current.review).toEqual(own('for one'));
+    expect(result.current.review).toMatchObject(own('for one'));
   });
 
   it('does not open a review that finished while you were away', async () => {

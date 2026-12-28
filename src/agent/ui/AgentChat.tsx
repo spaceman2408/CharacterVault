@@ -244,6 +244,7 @@ export function AgentChat<P>({
       {!hidden && deleting && <DeleteItemDialog target={deleting} onClose={() => setDeleting(null)} />}
       {!hidden && review && open && others && (
         <AgentReviewModal
+          reviewId={review.id}
           groups={groups}
           isApplying={isApplying}
           onApply={(decisions) => void apply(decisions)}

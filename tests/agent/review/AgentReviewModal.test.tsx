@@ -12,7 +12,10 @@ beforeAll(() => {
   })) as unknown as typeof window.matchMedia;
 });
 
-afterEach(cleanup);
+afterEach(() => {
+  cleanup();
+  sessionStorage.clear();
+});
 
 const changes: AgentReviewChange[] = [
   { id: 'field:description', kind: 'field', fieldId: 'description', label: 'Description', before: 'One two three.', after: 'One two four.' },
@@ -21,7 +24,7 @@ const changes: AgentReviewChange[] = [
 
 function renderModal() {
   render(
-    <AgentReviewModal
+    <AgentReviewModal reviewId="review-1"
       groups={[{ key: 'own', type: 'character', changes }]}
       isApplying={false}
       onApply={vi.fn()}
@@ -36,8 +39,21 @@ function row(label: string): HTMLElement {
 }
 
 describe('AgentReviewModal', () => {
+  it('keeps edits and denials when it is closed and opened again', () => {
+    renderModal();
+    fireEvent.click(screen.getByRole('button', { name: 'Edit proposed Description' }));
+    fireEvent.change(screen.getByLabelText('Edited Description'), { target: { value: 'My own text.' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Deny Scenario' }));
+    cleanup();
+
+    renderModal();
+    expect(screen.getByRole('button', { name: 'Approve Scenario' })).toBeTruthy();
+    fireEvent.click(screen.getByRole('button', { name: 'Edit proposed Description' }));
+    expect((screen.getByLabelText('Edited Description') as HTMLTextAreaElement).value).toBe('My own text.');
+  });
+
   it('compares persona description tokens against the current review edit', () => {
-    render(<AgentReviewModal groups={[{ key: 'own', type: 'persona', changes: [{
+    render(<AgentReviewModal reviewId="review-1" groups={[{ key: 'own', type: 'persona', changes: [{
       id: 'description', kind: 'persona', label: 'Description', before: 'A', after: '', conflict: false,
     }] }]} isApplying={false} onApply={vi.fn()} onDiscard={vi.fn()} onMinimize={vi.fn()} />);
     const tokens = screen.getByTitle('Estimated description tokens');
@@ -74,12 +90,12 @@ describe('AgentReviewModal', () => {
   it('starts a conflict open and denied, and keeps other decisions when one appears', () => {
     const onApply = vi.fn();
     const props = { isApplying: false, onApply, onDiscard: vi.fn(), onMinimize: vi.fn() };
-    const { rerender } = render(<AgentReviewModal {...props} groups={[{ key: 'own', type: 'character', changes }]} />);
+    const { rerender } = render(<AgentReviewModal reviewId="review-1" {...props} groups={[{ key: 'own', type: 'character', changes }]} />);
     fireEvent.click(screen.getByRole('button', { name: 'Expand Scenario' }));
     fireEvent.click(screen.getByRole('button', { name: 'Edit proposed Scenario' }));
     fireEvent.change(screen.getByLabelText('Edited Scenario'), { target: { value: 'My edit.' } });
 
-    rerender(<AgentReviewModal {...props} groups={[{ key: 'own', type: 'character', changes: [{ ...changes[0], conflict: true }, changes[1]] }]} />);
+    rerender(<AgentReviewModal reviewId="review-1" {...props} groups={[{ key: 'own', type: 'character', changes: [{ ...changes[0], conflict: true }, changes[1]] }]} />);
     expect(within(row('Description')).getByText('You changed this too. Approve to replace yours.')).toBeTruthy();
     expect(within(row('Description')).getByText('Yours')).toBeTruthy();
     fireEvent.click(screen.getByRole('button', { name: 'Apply 1' }));
@@ -93,7 +109,7 @@ describe('AgentReviewModal', () => {
 
   it('keeps the same field of two items apart', () => {
     const onApply = vi.fn();
-    render(<AgentReviewModal
+    render(<AgentReviewModal reviewId="review-1"
       groups={[
         { key: 'own', type: 'character', changes: [changes[0]] },
         { key: 'c2', type: 'character', name: 'Maren', changes: [changes[0]] },
@@ -112,7 +128,7 @@ describe('AgentReviewModal', () => {
   });
 
   it('names the item when only another one changed', () => {
-    render(<AgentReviewModal
+    render(<AgentReviewModal reviewId="review-1"
       groups={[{ key: 'c2', type: 'character', name: 'Maren', changes: [changes[0]] }]}
       isApplying={false} onApply={vi.fn()} onDiscard={vi.fn()} onMinimize={vi.fn()}
     />);

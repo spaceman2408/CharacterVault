@@ -2,6 +2,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import type { ChatOwnerType, StoredReviewItem } from '../../db/characterTypes';
 import { reviewStore } from '../../services/agentReviewStore';
 import type { ItemEdit } from '../hosts/vault/edits';
+import { dropDecisionDraft } from '../review/decisionDraft';
 import { dropHeldReview, heldReview, holdReview, subscribeHeldReviews } from '../session/heldReviews';
 
 export interface WaitingReview<T> {
@@ -11,7 +12,7 @@ export interface WaitingReview<T> {
 }
 
 export interface PendingReview<T> {
-  review: WaitingReview<T> | null;
+  review: (WaitingReview<T> & { id: string }) | null;
   open: boolean;
   setOpen: (open: boolean) => void;
   /** True while leaving the page would lose the review. */
@@ -40,7 +41,7 @@ export function usePendingReview<T>(
   ownerId: string,
   hasChanges: (payload: T) => boolean,
 ): PendingReview<T> {
-  const [review, setReview] = useState<WaitingReview<T> | null>(null);
+  const [review, setReview] = useState<PendingReview<T>['review']>(null);
   const [open, setOpen] = useState(false);
   const [unsaved, setUnsaved] = useState(false);
   const currentRef = useRef<{ id: string; saved: boolean } | null>(null);
@@ -76,7 +77,7 @@ export function usePendingReview<T>(
         return;
       }
       currentRef.current = { id: held.id, saved: held.saved };
-      setReview(waiting);
+      setReview({ ...waiting, id: held.id });
       setOpen(open);
       setUnsaved(!held.saved);
     };
@@ -101,7 +102,7 @@ export function usePendingReview<T>(
         return;
       }
       currentRef.current = { id: row.id, saved: true };
-      setReview(waiting);
+      setReview({ ...waiting, id: row.id });
       setUnsaved(false);
     });
     return () => {
@@ -117,6 +118,7 @@ export function usePendingReview<T>(
   );
 
   const settle = useCallback(() => {
+    if (currentRef.current) dropDecisionDraft(currentRef.current.id);
     drop();
     dropHeldReview({ ownerType, ownerId });
     void reviewStore.clear({ ownerType, ownerId });
