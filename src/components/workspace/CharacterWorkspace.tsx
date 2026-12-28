@@ -1059,6 +1059,11 @@ function CharacterWorkspaceInner({
     [setActiveSection],
   );
 
+  const openTargetFromChat = useCallback((target: AgentToolTarget) => {
+    openAgentTarget(target);
+    if (isMobile) setIsChatOpen(false);
+  }, [isMobile, openAgentTarget, setIsChatOpen]);
+
   const latestFindReplaceCard = useCallback(async (): Promise<{ character: Character; card: FindReplaceCard } | null> => {
     flushLorebookDraft();
     const character = (await flushPendingSaves()) ?? currentCharacter;
@@ -1404,7 +1409,7 @@ function CharacterWorkspaceInner({
                   item={agentItem}
                   headerLeading={chatModeSwitch}
                   onClose={() => setIsChatOpen(false)}
-                  onOpenTarget={openAgentTarget}
+                  onOpenTarget={openTargetFromChat}
                 />
               ) : (
                 <AIChatPanel

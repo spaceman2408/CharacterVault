@@ -117,7 +117,8 @@ export function LorebookWorkspace(): React.ReactElement {
   const openAgentTarget = useCallback((target: AgentToolTarget) => {
     if (target.type !== 'entry') return;
     setLorebookFocusEntry({ id: target.id, nonce: Date.now() });
-  }, []);
+    if (isMobile) setIsChatOpen(false);
+  }, [isMobile]);
   const [customContextMeta, setCustomContextMeta] = useState<CustomContextMeta>({
     ...EMPTY_CUSTOM_CONTEXT_META,
   });
