@@ -5,7 +5,7 @@ import type { UseAgentSessionReturn } from './useAgentSession';
 import { Loader2 } from 'lucide-react';
 import { AIChatView } from '../../components/ai/AIChatView';
 import { useEditLastMessage } from '../../components/ai/hooks/useEditLastMessage';
-import type { ChatMessage } from '../../components/ai/types';
+import type { ChatMessage, SetComposerText } from '../../components/ai/types';
 import { stripFences } from '../core/stripFences';
 import { AgentChatMessage } from './AgentChatMessage';
 import { AgentReviewStatus } from './AgentReviewStatus';
@@ -26,6 +26,7 @@ import type { AgentToolEvent, VaultItemTarget } from './types';
 import { AGENT_NAME } from '../../utils/agentName';
 
 interface AgentChatPanelProps {
+  draftKey: string;
   session: UseAgentSessionReturn;
   title: string;
   emptyBody: string;
@@ -53,7 +54,7 @@ interface AgentChatPanelProps {
 }
 
 export function AgentChatPanel({
-  session, title, emptyBody, contextLabels, contextEmptyHint, composerHint, contextUsage,
+  draftKey, session, title, emptyBody, contextLabels, contextEmptyHint, composerHint, contextUsage,
   headerLeading, headerActions, onClose, onOpenTarget, onDeleteItem, showReasoning, requireReview,
   pendingCount, reviewOpen, openReview, lookupTools, emptySuggestions, mentionOptions, busyLabel, onSuggestion, elsewhere,
 }: AgentChatPanelProps) {
@@ -99,7 +100,7 @@ export function AgentChatPanel({
   );
 
   const handleEditGuarded = useCallback(
-    (message: ChatMessage, setComposerText: (text: string) => void) => {
+    (message: ChatMessage, setComposerText: SetComposerText) => {
       if (review) {
         openReview();
         return;
@@ -134,7 +135,7 @@ export function AgentChatPanel({
   );
 
   const renderMessage = useCallback(
-    (message: ChatMessage, index: number, setComposerText: (text: string) => void) => {
+    (message: ChatMessage, index: number, setComposerText: SetComposerText) => {
       const block = turnBlocks.get(message.id);
       if (block === null) return null;
       const lastIndex = block?.lastIndex ?? index;
@@ -212,6 +213,7 @@ export function AgentChatPanel({
 
   return (
     <AIChatView
+      draftKey={draftKey}
       title={title}
       emptyTitle={title}
       emptyBody={emptyBody}

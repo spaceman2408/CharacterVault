@@ -76,3 +76,6 @@ export interface ConversationMessage {
   role: 'user' | 'assistant';
   content: string;
 }
+
+/** Fills the composer and returns the text it replaced. */
+export type SetComposerText = (text: string) => string;

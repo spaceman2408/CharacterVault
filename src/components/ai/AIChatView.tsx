@@ -1,4 +1,4 @@
-import React, { useState, useRef, useCallback, useLayoutEffect, type ReactNode } from 'react';
+import React, { useId, useState, useRef, useCallback, useLayoutEffect, type ReactNode } from 'react';
 import {
   MessageSquare,
   MessageSquarePlus,
@@ -12,7 +12,8 @@ import {
   RotateCcw,
 } from 'lucide-react';
 import { StreamingText } from './StreamingText';
-import type { ChatMessage } from './types';
+import type { ChatMessage, SetComposerText } from './types';
+import { composerDraft, useComposerDraft } from './composerDrafts';
 import { ChatMessage as ChatMessageComponent, FoldedText } from './components';
 import { useAutoScroll } from './hooks';
 import { canRetryEmptySend } from './utils';
@@ -23,6 +24,8 @@ import { ConfirmDialog } from '../ui/ConfirmDialog';
 import { isImeComposing } from '../../utils/imeComposing';
 
 export interface AIChatViewProps {
+  /** Keeps unsent text under this key while the chat is closed (`composerKey`). */
+  draftKey?: string;
   title: string;
   emptyTitle: string;
   emptyBody: ReactNode;
@@ -62,7 +65,7 @@ export interface AIChatViewProps {
   renderMessage?: (
     message: ChatMessage,
     index: number,
-    setComposerText: (text: string) => void,
+    setComposerText: SetComposerText,
   ) => ReactNode;
   renderAfterMessage?: (message: ChatMessage) => ReactNode;
   /** Typing `@` in the composer lists these; picking one inserts `@label` as plain text. */
@@ -83,6 +86,7 @@ function fitComposerHeight(input: HTMLTextAreaElement): void {
 }
 
 export function AIChatView({
+  draftKey,
   title,
   emptyTitle,
   emptyBody,
@@ -123,7 +127,9 @@ export function AIChatView({
   processingIndicator,
   contextUsage,
 }: AIChatViewProps): React.ReactElement {
-  const [askQuestion, setAskQuestion] = useState('');
+  const ownKey = useId();
+  const textKey = draftKey ?? ownKey;
+  const [askQuestion, setAskQuestion] = useComposerDraft(textKey);
   const [composerTextRequest, setComposerTextRequest] = useState(0);
   const inputRef = useRef<HTMLTextAreaElement>(null);
   const [contextExpanded, setContextExpanded] = useState(true);
@@ -144,20 +150,20 @@ export function AIChatView({
     ? (composerDisabledHint ?? composerHint)
     : composerHint;
 
-  const resetComposerHeight = useCallback(() => {
-    if (inputRef.current) {
-      inputRef.current.style.height = 'auto';
-    }
-  }, []);
+  useLayoutEffect(() => {
+    if (inputRef.current) fitComposerHeight(inputRef.current);
+  }, [askQuestion]);
 
   const focusComposer = useCallback(() => {
     inputRef.current?.focus();
   }, []);
 
-  const setComposerText = useCallback((text: string) => {
+  const setComposerText = useCallback<SetComposerText>((text) => {
+    const replaced = composerDraft(textKey);
     setAskQuestion(text);
     setComposerTextRequest((count) => count + 1);
-  }, []);
+    return replaced;
+  }, [setAskQuestion, textKey]);
 
   const mentions = useComposerMentions(
     askQuestion,
@@ -173,7 +179,6 @@ export function AIChatView({
   useLayoutEffect(() => {
     const input = inputRef.current;
     if (composerTextRequest === 0 || !input) return;
-    fitComposerHeight(input);
     input.focus();
   }, [composerTextRequest]);
 
@@ -195,17 +200,12 @@ export function AIChatView({
 
     const draft = askQuestion;
     setAskQuestion('');
-    resetComposerHeight();
     const ask = handleAsk(draft.trim());
     focusComposer();
     if ((await ask) === false) setComposerText(draft);
   };
 
   const canSend = isProcessing || (!composerDisabled && (!!askQuestion.trim() || canRetry));
-
-  const onComposerInput = useCallback((e: React.FormEvent<HTMLTextAreaElement>) => {
-    fitComposerHeight(e.currentTarget);
-  }, []);
 
   return (
     <div className="h-full flex flex-col bg-bg border-l border-border animate-fade-in-slow">
@@ -507,7 +507,6 @@ export function AIChatView({
                   void handleSubmit();
                 }
               }}
-              onInput={onComposerInput}
             />
             <MentionHighlights inputRef={inputRef} text={askQuestion} ranges={mentionRanges} />
           </div>

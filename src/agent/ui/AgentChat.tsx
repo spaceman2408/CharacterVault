@@ -19,6 +19,7 @@ import { contextMeterHistory, keptEditsOptions } from './loopHistory';
 import type { AgentToolEvent, AgentToolTarget, VaultItemTarget } from './types';
 import { showEphemeralToast } from '../../utils/ephemeralToast';
 import { useOpenVaultItem } from '../../hooks/useOpenVaultItem';
+import { composerKey } from '../../components/ai/composerDrafts';
 import { useAgentSession } from './useAgentSession';
 import { useChangedFromAnotherChat, useWorkingInAnotherTab } from './useAgentWorking';
 import { CHANGED_ELSEWHERE_HINT, WORKING_ELSEWHERE_HINT } from './notices';
@@ -216,6 +217,7 @@ export function AgentChat<P>({
   return (
     <>
       <AgentChatPanel
+        draftKey={composerKey('agent', item.type, item.id)}
         session={session}
         title={AGENT_NAME}
         emptyBody={item.emptyBody}

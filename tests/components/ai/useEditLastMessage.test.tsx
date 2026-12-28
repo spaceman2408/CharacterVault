@@ -12,9 +12,9 @@ function msg(id: string, role: ChatMessage['role'], content = id): ChatMessage {
 
 const history = [msg('u1', 'user'), msg('a1', 'assistant'), msg('u2', 'user', 'Write a greeting'), msg('a2', 'assistant')];
 
-function setup(initial: ChatMessage[] = history) {
+function setup(initial: ChatMessage[] = history, typed = '') {
   const deleteMessage = vi.fn();
-  const setComposerText = vi.fn();
+  const setComposerText = vi.fn((): string => typed);
   const hook = renderHook(({ chat }) => useEditLastMessage(chat, deleteMessage), {
     initialProps: { chat: initial },
   });
@@ -46,6 +46,13 @@ describe('useEditLastMessage', () => {
     expect(setComposerText).toHaveBeenLastCalledWith('');
     act(() => hook.result.current.commitEdit());
     expect(deleteMessage).not.toHaveBeenCalled();
+  });
+
+  it.each(['cancelled', 'sent'])('brings back what was typed before once the edit is %s', (end) => {
+    const { hook, setComposerText } = setup(history, 'My next idea');
+    act(() => hook.result.current.startEdit(history[2], setComposerText));
+    act(() => (end === 'sent' ? hook.result.current.commitEdit() : hook.result.current.cancelEdit(setComposerText)));
+    expect(setComposerText).toHaveBeenLastCalledWith('My next idea');
   });
 
   it('drops the edit once another message becomes the last user message', () => {

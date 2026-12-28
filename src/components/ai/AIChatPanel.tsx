@@ -1,5 +1,6 @@
 import React, { useCallback, useMemo } from 'react';
-import type { AIChatPanelProps, ChatMessage } from './types';
+import type { AIChatPanelProps, ChatMessage, SetComposerText } from './types';
+import { composerKey } from './composerDrafts';
 import { AIChatView } from './AIChatView';
 import { ChatMessage as ChatMessageComponent } from './components';
 import { useAIChat, useEditLastMessage } from './hooks';
@@ -67,7 +68,7 @@ export function AIChatPanel({
   const showReasoning = aiConfig.showReasoning ?? true;
 
   const renderMessage = useCallback(
-    (message: ChatMessage, index: number, setComposerText: (text: string) => void) => (
+    (message: ChatMessage, index: number, setComposerText: SetComposerText) => (
       <ChatMessageComponent
         message={message}
         messageIndex={index}
@@ -103,6 +104,7 @@ export function AIChatPanel({
 
   return (
     <AIChatView
+      draftKey={chatOwnerType && chatOwnerId ? composerKey(chatPanel, chatOwnerType, chatOwnerId) : undefined}
       title="Ask Orion"
       emptyTitle="Hi, I'm Orion"
       emptyBody={
