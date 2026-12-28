@@ -78,6 +78,16 @@ describe('leaving while the agent works', () => {
     view.unmount();
   });
 
+  it('can keep an unsaved new persona as a draft', async () => {
+    const { onClose, view } = open();
+    type('Nova');
+    click('Cancel');
+    click('Keep draft');
+    expect(onClose).toHaveBeenCalledOnce();
+    view.unmount();
+    expect(await findPersonaDraft('new')).toEqual({ entry: { ...fresh, name: 'Nova' }, makeActive: false });
+  });
+
   it('forgets the kept draft once it is created', async () => {
     working();
     open().view.unmount();

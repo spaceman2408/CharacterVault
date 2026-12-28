@@ -156,7 +156,8 @@ export function PersonaEditor({ library, initial, isNew, kept, showAgent = false
   const keepRef = useRef<() => void>(() => undefined);
   useEffect(() => {
     keepRef.current = () => {
-      if (!discarded.current && (keepsDraft() || (isNew && kept))) keepPersonaDraft({ entry: draft, makeActive });
+      const written = dirty && agent !== 'closed';
+      if (!discarded.current && (keepsDraft() || (isNew && (kept || written)))) keepPersonaDraft({ entry: draft, makeActive });
     };
   });
   // Also covers leaving with the browser's Back button.
@@ -169,6 +170,12 @@ export function PersonaEditor({ library, initial, isNew, kept, showAgent = false
     next.current?.();
   };
 
+  const keepAndFinish = () => {
+    keepPersonaDraft({ entry: draft, makeActive });
+    showEphemeralToast({ title: 'Draft kept', message: `Click ${AGENT_NAME} in the corner to open it again.` });
+    finish();
+  };
+
   const abandon = () => {
     discarded.current = true;
     if (isNew && (kept || agent !== 'closed')) void discardPersonaDraft(initial.id);
@@ -179,10 +186,8 @@ export function PersonaEditor({ library, initial, isNew, kept, showAgent = false
     if (busy) return;
     next.current = then;
     if (discard && !then) setDiscard(false);
-    else if (keepsDraft()) {
-      showEphemeralToast({ title: 'Draft kept', message: `Click ${AGENT_NAME} in the corner to open it again.` });
-      finish();
-    } else if (dirty) {
+    else if (keepsDraft()) keepAndFinish();
+    else if (dirty) {
       setDiscard(true);
       if (then && window.innerWidth < 1024) setAgent('hidden');
     }
@@ -318,6 +323,7 @@ export function PersonaEditor({ library, initial, isNew, kept, showAgent = false
             <>
               <p role="alert" className="mr-auto text-sm">Discard unsaved changes?{agentBusy ? ` ${AGENT_NAME} keeps working.` : ''}</p>
               <button type="button" className={button} autoFocus onClick={() => setDiscard(false)}>Keep editing</button>
+              {isNew && <button type="button" className={button} onClick={keepAndFinish}>Keep draft</button>}
               <button type="button" className={`${button} bg-danger text-danger-fg hover:bg-danger`} onClick={abandon}>Discard</button>
             </>
           ) : (
