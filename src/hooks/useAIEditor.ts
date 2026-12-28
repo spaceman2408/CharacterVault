@@ -1407,8 +1407,9 @@ export function useAIEditor(options: UseAIEditorOptions): UseAIEditorReturn {
       return;
     }
 
-    // Don't stomp in-progress local edits while editor is focused.
-    if (isFocusedRef.current && isLocallyDirtyRef.current) {
+    // Don't stomp in-progress local edits while editor is focused. Text still waiting for its
+    // save is newer than `value`, which can be an earlier save coming back.
+    if (isFocusedRef.current && (isLocallyDirtyRef.current || pendingPersistValueRef.current !== null)) {
       return;
     }
 
