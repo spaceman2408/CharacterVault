@@ -53,7 +53,7 @@ describe('useAgentSession busy label', () => {
       }),
     );
 
-    let run: Promise<void> = Promise.resolve();
+    let run: Promise<unknown> = Promise.resolve();
     await act(async () => {
       run = result.current.handleAsk('Check Harbor');
       await vi.waitFor(() => expect(chat).toHaveBeenCalledTimes(2));

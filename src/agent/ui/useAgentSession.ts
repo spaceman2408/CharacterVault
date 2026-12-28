@@ -20,7 +20,8 @@ export interface UseAgentSessionReturn extends AgentRunView {
   toolEventsByMessageId: Record<string, AgentToolEvent[]>;
   errorByMessageId: Record<string, string>;
   error: string | null;
-  handleAsk: (question: string) => Promise<void>;
+  /** Resolves false when nothing was sent. */
+  handleAsk: (question: string) => Promise<boolean>;
   handleRegenerate: () => Promise<void>;
   handleNewChat: () => void;
   handleDeleteMessage: (messageId: string) => void;

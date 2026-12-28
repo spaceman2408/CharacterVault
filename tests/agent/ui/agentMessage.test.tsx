@@ -7,7 +7,7 @@ const state = vi.hoisted(() => ({
   isProcessing: false,
   isHydrating: false,
   elsewhere: false,
-  handleAsk: vi.fn(async () => undefined),
+  handleAsk: vi.fn(async () => true),
   toast: vi.fn(),
 }));
 
@@ -29,6 +29,7 @@ vi.mock('../../../src/agent/ui/useAgentSession', () => ({
 
 import { requestAgentChat } from '../../../src/agent/session/showAgent';
 import { AgentChat } from '../../../src/agent/ui/AgentChat';
+import { composerDraft, setComposerDraft } from '../../../src/components/ai/composerDrafts';
 
 const item = { type: 'character', id: 'a', entries: [] } as unknown as AgentItem<unknown>;
 const chat = () => <AgentChat item={item} />;
@@ -37,6 +38,7 @@ beforeEach(() => {
   Object.assign(state, { isProcessing: false, isHydrating: false, elsewhere: false });
   state.handleAsk.mockClear();
   state.toast.mockClear();
+  setComposerDraft('agent:character:a', '');
 });
 afterEach(cleanup);
 
@@ -62,12 +64,21 @@ it('sends to a chat that is already open, but not another item’s message', () 
   expect(state.handleAsk.mock.calls).toEqual([['hello']]);
 });
 
-it('says so instead of holding on to it when another tab is working on the item', () => {
+it('puts it in the message box when another tab is working on the item', () => {
   state.elsewhere = true;
   requestAgentChat('character', 'a', 'hello');
   const view = render(chat());
   expect(state.toast).toHaveBeenCalledWith(expect.objectContaining({ title: "Your message wasn't sent" }));
+  expect(composerDraft('agent:character:a')).toBe('hello');
   state.elsewhere = false;
   view.rerender(chat());
   expect(state.handleAsk).not.toHaveBeenCalled();
+});
+
+it('puts it in the message box, after what is typed there, when the run is refused', async () => {
+  setComposerDraft('agent:character:a', 'typed before');
+  state.handleAsk.mockResolvedValueOnce(false);
+  requestAgentChat('character', 'a', 'hello');
+  await act(async () => { render(chat()); });
+  expect(composerDraft('agent:character:a')).toBe('typed before\n\nhello');
 });

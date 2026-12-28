@@ -139,7 +139,7 @@ export async function renderSession(
     },
     /** Sends without waiting for the run to end. */
     start: async (question: string) => {
-      let run: Promise<void> = Promise.resolve();
+      let run: Promise<unknown> = Promise.resolve();
       await act(async () => {
         run = view.result.current.handleAsk(question);
         await Promise.resolve();

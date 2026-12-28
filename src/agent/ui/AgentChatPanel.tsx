@@ -63,7 +63,7 @@ export function AgentChatPanel({
     (question: string) => {
       if (review) {
         openReview();
-        return Promise.resolve();
+        return Promise.resolve(false);
       }
       return session.handleAsk(question);
     },

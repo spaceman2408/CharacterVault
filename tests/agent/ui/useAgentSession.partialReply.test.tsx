@@ -65,7 +65,7 @@ function renderSession() {
 
 async function askThenStop(callsBeforeStop: number) {
   const { result } = renderSession();
-  let run: Promise<void> = Promise.resolve();
+  let run: Promise<unknown> = Promise.resolve();
   await act(async () => {
     run = result.current.handleAsk('Rewrite Harbor');
     await vi.waitFor(() => expect(AIService.prototype.chat).toHaveBeenCalledTimes(callsBeforeStop));

@@ -249,20 +249,23 @@ export class AgentSession {
     this.setRun({ ...IDLE, livePromptTokens: this.view.run.livePromptTokens });
   }
 
-  readonly regenerate = () => this.claimed(async () => {
-    const cut = this.chat.cutLastAnswer();
-    if (cut) await this.start(cut.question, cut.prior);
-  });
+  readonly regenerate = async () => {
+    await this.claimed(async () => {
+      const cut = this.chat.cutLastAnswer();
+      if (cut) await this.start(cut.question, cut.prior);
+    });
+  };
 
-  private async claimed(begin: () => Promise<void>) {
-    if (!this.ready) return;
+  /** Resolves false when the run was refused. */
+  private async claimed(begin: () => Promise<void>): Promise<boolean> {
+    if (!this.ready) return false;
     const work = this.runClaimed(begin);
-    this.runEnd = work.catch(() => undefined);
-    await work;
+    this.runEnd = work.then(() => undefined, () => undefined);
+    return work;
   }
 
   /** One run per item, whichever tab it was started from. */
-  private async runClaimed(begin: () => Promise<void>) {
+  private async runClaimed(begin: () => Promise<void>): Promise<boolean> {
     const claim = claimRun(this.thread);
     let release: (() => void) | null;
     if (claim instanceof Promise) {
@@ -275,23 +278,26 @@ export class AgentSession {
     }
     if (!release) {
       this.chat.attachError(isBorrowed(this.thread) ? CHANGED_ELSEWHERE : WORKING_ELSEWHERE, undefined, { save: false });
-      return;
+      return false;
     }
     try {
-      if (this.ready) await begin();
+      if (!this.ready) return false;
+      await begin();
+      return true;
     } finally {
       release();
     }
   }
 
-  readonly ask = async (question: string) => {
-    if (!this.ready) return;
+  /** Resolves false when nothing was sent, so the text can go back in the box. */
+  readonly ask = async (question: string): Promise<boolean> => {
     const trimmed = question.trim();
     if (!trimmed) {
       await this.regenerate();
-      return;
+      return true;
     }
-    await this.claimed(async () => {
+    let sent = false;
+    const ran = await this.claimed(async () => {
       // Edit-and-send deletes first; let the older rows that delete pages back land before the new turn.
       const refill = this.chat.takeRefill();
       if (refill) {
@@ -300,8 +306,10 @@ export class AgentSession {
       }
       const prior = this.chat.view.history;
       this.chat.commit({ id: generateMessageId(), role: 'user', content: trimmed, timestamp: Date.now() });
+      sent = true;
       await this.start(trimmed, prior);
     });
+    return ran && sent;
   };
 
   private async start(question: string, prior: ChatMessage[]) {

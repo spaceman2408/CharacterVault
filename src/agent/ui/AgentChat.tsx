@@ -19,7 +19,7 @@ import { contextMeterHistory, keptEditsOptions } from './loopHistory';
 import type { AgentToolEvent, AgentToolTarget, VaultItemTarget } from './types';
 import { showEphemeralToast } from '../../utils/ephemeralToast';
 import { useOpenVaultItem } from '../../hooks/useOpenVaultItem';
-import { composerKey } from '../../components/ai/composerDrafts';
+import { composerKey, returnToComposer } from '../../components/ai/composerDrafts';
 import { useAgentSession } from './useAgentSession';
 import { useChangedFromAnotherChat, useWorkingInAnotherTab } from './useAgentWorking';
 import { CHANGED_ELSEWHERE_HINT, WORKING_ELSEWHERE_HINT } from './notices';
@@ -33,7 +33,7 @@ export interface AgentChatControls {
   ready: boolean;
   /** Working, or waiting for you to review. */
   busy: boolean;
-  ask: (question: string) => Promise<void>;
+  ask: (question: string) => Promise<unknown>;
 }
 
 export interface AgentChatProps<P> {
@@ -202,22 +202,27 @@ export function AgentChat<P>({
   const controls: AgentChatControls = { ready: !busy && !elsewhere && !session.isHydrating, busy, ask: session.handleAsk };
   const { ready } = controls;
   const { handleAsk } = session;
+  const draftKey = composerKey('agent', item.type, item.id);
   useEffect(() => {
     if (!ready && !elsewhere) return;
     const send = () => {
       const message = takeAgentMessage(item.type, item.id);
       if (!message) return;
-      if (ready) void handleAsk(message);
-      else showEphemeralToast({ type: 'error', title: "Your message wasn't sent", message: elsewhere });
+      const refuse = (reason = 'Try again in a moment') => {
+        returnToComposer(draftKey, message);
+        showEphemeralToast({ type: 'error', title: "Your message wasn't sent", message: `${reason}. It's in the message box.` });
+      };
+      if (!ready) refuse(elsewhere);
+      else void handleAsk(message).then((sent) => { if (!sent) refuse(); });
     };
     send();
     return subscribeAgentRequests(send);
-  }, [elsewhere, handleAsk, item.id, item.type, ready]);
+  }, [draftKey, elsewhere, handleAsk, item.id, item.type, ready]);
 
   return (
     <>
       <AgentChatPanel
-        draftKey={composerKey('agent', item.type, item.id)}
+        draftKey={draftKey}
         session={session}
         title={AGENT_NAME}
         emptyBody={item.emptyBody}
