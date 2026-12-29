@@ -1,7 +1,7 @@
-::: tip CharacterVault 1.12.0
-Select many cards or lorebooks at once, filter by tags, and bulk-edit lorebook entries with Sticky, Cooldown, and Delay.
+::: tip CharacterVault 2.0.0
+Chat with your characters, keep personas, pair with SillyTavern, and let Vega work across your whole vault.
 
-[Try it](https://vault.charactervault.app) · [Bulk select](/features/vault-organization#bulk-select) · [Entry options](/features/lorebook-editor#options)
+[Try it](https://vault.charactervault.app) · [Chat](/features/chat) · [SillyTavern Companion](/features/companion)
 :::
 
 # CharacterVault
