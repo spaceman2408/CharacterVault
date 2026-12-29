@@ -196,6 +196,8 @@ New to NanoGPT or Synthetic? Signing up with a referral link also helps the proj
 
 Chat guides are inspired by [Guided Generations](https://github.com/Samueras/GuidedGenerations-Extension) by Samueras (GPL-3.0). The default guide prompts are adapted from it.
 
+Chat summaries are inspired by [Inline Summary](https://github.com/Kristyku/InlineSummary) by KristyKu. The code and prompt are our own.
+
 ## License
 
 GNU General Public License v3.0. See [LICENSE](LICENSE).

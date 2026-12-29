@@ -117,6 +117,8 @@ Models can mix up who said or knew something, and the AI will believe the summar
 - If the model thinks first, its thinking is shown on the summary but never sent in the chat.
 - [Lorebook](#lorebooks) keywords are checked against the summary, not the messages under it.
 
+Summaries are inspired by [Inline Summary](https://github.com/Kristyku/InlineSummary) by KristyKu.
+
 ### Summary settings
 
 **Settings → Chat → Summaries** has the prompt, the model, and a reminder. **Remind me to summarize** is off by default. When on, it offers a summary every 30 messages (you can change that) and leaves the newest 4 alone, so the current moment stays word for word.
