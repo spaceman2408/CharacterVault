@@ -62,7 +62,7 @@ describe('useAgentSession Stop', () => {
     });
     const { result } = renderSession(() => saved);
 
-    let run: Promise<void> = Promise.resolve();
+    let run: Promise<unknown> = Promise.resolve();
     await act(async () => {
       run = result.current.handleAsk('Rewrite Harbor');
       await vi.waitFor(() => expect(chat).toHaveBeenCalled());

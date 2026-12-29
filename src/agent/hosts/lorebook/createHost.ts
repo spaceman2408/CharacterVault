@@ -6,6 +6,10 @@ import { suggestNames } from '../names/suggestNames';
 import { suggestPlaces } from '../names/suggestPlaces';
 import { collectBookTargets, MAX_REPLACE_ACROSS_PER_RUN } from '../search';
 import { READ_SKILL_TOOL, READ_SKILL_TOOL_SPEC, readSkill, usableSkills } from '../skills';
+import type { VaultEdits } from '../vault/edits';
+import { VAULT_TOOL_NAMES, VAULT_TOOL_SPECS } from '../vault/schemas';
+import { vaultSource, type VaultSource } from '../vault/source';
+import { createVaultTools } from '../vault/tools';
 import { formatEntryCatalog } from './catalog';
 import { buildLorebookAgentSystemPrompt } from './prompt';
 import { LOREBOOK_TOOL_SPECS } from './schemas';
@@ -39,6 +43,11 @@ export interface LorebookAgentHost extends AgentHost {
 }
 
 export interface LorebookHostIO {
+  /** The open item's vault id. */
+  id?: string;
+  vault?: VaultSource;
+  /** Collects the run's changes to other items. */
+  vaultEdits?: VaultEdits;
   getBook: () => CharacterBook;
   setBook: (book: CharacterBook) => Promise<void>;
   getCustomContext: () => Promise<string | null>;
@@ -52,7 +61,7 @@ export interface LorebookHostIO {
 
 /** Native tools the lorebook agent sends, given its usable skills. */
 export function lorebookAgentToolSpecs(skills: readonly AgentSkill[]): readonly AgentToolSpec[] {
-  return skills.length > 0 ? [...LOREBOOK_TOOL_SPECS, READ_SKILL_TOOL_SPEC] : LOREBOOK_TOOL_SPECS;
+  return [...LOREBOOK_TOOL_SPECS, ...VAULT_TOOL_SPECS, ...(skills.length > 0 ? [READ_SKILL_TOOL_SPEC] : [])];
 }
 
 export function createLorebookHost(io: LorebookHostIO): LorebookAgentHost {
@@ -80,8 +89,13 @@ export function createLorebookHost(io: LorebookHostIO): LorebookAgentHost {
     if (entry) cacheEntryRead(id, formatEntryRead(entry));
   };
 
+  const vaultTools = createVaultTools(io.vault ?? vaultSource, () =>
+    io.id == null
+      ? undefined
+      : { type: 'lorebook', id: io.id, name: book.name ?? '', description: book.description ?? '', book }, io.vaultEdits);
+
   return {
-    toolNames: skills.length > 0 ? [...LOREBOOK_TOOL_NAMES, READ_SKILL_TOOL] : LOREBOOK_TOOL_NAMES,
+    toolNames: [...LOREBOOK_TOOL_NAMES, ...VAULT_TOOL_NAMES, ...(skills.length > 0 ? [READ_SKILL_TOOL] : [])],
     tools: lorebookAgentToolSpecs(skills),
 
     buildSystemPrompt(input: { extraChunks: string[] }): string {
@@ -100,6 +114,8 @@ export function createLorebookHost(io: LorebookHostIO): LorebookAgentHost {
     },
 
     async execute(action: ParsedAction): Promise<ActionResult> {
+      const fromVault = vaultTools(action);
+      if (fromVault) return fromVault;
       if (action.name === 'list_entries') {
         return listEntries(book);
       }

@@ -33,6 +33,7 @@ function LorebookEntryListItem({
 
   return (
     <div
+      data-selected={isSelected || undefined}
       onClick={() => (selectMode ? onToggleCheck?.(entry.id) : onSelect(entry.id))}
       className={`
         relative cursor-pointer rounded-xl border p-2.5 transition-colors touch-manipulation

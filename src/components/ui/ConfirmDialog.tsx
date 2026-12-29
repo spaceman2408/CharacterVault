@@ -1,3 +1,5 @@
+import { AlertTriangle } from 'lucide-react';
+import { PortalTarget } from './PortalTarget';
 import React from 'react';
 import { createPortal } from 'react-dom';
 
@@ -5,6 +7,7 @@ interface ConfirmDialogProps {
   open: boolean;
   title: string;
   message: string;
+  warning?: string;
   confirmLabel?: string;
   cancelLabel?: string;
   variant?: 'danger' | 'default';
@@ -12,12 +15,14 @@ interface ConfirmDialogProps {
   onConfirm: () => void;
   onCancel: () => void;
   onSecondary?: () => void;
+  children?: React.ReactNode;
 }
 
 export function ConfirmDialog({
   open,
   title,
   message,
+  warning,
   confirmLabel = 'Confirm',
   cancelLabel = 'Cancel',
   variant = 'default',
@@ -25,7 +30,9 @@ export function ConfirmDialog({
   onConfirm,
   onCancel,
   onSecondary,
+  children,
 }: ConfirmDialogProps): React.ReactElement | null {
+  const portalTarget = React.useContext(PortalTarget);
   const onCancelRef = React.useRef(onCancel);
 
   React.useEffect(() => {
@@ -50,7 +57,7 @@ export function ConfirmDialog({
 
   const confirmClass =
     variant === 'danger'
-      ? 'border-danger/40 bg-danger text-white hover:opacity-90'
+      ? 'border-danger/40 bg-danger text-danger-fg hover:opacity-90'
       : 'bg-accent text-accent-fg hover:opacity-90';
 
   // Portal out of the editor panels: their backdrop-filter would clip a fixed overlay to the panel.
@@ -69,7 +76,14 @@ export function ConfirmDialog({
       >
         <h2 className="text-base font-semibold text-fg">{title}</h2>
         <p className="mt-1 text-sm text-fg-muted">{message}</p>
-        <div className="mt-4 flex justify-end gap-2">
+        {warning ? (
+          <div className="mt-3 flex items-start gap-2 rounded-xl border border-warning/40 bg-warning-soft px-3 py-2.5 text-sm font-medium text-warning-soft-fg">
+            <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
+            <span>{warning}</span>
+          </div>
+        ) : null}
+        {children}
+        <div className="mt-4 flex flex-wrap justify-end gap-2 [&>button]:whitespace-nowrap">
           <button
             type="button"
             onClick={onCancel}
@@ -97,7 +111,7 @@ export function ConfirmDialog({
         </div>
       </div>
     </div>,
-    document.body,
+    portalTarget ?? document.body,
   );
 }
 

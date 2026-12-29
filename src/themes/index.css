@@ -1,0 +1,15 @@
+/*
+  Order matters: light and dark are the bases, shared.css fills in the rest, then each theme.
+  To add a theme: a file here, an import below, and an entry in THEMES (utils/theme.ts).
+*/
+@import "./light.css";
+@import "./dark.css";
+@import "./shared.css";
+@import "./paper.css";
+@import "./pastel.css";
+@import "./sky.css";
+@import "./black.css";
+@import "./violet.css";
+@import "./forest.css";
+@import "./ember.css";
+@import "./contrast.css";

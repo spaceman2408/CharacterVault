@@ -163,7 +163,7 @@ const statusBadgeStyles: Record<
     label: 'Grace period',
     className:
       'bg-warning-soft text-warning-soft-fg border-warning/30',
-    dot: 'bg-amber-500',
+    dot: 'bg-warning',
   },
   inactive: {
     label: 'Not active',
@@ -189,7 +189,7 @@ function normalizeCacheKey(baseUrl: string): string {
 
 const barFillStyles: Record<BarStatus, string> = {
   good: 'bg-success',
-  warning: 'bg-yellow-500',
+  warning: 'bg-warning',
   danger: 'bg-danger',
 };
 
@@ -435,7 +435,7 @@ export const NanoGPTAccountOverview: React.FC<NanoGPTAccountOverviewProps> = ({
             href="https://nano-gpt.com/usage"
             target="_blank"
             rel="noopener noreferrer"
-            className="px-2 py-1 text-xs font-medium text-info hover:underline rounded-md focus:outline-none focus:ring-2 focus:ring-accent/50"
+            className="px-2 py-1 text-xs font-medium text-info hover:underline rounded-md outline-none! focus:ring-2 focus:ring-accent/50"
           >
             Usage ↗
           </a>
@@ -449,7 +449,7 @@ export const NanoGPTAccountOverview: React.FC<NanoGPTAccountOverviewProps> = ({
                   ? `Wait ${cooldownSec}s before refreshing again`
                   : 'Refresh balance and subscription usage'
               }
-              className="inline-flex items-center gap-1.5 px-2 py-1 text-xs font-medium text-fg-muted hover:bg-hover rounded-md transition-colors disabled:opacity-50 disabled:cursor-not-allowed focus:outline-none focus:ring-2 focus:ring-accent/50"
+              className="inline-flex items-center gap-1.5 px-2 py-1 text-xs font-medium text-fg-muted hover:bg-hover rounded-md transition-colors disabled:opacity-50 disabled:cursor-not-allowed outline-none! focus:ring-2 focus:ring-accent/50"
               aria-label={
                 cooldownSec > 0
                   ? `Refresh available in ${cooldownSec} seconds`
@@ -528,7 +528,7 @@ export const NanoGPTAccountOverview: React.FC<NanoGPTAccountOverviewProps> = ({
                   </>
                 ) : showContent && balanceError ? (
                   <div className="flex items-start gap-1.5 text-xs text-fg-muted">
-                    <AlertCircle className="w-3.5 h-3.5 text-amber-500 shrink-0 mt-0.5" />
+                    <AlertCircle className="w-3.5 h-3.5 text-warning shrink-0 mt-0.5" />
                     <span>{balanceError}</span>
                   </div>
                 ) : showContent ? (
@@ -586,7 +586,7 @@ export const NanoGPTAccountOverview: React.FC<NanoGPTAccountOverviewProps> = ({
                   </>
                 ) : showContent && usageError ? (
                   <div className="flex items-start gap-1.5 text-xs text-fg-muted">
-                    <AlertCircle className="w-3.5 h-3.5 text-amber-500 shrink-0 mt-0.5" />
+                    <AlertCircle className="w-3.5 h-3.5 text-warning shrink-0 mt-0.5" />
                     <span>{usageError}</span>
                   </div>
                 ) : showContent ? (

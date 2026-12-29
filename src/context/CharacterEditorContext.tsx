@@ -3,17 +3,15 @@
  * @module context/CharacterEditorContext
  */
 
-import React, { useState, useCallback, useEffect, useMemo, useRef } from 'react';
+import React, { useState, useCallback, useEffect, useLayoutEffect, useRef } from 'react';
 import type { Character, CharacterBook, CharacterSection, SnapshotMetadata, SnapshotDiffEntry, CustomContextMeta, UpdateCharacterInput } from '../db/characterTypes';
 import type {
   SamplerSettings,
   AIConfig,
   PromptSettings,
-  PromptModelBinding,
   PromptModelMap,
   MacroHighlightSettings,
   RoleplayHighlightSettings,
-  AgentSkill,
   SpellcheckSettings,
   ToolbarConfig,
 } from '../db/characterTypes';
@@ -23,8 +21,6 @@ import {
   CHARACTER_SECTIONS,
   DEFAULT_SPELLCHECK_SETTINGS,
   DEFAULT_MARKDOWN_IMAGE_OPEN_LINKS,
-  DEFAULT_REQUIRE_AGENT_REVIEW,
-  DEFAULT_AGENT_KEEP_EDITS,
   DEFAULT_CREATOR_NOTES_REMOTE_WARNING,
   DEFAULT_MACRO_AUTO_CONVERT,
   EMPTY_CUSTOM_CONTEXT_META,
@@ -32,8 +28,7 @@ import {
   normalizeMacroHighlight,
   normalizeRoleplayHighlight,
 } from '../db/characterTypes';
-import { activeAgentSkills } from '../services/agentSkills';
-import { applyModelBinding, normalizePromptModelMap } from '../services/resolveOperationConfig';
+import { normalizePromptModelMap } from '../services/resolveOperationConfig';
 import { applyMacroHighlightColors } from '../editor/extensions/macroHighlight';
 import { setMacroAutoConvert } from '../editor/extensions/characterMacroHelper';
 import type { SectionMeta } from '../db/characterTypes';
@@ -47,9 +42,12 @@ import {
   formatCustomContextChunk,
 } from '../services/CustomContextService';
 import { loadSnapshotDiff, openHistoryAfterFlush } from '../services/historyLifecycle';
+import { flushLorebookDraft } from '../components/editor/lorebook/draftFlush';
+import { carryIntoCardSave, queueSave, registerEditor } from '../services/itemSaves';
 import { lorebookAttachmentService } from '../services/LorebookAttachmentService';
 import { generateThumbnail } from '../utils/thumbnail';
 import { registerPendingSaveDiscard } from '../utils/characterPendingSaveDiscard';
+import { recallEditorSection, rememberEditorSection } from '../utils/editorSection';
 import { registerPageHideFlush } from '../utils/pageHideFlush';
 import { clearCardSyncPending, markCardSyncPending } from '../utils/pendingLinkedSync';
 import { characterDb, mergeCharacterUpdate, mergeSpecField } from '../db/CharacterDatabase';
@@ -62,6 +60,7 @@ const CENTRAL_SAVE_DEBOUNCE_MS = 500;
  */
 interface CharacterEditorProviderProps {
   children: React.ReactNode;
+  restoreSection?: boolean;
 }
 
 /**
@@ -76,7 +75,7 @@ interface CharacterEditorProviderProps {
  * @param props - Component props
  * @returns React element
  */
-export default function CharacterEditorProvider({ children }: CharacterEditorProviderProps): React.ReactElement {
+export default function CharacterEditorProvider({ children, restoreSection }: CharacterEditorProviderProps): React.ReactElement {
   const {
     currentCharacter,
     updateCharacter: updateCharacterBase,
@@ -85,7 +84,13 @@ export default function CharacterEditorProvider({ children }: CharacterEditorPro
   } = useCharacterContext();
   const currentCharacterId = currentCharacter?.id ?? null;
   
-  const [activeSection, setActiveSection] = useState<CharacterSection>('name');
+  const [activeSection, setActiveSection] = useState<CharacterSection>(
+    () => (restoreSection && currentCharacterId && recallEditorSection(currentCharacterId)) || 'name',
+  );
+
+  useEffect(() => {
+    if (currentCharacterId) rememberEditorSection(currentCharacterId, activeSection);
+  }, [currentCharacterId, activeSection]);
   const [isDirty, setIsDirty] = useState(false);
   const [saveStatus, setSaveStatus] = useState<SaveStatus>('saved');
   const [fontSize, setFontSizeState] = useState(16);
@@ -95,15 +100,6 @@ export default function CharacterEditorProvider({ children }: CharacterEditorPro
   const [markdownImageOpenLinks, setMarkdownImageOpenLinks] = useState(DEFAULT_MARKDOWN_IMAGE_OPEN_LINKS);
   const [defaultChatPanel, setDefaultChatPanel] = useState(() =>
     normalizeDefaultChatPanel(settings?.ui.defaultChatPanel),
-  );
-  const [requireAgentReview, setRequireAgentReview] = useState(
-    () => settings?.ui.requireAgentReview ?? DEFAULT_REQUIRE_AGENT_REVIEW,
-  );
-  const [agentKeepEdits, setAgentKeepEdits] = useState(
-    () => settings?.ui.agentKeepEdits ?? DEFAULT_AGENT_KEEP_EDITS,
-  );
-  const [agentSkills, setAgentSkills] = useState<readonly AgentSkill[]>(
-    () => activeAgentSkills(settings),
   );
   const [creatorNotesRemoteWarning, setCreatorNotesRemoteWarning] = useState(
     () => settings?.ui.creatorNotesRemoteWarning ?? DEFAULT_CREATOR_NOTES_REMOTE_WARNING,
@@ -128,7 +124,6 @@ export default function CharacterEditorProvider({ children }: CharacterEditorPro
   const [promptSettings, setPromptSettings] = useState<PromptSettings>(DEFAULT_SETTINGS.prompts);
   const [promptModels, setPromptModels] = useState<PromptModelMap>({});
   const [toolbarConfig, setToolbarConfig] = useState<ToolbarConfig>(DEFAULT_SETTINGS.toolbar);
-  const [agentModel, setAgentModel] = useState<PromptModelBinding | undefined>(undefined);
   const [isHistoryOpen, setIsHistoryOpen] = useState(false);
   const [isOpeningHistory, setIsOpeningHistory] = useState(false);
   const isOpeningHistoryRef = useRef(false);
@@ -158,18 +153,21 @@ export default function CharacterEditorProvider({ children }: CharacterEditorPro
   const currentCharacterRef = useRef<Character | null>(currentCharacter);
   const selectedTextRef = useRef(selectedText);
   const isHistoryOpenRef = useRef(isHistoryOpen);
-  // The lorebook as of the last queued sync, so each save is compared with the one before it in save order.
+  /** The version on screen, which lags behind `currentCharacterRef` right after a background save. */
+  const shownAtRef = useRef(currentCharacter?.updatedAt);
+  const updateCharacterPendingShownAtRef = useRef<Map<string, string | undefined>>(new Map());
   const linkedBookSyncRef = useRef<{
     characterId: string;
-    book: CharacterBook | undefined;
-    /** The lorebook as of the last finished sync, and how many syncs are still queued. */
+    /** The lorebook as last saved, and as of the last finished sync. */
+    latest: CharacterBook | undefined;
     synced: CharacterBook | undefined;
     pending: number;
     queue: Promise<void>;
   } | null>(null);
 
-  useEffect(() => {
+  useLayoutEffect(() => {
     currentCharacterRef.current = currentCharacter;
+    shownAtRef.current = currentCharacter?.updatedAt;
   }, [currentCharacter]);
 
   useEffect(() => {
@@ -237,41 +235,38 @@ export default function CharacterEditorProvider({ children }: CharacterEditorPro
     setSaveStatus('saved');
   }, []);
 
+  // Compares with what is saved now rather than with one save, so running it late or twice is harmless.
+  const syncLinkedBook = useCallback(async (state: NonNullable<typeof linkedBookSyncRef.current>): Promise<void> => {
+    const next = state.latest;
+    try {
+      await lorebookAttachmentService.syncSavedEmbedded(state.characterId, state.synced, next);
+      state.synced = next;
+    } catch (error) {
+      console.error('Failed to sync the lorebook to the linked vault book:', error);
+    }
+  }, []);
+
   const saveCharacter = useCallback(async (
     characterId: string,
     input: UpdateCharacterInput,
+    shownAt = shownAtRef.current,
   ): Promise<Character> => {
-    const before = currentCharacterRef.current;
-    const saved = await updateCharacterBase(characterId, input);
-
     let sync = linkedBookSyncRef.current;
     if (!sync || sync.characterId !== characterId) {
-      sync = {
-        characterId,
-        book: before?.id === characterId ? before.data.characterBook : undefined,
-        synced: before?.id === characterId ? before.data.characterBook : undefined,
-        pending: 0,
-        queue: Promise.resolve(),
-      };
+      const before = currentCharacterRef.current;
+      const book = before?.id === characterId ? before.data.characterBook : undefined;
+      sync = { characterId, latest: book, synced: book, pending: 0, queue: Promise.resolve() };
       linkedBookSyncRef.current = sync;
     }
     const state = sync;
-    const next = saved.data.characterBook;
+    const saved = await updateCharacterBase(characterId, input, shownAt);
+    state.latest = saved.data.characterBook;
     state.pending += 1;
-    state.queue = state.queue.then(async () => {
-      const previous = state.book;
-      state.book = next;
-      try {
-        await lorebookAttachmentService.syncSavedEmbedded(characterId, previous, next);
-        state.synced = next;
-      } catch (error) {
-        console.error('Failed to sync the lorebook to the linked vault book:', error);
-      } finally {
-        state.pending -= 1;
-      }
+    state.queue = queueSave(() => syncLinkedBook(state)).finally(() => {
+      state.pending -= 1;
     });
     return saved;
-  }, [updateCharacterBase]);
+  }, [syncLinkedBook, updateCharacterBase]);
 
   const commitQueuedCharacterUpdate = useCallback(async (requestKey: string, characterId: string): Promise<Character | null> => {
     const queuedInput = updateCharacterPendingInputRef.current.get(requestKey);
@@ -284,6 +279,7 @@ export default function CharacterEditorProvider({ children }: CharacterEditorPro
     // Edits queued during the write keep their own entry, timer, and resolvers.
     const currentResolvers = updateCharacterPendingResolversRef.current.get(requestKey);
     updateCharacterPendingResolversRef.current.delete(requestKey);
+    const shownAt = updateCharacterPendingShownAtRef.current.get(requestKey);
     const clearCommittedInput = () => {
       if (updateCharacterPendingInputRef.current.get(requestKey) === queuedInput) {
         updateCharacterPendingInputRef.current.delete(requestKey);
@@ -291,7 +287,7 @@ export default function CharacterEditorProvider({ children }: CharacterEditorPro
     };
 
     try {
-      const updated = await saveCharacter(characterId, queuedInput);
+      const updated = await saveCharacter(characterId, queuedInput, shownAt);
       clearCommittedInput();
 
       if (updateCharacterRequestVersionRef.current.get(requestKey) === nextVersion) {
@@ -359,7 +355,8 @@ export default function CharacterEditorProvider({ children }: CharacterEditorPro
     }
   }, [settleSaveStatus, updateSpecFieldBase]);
 
-  const flushPendingSaves = useCallback(async (): Promise<Character | null> => {
+  /** Without waiting for linked lorebooks, so a task in the save queue can use it. */
+  const commitPendingSaves = useCallback(async (): Promise<Character | null> => {
     const character = currentCharacterRef.current;
     if (!character) {
       return null;
@@ -386,15 +383,47 @@ export default function CharacterEditorProvider({ children }: CharacterEditorPro
       updates.push(commitQueuedSpecFieldUpdate(requestKey, characterId, field));
     }
 
-    if (updates.length === 0) {
-      await linkedBookSyncRef.current?.queue;
-      return character;
-    }
-
+    if (updates.length === 0) return character;
     const results = await Promise.all(updates);
-    await linkedBookSyncRef.current?.queue;
     return results.filter((result): result is Character => result !== null).at(-1) ?? character;
   }, [commitQueuedCharacterUpdate, commitQueuedSpecFieldUpdate]);
+
+  const flushPendingSaves = useCallback(async (): Promise<Character | null> => {
+    const saved = await commitPendingSaves();
+    await linkedBookSyncRef.current?.queue;
+    return saved;
+  }, [commitPendingSaves]);
+
+  useEffect(() => {
+    if (!currentCharacterId) return;
+    const ownSync = () => (linkedBookSyncRef.current?.characterId === currentCharacterId ? linkedBookSyncRef.current : null);
+    return registerEditor({
+      type: 'character',
+      id: currentCharacterId,
+      flush: async () => {
+        flushLorebookDraft();
+        await commitPendingSaves();
+      },
+      syncLinks: async () => {
+        const sync = ownSync();
+        if (sync?.pending) await syncLinkedBook(sync);
+      },
+      onSaved: (saved) => {
+        if (saved.type !== 'character' || currentCharacterRef.current?.id !== saved.item.id) return;
+        currentCharacterRef.current = saved.item;
+        const sync = ownSync();
+        if (sync) sync.latest = saved.item.data.characterBook;
+      },
+      syncedBook: () => {
+        const sync = ownSync();
+        return sync ? sync.synced : currentCharacterRef.current?.data.characterBook;
+      },
+      onBookSynced: (book) => {
+        const sync = ownSync();
+        if (sync) sync.synced = book;
+      },
+    });
+  }, [commitPendingSaves, currentCharacterId, syncLinkedBook]);
 
   const discardPendingSaves = useCallback((characterId: string): void => {
     const prefix = `${characterId}:`;
@@ -427,7 +456,10 @@ export default function CharacterEditorProvider({ children }: CharacterEditorPro
     const updatedAt = new Date().toISOString();
     let next = character;
     const queuedInput = updateCharacterPendingInputRef.current.get(`${prefix}updateCharacter`);
-    if (queuedInput) next = mergeCharacterUpdate(next, queuedInput, updatedAt);
+    if (queuedInput) {
+      const shownAt = updateCharacterPendingShownAtRef.current.get(`${prefix}updateCharacter`);
+      next = mergeCharacterUpdate(next, carryIntoCardSave(character.id, queuedInput, shownAt), updatedAt);
+    }
     for (const [requestKey, { value }] of specPendingValueRef.current) {
       if (!requestKey.startsWith(prefix)) continue;
       const field = requestKey.slice(prefix.length) as keyof Character['data']['spec'];
@@ -455,7 +487,7 @@ export default function CharacterEditorProvider({ children }: CharacterEditorPro
     void flushPendingSaves().then(() => {
       const sync = linkedBookSyncRef.current;
       // A failed push is swallowed by the queue, so only a finished one may clear the mark.
-      if (markedId && sync?.characterId === markedId && sync.pending === 0 && sync.synced === sync.book) {
+      if (markedId && sync?.characterId === markedId && sync.pending === 0 && sync.synced === sync.latest) {
         clearCardSyncPending(markedId);
       }
     });
@@ -491,13 +523,12 @@ export default function CharacterEditorProvider({ children }: CharacterEditorPro
   // Function to reload settings from database
   const reloadSettings = useCallback(async () => {
     try {
-      const [config, sampler, prompts, models, toolbar, agentBinding, settings, secOrder, secHidden, spell, contextIds] = await Promise.all([
+      const [config, sampler, prompts, models, toolbar, settings, secOrder, secHidden, spell, contextIds] = await Promise.all([
         characterSettingsService.getAISettings(),
         characterSettingsService.getSamplerSettings(),
         characterSettingsService.getPromptSettings(),
         characterSettingsService.getPromptModels(),
         characterSettingsService.getToolbarConfig(),
-        characterSettingsService.getAgentModel(),
         characterSettingsService.getSettings(),
         characterSettingsService.getSectionOrder(),
         characterSettingsService.getHiddenSections(),
@@ -509,7 +540,6 @@ export default function CharacterEditorProvider({ children }: CharacterEditorPro
       setPromptSettings(prompts);
       setPromptModels(models);
       setToolbarConfig(toolbar);
-      setAgentModel(agentBinding);
       setFontSizeState(settings.ui.editorFontSize);
       setSectionOrder(secOrder);
       setHiddenSections(secHidden);
@@ -518,9 +548,6 @@ export default function CharacterEditorProvider({ children }: CharacterEditorPro
         settings.ui.markdownImageOpenLinks ?? DEFAULT_MARKDOWN_IMAGE_OPEN_LINKS,
       );
       setDefaultChatPanel(normalizeDefaultChatPanel(settings.ui.defaultChatPanel));
-      setRequireAgentReview(settings.ui.requireAgentReview ?? DEFAULT_REQUIRE_AGENT_REVIEW);
-      setAgentKeepEdits(settings.ui.agentKeepEdits ?? DEFAULT_AGENT_KEEP_EDITS);
-      setAgentSkills(activeAgentSkills(settings));
       setCreatorNotesRemoteWarning(
         settings.ui.creatorNotesRemoteWarning ?? DEFAULT_CREATOR_NOTES_REMOTE_WARNING,
       );
@@ -617,7 +644,10 @@ export default function CharacterEditorProvider({ children }: CharacterEditorPro
   /**
    * Update the character
    */
-  const updateCharacter = useCallback(async (input: Partial<Character>): Promise<Character> => {
+  const updateCharacter = useCallback(async (
+    input: Partial<Character>,
+    shownAt = shownAtRef.current,
+  ): Promise<Character> => {
     const character = currentCharacterRef.current;
     if (!character) {
       throw new Error('No character is currently open');
@@ -635,6 +665,7 @@ export default function CharacterEditorProvider({ children }: CharacterEditorPro
       data: input.data ?? previousInput?.data,
     };
     updateCharacterPendingInputRef.current.set(requestKey, nextInput);
+    if (input.data) updateCharacterPendingShownAtRef.current.set(requestKey, shownAt);
 
     if (updateCharacterSaveTimerRef.current.has(requestKey)) {
       window.clearTimeout(updateCharacterSaveTimerRef.current.get(requestKey));
@@ -866,11 +897,6 @@ export default function CharacterEditorProvider({ children }: CharacterEditorPro
     setPromptModels(normalized);
     void characterSettingsService.savePromptModels(normalized);
   }, []);
-
-  const agentAiConfig = useMemo(
-    () => applyModelBinding(aiConfig, agentModel),
-    [aiConfig, agentModel],
-  );
 
   const createManualSnapshot = useCallback(async (): Promise<ManualSnapshotResult> => {
     const character = currentCharacterRef.current;
@@ -1339,8 +1365,6 @@ export default function CharacterEditorProvider({ children }: CharacterEditorPro
     promptSettings,
     promptModels,
     toolbarConfig,
-    agentModel,
-    agentAiConfig,
     isHistoryOpen,
     isOpeningHistory,
     snapshotMetadata,
@@ -1351,9 +1375,6 @@ export default function CharacterEditorProvider({ children }: CharacterEditorPro
     spellcheck,
     markdownImageOpenLinks,
     defaultChatPanel,
-    requireAgentReview,
-    agentKeepEdits,
-    agentSkills,
     creatorNotesRemoteWarning,
     roleplayHighlight,
     macroHighlight,

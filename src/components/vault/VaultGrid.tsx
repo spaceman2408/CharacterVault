@@ -12,7 +12,11 @@ export interface VaultGridProps<T extends { id: string }> {
   safeCurrentPage: number;
   totalPages: number;
   onPageChange: (page: number | ((prev: number) => number)) => void;
-  gridClassName: string;
+  gridClassName?: string;
+  /** Extra card shown before the items. Not counted. */
+  leadingCard?: React.ReactNode;
+  /** Sits beside `leadingCard` in an empty library, replacing the empty message. */
+  emptyCard?: React.ReactNode;
   renderItem: (item: T) => React.ReactNode;
   renderSkeleton: (index: number) => React.ReactNode;
   emptyIcon: React.ReactNode;
@@ -31,7 +35,9 @@ export function VaultGrid<T extends { id: string }>({
   safeCurrentPage,
   totalPages,
   onPageChange,
-  gridClassName,
+  gridClassName = 'grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-3 sm:gap-5 md:gap-6',
+  leadingCard,
+  emptyCard,
   renderItem,
   renderSkeleton,
   emptyIcon,
@@ -42,6 +48,15 @@ export function VaultGrid<T extends { id: string }>({
     return (
       <div className={gridClassName}>
         {[...Array(pageSize)].map((_, i) => renderSkeleton(i))}
+      </div>
+    );
+  }
+
+  if (sortedItems.length === 0 && leadingCard && emptyCard) {
+    return (
+      <div className="mx-auto grid max-w-xl grid-cols-2 gap-3 py-6 sm:gap-6">
+        {leadingCard}
+        {emptyCard}
       </div>
     );
   }
@@ -134,6 +149,7 @@ export function VaultGrid<T extends { id: string }>({
         </div>
       )}
       <div className={gridClassName}>
+        {leadingCard}
         {visibleItems.map((item) => renderItem(item))}
       </div>
 

@@ -1,14 +1,32 @@
 # Creating & Editing Characters
 
-Character Vault provides three ways to add characters: generate them with AI, build them manually in the tabbed editor, or import an existing card.
+## First steps
 
-## Creating a New Character
+The first time you open the app, a short welcome tour shows you around and ends with three ways to start: import a card, create one, or connect SillyTavern. To see it again, click **Replay tour** in the header (on a phone, it's under **More actions**).
 
-### Option 1: AI Creation Studio
+You can write cards without any AI. To use Chat, Orion, Vega, or the Creation Studio, [set up an AI provider](/configuration/ai-setup) first.
 
-Generate a complete character card from scratch using AI:
+## Add a character
 
-1. Click the **AI Create** button (sparkles icon) in the vault header.
+### Import a card
+
+Click **Import** in the library header, or drag PNG or JSON cards onto the library. You can bring in many at once. See [Import & Export](/features/import-export).
+
+### Create one
+
+1. Click the **Create** button in the library header.
+2. Type a name in the **Character name...** box.
+3. Click **Create**.
+
+Your new character opens in the editor, ready to fill in. On the **Lorebooks** and **Personas** tabs, the button reads **New Lorebook** or **New Persona**.
+
+### Bring them from SillyTavern
+
+Click **Companion** at the top of your library and follow the steps to pair the two apps. After that you can send characters, personas, and lorebooks both ways. See [SillyTavern Companion](/features/companion).
+
+### Generate one with AI
+
+1. Click **AI Create** (sparkles icon) in the library header.
 2. Choose your input mode:
    - **Write** — Describe your character concept in free-form text
    - **Tags** — Select from curated tags (Generation, Identity, Personality, Role, Genre, Tone, Appearance, Dynamic, Kink & Fetish). To hide Kink & Fetish, turn on **Settings → Creation Studio → Hide NSFW tags**.
@@ -19,20 +37,6 @@ Generate a complete character card from scratch using AI:
 The AI always writes a name and description. First message and example dialogue run unless you turn them off in **Settings → Creation Studio**.
 
 [Learn more about AI Creation Studio →](/features/ai-creation-studio)
-
-### Option 2: Manual Creation
-
-Build a character from scratch in the editor:
-
-1. Click the **Create** button in the top right of the character library.
-2. Type a name in the **Character name...** box.
-3. Click **Create**.
-
-Your new character opens in the workspace immediately, ready for editing. On the **Lorebooks** tab, the same button reads **New Lorebook**.
-
-### Option 3: Import an Existing Card
-
-Click **Import** in the library header, or drag a PNG or JSON card onto the library. See [Import & Export](/features/import-export).
 
 ## The Tabbed Editor
 
@@ -120,10 +124,11 @@ The Creator Notes tab supports **HTML and CSS** with a sandboxed live preview �
 
 ## Next Steps
 
+- [Chat with your character](/features/chat)
 - [Lorebook editor deep dive](/features/lorebook-editor)
 - [Lorebook Vault](/features/lorebook-vault)
 - [Creator Notes preview](/features/creator-notes)
 - [Use the AI assistant to brainstorm content](/features/ai-assistant)
-- [Ask the Agent to write the card](/features/ai-agent)
+- [Ask Vega to write the card](/features/ai-agent)
 - [Import existing character cards](/features/import-export)
 - [Learn about snapshot history and rollback](/features/snapshots-history)

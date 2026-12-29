@@ -1,10 +1,15 @@
 import React, { useState } from 'react';
 import { Book, Plus } from 'lucide-react';
 import type { CharacterListItem, LorebookListItem } from '../../db/characterTypes';
+import { useTavernLorebooks } from '../../hooks/useTavernLorebooks';
+import { lorebookService } from '../../services/LorebookService';
 import { showEphemeralToast } from '../../utils/ephemeralToast';
 import type { VaultLibrary } from './useVaultLibrary';
 import { VaultLibraryView, type VaultItemActions } from './VaultLibraryView';
-import { LorebookCard, LorebookCardSkeleton } from './LorebookCard';
+import { LorebookCard } from './LorebookCard';
+import { LorebookCover } from './LorebookCover';
+import { TavernImportButton } from './TavernImportButton';
+import { VaultCardSkeleton } from './VaultCardSkeleton';
 
 export interface LorebookVaultViewProps {
   items: LorebookListItem[];
@@ -27,6 +32,7 @@ export function LorebookVaultView({
   onExport,
   onRequestCreate,
 }: LorebookVaultViewProps): React.ReactElement {
+  const tavern = useTavernLorebooks();
   const [exportingId, setExportingId] = useState<string | null>(null);
 
   const handleExport = async (id: string) => {
@@ -43,15 +49,16 @@ export function LorebookVaultView({
   };
 
   return (
+    <>
     <VaultLibraryView
       noun={['lorebook', 'lorebooks']}
       items={items}
       library={library}
       isLoading={isLoading}
+      beforeToolbar={tavern.connected && <TavernImportButton onClick={tavern.openImport} />}
       actions={actions}
       deleteMessage="Snapshots and chats are deleted too, and linked characters lose it."
-      gridClassName="grid grid-cols-1 gap-3 sm:grid-cols-2 sm:gap-5 lg:grid-cols-3 md:gap-6"
-      renderSkeleton={(i) => <LorebookCardSkeleton key={i} />}
+      renderSkeleton={(i) => <VaultCardSkeleton key={i} />}
       emptyIcon={<Book className="w-10 h-10 text-fg-subtle" />}
       emptyMessage="Create a standalone world info book or import a SillyTavern lorebook JSON. Books are not tied to a character unless you attach them later."
       emptyAction={
@@ -64,11 +71,7 @@ export function LorebookVaultView({
           New Lorebook
         </button>
       }
-      renderAvatar={() => (
-        <div className="flex items-center justify-center w-full h-full text-accent">
-          <Book className="w-4 h-4" />
-        </div>
-      )}
+      renderAvatar={(item) => <LorebookCover id={item.id} small />}
       renderCard={(item, context) => (
         <LorebookCard
           key={item.id}
@@ -79,8 +82,12 @@ export function LorebookVaultView({
           onOpenCharacter={onOpenCharacter}
           onExport={(id) => void handleExport(id)}
           isExporting={exportingId === item.id}
+          onSend={tavern.connected ? (id) => tavern.send(id, () => lorebookService.get(id)) : undefined}
+          isSending={tavern.sendingId === item.id}
         />
       )}
     />
+    {tavern.dialogs}
+    </>
   );
 }

@@ -7,10 +7,10 @@ import {
   ListChecks,
   Plus,
   RotateCcw,
-  ScrollText,
   Trash2,
   Upload,
 } from 'lucide-react';
+import { PersonaAgentPreferences } from '../components/PersonaAgentPreferences';
 import type { AgentSkill } from '../../../db/characterTypes';
 import { DEFAULT_AGENT_SKILLS } from '../../../db/characterTypes';
 import {
@@ -32,11 +32,13 @@ import {
 import { estimateTokens } from '../../../services/AIService';
 import { ConfirmDialog } from '../../ui/ConfirmDialog';
 import { AgentToolGlossary } from '../components/AgentToolGlossary';
-import { SettingsCard } from '../components/SettingsCard';
+import { SettingsGroup } from '../components/SettingsGroup';
+import { SettingsRow } from '../components/SettingsRow';
 import type { SettingsTabProps } from '../types';
+import { AGENT_NAME } from '../../../utils/agentName';
 
 const INPUT_CLASS =
-  'w-full px-3 py-2 border border-border-strong rounded-lg bg-surface text-fg text-sm placeholder:text-fg-subtle focus:outline-none focus:ring-2 focus:ring-accent/50';
+  'w-full px-3 py-2 border border-border-strong rounded-lg bg-surface text-fg text-sm placeholder:text-fg-subtle outline-none! focus:ring-2 focus:ring-accent/50';
 
 const LABEL_CLASS = 'text-[11px] font-semibold uppercase tracking-wider text-fg-subtle';
 
@@ -52,7 +54,7 @@ function SkillSwitch({ on, label, onToggle }: { on: boolean; label: string; onTo
       aria-checked={on}
       aria-label={label}
       onClick={onToggle}
-      className={`relative h-5 w-9 shrink-0 rounded-full transition-colors ${on ? 'bg-accent' : 'bg-border-strong'}`}
+      className={`relative h-5 w-9 shrink-0 rounded-full transition-colors max-md:before:absolute max-md:before:-inset-3 max-md:before:content-[''] ${on ? 'bg-accent' : 'bg-border-strong'}`}
     >
       <span
         className={`absolute left-0.5 top-0.5 h-4 w-4 rounded-full bg-surface shadow-sm transition-transform ${
@@ -123,7 +125,7 @@ function GrowingTextarea({
 }
 
 const ACTION_BTN_CLASS =
-  'inline-flex items-center gap-1 rounded-lg border border-border px-2.5 py-1 text-xs font-medium text-fg-muted transition-colors hover:bg-hover hover:text-fg disabled:cursor-not-allowed disabled:opacity-50';
+  'inline-flex items-center gap-1 rounded-lg border border-border px-2.5 py-1 text-xs font-medium text-fg-muted transition-colors hover:bg-hover hover:text-fg disabled:cursor-not-allowed disabled:opacity-50 max-md:min-h-11';
 
 function formatImportToast(added: readonly AgentSkill[], replaced: readonly AgentSkill[]): string {
   if (added.length === 1 && replaced.length === 0) return `Imported "${added[0].name}".`;
@@ -308,25 +310,28 @@ export const SkillsTab: React.FC<SettingsTabProps> = ({ draft, setDraft, addToas
   const pendingReset = skills.find((skill) => skill.id === pendingResetId);
 
   return (
-    <div className="space-y-4">
-      <SettingsCard>
-        <div className="mb-1 flex items-center gap-2">
-          <ScrollText className="h-4 w-4 text-fg-muted" aria-hidden />
-          <h3 className="text-sm font-semibold text-fg">Agent skills</h3>
+    <div className="space-y-6">
+      <PersonaAgentPreferences draft={draft} setDraft={setDraft} onEdit={id => {
+        setSelectMode(false);
+        openSkill(id);
+        requestAnimationFrame(() => {
+          const editor = document.getElementById('agent-skill-editor');
+          editor?.scrollIntoView?.({ block: 'start' });
+          editor?.querySelector('textarea')?.focus({ preventScroll: true });
+        });
+      }} />
+      <SettingsGroup id="agent-skills" title="Skills">
+        <SettingsRow
+          id="agent-skills-on"
+          label="Use skills"
+          description={`${AGENT_NAME} loads a skill when a request matches its “when to use” line. Type @ and a skill name to use one directly.`}
+        >
           <SkillSwitch
             on={skillsOn}
             label="Use skills"
             onToggle={() => setDraft((prev) => ({ ...prev, agentSkillsEnabled: !prev.agentSkillsEnabled }))}
           />
-          <button type="button" onClick={addSkill} className={`ml-auto ${ACTION_BTN_CLASS}`}>
-            <Plus className="h-3.5 w-3.5" aria-hidden />
-            New
-          </button>
-        </div>
-        <p className="mb-3 text-xs text-fg-muted">
-          The Agent loads a skill when your request matches its &quot;when to use&quot; line. Type @
-          and a skill name in the Agent chat to use one directly.
-        </p>
+        </SettingsRow>
 
         <input
           ref={fileRef}
@@ -334,7 +339,7 @@ export const SkillsTab: React.FC<SettingsTabProps> = ({ draft, setDraft, addToas
           accept=".json,.md,application/json,text/markdown"
           multiple
           className="hidden"
-          aria-label="Import agent skills"
+          aria-label="Import skills"
           onChange={(e) => {
             if (e.target.files && e.target.files.length > 0) {
               void handleImportFiles(e.target.files);
@@ -343,7 +348,7 @@ export const SkillsTab: React.FC<SettingsTabProps> = ({ draft, setDraft, addToas
         />
 
         {selectMode ? (
-          <div className="mb-3 flex flex-wrap items-center gap-2 rounded-lg border border-border bg-muted/40 px-3 py-2">
+          <div className="flex flex-wrap items-center gap-2 bg-muted/40 px-4 py-2.5">
             <span className="text-xs font-medium text-fg">
               {selectedExportable.length} selected
             </span>
@@ -395,7 +400,11 @@ export const SkillsTab: React.FC<SettingsTabProps> = ({ draft, setDraft, addToas
             </button>
           </div>
         ) : (
-          <div className="mb-3 flex flex-wrap items-center gap-2">
+          <div className="flex flex-wrap items-center gap-2 px-4 py-2.5">
+            <button type="button" onClick={addSkill} className={ACTION_BTN_CLASS}>
+              <Plus className="h-3.5 w-3.5" aria-hidden />
+              New
+            </button>
             <button
               type="button"
               onClick={() => fileRef.current?.click()}
@@ -426,7 +435,7 @@ export const SkillsTab: React.FC<SettingsTabProps> = ({ draft, setDraft, addToas
         )}
 
         {importError && (
-          <p role="alert" className="mb-3 flex items-start gap-2 text-xs leading-relaxed text-danger">
+          <p role="alert" className="flex items-start gap-2 px-4 py-2.5 text-xs leading-relaxed text-danger">
             <AlertCircle className="mt-0.5 h-3.5 w-3.5 shrink-0" aria-hidden />
             {importError}
           </p>
@@ -434,11 +443,11 @@ export const SkillsTab: React.FC<SettingsTabProps> = ({ draft, setDraft, addToas
 
         <div className={skillsOn ? '' : 'opacity-50'}>
           {skills.length === 0 ? (
-            <p className="rounded-lg border border-dashed border-border px-3 py-4 text-center text-sm text-fg-muted">
-              No skills. Add one to give the Agent instructions for a kind of task.
+            <p className="px-4 py-4 text-center text-sm text-fg-muted">
+              No skills. Add one to give {AGENT_NAME} instructions for a kind of task.
             </p>
           ) : (
-            <ul className="divide-y divide-border rounded-lg border border-border">
+            <ul id="agent-skills-list" className="scroll-mt-4 divide-y divide-border">
               {skills.map((skill) => {
                 const on = skill.enabled !== false;
                 const isOpen = !selectMode && openId === skill.id;
@@ -451,7 +460,7 @@ export const SkillsTab: React.FC<SettingsTabProps> = ({ draft, setDraft, addToas
                 if (selectMode) {
                   const checked = canExport && selectedIds.has(skill.id);
                   return (
-                    <li key={skill.id} className="px-3 py-2.5">
+                    <li key={skill.id} className="px-4 py-2.5">
                       <label
                         className={`flex items-center gap-3 ${
                           canExport ? 'cursor-pointer' : 'cursor-not-allowed opacity-50'
@@ -485,13 +494,13 @@ export const SkillsTab: React.FC<SettingsTabProps> = ({ draft, setDraft, addToas
 
                 if (!isOpen) {
                   return (
-                    <li key={skill.id} className="flex items-center gap-3 px-3 py-2.5">
+                    <li key={skill.id} className="flex items-center gap-3 px-4 py-2.5">
                       <SkillSwitch on={on} label={`Use ${skillLabel(skill)}`} onToggle={() => toggleSkill(skill)} />
                       <button
                         type="button"
                         onClick={toggleOpen}
                         aria-expanded={false}
-                        className="group flex min-w-0 flex-1 items-center gap-2 text-left"
+                        className="group flex min-w-0 flex-1 items-center gap-2 text-left max-md:min-h-11"
                       >
                         <span className="min-w-0 flex-1">
                           <span
@@ -515,8 +524,8 @@ export const SkillsTab: React.FC<SettingsTabProps> = ({ draft, setDraft, addToas
                 }
 
                 return (
-                  <li key={skill.id} className="bg-muted/40">
-                    <div className="flex items-center gap-3 px-3 pt-2.5 pb-2">
+                  <li key={skill.id} id="agent-skill-editor" className="scroll-mt-4 bg-muted/40">
+                    <div className="flex items-center gap-3 px-4 pt-2.5 pb-2">
                       <SkillSwitch on={on} label={`Use ${skillLabel(skill)}`} onToggle={() => toggleSkill(skill)} />
                       <input
                         value={skill.name}
@@ -538,7 +547,7 @@ export const SkillsTab: React.FC<SettingsTabProps> = ({ draft, setDraft, addToas
                         <ChevronUp className="h-4 w-4" aria-hidden />
                       </button>
                     </div>
-                    <div className="space-y-3 px-3 pb-3">
+                    <div className="space-y-3 px-4 pb-3">
                       <label className="flex flex-col gap-1">
                         <span className={LABEL_CLASS}>When to use</span>
                         <input
@@ -556,7 +565,7 @@ export const SkillsTab: React.FC<SettingsTabProps> = ({ draft, setDraft, addToas
                         <GrowingTextarea
                           value={skill.content}
                           onChange={(content) => patchSkill(skill.id, { content })}
-                          placeholder="Steps, rules, and examples the Agent should follow for this task."
+                          placeholder={`Steps, rules, and examples ${AGENT_NAME} should follow for this task.`}
                           ariaLabel="Instructions"
                         />
                       </div>
@@ -603,14 +612,14 @@ export const SkillsTab: React.FC<SettingsTabProps> = ({ draft, setDraft, addToas
             <button
               type="button"
               onClick={restoreDefaults}
-              className="mt-3 inline-flex items-center gap-1 text-xs font-medium text-fg-muted hover:text-fg"
+              className="flex w-full items-center gap-1 border-t border-border px-4 py-2.5 text-xs font-medium text-fg-muted hover:bg-hover hover:text-fg max-md:min-h-11"
             >
               <RotateCcw className="h-3.5 w-3.5" aria-hidden />
               Add back {missingDefaults.length === 1 ? '1 default skill' : `${missingDefaults.length} default skills`}
             </button>
           )}
         </div>
-      </SettingsCard>
+      </SettingsGroup>
 
       <AgentToolGlossary />
 

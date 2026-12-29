@@ -435,7 +435,7 @@ export function LorebookBulkEditor({
           onClick={onApply}
           disabled={changes.length === 0}
           className={`min-h-11 w-full rounded-xl px-4 text-sm font-semibold transition-opacity disabled:pointer-events-none disabled:opacity-40 touch-manipulation md:min-h-9 md:w-auto md:rounded-lg ${
-            applyArmed ? 'bg-warning text-fg-inverse' : 'bg-accent text-accent-fg hover:opacity-90'
+            applyArmed ? 'bg-warning text-warning-fg' : 'bg-accent text-accent-fg hover:opacity-90'
           }`}
         >
           {applyLabel}

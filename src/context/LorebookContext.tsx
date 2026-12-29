@@ -22,8 +22,8 @@ interface LorebookContextValue {
   openLorebook: (id: string) => Promise<void>;
   closeLorebook: () => void;
   deleteLorebook: (id: string) => Promise<void>;
-  updateLorebook: (id: string, input: UpdateVaultLorebookInput) => Promise<VaultLorebook>;
-  updateLorebookBook: (id: string, book: CharacterBook) => Promise<VaultLorebook>;
+  updateLorebook: (id: string, input: UpdateVaultLorebookInput, shownAt?: string) => Promise<VaultLorebook>;
+  updateLorebookBook: (id: string, book: CharacterBook, shownAt?: string) => Promise<VaultLorebook>;
   duplicateLorebook: (id: string, newName: string) => Promise<VaultLorebook>;
   refreshLorebooks: () => Promise<void>;
   importLorebookFile: (file: File) => Promise<VaultLorebook>;

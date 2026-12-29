@@ -243,4 +243,57 @@ describe('withTransientRetry', () => {
     expect(Date.now() - started).toBeLessThan(5000);
     expect(complete).toHaveBeenCalledTimes(1);
   });
+
+  it('waits for the return when the network fails while away', async () => {
+    let away = true;
+    const complete = vi.fn(async () => {
+      if (away) throw aiError('network');
+      return okResult();
+    });
+    const run = withTransientRetry(complete, {
+      shouldAbort: () => false, maxRetries: 1, baseDelayMs: 1, isAway: () => away,
+    })([]);
+    await vi.waitFor(() => expect(complete).toHaveBeenCalledTimes(2));
+    await new Promise((resolve) => setTimeout(resolve, 150));
+    expect(complete).toHaveBeenCalledTimes(2);
+    away = false;
+    expect(await run).toEqual(okResult());
+    expect(complete).toHaveBeenCalledTimes(3);
+  });
+
+  it('gives a full set of retries after the return', async () => {
+    let away = true;
+    const complete = vi.fn(async () => {
+      throw aiError('network');
+    });
+    const run = withTransientRetry(complete, {
+      shouldAbort: () => false, maxRetries: 2, baseDelayMs: 1, isAway: () => away, sleep: async () => undefined,
+    })([]);
+    await vi.waitFor(() => expect(complete).toHaveBeenCalledTimes(3));
+    away = false;
+    await expect(run).rejects.toMatchObject({ type: 'network' });
+    expect(complete).toHaveBeenCalledTimes(6);
+  });
+
+  it('can be stopped while it waits for the return', async () => {
+    let aborted = false;
+    const complete = vi.fn(async () => {
+      throw aiError('network');
+    });
+    const run = withTransientRetry(complete, {
+      shouldAbort: () => aborted, maxRetries: 0, isAway: () => true,
+    })([]);
+    aborted = true;
+    await expect(run).rejects.toThrow('Request was cancelled');
+  });
+
+  it('does not wait for the return on other failures', async () => {
+    const complete = vi.fn(async () => {
+      throw aiError('server');
+    });
+    await expect(withTransientRetry(complete, {
+      shouldAbort: () => false, maxRetries: 1, isAway: () => true, sleep: async () => undefined,
+    })([])).rejects.toMatchObject({ type: 'server' });
+    expect(complete).toHaveBeenCalledTimes(2);
+  });
 });

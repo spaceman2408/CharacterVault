@@ -3,7 +3,7 @@
 ## General
 
 ::: details What is Character Vault?
-Character Vault is a browser-based tool for creating, editing, and organizing roleplay character cards. It supports the V2/V3 character card specification and runs in your browser with no account. Your library is stored only in your browser. Nothing is uploaded unless you use optional AI features, which talk to the provider you configure. It is compatible with SillyTavern and similar tools.
+Character Vault is a browser-based tool for creating, editing, and organizing roleplay character cards. It supports the V2/V3 character card specification and runs in your browser with no account. Your library is stored only in your browser. Two optional features send data out: AI features talk to the provider you configure, and the [SillyTavern Companion](/features/companion) may pass encrypted transfers through a [relay](/privacy#companion). It is compatible with SillyTavern and similar tools.
 :::
 
 ::: details Do I need to install anything?
@@ -23,13 +23,13 @@ Yes. The shared editor runs a Hunspell-backed spellchecker (the same engine Libr
 
 The checker automatically skips code fences (`` ``` ``), inline `` `code` `` spans, `{{macro}}` placeholders, Markdown image constructs, URLs/emails, HTML tags, numeric tokens, and ALL-CAPS acronyms — so JSON in Extensions and macros in Greetings won't be wrongly flagged. Hyphenated compounds pass when each segment is a valid word.
 
-Toggle it on or off in **Settings → Character Workspace → Spellcheck**. The English dictionary is fetched once on first use and cached locally, so it works offline. Additional languages can be added by bundling new `.aff`/`.dic` pairs.
+Toggle it on or off in **Settings → Editor → Spellcheck**. The English dictionary is fetched once on first use and cached locally, so it works offline. Additional languages can be added by bundling new `.aff`/`.dic` pairs.
 
 [Learn more →](/features/editor#spellcheck)
 :::
 
 ::: details Can I open Markdown image links from the editor?
-Yes. Syntax like `![alt](https://…)` is always highlighted. Ctrl+click it (⌘+click on Mac, or tap on a touch screen) to open the URL. You’ll get a leave-app safety warning first. A plain click just places the cursor. Turn this off under **Settings → Character Workspace → Editor links → Open Markdown image links with Ctrl+click**.
+Yes. Syntax like `![alt](https://…)` is always highlighted. Ctrl+click it (⌘+click on Mac, or tap on a touch screen) to open the URL. You’ll get a leave-app safety warning first. A plain click just places the cursor. Turn this off under **Settings → Editor → Links and previews → Open Markdown image links with Ctrl+click**.
 
 [Learn more →](/features/editor#markdown-image-links)
 :::
@@ -38,11 +38,12 @@ Yes. Syntax like `![alt](https://…)` is always highlighted. Ctrl+click it (⌘
 You can:
 
 - **Edit every field** of a V2/V3 character card: description, personality, greetings, lorebook, creator notes, and extensions
-- **Keep standalone lorebooks** in a second vault library (World Info), with import/export, snapshots, and optional linking to characters (linked books stay in sync)
-- **Use AI to help you write** through Orion (chat), the **Agent** (writes the open card or lorebook, with an optional review diff), **AI Creation Studio** (generate a card from a concept or tags), and an AI toolbar with enhance, rephrase, shorten, fix, and other operations
+- **Keep standalone lorebooks** in their own library (World Info), with import/export, snapshots, and optional linking to characters (linked books stay in sync)
+- **Use AI to help you write** through Orion (chat), **Vega** (writes the open card, lorebook, or persona and can reach the rest of your vault, with an optional review), **AI Creation Studio** (generate a card from a concept or tags), and an AI toolbar with enhance, rephrase, shorten, fix, and other operations
+- **[Chat](/features/chat) with your characters** as any of your [personas](/features/personas)
 - **Save snapshots** at any point and roll back to previous versions, either the entire card or individual sections
 - **Import and export** PNG cards with embedded data and JSON files, compatible with SillyTavern, TavernAI, and other tools
-- **Back up the vault** as a ZIP of cards, lorebooks, and settings, and restore it later
+- **Back up the vault** as a ZIP of cards, lorebooks, personas, and settings, and restore it later
 - **Stay in control** with local IndexedDB storage, dark and light themes
 :::
 
@@ -63,13 +64,12 @@ In the lorebook editor, **Options → Map** (or book settings **Map**) shows whi
 ## AI Features
 
 ::: details How do I enable AI features?
-To use the AI toolbar, Orion, or the Agent, you must configure an AI provider:
+To use the AI toolbar, Orion, or Vega, you must configure an AI provider:
 
 1. Click the gear icon (**Settings**) in the library header or the workspace header
-2. Go to the **AI Config** tab
-3. Pick a preset. For NanoGPT you can use **Sign in with NanoGPT** instead of pasting a key
-4. Paste your API key
-5. Click **Fetch models** and pick a model. Settings save automatically
+2. On the **AI** page, pick an **Endpoint**. For NanoGPT you can use **Sign in with NanoGPT** instead of pasting a key
+3. Paste your API key
+4. Click **Fetch models** and pick a model. Settings save automatically
 
 For step-by-step instructions, see [AI Setup](/configuration/ai-setup). Local servers (LM Studio, KoboldCpp, Ollama) need CORS enabled; see [AI Setup → Local backends](/configuration/ai-setup#local-backends).
 :::
@@ -80,6 +80,7 @@ Character Vault works with any OpenAI-compatible endpoint. Presets are available
 - **Nano-GPT** — hosted endpoint with provider selection
 - **Synthetic** — hosted endpoint with `syn:` aliases and a live usage card
 - **OpenRouter** — multi-model gateway with key spend, optional spending cap, host selection, and routing and privacy options
+- **OpenAI** and **Google Gemini** — direct endpoints for GPT and Gemini models
 - **Minimax** — OpenAI-compatible endpoint
 - **Moonshot (Kimi)**, **Z.ai (GLM)**, **Z.ai Coding Plan**, and **DeepSeek** — direct endpoints for those models
 - **LM Studio / localhost** — local inference
@@ -102,7 +103,7 @@ The AI toolbar sits at the top of every text editor and offers several operation
 | **Emotion** | Enhance emotional expression |
 | **Fix** | Grammar and clarity improvements |
 
-The buttons are customizable: reorder, hide, and re-add them, or create your own custom buttons with their own prompts and models, under **Settings → Prompts → Toolbar Buttons**.
+The buttons are customizable: reorder, hide, and re-add them, or create your own custom buttons with their own prompts and models, under **Settings → Prompts**.
 
 Suggestions preview **in the editor as ghost text** at your selection. Accept (`Ctrl+Enter` / `⌘+Enter`) commits the edit; Reject (`Escape`) keeps the original.
 
@@ -121,23 +122,23 @@ To use Orion:
 Orion uses your configured AI provider and understands Character Vault's features and the V2/V3 specification. See [AI Assistant Orion](/features/ai-assistant).
 :::
 
-::: details What is the Agent?
-The **Agent** is a chat that **writes** the character or lorebook you have open. You ask for a fill or a revision; when the run finishes, those fields and entries update. Orion does not do that.
+::: details What is Vega?
+**Vega** is an AI agent that **writes** the character, lorebook, or persona you have open. It can also find, create, and change your other items. You ask for a fill or a revision; when the run finishes, those fields and entries update. Orion does not do that.
 
-1. Open **Ask AI** and click the robot icon (**Agent**) at the left of the chat header
+1. Open **Ask AI** and click the robot icon (**Vega**) at the left of the chat header
 2. Optionally enable [custom context](/features/ai-context#custom-context) as source notes
 3. Send a request. Changes appear when the run finishes (or after you apply a review, if that setting is on)
 4. Use **Snapshots** if you need to roll back
 
-It can use a separate model on **Settings → Prompts → Agent**. Set **Settings → Character Workspace → Chat panel** to **Agent** if you want Ask AI to open there.
+It can use a separate model on **Settings → Vega → Model**. Set **Settings → Editor → Chat panel** to **Vega** if you want Ask AI to open there.
 
-Optional: enable **Settings → Character Workspace → Review agent edits before applying**. Writes then open in a word-level diff so you can approve, edit, or deny them before they land. See [AI Agent](/features/ai-agent).
+Optional: enable **Settings → Vega → Review Vega's edits before applying**. Writes then open in a word-level diff so you can approve, edit, or deny them before they land. See [Vega](/features/ai-agent).
 :::
 
-::: details What are Agent skills?
-Skills are instructions the Agent loads for one kind of task, such as writing greetings or tightening prose. It picks one when your request matches the skill's **when to use** line and shows **Used skill** on its reply. Type `@` in the Agent chat to pick one yourself.
+::: details What are Vega skills?
+Skills are instructions Vega loads for one kind of task, such as writing greetings or tightening prose. It picks one when your request matches the skill's **when to use** line and shows **Used skill** on its reply. Type `@` in Vega chat to pick one yourself.
 
-Three ship with the app. Add your own, edit them, or switch them off on **Settings → Agent Skills**. See [AI Agent → Skills](/features/ai-agent#skills).
+Five ship with the app. Add your own, edit them, or switch them off on **Settings → Vega → Skills**. See [Vega → Skills](/features/ai-agent#skills).
 :::
 
 ::: details What is AI Creation Studio?
@@ -147,9 +148,9 @@ See [AI Creation Studio](/features/ai-creation-studio).
 :::
 
 ::: details What is custom context?
-**Custom context** is free-text notes you paste for one character in the **AI Context** panel. When enabled, those notes are sent to Orion, the Agent, and the AI toolbar. Orion and the toolbar also use any pinned card sections; the Agent reads the card with tools and does not use section pins.
+**Custom context** is free-text notes you paste for one character in the **AI Context** panel, or for one lorebook in its **AI context** block. When enabled, those notes are sent to Orion, Vega, and the AI toolbar. Orion and the toolbar also use any pinned card sections; Vega reads the card with tools and does not use section pins.
 
-- Stored only in this browser, per character (IndexedDB)
+- Stored only in this browser, per character or lorebook (IndexedDB)
 - Not part of PNG/JSON export or SillyTavern card data
 - Soft token warnings if the block is large; requests still respect your context window
 
@@ -164,17 +165,17 @@ Also be aware that:
 - Malicious browser extensions could potentially access it
 - Anyone with physical access to your unlocked computer could access it
 
-You can clear your AI settings at any time from the AI Config tab by clicking **Clear AI Settings**. See [AI Setup → Security Notice](/configuration/ai-setup#security-notice).
+You can remove your keys at any time with **Clear AI settings** at the bottom of **Settings → AI**. See [AI Setup → Clear AI settings](/configuration/ai-setup#security-notice).
 
 For why keys aren't encrypted, and how to limit the damage from a leaked key, see [API Key Safety](/configuration/api-key-safety).
 :::
 
 :::: details What is the NanoGPT sign-in button?
-When the **Nano-GPT** preset is selected in Settings → AI Config, you'll see a **Sign in with NanoGPT** button next to the API Key field. It signs you in using OAuth with PKCE (Proof Key for Code Exchange):
+When the **Nano-GPT** endpoint is selected in **Settings → AI**, you'll see a **Sign in with NanoGPT** button below the API key field. It signs you in using OAuth with PKCE (Proof Key for Code Exchange):
 
 1. Click the button — a new window/tab opens to NanoGPT.
 2. Approve the request on NanoGPT's site.
-3. CharacterVault exchanges the approval for an API key and drops it into the API Key field.
+3. CharacterVault exchanges the approval for an API key and drops it into the API key field.
 4. Your available models are auto-fetched and the model picker is populated.
 
 Your NanoGPT password is never seen by CharacterVault, and no client secret is stored in the app. You can still paste an API key manually at any time — the two flows are interchangeable.
@@ -184,7 +185,7 @@ The flow opens a new window or tab. If your browser blocks popups for this site,
 :::
 
 ::: warning Mobile browser support
-Works on **Chrome for Android**. Other mobile browsers may not relay the authorization code back to the app correctly. If sign-in doesn't complete on your phone, paste your NanoGPT API key into the API Key field manually.
+Works on **Chrome for Android**. Other mobile browsers may not relay the authorization code back to the app correctly. If sign-in doesn't complete on your phone, paste your NanoGPT API key into the API key field manually.
 :::
 
 See [AI Setup → Sign in with NanoGPT](/configuration/ai-setup#sign-in-with-nanogpt-pkce) for the full walkthrough.
@@ -205,7 +206,7 @@ For PNG files, the data is stored in a special metadata chunk inside the image. 
 :::
 
 ::: details How do I export a character?
-Open a character and click the export (download) icon in the character header, or open the card's menu in the library. You have two options:
+Open a character and click the export (download) icon in the character header, or the export button on its card in the library. You have two options:
 
 - **Export PNG** — embeds the card in the image as a V2 `chara` chunk for the widest compatibility. Works with SillyTavern, CharacterVault, and other compatible apps. The card needs a character image; JPEG, WebP, and other formats are converted to PNG on export.
 - **Export JSON** — uses the V3 wrapper (`chara_card_v3`). Includes name, description, personality, scenario, greetings, lorebook, creator information, tags, and notes (but not the character image).
@@ -214,21 +215,11 @@ See [Import & Export](/features/import-export) for details.
 :::
 
 ::: details Can I import directly from SillyTavern?
-Yes, there are several ways:
+Yes. Pair the two apps with the **[SillyTavern Companion](/features/companion)**, a free SillyTavern extension. You can then send characters, personas, and lorebooks both ways, without saving files.
 
-**Option 1: SillyTavern CharacterVault Export Extension**
+You can also export a PNG or JSON card from SillyTavern and **Import** it, or [paste card JSON](/features/import-export#paste-a-card).
 
-A SillyTavern extension (not a browser extension) that adds "Export to CharacterVault" to SillyTavern's export menu. When you use it, the extension copies the character to your clipboard in a format CharacterVault understands — no need to save files manually.
-
-**Option 2: Clipboard Import**
-
-The extension uses this path, and you can also paste any card JSON yourself:
-
-1. Copy the character data (from the extension, or any card JSON)
-2. Open the import page at `https://vault.charactervault.app/#/import`
-3. Click **Paste from Clipboard**, or paste into the paste box
-
-See [Installation → SillyTavern Integration](/getting-started/installation#sillytavern-integration).
+The older **CharacterVault Export** extension still works, but the Companion replaces it.
 :::
 
 ## Snapshots & History
@@ -252,7 +243,8 @@ You can restore the entire card or restore individual sections. Each restore aut
 | **Opened card** | Automatically the first time you open a character card. Only one baseline exists per character; it is protected from deletion. It stays last in the list. |
 | **Manual save point** | When you click **Save snapshot** in the Snapshots modal. |
 | **Pre-restore save point** | Automatically just before a restore (full card or section) replaces your draft, so you can undo the restore. |
-| **Agentic auto save point** | Automatically before the Agent writes to the card, or when you apply an Agent review. |
+| **Vega auto save point** | Automatically before Vega writes to the card, or when you apply a Vega review. |
+| **Find & Replace save point** | Automatically just before a Find & Replace changes the card. |
 :::
 
 ::: details How many snapshots can I keep?
@@ -268,20 +260,20 @@ Storage notes:
 ## Storage & Data
 
 ::: details Where is my data stored?
-Your library is stored only in your browser, using IndexedDB. Nothing is uploaded unless you use optional AI features, which talk to the provider you configure. Local data includes character cards and images, standalone lorebooks, snapshot history, AI configuration and settings, and UI preferences.
+Your library is stored only in your browser, using IndexedDB. It leaves the browser only if you use AI features, which talk to the provider you configure, or the [SillyTavern Companion](/privacy#companion). Local data includes character cards and images, standalone lorebooks, personas, chats, snapshot history, AI configuration and settings, and UI preferences.
 :::
 
 ::: details How do I back up my vault?
-Use **Backup** in the library header for a ZIP of every card, standalone lorebook, and your settings. **Import** that ZIP later to restore — cards and lorebooks are added as copies; settings in the backup replace settings on this device. API keys are not included unless you check **Include API keys**.
+Use **Backup** in the library header for a ZIP of every card, standalone lorebook, persona, and your settings. **Import** that ZIP later to restore. Cards, lorebooks, and personas are added; settings in the backup replace settings on this device. API keys and roleplay chats are not included unless you tick **Include API keys** and **Include chats**.
 
-For settings only, use **Settings → Backup**. Chats and snapshots are not in either backup. Custom AI context is in the vault Backup ZIP only.
+For settings only, use **Settings → Backup**. Orion/Vega conversations and snapshots are not in either backup. Personas, roleplay chats, and custom AI context can only go in the vault Backup ZIP.
 
 See [Import & Export → Vault backup](/features/import-export#vault-backup).
 :::
 
 :::: details What happens if I clear my browser data?
 ::: warning What happens when you clear your browser data:
-Your cache, local storage, IndexedDB will remove all your characters, lorebooks, settings, chats, and snapshot history.
+Your cache, local storage, IndexedDB will remove all your characters, lorebooks, personas, settings, chats, and snapshot history.
 :::
 
 ::: danger BACKUP YOUR VAULT
@@ -289,20 +281,24 @@ Use the library **Backup** ZIP before clearing browser data. See [Import & Expor
 :::
 ::::
 
+::: details Can Safari delete my vault?
+Yes. Safari can delete a site's saved data if you don't open the site for 7 days. Back up regularly, or on an iPhone or iPad, add CharacterVault to your Home Screen. See [Safari deletes saved data](/features/import-export#safari).
+:::
+
 ::: details Can I use Character Vault offline?
 Partly. The app has no offline install, so you need a connection to load it. Once it is open, it keeps working without a connection: you can create, edit, organize, import, and export characters. For full offline use, [run it locally](/getting-started/installation#option-2-run-locally).
 
-AI features (Orion, Agent, and AI toolbar) require an internet connection to reach your configured API endpoint.
+AI features (Chat, Orion, Vega, and the AI toolbar) also need to reach the AI you set up. That takes a connection, unless the model runs on your own computer.
 :::
 
 ## Troubleshooting
 
-::: details The Agent’s tool calls fail or it never writes the card
-The Agent needs a **current tool-calling / agentic** model. A small chat model, a roleplay finetune, or last year’s instruct weights will invent broken calls or dump prose instead of editing. That is the model, not a CharacterVault setting.
+::: details Vega’s tool calls fail or it never writes the card
+Vega needs a **current tool-calling / agentic** model. A small chat model, a roleplay finetune, or last year’s instruct weights will invent broken calls or dump prose instead of editing. That is the model, not a CharacterVault setting.
 
-As of August 2026, use something in the **Qwen3.8 / DeepSeek V4 / GLM-5.3 / Kimi K3** class (or current GPT / Claude via a gateway). **Qwen3.8-27B** is a compact hosted example that handles this Agent well. Local works too if the model was trained for tools. **Gemma 4** (including **E2B** / **E4B**) is a real option. Bigger parameters with tool-call training are still more reliable on large jobs. Map Agent on **Settings → Prompts → Agent** so Orion can stay on a cheaper chat model.
+As of August 2026, use something in the **Qwen3.8 / DeepSeek V4 / GLM-5.3 / Kimi K3** class (or current GPT / Claude via a gateway). **Qwen3.8-27B** is a compact hosted example that handles this well. Local works too if the model was trained for tools. **Gemma 4** (including **E2B** / **E4B**) is a real option. Bigger parameters with tool-call training are still more reliable on large jobs. Map Vega on **Settings → Vega → Model** so Orion can stay on a cheaper chat model.
 
-[AI Agent → Troubleshooting](/features/ai-agent#troubleshooting)
+[Vega → Troubleshooting](/features/ai-agent#troubleshooting)
 :::
 
 ::: details The AI toolbar buttons are disabled
@@ -310,8 +306,8 @@ Usually nothing is selected. Every button except **Custom** stays dimmed until y
 
 If they are still dimmed with text selected, the toolbar says why:
 
-- **Selection too long** — The selected text exceeds the AI's context window. Select less text or increase **Context Length** in **Settings → Sampler**.
-- **Max Tokens not below Context Length** — Lower **Max Tokens** or raise **Context Length** in **Settings → Sampler**.
+- **Selection too long** — The selected text exceeds the AI's context window. Select less text or increase **Context length** under **Settings → AI → Sampler**.
+- **Max tokens not below Context length** — Lower **Max tokens** or raise **Context length** under **Settings → AI → Sampler**.
 :::
 
 ::: details My API requests are failing
@@ -320,7 +316,7 @@ Common causes include:
 - **Missing /v1 in URL** — If your base URL doesn't end in `/v1`, the error message will suggest adding it. This is a common configuration mistake with OpenAI-compatible endpoints.
 - **Invalid API key** — Verify your key is correct and hasn't expired. Check your provider's dashboard for status.
 - **Wrong model** — Ensure the model ID matches what your provider offers. Use the **Fetch models** button in Settings to see available models.
-- **Context length too small** — If you're sending too much content, increase the Context Length in Settings → Sampler tab.
+- **Context length too small** — If you're sending too much content, increase the Context length under **Settings → AI → Sampler**.
 
 See [AI Setup → Troubleshooting](/configuration/ai-setup#troubleshooting-context-warnings) for more.
 :::
@@ -329,8 +325,8 @@ See [AI Setup → Troubleshooting](/configuration/ai-setup#troubleshooting-conte
 This appears when your content exceeds the configured context length. Solutions:
 
 - Select less text for AI operations
-- Increase **Context Length** in Settings → Sampler tab
-- Decrease **Max Tokens** to leave more room for input
+- Increase **Context length** under **Settings → AI → Sampler**
+- Decrease **Max tokens** to leave more room for input
 
 The system reserves a 256-token safety margin automatically.
 :::
@@ -339,26 +335,26 @@ The system reserves a 256-token safety margin automatically.
 Yes, all built-in toolbar operation prompts are customizable:
 
 1. Open **Settings** in the workspace header
-2. Go to the **Prompts** tab
+2. Go to the **Prompts** page
 3. Edit the prompt template for any operation
 
 Each prompt must include `${text}` as a placeholder (the selected or full editor content). The Custom operation also requires `${instruction}`. See [Text Editor → Customizing AI Operation Prompts](/features/editor#customizing-ai-operation-prompts).
 :::
 
 ::: details How do I add my own toolbar button?
-On **Settings → Prompts**, the **Toolbar Buttons** card has a **New custom button** form. Give it a label, icon, and color, then write a prompt template containing `${text}`. The button appears at the end of every editor toolbar and can have its own model mapping, just like the built-ins. See [Text Editor → Custom Buttons](/features/editor#custom-buttons).
+On **Settings → Prompts**, use **New custom button** under **Add buttons**. Give it a label, icon, and color, then write a prompt template containing `${text}`. The button appears at the end of every editor toolbar and can have its own model mapping, just like the built-ins. See [Text Editor → Custom Buttons](/features/editor#custom-buttons).
 :::
 
 ::: details Can each toolbar button use a different model?
-Yes. On **Settings → Prompts**, expand any operation and set **Model for this prompt**. You can keep **Default (AI Config)** or point that op at another endpoint (any provider preset, LM Studio, a saved custom endpoint, or a custom URL) and model. Keys are configured on the **AI Config** tab first. Custom buttons you create get the same picker inside their button editor.
+Yes. On **Settings → Prompts**, expand any operation and set **Model for this prompt**. You can keep **Default (AI settings)** or point that op at another endpoint (any provider preset, LM Studio, a saved custom endpoint, or a custom URL) and model. Add keys on the **AI** page first. Custom buttons you create get the same picker inside their button editor.
 
-Orion chat and AI Creation Studio always use the global AI Config model. The **Agent** uses the **Agent** mapping at the top of the Prompts tab (Default follows AI Config). Lorebook ✨ key generation follows the **Custom** prompt mapping when set.
+Chat, Orion, and AI Creation Studio always use the model on the AI page. **Vega** has its own setting under **Settings → Vega → Model**. Lorebook ✨ key generation uses the model set for the **Custom** prompt.
 
 See [AI Setup → Per-prompt model routing](/configuration/ai-setup#per-prompt-model-routing) and [Editor → Per-operation model routing](/features/editor#per-operation-model-routing).
 :::
 
 ::: details The NanoGPT sign-in button does nothing
-Your browser is most likely blocking the popup that opens NanoGPT's authorization page. Click the popup-blocker icon in your browser's address bar and allow popups for this site, then click **Sign in with NanoGPT** again. On mobile, prefer Chrome — other mobile browsers may not relay the authorization code back to the app, in which case paste your API key manually into the API Key field instead.
+Your browser is most likely blocking the popup that opens NanoGPT's authorization page. Click the popup-blocker icon in your browser's address bar and allow popups for this site, then click **Sign in with NanoGPT** again. On mobile, prefer Chrome — other mobile browsers may not relay the authorization code back to the app, in which case paste your API key manually into the API key field instead.
 :::
 
 ::: details How do I report a bug or request a feature?

@@ -3,6 +3,7 @@ import type {
   AIConfig,
   CharacterSection,
   CharacterVaultSettings,
+  ChatSettings,
   DefaultChatPanel,
   MacroHighlightSettings,
   OpenRouterOptions,
@@ -17,6 +18,8 @@ import type {
 import {
   CHARACTER_SECTIONS,
   DEFAULT_AGENT_KEEP_EDITS,
+  DEFAULT_PERSONA_AGENT,
+  type PersonaAgentSettings,
   DEFAULT_AGENT_SKILLS_ENABLED,
   DEFAULT_CHARACTER_VAULT_SETTINGS,
   DEFAULT_CREATOR_NOTES_REMOTE_WARNING,
@@ -28,6 +31,7 @@ import {
   OPENROUTER_QUANT_FLOORS,
   OPENROUTER_SORTS,
   clampContextLength,
+  MAX_TOKENS_LIMIT,
   normalizeDefaultChatPanel,
   normalizeMacroHighlight,
   normalizeRoleplayHighlight,
@@ -40,10 +44,13 @@ import {
   normalizeCustomBaseUrlPresets,
 } from '../utils/aiBaseUrl';
 import { MAX_FONT_SIZE, MIN_FONT_SIZE } from '../editor/extensions/fontSizeControl';
+import { addLegacyPersonaSkill } from '../db/defaultAgentSkills';
 import { normalizeAgentSkills, resolveAgentSkills } from './agentSkills';
+import { normalizeChatSettings } from './chat/chatPresets';
 import { persistableAIConfig } from './CharacterSettingsService';
 import { normalizeModelBinding, normalizePromptModelMap } from './resolveOperationConfig';
 import { prunePromptModelsForToolbar } from './toolbarConfig';
+import { normalizeBrowserSettings, readBrowserSettings, type BrowserSettings } from '../utils/browserSettings';
 
 export const SETTINGS_BACKUP_KIND = 'charactervault-settings';
 export const SETTINGS_BACKUP_VERSION = 1;
@@ -68,6 +75,10 @@ export interface SettingsBackupData {
   contextSectionIds: CharacterSection[];
   /** Missing in backups made before skills existed; restoring one keeps the current skills. */
   agentSkills?: AgentSkill[];
+  /** Missing in older backups; restoring one keeps the current chat settings. */
+  chat?: ChatSettings;
+  /** Missing in older backups; restoring one keeps the current ones. */
+  browser?: BrowserSettings;
 }
 
 export interface SettingsBackupFile {
@@ -209,7 +220,7 @@ function normalizeBackupSampler(value: unknown): SamplerSettings {
     temperature: asNumber(raw.temperature, d.temperature),
     topP: asNumber(raw.topP, d.topP),
     contextLength: clampContextLength(asNumber(raw.contextLength, d.contextLength)),
-    maxTokens: Math.min(asNumber(raw.maxTokens, d.maxTokens), 8192),
+    maxTokens: Math.min(asNumber(raw.maxTokens, d.maxTokens), MAX_TOKENS_LIMIT),
   };
 }
 
@@ -225,6 +236,17 @@ function normalizeBackupPrompts(value: unknown): PromptSettings {
     vivid: asString(raw.vivid, d.vivid),
     emotion: asString(raw.emotion, d.emotion),
     grammar: asString(raw.grammar, d.grammar),
+  };
+}
+
+function normalizePersonaAgent(value: unknown): PersonaAgentSettings {
+  const raw = isRecord(value) ? value : {};
+  const { length, customTokens, skillId } = raw;
+  return {
+    length: length === 'balanced' || length === 'detailed' || length === 'custom' ? length : DEFAULT_PERSONA_AGENT.length,
+    customTokens: typeof customTokens === 'number' && Number.isSafeInteger(customTokens) && customTokens > 0
+      ? customTokens : DEFAULT_PERSONA_AGENT.customTokens,
+    skillId: typeof skillId === 'string' ? skillId : DEFAULT_PERSONA_AGENT.skillId,
   };
 }
 
@@ -244,6 +266,7 @@ function normalizeBackupUi(value: unknown): CharacterVaultSettings['ui'] {
     markdownImageOpenLinks: asBoolean(raw.markdownImageOpenLinks, true),
     defaultChatPanel: normalizeDefaultChatPanel(raw.defaultChatPanel),
     requireAgentReview: asBoolean(raw.requireAgentReview, false),
+    personaAgent: normalizePersonaAgent(raw.personaAgent),
     agentKeepEdits: asBoolean(raw.agentKeepEdits, DEFAULT_AGENT_KEEP_EDITS),
     agentSkillsEnabled: asBoolean(raw.agentSkillsEnabled, DEFAULT_AGENT_SKILLS_ENABLED),
     creatorNotesRemoteWarning: asBoolean(
@@ -291,6 +314,8 @@ export function normalizeBackupData(value: unknown): SettingsBackupData {
     hiddenSections: normalizeSectionList(raw.hiddenSections),
     contextSectionIds: normalizeSectionList(raw.contextSectionIds),
     agentSkills: normalizeAgentSkills(raw.agentSkills),
+    chat: isRecord(raw.chat) ? normalizeChatSettings(raw.chat) : undefined,
+    browser: normalizeBrowserSettings(raw.browser),
   };
 }
 
@@ -316,6 +341,8 @@ export function buildSettingsBackup(
     hiddenSections: saved.hiddenSections,
     contextSectionIds: saved.contextSectionIds,
     agentSkills: resolveAgentSkills(saved.agentSkills),
+    chat: normalizeChatSettings(saved.chat),
+    browser: readBrowserSettings(),
   });
   data.ai.availableModels = [];
   return {
@@ -327,6 +354,22 @@ export function buildSettingsBackup(
   };
 }
 
+export type SettingsOnlyBackupFile = Omit<SettingsBackupFile, 'settings'> & {
+  settings: Omit<SettingsBackupData, 'chat'> & {
+    chat?: Omit<ChatSettings, 'persona' | 'personaLibrary'>;
+  };
+};
+
+/** Personas are vault content: vault backups carry them, the settings file does not. */
+export function withoutPersonas(file: SettingsBackupFile): SettingsOnlyBackupFile {
+  const { chat, ...settings } = file.settings;
+  if (!chat) return { ...file, settings };
+  const { persona: _persona, personaLibrary: _personaLibrary, ...chatSettings } = chat;
+  void _persona;
+  void _personaLibrary;
+  return { ...file, settings: { ...settings, chat: chatSettings } };
+}
+
 export function parseSettingsBackup(input: unknown): SettingsBackupFile {
   if (!isRecord(input)) throw new Error('That file is not a CharacterVault settings backup.');
   if (input.kind !== SETTINGS_BACKUP_KIND) {
@@ -336,12 +379,16 @@ export function parseSettingsBackup(input: unknown): SettingsBackupFile {
     throw new Error(`Unsupported backup version (${String(input.version)}). Expected version 1.`);
   }
   if (!isRecord(input.settings)) throw new Error('Backup is missing its settings payload.');
+  const settings = normalizeBackupData(input.settings);
+  if (!isRecord(input.settings.ui) || !input.settings.ui.personaAgent) {
+    settings.agentSkills = addLegacyPersonaSkill(settings.agentSkills);
+  }
   return {
     kind: SETTINGS_BACKUP_KIND,
     version: SETTINGS_BACKUP_VERSION,
     exportedAt: asString(input.exportedAt, new Date().toISOString()),
     includeKeys: asBoolean(input.includeKeys, false),
-    settings: normalizeBackupData(input.settings),
+    settings,
   };
 }
 
@@ -350,7 +397,7 @@ export function buildBackupFilename(now: Date = new Date()): string {
   return `charactervault-settings-${stamp}.json`;
 }
 
-export function downloadSettingsBackup(file: SettingsBackupFile, filename: string): void {
+export function downloadSettingsBackup(file: SettingsOnlyBackupFile, filename: string): void {
   if (typeof document === 'undefined') return;
   const blob = new Blob([JSON.stringify(file, null, 2)], { type: 'application/json' });
   const url = URL.createObjectURL(blob);
@@ -377,6 +424,7 @@ export interface BackupDraftTarget {
   markdownImageOpenLinks: boolean;
   defaultChatPanel: DefaultChatPanel;
   requireAgentReview: boolean;
+  personaAgent: PersonaAgentSettings;
   agentKeepEdits: boolean;
   agentSkillsEnabled: boolean;
   agentSkills: AgentSkill[];
@@ -394,6 +442,7 @@ export interface BackupDraftTarget {
   contextSectionIds: CharacterSection[];
   studioFavorites: StudioFavoriteRef[];
   studio: StudioSettings;
+  chat: ChatSettings;
 }
 
 export function applyBackupToDraft<T extends BackupDraftTarget>(
@@ -426,6 +475,7 @@ export function applyBackupToDraft<T extends BackupDraftTarget>(
     markdownImageOpenLinks: settings.ui.markdownImageOpenLinks ?? true,
     defaultChatPanel: normalizeDefaultChatPanel(settings.ui.defaultChatPanel),
     requireAgentReview: settings.ui.requireAgentReview ?? false,
+    personaAgent: settings.ui.personaAgent ?? DEFAULT_PERSONA_AGENT,
     agentKeepEdits: settings.ui.agentKeepEdits ?? DEFAULT_AGENT_KEEP_EDITS,
     agentSkillsEnabled: settings.ui.agentSkillsEnabled ?? DEFAULT_AGENT_SKILLS_ENABLED,
     agentSkills: settings.agentSkills
@@ -445,6 +495,13 @@ export function applyBackupToDraft<T extends BackupDraftTarget>(
     hiddenSections: [...settings.hiddenSections],
     contextSectionIds: [...settings.contextSectionIds],
     studioFavorites: settings.studioFavorites.map((f) => ({ ...f })),
+    chat: settings.chat
+      ? {
+          ...normalizeChatSettings(settings.chat),
+          persona: prev.chat.persona,
+          personaLibrary: prev.chat.personaLibrary,
+        }
+      : prev.chat,
     studio: {
       enabledFields: { ...settings.studio.enabledFields },
       prompts: { ...settings.studio.prompts },

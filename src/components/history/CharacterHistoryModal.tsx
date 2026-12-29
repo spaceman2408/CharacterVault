@@ -14,6 +14,7 @@ import { characterSnapshotService, shouldComputePayloadHash, type CharacterHashe
 import type { Character, SnapshotMetadata, SnapshotDiffEntry } from '../../db/characterTypes';
 import { SnapshotChangeList } from './SnapshotChangeList';
 import { buildSnapshotChangeGroups } from './snapshotChanges';
+import { AGENT_NAME } from '../../utils/agentName';
 
 interface CharacterHistoryModalProps {
   isOpen: boolean;
@@ -35,7 +36,7 @@ function formatSnapshotLabel(source: SnapshotMetadata['source']): string {
     case 'open':
       return 'Opened card';
     case 'auto':
-      return 'Agentic auto save point';
+      return `${AGENT_NAME} auto save point`;
     case 'manual':
       return 'Manual save point';
     case 'rollback':
@@ -52,7 +53,7 @@ function formatSnapshotDescription(source: SnapshotMetadata['source']): string {
     case 'open':
       return 'Saved when this card was opened.';
     case 'auto':
-      return 'Saved automatically by the agentic system.';
+      return `Saved automatically for ${AGENT_NAME}.`;
     case 'manual':
       return 'Saved on demand from the revisions panel.';
     case 'rollback':
@@ -97,7 +98,7 @@ function ConfirmationDialog({
       title: 'Remove this revision?',
       description: 'This removes the saved revision from local history. Your current draft will not change.',
       confirmLabel: 'Delete revision',
-      confirmClassName: 'bg-danger text-white hover:opacity-90',
+      confirmClassName: 'bg-danger text-danger-fg hover:opacity-90',
     }
     : action.kind === 'restore-whole'
       ? {
@@ -120,7 +121,7 @@ function ConfirmationDialog({
           title: 'Overwrite the base card snapshot?',
           description: `This replaces the "Opened card" baseline revision with your current draft. The original baseline will be overwritten and cannot be recovered.`,
           confirmLabel: 'Overwrite base card',
-          confirmClassName: 'bg-warning text-white hover:opacity-90',
+          confirmClassName: 'bg-warning text-warning-fg hover:opacity-90',
         };
 
   return (
@@ -201,7 +202,7 @@ function TimelineCard({
           </button>
         ) : null}
         {hasChanges && (
-          <span className="h-2 w-2 shrink-0 rounded-full bg-amber-400" title="Has changes" />
+          <span className="h-2 w-2 shrink-0 rounded-full bg-warning" title="Has changes" />
         )}
       </div>
     </div>

@@ -8,6 +8,8 @@ const gate = vi.hoisted(() => ({
 
 vi.mock('../../src/db', () => ({
   characterDb: {
+    characters: { where: () => ({ equals: () => ({ count: async () => 1 }) }) },
+    transaction: async (...args: unknown[]) => (args.at(-1) as () => Promise<void>)(),
     chatMessages: {
       put: async (row: StoredChatMessage) => {
         gate.puts.push(row);
@@ -68,7 +70,7 @@ describe('pendingChatWritesForOwner', () => {
     void drain.then(() => {
       drained = true;
     });
-    await Promise.resolve();
+    await waitForWaiters(1);
     expect(drained).toBe(false);
     releaseGate();
     await pending;

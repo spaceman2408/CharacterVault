@@ -538,7 +538,7 @@ function SelectionBarBody({
                   onClick={onApply}
                   className={`rounded-lg px-3 py-1.5 text-xs font-semibold touch-manipulation ${
                     applyArmed
-                      ? 'bg-warning text-fg-inverse'
+                      ? 'bg-warning text-warning-fg'
                       : 'bg-accent text-accent-fg hover:opacity-90'
                   }`}
                 >
@@ -576,7 +576,7 @@ function SelectionBarBody({
             onClick={onApply}
             className={`rounded-lg px-3 py-1.5 text-xs font-semibold touch-manipulation ${
               applyArmed
-                ? 'bg-warning text-fg-inverse'
+                ? 'bg-warning text-warning-fg'
                 : 'bg-accent text-accent-fg hover:opacity-90'
             }`}
           >

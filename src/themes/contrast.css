@@ -1,0 +1,28 @@
+[data-theme="contrast"] {
+  --bg: #000000;
+  --surface: #000000;
+  --muted: #1a1a1a;
+  --hover: #333333;
+  --fg: #ffffff;
+  --fg-muted: #e0e0e0;
+  --fg-subtle: #bdbdbd;
+  --border: #8c8c8c;
+  --border-strong: #ffffff;
+  --accent: #ffe500;
+  --accent-fg: #000000;
+  --success: #5dff8f;
+  --success-fg: #000000;
+  --warning: #ffb84d;
+  --warning-fg: #000000;
+  --danger: #ff9b94;
+  --danger-fg: #000000;
+  --overlay: rgba(0, 0, 0, 0.8);
+  --syntax-keyword: #ffe500;
+  --syntax-string: #ffc299;
+  --syntax-number: #b8ff9e;
+  --syntax-variable: #ffb0f0;
+  --syntax-type: #7dffe6;
+  --syntax-property: #a3dcff;
+  --rp-dialogue: #ffc860;
+  --rp-action: #cfcfcf;
+}

@@ -80,9 +80,11 @@ export {
   downloadSettingsBackup,
   normalizeBackupData,
   parseSettingsBackup,
+  withoutPersonas,
   type BackupDraftTarget,
   type SettingsBackupData,
   type SettingsBackupFile,
+  type SettingsOnlyBackupFile,
   type StudioFavoriteRef,
 } from './SettingsBackupService';
 export {

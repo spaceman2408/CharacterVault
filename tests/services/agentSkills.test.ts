@@ -81,6 +81,16 @@ describe('agent skills in settings backups', () => {
     expect(applyBackupToDraft(createDefaultDraft(), file).agentSkills).toEqual(custom);
   });
 
+  it('adds Persona Writing to older customized lists once and respects later removal', () => {
+    const custom = [{ id: 'mine', name: 'My skill', description: '', content: 'Keep me.' }];
+    const file = buildSettingsBackup({ ...saved, agentSkills: custom }, false);
+    expect(parseSettingsBackup(file).settings.agentSkills).toEqual(custom);
+    delete file.settings.ui.personaAgent;
+    const restored = parseSettingsBackup(file);
+    expect(restored.settings.agentSkills?.map(skill => skill.name)).toEqual(['My skill', 'Persona Writing']);
+    expect(parseSettingsBackup(restored).settings.agentSkills).toEqual(restored.settings.agentSkills);
+  });
+
   it('keeps the current skills when a backup predates skills', () => {
     const file = buildSettingsBackup(saved, false);
     delete file.settings.agentSkills;

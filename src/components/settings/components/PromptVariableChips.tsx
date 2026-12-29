@@ -94,7 +94,7 @@ export const PromptVariableChips: React.FC<{
                   ? `${v.description} Already in the prompt; click to find it.`
                   : `${v.description} Click to insert ${promptVariableToken(v.key)} at the cursor.`
               }
-              className={`inline-flex items-center gap-1 px-2 py-1 rounded-md border text-xs font-medium transition-colors ${tone}`}
+              className={`inline-flex items-center gap-1 px-2 py-1 rounded-md border text-xs font-medium transition-colors max-md:min-h-11 ${tone}`}
             >
               <Icon className="w-3 h-3 shrink-0" />
               {v.label}

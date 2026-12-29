@@ -6,7 +6,8 @@ Snapshots are not taken automatically as you type. One is created:
 
 - When you first open a card.
 - When you click **Save snapshot**.
-- Before the [Agent](/features/ai-agent) writes, and when you apply an Agent review.
+- Before [Vega](/features/ai-agent) writes, and when you apply a Vega review.
+- Before a [Find & Replace](/features/editor#find-replace).
 - Before a restore, holding the draft it replaces.
 
 ## Snapshot Types
@@ -17,7 +18,7 @@ Each snapshot is labelled with a colour-coded badge in the timeline:
 | :--- | :--- |
 | **Opened card** | Automatically the first time you open a character card. Only one baseline exists per character; it can't be deleted, but you can replace it (see [Storage & Limits](#storage-limits)). It stays last in the list. |
 | **Manual save point** | When you click **Save snapshot** in the Snapshots modal. |
-| **Agentic auto save point** | Created by the Agent once before it writes the card (only if something changed). |
+| **Vega auto save point** | Created by Vega once before it writes the card (only if something changed). |
 | **Find & Replace save point** | Created just before a [Find & Replace](/features/editor#find-replace) changes the card. |
 | **Pre-restore save point** | Automatically just before a restore (full card or section) replaces your draft, so you can undo the restore. Skipped when the draft already matches the newest snapshot. |
 
@@ -33,7 +34,7 @@ On mobile, the timeline appears as a horizontal scrolling strip at the top inste
 
 The left sidebar lists every snapshot for the character, ordered newest-first, with the **Opened card** baseline pinned last:
 
-- **Badge** — Shows the snapshot type (Opened card, Manual save point, Agentic auto save point, Pre-restore save point).
+- **Badge** — Shows the snapshot type (Opened card, Manual save point, Vega auto save point, Find & Replace save point, Pre-restore save point).
 - **Timestamp** — The time of day the snapshot was created. The full date shows when you select it.
 - **Changed indicator** — An amber dot appears when the snapshot's content differs from your current draft. It uses the same check as the diff, so a dot always means there is something to see.
 - **Delete button** — Non-baseline snapshots can be deleted individually (the trash icon on the right). Baseline snapshots are protected and cannot be removed.
@@ -48,7 +49,7 @@ Click **Save snapshot** in the modal header to create a manual snapshot of the c
 
 ## Diff Viewer
 
-Select any snapshot in the timeline to compare it against your current draft. Each change is a card, laid out like the [Agent review](/features/ai-agent):
+Select any snapshot in the timeline to compare it against your current draft. Each change is a card, laid out like the [Vega review](/features/ai-agent):
 
 - **Revision** (red) is the snapshot and **Current** (green) is your draft. The words that changed are highlighted inside each line.
 - Wide screens show the two side by side; phones show one column with **−** and **+** lines.
@@ -104,7 +105,7 @@ If nothing has changed between the snapshot and your current draft, the **Restor
 
 ## Best Practices
 
-The [Agent](/features/ai-agent) takes **one snapshot** before it writes the card or book (only if something changed). Use that save point if a run went further than you wanted.
+[Vega](/features/ai-agent) takes **one snapshot** before it writes the card or book (only if something changed). Use that save point if a run went further than you wanted.
 
 - **Save a snapshot before big changes** – Click **Save snapshot** before overhauling a description or rewriting a greeting.
 - **Use section restore for surgical fixes** – If only one field was accidentally changed, restore just that section instead of rolling back the entire card.
@@ -118,7 +119,7 @@ Books in the [Lorebook Vault](/features/lorebook-vault) have a separate modal, t
 | :--- | :--- |
 | **Opened** | Baseline when the book is first opened. **Update baseline** replaces it with the current book; you cannot delete it. It stays last in the list. |
 | **Manual** | **Save snapshot** in the modal (only if something changed) |
-| **Auto** | Taken by the lorebook [Agent](/features/ai-agent) once before a run writes the book, and before **Open in vault** on a character replaces the book's contents |
+| **Auto** | Taken by [Vega](/features/ai-agent) once before a run writes the book, and before **Open in vault** on a character replaces the book's contents |
 | **Find & Replace** | Created just before a [Find & Replace](/features/lorebook-vault#find-replace) changes the book |
 | **Rollback** | Created just before a restore, holding the book it replaces |
 
@@ -128,5 +129,5 @@ You can list snapshots, preview book metadata and a sample of entries, restore a
 
 - [Import and export characters](/features/import-export)
 - [Lorebook Vault](/features/lorebook-vault)
-- [AI Agent](/features/ai-agent)
+- [Vega](/features/ai-agent)
 - [Organize your vault](/features/vault-organization)

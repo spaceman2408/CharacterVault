@@ -28,11 +28,13 @@ interface ModelSelectProps {
   onFetch: () => void;
   isFetching: boolean;
   disabled?: boolean;
+  /** The surrounding row supplies the label. */
+  hideLabel?: boolean;
 }
 
 /** Prefer 16px text on mobile so iOS does not zoom on focus. */
 const fieldClass =
-  'w-full min-h-11 px-3 py-2.5 border border-border-strong rounded-xl bg-surface text-fg text-base sm:text-sm focus:outline-none focus:ring-2 focus:ring-accent/50 transition-all';
+  'w-full min-h-11 px-3 py-2.5 border border-border-strong rounded-xl bg-surface text-fg text-base sm:text-sm outline-none! focus:ring-2 focus:ring-accent/50 transition-all';
 
 export const ModelSelect: React.FC<ModelSelectProps> = ({
   models,
@@ -41,6 +43,7 @@ export const ModelSelect: React.FC<ModelSelectProps> = ({
   onFetch,
   isFetching,
   disabled = false,
+  hideLabel = false,
 }) => {
   const [isOpen, setIsOpen] = useState(false);
   const [searchTerm, setSearchTerm] = useState('');
@@ -103,7 +106,7 @@ export const ModelSelect: React.FC<ModelSelectProps> = ({
             <button
               type="button"
               onClick={closePicker}
-              className="inline-flex min-h-11 min-w-11 shrink-0 items-center justify-center rounded-lg text-fg-muted transition-colors hover:bg-accent-soft hover:text-accent focus:outline-none focus-visible:ring-2 focus-visible:ring-accent/50 touch-manipulation"
+              className="inline-flex min-h-11 min-w-11 shrink-0 items-center justify-center rounded-lg text-fg-muted transition-colors hover:bg-accent-soft hover:text-accent outline-none! focus-visible:ring-2 focus-visible:ring-accent/50 touch-manipulation"
               aria-label="Close"
             >
               <X className="w-5 h-5" />
@@ -207,12 +210,14 @@ export const ModelSelect: React.FC<ModelSelectProps> = ({
 
   return (
     <div className="space-y-2">
-      <label className="flex items-center gap-2 text-sm font-semibold text-fg">
-        <span className="p-1.5 rounded-md bg-muted text-fg-muted">
-          <Brain className="w-4 h-4" />
-        </span>
-        Model
-      </label>
+      {!hideLabel && (
+        <label className="flex items-center gap-2 text-sm font-semibold text-fg">
+          <span className="p-1.5 rounded-md bg-muted text-fg-muted">
+            <Brain className="w-4 h-4" />
+          </span>
+          Model
+        </label>
+      )}
       <div className="flex flex-col sm:flex-row gap-2">
         <button
           type="button"
@@ -243,7 +248,7 @@ export const ModelSelect: React.FC<ModelSelectProps> = ({
           type="button"
           onClick={onFetch}
           disabled={isFetching || disabled}
-          className="min-h-11 px-4 py-2.5 bg-muted hover:bg-accent-soft hover:text-accent disabled:opacity-50 disabled:cursor-not-allowed text-fg-muted rounded-xl transition-all flex items-center justify-center gap-2 text-base sm:text-sm font-medium focus:outline-none focus:ring-2 focus:ring-accent/50 shrink-0 touch-manipulation"
+          className="min-h-11 px-4 py-2.5 bg-muted hover:bg-accent-soft hover:text-accent disabled:opacity-50 disabled:cursor-not-allowed text-fg-muted rounded-xl transition-all flex items-center justify-center gap-2 text-base sm:text-sm font-medium outline-none! focus:ring-2 focus:ring-accent/50 shrink-0 touch-manipulation"
         >
           {isFetching ? (
             <Loader2 className="w-4 h-4 animate-spin text-accent" />

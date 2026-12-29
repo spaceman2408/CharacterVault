@@ -2,18 +2,23 @@
 <html lang="en">
   <head>
     <meta charset="UTF-8" />
+    <link rel="icon" type="image/png" sizes="48x48" href="./favicon-48.png" />
     <link rel="icon" type="image/svg+xml" href="./CharacterVaultFavicon.svg" />
+    <link rel="apple-touch-icon" href="./apple-touch-icon.png" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1, viewport-fit=cover" />
     <title>Character Vault</title>
     <script>
       // Immediately set theme before page renders to prevent flash
       (function() {
-        const storedTheme = localStorage.getItem('theme');
-        // Default to dark mode unless user explicitly chose light
-        const isDark = storedTheme !== 'light';
-        if (isDark) {
-          document.documentElement.classList.add('dark');
-        }
+        let mode = 'dark';
+        let theme = null;
+        try {
+          // Default to dark mode unless user explicitly chose light. Keys match utils/theme.ts.
+          if (localStorage.getItem('theme') === 'light') mode = 'light';
+          theme = localStorage.getItem('theme-' + mode);
+        } catch { /* Storage may be disabled. */ }
+        document.documentElement.classList.toggle('dark', mode === 'dark');
+        document.documentElement.dataset.theme = theme || mode;
       })();
     </script>
   </head>

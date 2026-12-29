@@ -1,0 +1,67 @@
+/* Works out the smaller colors of every theme except Light and Dark from its main ones. */
+[data-theme]:where(:not([data-theme="light"], [data-theme="dark"])) {
+  --inverse: var(--accent);
+  --fg-inverse: var(--accent-fg);
+  --accent-soft: color-mix(in srgb, var(--accent) 13%, transparent);
+  --ring: var(--accent);
+
+  --success-soft: color-mix(in srgb, var(--success) 16%, var(--surface));
+  --success-soft-fg: color-mix(in srgb, var(--success) 45%, var(--fg));
+  --warning-soft: color-mix(in srgb, var(--warning) 16%, var(--surface));
+  --warning-soft-fg: color-mix(in srgb, var(--warning) 45%, var(--fg));
+  --danger-soft: color-mix(in srgb, var(--danger) 16%, var(--surface));
+  --danger-soft-fg: color-mix(in srgb, var(--danger) 45%, var(--fg));
+  --info: var(--accent);
+  --info-soft: color-mix(in srgb, var(--info) 16%, var(--surface));
+  --info-soft-fg: color-mix(in srgb, var(--info) 45%, var(--fg));
+
+  --diff-del-line: color-mix(in srgb, var(--danger) 12%, transparent);
+  --diff-del-word: color-mix(in srgb, var(--danger) 30%, transparent);
+  --diff-add-line: color-mix(in srgb, var(--success) 12%, transparent);
+  --diff-add-word: color-mix(in srgb, var(--success) 30%, transparent);
+
+  --editor-caret: var(--accent);
+  --editor-selection: color-mix(in srgb, var(--accent) 28%, transparent);
+  --editor-gutter: var(--fg-subtle);
+  --editor-active-line: color-mix(in srgb, var(--accent) 6%, transparent);
+  --editor-active-line-gutter: color-mix(in srgb, var(--accent) 6%, transparent);
+  --editor-fold-bg: var(--muted);
+  --editor-fold-text: var(--fg-muted);
+
+  --syntax-comment: var(--fg-subtle);
+  --syntax-tag: var(--syntax-keyword);
+  --syntax-attribute: var(--syntax-property);
+  --syntax-punctuation: var(--fg-muted);
+  --syntax-operator: var(--fg-muted);
+  --syntax-meta: var(--fg-muted);
+  --macro-char: var(--syntax-keyword);
+  --macro-user: var(--syntax-variable);
+
+  /* White text sits on these, custom button colors included, so they stay deep in every theme. */
+  --ai-toolbar-accent-primary: #7c3aed;
+  --ai-toolbar-accent-secondary: #4f46e5;
+  --ai-toolbar-accent-success: #047857;
+  --ai-toolbar-accent-warning: #b45309;
+  --ai-toolbar-accent-info: #0e7490;
+  --ai-toolbar-accent-pink: #be185d;
+  --ai-toolbar-accent-rose: #be123c;
+  --ai-toolbar-accent-neutral: #5b5b66;
+  --ai-toolbar-text-muted: var(--fg-muted);
+  --ai-toolbar-error-border: color-mix(in srgb, var(--danger) 40%, transparent);
+
+  --ai-ghost-text: color-mix(in srgb, var(--accent) 94%, var(--surface));
+  --ai-ghost-text-peak: var(--accent);
+  --ai-ghost-bg: color-mix(in srgb, var(--accent) 7%, transparent);
+  --ai-ghost-glow: color-mix(in srgb, var(--accent) 15%, transparent);
+  --ai-ghost-glow-peak: color-mix(in srgb, var(--accent) 35%, transparent);
+
+  --vault-search-input-bg: var(--bg);
+  --vault-search-focus-shadow: color-mix(in srgb, var(--accent) 35%, transparent);
+  --tooltip-bg: var(--surface);
+  --tooltip-entry-hover: color-mix(in srgb, var(--accent) 14%, transparent);
+  --category-ref-color: var(--accent);
+  --category-ref-hover-bg: color-mix(in srgb, var(--accent) 14%, transparent);
+
+  --scrollbar: var(--border-strong);
+  --scrollbar-hover: var(--fg-subtle);
+}

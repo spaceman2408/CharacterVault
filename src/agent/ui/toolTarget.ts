@@ -1,5 +1,6 @@
 import { isCharacterAgentFieldId } from '../hosts/character/fields';
-import type { AgentToolEvent, AgentToolTarget } from './types';
+import type { AgentToolEvent, AgentToolTarget, VaultItemTarget } from './types';
+import { CREATE_ITEM_TOOL, DELETE_ITEM_TOOL, READ_ITEM_TOOL, UPDATE_ITEM_TOOL } from '../hosts/vault/schemas';
 
 const FIELD_TOOLS = new Set(['update_field', 'replace_in_field', 'append_to_field']);
 const GREETING_TOOLS = new Set([
@@ -11,8 +12,18 @@ const GREETING_TOOLS = new Set([
 ]);
 const ENTRY_TOOLS = new Set(['add_entry', 'update_entry', 'replace_in_entry', 'delete_entry']);
 
-export function parseToolTarget(toolName: string, ok: boolean, message: string): AgentToolTarget | undefined {
+export function parseToolTarget(toolName: string, ok: boolean, message: string): AgentToolTarget | VaultItemTarget | undefined {
   if (!ok) return undefined;
+
+  if (toolName === CREATE_ITEM_TOOL || toolName === READ_ITEM_TOOL) {
+    const match = /^(?:Created (character|lorebook|persona) .*|Read “.*” \((character|lorebook|persona)\).*)\nid (\S+)/.exec(message);
+    return match ? { type: 'item', itemType: (match[1] ?? match[2]) as VaultItemTarget['itemType'], id: match[3] } : undefined;
+  }
+
+  if (toolName === UPDATE_ITEM_TOOL || toolName === DELETE_ITEM_TOOL) {
+    const match = /^.* \((character|lorebook|persona)\)\nid (\S+)/.exec(message);
+    return match ? { type: 'item', itemType: match[1] as VaultItemTarget['itemType'], id: match[2] } : undefined;
+  }
 
   if (toolName === 'read_field') {
     const id = /^(\S+) \(/.exec(message)?.[1];

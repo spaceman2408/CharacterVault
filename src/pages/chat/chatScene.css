@@ -1,0 +1,157 @@
+.cv-scene {
+  container: cv-scene / inline-size;
+}
+
+.cv-line {
+  --tuck: 14px;
+  --rise: 30px;
+  position: relative;
+  border: 1px solid var(--border);
+  border-radius: var(--tuck);
+}
+
+.cv-panel {
+  z-index: 1;
+  margin-top: calc(var(--rise) + 4px);
+  padding: 14px 14px 12px;
+  background: var(--surface);
+}
+
+.cv-row {
+  padding: 16px 14px 16px 88px;
+  background: color-mix(in srgb, var(--muted) 65%, var(--bg));
+}
+
+.dark .cv-row {
+  background: color-mix(in srgb, var(--bg) 78%, black);
+}
+
+/* A row slides under the panels it touches; its padding keeps the text clear of them and of the next portrait. */
+.cv-panel + .cv-row {
+  margin-top: calc(var(--tuck) * -1);
+  padding-top: calc(var(--tuck) + 18px);
+}
+
+.cv-row:has(+ .cv-panel) {
+  padding-bottom: calc(var(--tuck) + var(--rise) + 14px);
+}
+
+.cv-row + .cv-panel {
+  margin-top: calc(var(--tuck) * -1);
+}
+
+.cv-line + .cv-row {
+  border-top: 0;
+  border-top-left-radius: 0;
+  border-top-right-radius: 0;
+}
+
+.cv-row:has(+ .cv-line) {
+  border-bottom: 0;
+  border-bottom-left-radius: 0;
+  border-bottom-right-radius: 0;
+}
+
+.cv-row + .cv-row {
+  padding-top: 4px;
+}
+
+.cv-portrait {
+  position: absolute;
+  top: calc(var(--rise) * -1);
+  left: 12px;
+  width: 64px;
+  height: 96px;
+  border-radius: 10px;
+  background: var(--surface);
+}
+
+.cv-picture {
+  width: 100%;
+  height: 100%;
+  border-radius: 8px;
+}
+
+.cv-portrait > .cv-picture {
+  border-radius: 10px;
+  box-shadow: 0 0 0 4px var(--surface);
+}
+
+/* The message number hangs below the picture; the heights around it leave it room. */
+.cv-picture + span {
+  position: absolute;
+  top: calc(100% + 3px);
+  left: 0;
+  width: 100%;
+  text-align: center;
+}
+
+/* Drawn portraits grow on hover in the library. */
+.cv-portrait svg {
+  scale: none;
+}
+
+.cv-row > .cv-portrait {
+  top: 16px;
+}
+
+.cv-panel + .cv-row > .cv-portrait {
+  top: calc(var(--tuck) + 18px);
+}
+
+.cv-row + .cv-row > .cv-portrait {
+  top: 4px;
+}
+
+.cv-row > .cv-body {
+  min-height: 115px;
+}
+
+.cv-panel .cv-header {
+  min-height: 66px;
+  margin-bottom: 8px;
+  padding-left: 76px;
+  align-content: flex-start;
+}
+
+.cv-row .cv-name {
+  color: color-mix(in srgb, var(--accent) 75%, var(--fg));
+}
+
+@container cv-scene (min-width: 36rem) {
+  .cv-panel {
+    min-height: 174px;
+    padding: 16px 22px 14px 142px;
+  }
+
+  .cv-row {
+    padding-left: 142px;
+    padding-right: 22px;
+  }
+
+  .cv-portrait {
+    left: 18px;
+    width: 104px;
+    height: 156px;
+  }
+
+  /* The user's picture overlaps the panel above; the panel's min-height keeps its message number clear. */
+  .cv-panel + .cv-row > .cv-portrait {
+    z-index: 1;
+    top: -6px;
+  }
+
+  .cv-row > .cv-body {
+    min-height: 175px;
+  }
+
+  .cv-panel + .cv-row > .cv-body {
+    min-height: 137px;
+  }
+
+  .cv-panel .cv-header {
+    min-height: 1.75rem;
+    margin-bottom: 4px;
+    padding-left: 0;
+  }
+}

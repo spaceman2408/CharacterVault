@@ -312,7 +312,7 @@ export function CreatorNotesPreviewPane({
         >
           These notes load images, fonts, or styles from other websites. Those sites can see
           your IP address and that you opened this card. Scripts never run. Turn this warning
-          off in Settings → Character Workspace.
+          off in Settings → Editor.
         </div>
       )}
       <div className={`min-h-0 flex-1 overflow-hidden ${frameWidth ? 'bg-muted py-3' : ''}`}>

@@ -8,6 +8,8 @@ import { useEffect, useRef, useCallback } from 'react';
 export interface UseAutoScrollOptions {
   isStreaming: boolean;
   isTyping?: boolean;
+  /** Goes back to the bottom when this changes, such as on a new message from the user. */
+  followKey?: string;
   dependencies?: unknown[];
 }
 
@@ -23,7 +25,7 @@ function distanceFromBottom(el: HTMLElement): number {
 }
 
 export function useAutoScroll(options: UseAutoScrollOptions): UseAutoScrollReturn {
-  const { isStreaming, isTyping = false, dependencies = [] } = options;
+  const { isStreaming, isTyping = false, followKey, dependencies = [] } = options;
 
   const containerRef = useRef<HTMLDivElement>(null);
   const stickToBottomRef = useRef(true);
@@ -60,7 +62,7 @@ export function useAutoScroll(options: UseAutoScrollOptions): UseAutoScrollRetur
   }, [pinToBottom, schedulePin]);
 
   const releaseStick = useCallback(() => {
-    stickToBottomRef.current = false;
+    if (containerRef.current?.scrollTop) stickToBottomRef.current = false;
   }, []);
 
   const scrollToBottom = useCallback(
@@ -92,9 +94,15 @@ export function useAutoScroll(options: UseAutoScrollOptions): UseAutoScrollRetur
     const el = containerRef.current;
     if (!el) return;
 
+    let lastTop = el.scrollTop;
     const onScroll = () => {
+      const movedUp = el.scrollTop < lastTop;
+      lastTop = el.scrollTop;
       if (smoothIgnoreRef.current) return;
-      stickToBottomRef.current = distanceFromBottom(el) <= REJOIN_BOTTOM_THRESHOLD;
+      const distance = distanceFromBottom(el);
+      // Shorter content also moves the view up, but leaves it at the bottom.
+      if (movedUp && distance > 2) stickToBottomRef.current = false;
+      else if (distance <= REJOIN_BOTTOM_THRESHOLD) stickToBottomRef.current = true;
     };
 
     const onWheel = (e: WheelEvent) => {
@@ -150,16 +158,14 @@ export function useAutoScroll(options: UseAutoScrollOptions): UseAutoScrollRetur
   }, [releaseStick, schedulePin]);
 
   useEffect(() => {
+    stickToBottomRef.current = true;
+    pinSyncAndSchedule();
+  }, [followKey, pinSyncAndSchedule]);
+
+  useEffect(() => {
     pinSyncAndSchedule();
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [isStreaming, isTyping, pinSyncAndSchedule, ...dependencies]);
-
-  useEffect(() => {
-    if (isStreaming) {
-      stickToBottomRef.current = true;
-      pinSyncAndSchedule();
-    }
-  }, [isStreaming, pinSyncAndSchedule]);
 
   useEffect(() => {
     return () => {

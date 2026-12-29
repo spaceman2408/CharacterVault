@@ -10,12 +10,15 @@ export interface DeleteMessageButtonProps {
   onDelete: () => void;
   disabled?: boolean;
   variant?: 'default' | 'onAccent';
+  label?: string;
+  /** Shown beside the check while confirming, e.g. what will be deleted. */
+  confirmText?: string;
 }
 
 const CONFIRM_TIMEOUT_MS = 4000;
 
 export const DeleteMessageButton: React.FC<DeleteMessageButtonProps> = memo(
-  ({ onDelete, disabled = false, variant = 'default' }) => {
+  ({ onDelete, disabled = false, variant = 'default', label = 'Delete this and all messages after', confirmText }) => {
     const [confirming, setConfirming] = useState(false);
     const buttonRef = useRef<HTMLButtonElement>(null);
     const timeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -85,23 +88,16 @@ export const DeleteMessageButton: React.FC<DeleteMessageButtonProps> = memo(
         type="button"
         onClick={handleClick}
         disabled={disabled}
-        className={`p-1.5 rounded-md transition-all focus:opacity-100 disabled:opacity-40 disabled:pointer-events-none ${
+        className={`flex items-center gap-1 whitespace-nowrap p-1.5 rounded-md transition-all focus:opacity-100 disabled:opacity-40 disabled:pointer-events-none ${
           showConfirm
             ? confirmColor
             : `opacity-100 md:opacity-0 md:group-hover:opacity-100 ${idleColor}`
         }`}
-        title={
-          showConfirm
-            ? 'Click again to confirm delete'
-            : 'Delete this and all messages after'
-        }
-        aria-label={
-          showConfirm
-            ? 'Confirm delete this and all messages after'
-            : 'Delete this and all messages after'
-        }
+        title={showConfirm ? 'Click again to confirm delete' : label}
+        aria-label={showConfirm ? confirmText ?? `Confirm ${label.charAt(0).toLowerCase()}${label.slice(1)}` : label}
       >
         {showConfirm ? <Check className="w-3.5 h-3.5" /> : <Trash2 className="w-3.5 h-3.5" />}
+        {showConfirm && confirmText && <span className="text-xs font-medium">{confirmText}</span>}
       </button>
     );
   }

@@ -67,12 +67,13 @@ export interface STLorebookEntry {
   delay?: number | null;
   triggers?: string[];
   displayIndex?: number;
-  characterFilter?: {
-    isExclude: boolean;
-    names: string[];
-    tags: string[];
-  };
+  characterFilter?: STCharacterFilter;
 }
+
+/** SillyTavern 1.20 stores a list; older versions an object. */
+export type STCharacterFilter =
+  | { type: string; name: string; state: string }[]
+  | { isExclude: boolean; names: string[]; tags: string[] };
 
 /**
  * SillyTavern lorebook export format
@@ -578,9 +579,7 @@ export function convertToSTEntry(entry: LorebookEntry, displayIndex: number): ST
   const cooldown = ext.cooldown as number | null | undefined;
   const delay = ext.delay as number | null | undefined;
   const triggers = ext.triggers as string[] | undefined;
-  const characterFilter = ext.characterFilter as
-    | { isExclude: boolean; names: string[]; tags: string[] }
-    | undefined;
+  const characterFilter = ext.characterFilter as STCharacterFilter | undefined;
 
   return {
     uid: entry.id,

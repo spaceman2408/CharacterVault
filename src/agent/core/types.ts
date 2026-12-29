@@ -64,6 +64,8 @@ export interface AgentHost {
   execute(action: ParsedAction): Promise<ActionResult>;
   /** Persist side effects once per run. No-op when nothing changed. */
   flush?(): Promise<void>;
+  /** Called when the run is over, saved or not. */
+  dispose?(): void;
 }
 
 export interface RunLoopOptions {

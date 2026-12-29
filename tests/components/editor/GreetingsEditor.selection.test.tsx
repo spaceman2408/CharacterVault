@@ -20,8 +20,12 @@ vi.mock('../../../src/hooks', async () => {
   };
 });
 
+const scrollIntoView = vi.fn();
+Element.prototype.scrollIntoView = scrollIntoView;
+
 beforeEach(() => {
   mounts.length = 0;
+  scrollIntoView.mockClear();
 });
 afterEach(cleanup);
 
@@ -49,13 +53,24 @@ const row = (n: number) => screen.getAllByText(`Greeting ${n}`)[0].closest('butt
 
 describe('GreetingsEditor selection', () => {
   it('starts on the remembered greeting and reports changes', () => {
-    const onSelectedIndexChange = vi.fn();
-    render(editor({ initialIndex: 2, onSelectedIndexChange }));
+    const onGreetingViewed = vi.fn();
+    render(editor({ initialIndex: 2, onGreetingViewed }));
     expect(mounts).toEqual(['Charlie']);
-    expect(onSelectedIndexChange).toHaveBeenLastCalledWith(2);
+    expect(onGreetingViewed).toHaveBeenLastCalledWith(2, false);
+    expect(scrollIntoView).toHaveBeenCalledOnce();
 
     fireEvent.click(row(1));
-    expect(onSelectedIndexChange).toHaveBeenLastCalledWith(0);
+    expect(onGreetingViewed).toHaveBeenLastCalledWith(0, true);
+  });
+
+  it('starts open on the remembered greeting, or on the list when it is gone', () => {
+    const onGreetingViewed = vi.fn();
+    const { unmount } = render(editor({ initialIndex: 1, initialOpen: true, onGreetingViewed }));
+    expect(onGreetingViewed).toHaveBeenLastCalledWith(1, true);
+    unmount();
+
+    render(editor({ initialIndex: 5, initialOpen: true, onGreetingViewed }));
+    expect(onGreetingViewed).toHaveBeenLastCalledWith(0, false);
   });
 
   it('jumps to a focused greeting once, clamped to the list', () => {

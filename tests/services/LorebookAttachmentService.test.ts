@@ -21,9 +21,13 @@ const {
 
 vi.mock('../../src/db/CharacterDatabase', () => ({
   characterDb: {
-    updateLorebook,
+    updateLorebook: async (id: string, input: unknown) =>
+      updateLorebook(id, typeof input === 'function' ? input(await getLorebook(id)) : input),
     getCharacterIdsLinkedToLorebook,
-    updateCharacterEmbeddedBook,
+    updateCharacterEmbeddedBook: async (id: string, build: (stored: unknown) => unknown) => {
+      const stored = { id, updatedAt: '', data: { spec: {} } };
+      return (await updateCharacterEmbeddedBook(id, build(stored))) ? stored : null;
+    },
     getCharacterLorebookAttachments,
     setCharacterLorebookAttachments,
     createLorebook,
@@ -237,16 +241,13 @@ describe('LorebookAttachmentService.writeVaultToLinkedCharacters', () => {
     getCharacterIdsLinkedToLorebook.mockReset();
     updateCharacterEmbeddedBook.mockReset();
     updateCharacterEmbeddedBook.mockResolvedValue(true);
+    getLorebook.mockResolvedValue(makeVaultBook());
   });
 
   it('writes a clone of the vault book to each linked character', async () => {
     getCharacterIdsLinkedToLorebook.mockResolvedValue(['char-a', 'char-b']);
-    const vault = makeVaultBook();
 
-    const written = await lorebookAttachmentService.writeVaultToLinkedCharacters(
-      vault.id,
-      vault,
-    );
+    const written = await lorebookAttachmentService.writeVaultToLinkedCharacters('vault-1');
 
     expect(written).toBe(2);
     expect(updateCharacterEmbeddedBook).toHaveBeenCalledTimes(2);
@@ -260,10 +261,7 @@ describe('LorebookAttachmentService.writeVaultToLinkedCharacters', () => {
   it('is a no-op when no characters are linked', async () => {
     getCharacterIdsLinkedToLorebook.mockResolvedValue([]);
 
-    const written = await lorebookAttachmentService.writeVaultToLinkedCharacters(
-      'vault-1',
-      makeVaultBook(),
-    );
+    const written = await lorebookAttachmentService.writeVaultToLinkedCharacters('vault-1');
 
     expect(written).toBe(0);
     expect(updateCharacterEmbeddedBook).not.toHaveBeenCalled();
@@ -273,10 +271,7 @@ describe('LorebookAttachmentService.writeVaultToLinkedCharacters', () => {
     getCharacterIdsLinkedToLorebook.mockResolvedValue(['gone', 'still-here']);
     updateCharacterEmbeddedBook.mockImplementation(async (id: string) => id !== 'gone');
 
-    const written = await lorebookAttachmentService.writeVaultToLinkedCharacters(
-      'vault-1',
-      makeVaultBook(),
-    );
+    const written = await lorebookAttachmentService.writeVaultToLinkedCharacters('vault-1');
 
     expect(written).toBe(1);
   });

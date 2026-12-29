@@ -1,4 +1,4 @@
-import React, { useState, useRef, useCallback, useLayoutEffect, type ReactNode } from 'react';
+import React, { useId, useState, useRef, useCallback, useLayoutEffect, type ReactNode } from 'react';
 import {
   MessageSquare,
   MessageSquarePlus,
@@ -12,10 +12,11 @@ import {
   RotateCcw,
 } from 'lucide-react';
 import { StreamingText } from './StreamingText';
-import type { ChatMessage } from './types';
+import type { ChatMessage, SetComposerText } from './types';
+import { composerDraft, useComposerDraft } from './composerDrafts';
 import { ChatMessage as ChatMessageComponent, FoldedText } from './components';
 import { useAutoScroll } from './hooks';
-import { canRetryEmptySend } from './utils';
+import { canRetryEmptySend, lastUserMessageIndex } from './utils';
 import { findMentionRanges, useComposerMentions, type ComposerMention } from './composerMentions';
 import { MentionHighlights } from './MentionHighlights';
 import { CHAT_UI_HARD_WINDOW } from '../../services/ChatHistoryService';
@@ -23,6 +24,8 @@ import { ConfirmDialog } from '../ui/ConfirmDialog';
 import { isImeComposing } from '../../utils/imeComposing';
 
 export interface AIChatViewProps {
+  /** Keeps unsent text under this key while the chat is closed (`composerKey`). */
+  draftKey?: string;
   title: string;
   emptyTitle: string;
   emptyBody: ReactNode;
@@ -33,6 +36,7 @@ export interface AIChatViewProps {
   composerDisabled?: boolean;
   composerDisabledPlaceholder?: string;
   composerDisabledHint?: string;
+  newChatWarning?: string;
   /** Replaces the chat icon at the left of the header, e.g. the Orion / Agent switch. */
   headerLeading?: ReactNode;
   headerActions?: ReactNode;
@@ -56,11 +60,12 @@ export interface AIChatViewProps {
   hasOlderMessages?: boolean;
   onLoadOlder?: () => void | Promise<void>;
   /** One-shot starter prompts in the empty state; clicking one sends it. */
+  onSuggestion?: (text: string) => void;
   emptySuggestions?: readonly string[];
   renderMessage?: (
     message: ChatMessage,
     index: number,
-    setComposerText: (text: string) => void,
+    setComposerText: SetComposerText,
   ) => ReactNode;
   renderAfterMessage?: (message: ChatMessage) => ReactNode;
   /** Typing `@` in the composer lists these; picking one inserts `@label` as plain text. */
@@ -81,6 +86,7 @@ function fitComposerHeight(input: HTMLTextAreaElement): void {
 }
 
 export function AIChatView({
+  draftKey,
   title,
   emptyTitle,
   emptyBody,
@@ -91,6 +97,7 @@ export function AIChatView({
   composerDisabled = false,
   composerDisabledPlaceholder,
   composerDisabledHint,
+  newChatWarning,
   headerLeading,
   headerActions,
   showReasoning = true,
@@ -111,6 +118,7 @@ export function AIChatView({
   isHydrating = false,
   hasOlderMessages = false,
   onLoadOlder,
+  onSuggestion,
   emptySuggestions,
   renderMessage,
   renderAfterMessage,
@@ -119,7 +127,9 @@ export function AIChatView({
   processingIndicator,
   contextUsage,
 }: AIChatViewProps): React.ReactElement {
-  const [askQuestion, setAskQuestion] = useState('');
+  const ownKey = useId();
+  const textKey = draftKey ?? ownKey;
+  const [askQuestion, setAskQuestion] = useComposerDraft(textKey);
   const [composerTextRequest, setComposerTextRequest] = useState(0);
   const inputRef = useRef<HTMLTextAreaElement>(null);
   const [contextExpanded, setContextExpanded] = useState(true);
@@ -127,6 +137,7 @@ export function AIChatView({
 
   const { containerRef: chatContainerRef } = useAutoScroll({
     isStreaming,
+    followKey: chatHistory[lastUserMessageIndex(chatHistory)]?.id,
     dependencies: [chatHistory, streamingContent, streamingReasoning, isProcessing],
   });
 
@@ -136,24 +147,21 @@ export function AIChatView({
   const effectivePlaceholder = composerDisabled
     ? (composerDisabledPlaceholder ?? placeholder)
     : placeholder;
-  const effectiveHint = composerDisabled
-    ? (composerDisabledHint ?? composerHint)
-    : composerHint;
 
-  const resetComposerHeight = useCallback(() => {
-    if (inputRef.current) {
-      inputRef.current.style.height = 'auto';
-    }
-  }, []);
+  useLayoutEffect(() => {
+    if (inputRef.current) fitComposerHeight(inputRef.current);
+  }, [askQuestion]);
 
   const focusComposer = useCallback(() => {
     inputRef.current?.focus();
   }, []);
 
-  const setComposerText = useCallback((text: string) => {
+  const setComposerText = useCallback<SetComposerText>((text) => {
+    const replaced = composerDraft(textKey);
     setAskQuestion(text);
     setComposerTextRequest((count) => count + 1);
-  }, []);
+    return replaced;
+  }, [setAskQuestion, textKey]);
 
   const mentions = useComposerMentions(
     askQuestion,
@@ -169,12 +177,14 @@ export function AIChatView({
   useLayoutEffect(() => {
     const input = inputRef.current;
     if (composerTextRequest === 0 || !input) return;
-    fitComposerHeight(input);
     input.focus();
   }, [composerTextRequest]);
 
   const canRetry = !composerDisabled && canRetryEmptySend(chatHistory, showRegenerate);
   const retriesOnSend = canRetry && !askQuestion.trim();
+  const effectiveHint = composerDisabled
+    ? (composerDisabledHint ?? composerHint)
+    : retriesOnSend && !isProcessing ? 'Send to try again' : composerHint;
 
   const handleRetry = async () => {
     const retry = handleRegenerate();
@@ -191,17 +201,12 @@ export function AIChatView({
 
     const draft = askQuestion;
     setAskQuestion('');
-    resetComposerHeight();
     const ask = handleAsk(draft.trim());
     focusComposer();
     if ((await ask) === false) setComposerText(draft);
   };
 
   const canSend = isProcessing || (!composerDisabled && (!!askQuestion.trim() || canRetry));
-
-  const onComposerInput = useCallback((e: React.FormEvent<HTMLTextAreaElement>) => {
-    fitComposerHeight(e.currentTarget);
-  }, []);
 
   return (
     <div className="h-full flex flex-col bg-bg border-l border-border animate-fade-in-slow">
@@ -295,7 +300,7 @@ export function AIChatView({
                       contextUsage.status === 'good'
                         ? 'bg-success'
                         : contextUsage.status === 'warning'
-                          ? 'bg-yellow-500'
+                          ? 'bg-warning'
                           : 'bg-danger'
                     }`}
                     style={{ width: `${contextUsage.percentage}%` }}
@@ -371,7 +376,7 @@ export function AIChatView({
                     key={suggestion}
                     type="button"
                     disabled={isProcessing || composerDisabled}
-                    onClick={() => void handleAsk(suggestion)}
+                    onClick={() => void (onSuggestion ?? handleAsk)(suggestion)}
                     className="inline-flex items-center px-2 py-1 rounded-lg text-[11px] font-medium border border-border-strong text-fg-muted hover:border-accent hover:text-accent hover:bg-accent-soft disabled:opacity-40 disabled:pointer-events-none transition-colors"
                   >
                     {suggestion}
@@ -503,7 +508,6 @@ export function AIChatView({
                   void handleSubmit();
                 }
               }}
-              onInput={onComposerInput}
             />
             <MentionHighlights inputRef={inputRef} text={askQuestion} ranges={mentionRanges} />
           </div>
@@ -523,7 +527,7 @@ export function AIChatView({
               disabled:opacity-40 disabled:pointer-events-none
               ${
                 isProcessing
-                  ? 'bg-danger text-white hover:opacity-90'
+                  ? 'bg-danger text-danger-fg hover:opacity-90'
                   : 'bg-accent text-accent-fg hover:opacity-90 active:scale-[0.98]'
               }
             `}
@@ -546,6 +550,7 @@ export function AIChatView({
         open={isConfirmingNewChat}
         title="Start a new chat?"
         message="This clears the saved conversation for this panel."
+        warning={newChatWarning}
         confirmLabel="New chat"
         onConfirm={() => {
           setIsConfirmingNewChat(false);

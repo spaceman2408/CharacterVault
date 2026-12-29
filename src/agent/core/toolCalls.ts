@@ -4,12 +4,16 @@ export function isValidToolName(name: string): boolean {
   return /^[A-Za-z][A-Za-z0-9_]*$/.test(name);
 }
 
-function headerValue(value: unknown): string | null {
+/** Kept as JSON, because their items hold commas or fields. */
+const JSON_LISTS = new Set(['alternate_greetings', 'entries']);
+
+function headerValue(key: string, value: unknown): string | null {
   if (value == null) return null;
   if (typeof value === 'string' || typeof value === 'number' || typeof value === 'boolean') {
     return String(value);
   }
   if (Array.isArray(value)) {
+    if (JSON_LISTS.has(key)) return JSON.stringify(value);
     return value.map((item) => String(item)).join(', ');
   }
   return null;
@@ -87,7 +91,7 @@ export function parsedActionFromArguments(name: string, rawArgs: string): Parsed
       body = value == null ? '' : String(value);
       continue;
     }
-    const asHeader = headerValue(value);
+    const asHeader = headerValue(key, value);
     if (asHeader != null) headers[key] = asHeader;
   }
   return { name, headers, body };

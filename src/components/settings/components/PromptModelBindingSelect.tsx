@@ -67,7 +67,7 @@ function savedPresetMatches(
 
 /** Prefer 16px text on mobile so iOS does not zoom on focus. */
 const fieldClass =
-  'w-full min-h-11 px-3 py-2.5 border border-border-strong rounded-xl bg-surface text-fg text-base sm:text-sm focus:outline-none focus:ring-2 focus:ring-accent/50 transition-all';
+  'w-full min-h-11 px-3 py-2.5 border border-border-strong rounded-xl bg-surface text-fg text-base sm:text-sm outline-none! focus:ring-2 focus:ring-accent/50 transition-all';
 
 export const PromptModelBindingSelect: React.FC<PromptModelBindingSelectProps> = ({
   binding,
@@ -92,7 +92,7 @@ export const PromptModelBindingSelect: React.FC<PromptModelBindingSelectProps> =
 
   const endpointOptions = useMemo(() => {
     const options: { value: string; label: string }[] = [
-      { value: DEFAULT_ENDPOINT, label: 'Default (AI Config)' },
+      { value: DEFAULT_ENDPOINT, label: 'Default (AI settings)' },
     ];
 
     for (const preset of AI_BASE_URL_PRESETS) {
@@ -264,7 +264,7 @@ export const PromptModelBindingSelect: React.FC<PromptModelBindingSelectProps> =
             <button
               type="button"
               onClick={closeModelPicker}
-              className="inline-flex min-h-11 min-w-11 shrink-0 items-center justify-center rounded-lg text-fg-muted transition-colors hover:bg-accent-soft hover:text-accent focus:outline-none focus-visible:ring-2 focus-visible:ring-accent/50 touch-manipulation"
+              className="inline-flex min-h-11 min-w-11 shrink-0 items-center justify-center rounded-lg text-fg-muted transition-colors hover:bg-accent-soft hover:text-accent outline-none! focus-visible:ring-2 focus-visible:ring-accent/50 touch-manipulation"
               aria-label="Close"
             >
               <X className="w-5 h-5" />
@@ -441,7 +441,7 @@ ${preset.modelId ?? ''}`}
                 onClick={() => void onFetch(selectedEndpoint)}
                 disabled={isFetching}
                 title="Fetch models for this endpoint"
-                className="min-h-11 px-4 py-2.5 bg-muted hover:bg-accent-soft hover:text-accent disabled:opacity-50 disabled:cursor-not-allowed text-fg-muted rounded-xl transition-all flex items-center justify-center gap-2 text-base sm:text-sm font-medium focus:outline-none focus:ring-2 focus:ring-accent/50 shrink-0 touch-manipulation"
+                className="min-h-11 px-4 py-2.5 bg-muted hover:bg-accent-soft hover:text-accent disabled:opacity-50 disabled:cursor-not-allowed text-fg-muted rounded-xl transition-all flex items-center justify-center gap-2 text-base sm:text-sm font-medium outline-none! focus:ring-2 focus:ring-accent/50 shrink-0 touch-manipulation"
               >
                 {isFetching ? (
                   <Loader2 className="w-4 h-4 animate-spin text-accent" />

@@ -6,8 +6,10 @@
 import type { LucideIcon } from 'lucide-react';
 import type {
   AgentSkill,
+  PersonaAgentSettings,
   AIConfig,
   AIModelInfo,
+  ChatSettings,
   CustomBaseUrlPreset,
   SamplerSettings,
   PromptSettings,
@@ -23,7 +25,7 @@ import type {
 import type { ModelProvider } from '../../services/providers';
 import type { StudioFavoriteRef } from '../../services/SettingsBackupService';
 
-export type SettingsTabId = 'ai' | 'sampler' | 'prompts' | 'studio' | 'workspace' | 'skills' | 'sections' | 'backup';
+export type SettingsTabId = 'ai' | 'prompts' | 'chat' | 'agent' | 'editor' | 'appearance' | 'studio' | 'sections' | 'backup';
 
 export interface ToastNotification {
   id: string;
@@ -46,6 +48,7 @@ export interface SettingsDraft {
   requireAgentReview: boolean;
   agentKeepEdits: boolean;
   agentSkillsEnabled: boolean;
+  personaAgent: PersonaAgentSettings;
   agentSkills: AgentSkill[];
   creatorNotesRemoteWarning: boolean;
   exportChecklist: boolean;
@@ -61,12 +64,17 @@ export interface SettingsDraft {
   contextSectionIds: CharacterSection[];
   studioFavorites: StudioFavoriteRef[];
   studio: StudioSettings;
+  chat: ChatSettings;
 }
 
 export interface CharacterSettingsPanelProps {
   isOpen: boolean;
   onClose: () => void;
   reloadSettings?: () => Promise<void>;
+  initialTab?: SettingsTabId;
+  initialGroup?: string;
+  /** The open chat's character, whose card note the Chat section can edit. */
+  chatCharacterId?: string;
 }
 
 /** Shared helpers (model fetch, OAuth, clear). AI tab uses most; Prompts uses catalog. */
@@ -105,6 +113,9 @@ export interface SettingsPanelHelpers {
   removeCustomPreset: (preset: CustomBaseUrlPreset) => void;
   handleClearAISettings: () => Promise<void>;
   startSignIn: () => void;
+  /** Opens another settings section. */
+  openSection: (id: SettingsTabId) => void;
+  chatCharacterId?: string;
 }
 
 export interface SettingsTabProps {
@@ -114,12 +125,21 @@ export interface SettingsTabProps {
   addToast?: AddToast;
 }
 
+export interface SettingsGroupLink {
+  id: string;
+  label: string;
+}
+
 export interface SettingsTabModule {
   id: SettingsTabId;
   label: string;
   icon: LucideIcon;
   /** Optional visibility gate (default: always visible). */
   isVisible?: (ctx: { source?: 'workspace' | 'studio' }) => boolean;
+  /** Groups listed under the open section in the sidebar; `id` must match an element id in the tab. */
+  groups?: SettingsGroupLink[] | ((draft: SettingsDraft) => SettingsGroupLink[]);
+  /** One-line state shown under the section in the mobile list. */
+  summary?: (draft: SettingsDraft) => string;
   Component: React.ComponentType<SettingsTabProps>;
 }
 

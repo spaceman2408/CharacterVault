@@ -1,0 +1,32 @@
+@media (min-width: 64rem) {
+  .persona-editor {
+    --drawer-width: calc(min(76rem, 100vw) * 0.42);
+    interpolate-size: allow-keywords;
+    --drawer-motion: 300ms cubic-bezier(0.22, 1, 0.36, 1);
+    transition: width var(--drawer-motion), height var(--drawer-motion);
+  }
+
+  .persona-agent-drawer {
+    position: relative;
+    width: var(--drawer-width);
+    overflow: hidden;
+    transition: width var(--drawer-motion);
+  }
+
+  .persona-agent-drawer[inert] {
+    width: 0;
+  }
+
+  .persona-agent-drawer > div {
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: var(--drawer-width);
+    transition: transform var(--drawer-motion), opacity 180ms ease;
+  }
+
+  .persona-agent-drawer[inert] > div {
+    transform: translateX(1rem);
+    opacity: 0;
+  }
+}

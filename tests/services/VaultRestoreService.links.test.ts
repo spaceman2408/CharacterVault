@@ -159,6 +159,34 @@ describe('vault backup lorebook links', () => {
     expect(Math.max(...attach.mock.invocationCallOrder)).toBeLessThan(writeEmbeddedToVault.mock.invocationCallOrder[0]);
   });
 
+  it('keeps the vault book when the linked card has its own entries', async () => {
+    const file = await exportVault({ 'book-1': ['a', 'b'] });
+    importFromFile.mockImplementation(async (input: File) => ({
+      success: true,
+      character: makeCharacter(`new-${input.name}`, input.name),
+    }));
+    const entry = (content: string) => ({
+      id: 0, keys: ['harbor'], content, extensions: {}, enabled: true, insertion_order: 100,
+    });
+    createLorebook.mockImplementation(async (input: { name: string }) => ({
+      ...makeLorebook(`new-${input.name}`, input.name),
+      book: { name: input.name, entries: [entry('Vault text')], extensions: {} },
+    }));
+    getCharacter.mockImplementation(async (id: string) => {
+      const character = makeCharacter(id, id);
+      const content = id === 'new-ada.json' ? 'Card text' : 'Vault text';
+      character.data.characterBook = { name: 'Own', entries: [entry(content)], extensions: { from: id } };
+      return character;
+    });
+
+    const loaded = await vaultRestoreService.loadPreview(file);
+    await vaultRestoreService.restore({ ...loaded, preview: { ...loaded.preview, settings: null } });
+
+    expect(attach).toHaveBeenCalledTimes(2);
+    expect(writeEmbeddedToVault).toHaveBeenCalledTimes(1);
+    expect((writeEmbeddedToVault.mock.calls[0] as unknown[])[3]).toBe('new-bram.json');
+  });
+
   it('skips links whose card failed to restore', async () => {
     const file = await exportVault({ 'book-1': ['a'] });
     importFromFile.mockResolvedValue({ success: false, error: 'bad card' });

@@ -17,10 +17,12 @@ interface ProviderSelectProps {
   isLoading: boolean;
   disabled?: boolean;
   platformName?: string;
+  /** The surrounding row supplies the label. */
+  hideLabel?: boolean;
 }
 
 const fieldClass =
-  'w-full min-h-11 px-3 py-2.5 border border-border-strong rounded-xl bg-surface text-fg text-base sm:text-sm focus:outline-none focus:ring-2 focus:ring-accent/50 transition-all';
+  'w-full min-h-11 px-3 py-2.5 border border-border-strong rounded-xl bg-surface text-fg text-base sm:text-sm outline-none! focus:ring-2 focus:ring-accent/50 transition-all';
 
 export const ProviderSelect: React.FC<ProviderSelectProps> = ({
   providers,
@@ -29,6 +31,7 @@ export const ProviderSelect: React.FC<ProviderSelectProps> = ({
   isLoading,
   disabled = false,
   platformName = 'NanoGPT',
+  hideLabel = false,
 }) => {
   const [isOpen, setIsOpen] = useState(false);
   const titleId = useId();
@@ -108,7 +111,7 @@ export const ProviderSelect: React.FC<ProviderSelectProps> = ({
             <button
               type="button"
               onClick={closePicker}
-              className="inline-flex min-h-11 min-w-11 shrink-0 items-center justify-center rounded-lg text-fg-muted transition-colors hover:bg-accent-soft hover:text-accent focus:outline-none focus-visible:ring-2 focus-visible:ring-accent/50 touch-manipulation"
+              className="inline-flex min-h-11 min-w-11 shrink-0 items-center justify-center rounded-lg text-fg-muted transition-colors hover:bg-accent-soft hover:text-accent outline-none! focus-visible:ring-2 focus-visible:ring-accent/50 touch-manipulation"
               aria-label="Close"
             >
               <X className="w-5 h-5" />
@@ -231,12 +234,14 @@ export const ProviderSelect: React.FC<ProviderSelectProps> = ({
 
   return (
     <div className="space-y-2">
-      <label className="flex items-center gap-2 text-sm font-semibold text-fg">
-        <span className="p-1.5 rounded-md bg-muted text-fg-muted">
-          <Zap className="w-4 h-4" />
-        </span>
-        Provider
-      </label>
+      {!hideLabel && (
+        <label className="flex items-center gap-2 text-sm font-semibold text-fg">
+          <span className="p-1.5 rounded-md bg-muted text-fg-muted">
+            <Zap className="w-4 h-4" />
+          </span>
+          Provider
+        </label>
+      )}
       <button
         type="button"
         onClick={() => canOpen && setIsOpen(true)}

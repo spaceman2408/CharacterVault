@@ -14,7 +14,17 @@ export interface LorebookReviewPayload {
   proposedBook: CharacterBook;
 }
 
-export type AgentReviewChange =
+export type PersonaChange = {
+  id: 'name' | 'title' | 'description' | 'avatar';
+  kind: 'persona';
+  label: string;
+  before: string;
+  after: string;
+  conflict: boolean;
+};
+
+export type AgentReviewChange = (
+  | PersonaChange
   | { id: string; kind: 'field'; fieldId: CharacterAgentFieldId; label: string; before: string; after: string }
   | { id: string; kind: 'greeting'; index: number; before: string; after: string; added: boolean }
   | { id: string; kind: 'greetings'; before: string[]; after: string[] }
@@ -31,7 +41,11 @@ export type AgentReviewChange =
       settings: SettingChange[];
     }
   | { id: string; kind: 'entry-deleted'; entryId: number; title: string; content: string }
-  | { id: string; kind: 'book-settings'; summary: string[] };
+  | { id: string; kind: 'book-settings'; summary: string[] }
+) & {
+  /** The user changed the same thing since the run started. `before` is their version. */
+  conflict?: boolean;
+};
 
 export interface ReviewDecision {
   approved: boolean;

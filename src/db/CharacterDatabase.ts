@@ -5,6 +5,9 @@
  */
 
 import Dexie, { type Table } from 'dexie';
+import { addLegacyPersonaSkill } from './defaultAgentSkills';
+import { sameTavernProfile } from '../utils/tavernProfile';
+import { clearUnsentText } from '../utils/chatUnsentText';
 import type {
   Character,
   CharacterSnapshot,
@@ -19,6 +22,7 @@ import type {
   StoredImage,
   CharacterCustomContext,
   LorebookCustomContext,
+  TavernLorebookLink,
   VaultLorebook,
   LorebookListItem,
   LorebookSnapshot,
@@ -29,7 +33,10 @@ import type {
   UpdateVaultLorebookInput,
   CharacterLorebookAttachments,
   CharacterBook,
+  StoredAgentReview,
   StoredChatMessage,
+  VaultChat,
+  VaultChatNode,
 } from './characterTypes';
 import { DEFAULT_CHARACTER_VAULT_SETTINGS, createEmptyCharacterBook } from './characterTypes';
 import { estimateCharacterCardTokens, estimateTokens } from '../services/AIService';
@@ -172,6 +179,7 @@ export function toLorebookListItem(lorebook: VaultLorebook): LorebookListItem {
     createdAt: lorebook.createdAt,
     lastOpenedAt: lorebook.lastOpenedAt,
     favorite: lorebook.favorite,
+    tavern: lorebook.tavern,
   };
 }
 
@@ -309,6 +317,13 @@ export class CharacterDatabase extends Dexie {
 
   /** Vault-local Orion/Agent transcripts (one row per message) */
   chatMessages!: Table<StoredChatMessage, string>;
+
+  chats!: Table<VaultChat, string>;
+
+  chatNodes!: Table<VaultChatNode, string>;
+  personaPortraits!: Table<string, string>;
+  personaThumbnails!: Table<string, string>;
+  agentReviews!: Table<StoredAgentReview, [string, string]>;
 
   constructor() {
     super('character-vault-db');
@@ -611,6 +626,43 @@ export class CharacterDatabase extends Dexie {
             await indexTable.update(lorebook.id, { createdAt: lorebook.createdAt });
           });
       });
+
+    this.version(16).stores({
+      characters: 'id, name, updatedAt, createdAt',
+      settings: 'id',
+      snapshots: 'id, characterId, createdAt, [characterId+createdAt]',
+      snapshotIndex: 'id, characterId, createdAt, [characterId+createdAt]',
+      storedImages: 'id',
+      spellDictionaryCache: 'id',
+      characterListIndex: 'id, name, updatedAt, lastOpenedAt',
+      characterCustomContext: 'characterId',
+      lorebooks: 'id, name, updatedAt, createdAt',
+      lorebookListIndex: 'id, name, updatedAt, lastOpenedAt',
+      lorebookSnapshots: 'id, lorebookId, createdAt, [lorebookId+createdAt]',
+      lorebookSnapshotIndex: 'id, lorebookId, createdAt, [lorebookId+createdAt]',
+      characterLorebookAttachments: 'characterId',
+      lorebookCustomContext: 'lorebookId',
+      chatMessages:
+        'id, [ownerType+ownerId], [ownerType+ownerId+panel], &[ownerType+ownerId+panel+seq]',
+      chats: 'id, characterId',
+      chatNodes: 'id, chatId',
+    });
+
+    this.version(17).stores({}).upgrade(async (tx) => {
+      const settings = await tx.table<CharacterVaultSettings, string>('settings').get('app-settings');
+      const chat = settings?.chat;
+      const name = chat?.persona?.name;
+      const userName = (typeof name === 'string' && name.trim()) || 'User';
+      const personaId = chat?.personaLibrary?.activeId || 'legacy';
+      await tx.table<VaultChatNode, string>('chatNodes').toCollection().modify(node => {
+        node.userName ??= userName;
+        if (node.role === 'user') node.personaId ??= personaId;
+      });
+    });
+
+    this.version(18).stores({ personaPortraits: '' });
+    this.version(19).stores({ personaThumbnails: '' });
+    this.version(20).stores({ agentReviews: '[ownerType+ownerId]' });
   }
 
   private async syncLorebookListIndex(lorebook: VaultLorebook): Promise<void> {
@@ -777,19 +829,30 @@ export class CharacterDatabase extends Dexie {
    * @param {UpdateCharacterInput} input - Update input
    * @returns {Promise<Character>} Updated character
    */
-  async updateCharacter(id: string, input: UpdateCharacterInput): Promise<Character> {
-    const character = await this.characters.get(id);
-    if (!character) {
-      throw new Error(`Character with ID "${id}" not found`);
-    }
-
-    const updatedCharacter = mergeCharacterUpdate(character, input, new Date().toISOString());
-
-    await this.transaction('rw', this.characters, this.characterListIndex, async () => {
-      await this.characters.put(updatedCharacter);
-      await this.syncCharacterListIndex(updatedCharacter);
+  /** `input` can be built from the stored card; returning null leaves the card as it is. */
+  async updateCharacter(
+    id: string,
+    input: UpdateCharacterInput | ((stored: Character) => UpdateCharacterInput | null),
+  ): Promise<Character> {
+    return this.rewriteCharacter(id, (character) => {
+      const update = typeof input === 'function' ? input(character) : input;
+      return update ? mergeCharacterUpdate(character, update, new Date().toISOString()) : character;
     });
-    return updatedCharacter;
+  }
+
+  /** Reads and writes in one transaction, so a delete in between cannot bring the card back. */
+  private async rewriteCharacter(id: string, change: (character: Character) => Character): Promise<Character> {
+    return this.transaction('rw', this.characters, this.characterListIndex, async () => {
+      const character = await this.characters.get(id);
+      if (!character) {
+        throw new Error(`Character with ID "${id}" not found`);
+      }
+      const updated = change(character);
+      if (updated === character) return character;
+      await this.characters.put(updated);
+      await this.syncCharacterListIndex(updated);
+      return updated;
+    });
   }
 
   /**
@@ -815,18 +878,8 @@ export class CharacterDatabase extends Dexie {
     field: keyof Character['data']['spec'],
     value: string | string[]
   ): Promise<Character> {
-    const character = await this.characters.get(id);
-    if (!character) {
-      throw new Error(`Character with ID "${id}" not found`);
-    }
-
-    const updatedCharacter = mergeSpecField(character, field, value, new Date().toISOString());
-
-    await this.transaction('rw', this.characters, this.characterListIndex, async () => {
-      await this.characters.put(updatedCharacter);
-      await this.syncCharacterListIndex(updatedCharacter);
-    });
-    return updatedCharacter;
+    return this.rewriteCharacter(id, (character) =>
+      mergeSpecField(character, field, value, new Date().toISOString()));
   }
 
   /**
@@ -855,10 +908,19 @@ export class CharacterDatabase extends Dexie {
         this.characterCustomContext,
         this.characterLorebookAttachments,
         this.chatMessages,
+        this.chats,
+        this.chatNodes,
+        this.agentReviews,
         this.storedImages,
         this.settings,
       ],
       async () => {
+        const chatIds = await this.chats.where('characterId').equals(id).primaryKeys();
+        if (chatIds.length > 0) {
+          await this.chatNodes.where('chatId').anyOf(chatIds).delete();
+          await this.chats.bulkDelete(chatIds);
+          clearUnsentText(chatIds);
+        }
         const victimHashes = new Set(
           (await this.snapshotIndex.where('characterId').equals(id).toArray())
             .map(entry => entry.imageHash)
@@ -871,6 +933,7 @@ export class CharacterDatabase extends Dexie {
         await this.characterCustomContext.delete(id);
         await this.characterLorebookAttachments.delete(id);
         await this.chatMessages.where('[ownerType+ownerId]').equals(['character', id]).delete();
+        await this.agentReviews.delete(['character', id]);
         const prefs = await this.settings.get('app-settings');
         if (prefs?.lastActiveCharacterId === id) {
           await this.settings.put({ ...prefs, lastActiveCharacterId: undefined });
@@ -988,6 +1051,9 @@ export class CharacterDatabase extends Dexie {
       await this.settings.add(defaultSettings);
       return defaultSettings;
     }
+    if (!settings.ui?.personaAgent && settings.agentSkills) {
+      settings.agentSkills = addLegacyPersonaSkill(settings.agentSkills);
+    }
     return settings;
   }
 
@@ -1092,7 +1158,8 @@ export class CharacterDatabase extends Dexie {
       imageHash: input.imageHash,
     };
 
-    await this.transaction('rw', this.snapshots, this.storedImages, this.snapshotIndex, async () => {
+    return this.transaction('rw', this.characters, this.snapshots, this.storedImages, this.snapshotIndex, async () => {
+      if (await this.characters.where('id').equals(input.characterId).count() === 0) return null;
       // Store the image in content-addressed storage if provided
       if (input.imageHash && input.payload.imageData) {
         await this.storedImages.put({
@@ -1112,9 +1179,8 @@ export class CharacterDatabase extends Dexie {
         imageHash: snapshot.imageHash,
       });
       await this.pruneSnapshotsForCharacter(input.characterId, 10);
+      return snapshot;
     });
-
-    return snapshot;
   }
 
   async getSnapshotsForCharacter(characterId: string): Promise<CharacterSnapshot[]> {
@@ -1376,19 +1442,23 @@ export class CharacterDatabase extends Dexie {
     return lorebook;
   }
 
-  async updateLorebook(id: string, input: UpdateVaultLorebookInput): Promise<VaultLorebook> {
-    const existing = await this.lorebooks.get(id);
-    if (!existing) {
-      throw new Error(`Lorebook with ID "${id}" not found`);
-    }
-
-    const updated = mergeLorebookUpdate(existing, input, new Date().toISOString());
-
-    await this.transaction('rw', this.lorebooks, this.lorebookListIndex, async () => {
+  /** `input` can be built from the stored lorebook; returning null leaves it as it is. */
+  async updateLorebook(
+    id: string,
+    input: UpdateVaultLorebookInput | ((stored: VaultLorebook) => UpdateVaultLorebookInput | null),
+  ): Promise<VaultLorebook> {
+    return this.transaction('rw', this.lorebooks, this.lorebookListIndex, async () => {
+      const existing = await this.lorebooks.get(id);
+      if (!existing) {
+        throw new Error(`Lorebook with ID "${id}" not found`);
+      }
+      const update = typeof input === 'function' ? input(existing) : input;
+      if (!update) return existing;
+      const updated = mergeLorebookUpdate(existing, update, new Date().toISOString());
       await this.lorebooks.put(updated);
       await this.syncLorebookListIndex(updated);
+      return updated;
     });
-    return updated;
   }
 
   /** Same contract as putCharacterBeforeUnload. */
@@ -1410,6 +1480,7 @@ export class CharacterDatabase extends Dexie {
         this.characterLorebookAttachments,
         this.lorebookCustomContext,
         this.chatMessages,
+        this.agentReviews,
       ],
       async () => {
         await this.lorebooks.delete(id);
@@ -1418,6 +1489,7 @@ export class CharacterDatabase extends Dexie {
         await this.lorebookSnapshotIndex.where('lorebookId').equals(id).delete();
         await this.lorebookCustomContext.delete(id);
         await this.chatMessages.where('[ownerType+ownerId]').equals(['lorebook', id]).delete();
+        await this.agentReviews.delete(['lorebook', id]);
 
         // Drop attach references to this book
         const attachments = await this.characterLorebookAttachments.toArray();
@@ -1468,6 +1540,7 @@ export class CharacterDatabase extends Dexie {
       updatedAt: timestamp,
       lastOpenedAt: timestamp,
       favorite: undefined,
+      tavern: undefined,
     };
 
     await this.transaction(
@@ -1498,6 +1571,19 @@ export class CharacterDatabase extends Dexie {
       const existing = await this.lorebookListIndex.get(id);
       if (existing) {
         await this.lorebookListIndex.put({ ...existing, favorite });
+      }
+    });
+  }
+
+  /** Links the World Info file to this lorebook only. */
+  async setLorebookTavernLink(id: string, link: TavernLorebookLink): Promise<void> {
+    await this.transaction('rw', this.lorebooks, this.lorebookListIndex, async () => {
+      const previous = await this.lorebookListIndex
+        .filter(item => item.id !== id && item.tavern?.name === link.name && sameTavernProfile(item.tavern.profile, link.profile))
+        .primaryKeys();
+      for (const [key, tavern] of [...previous.map(key => [key, undefined] as const), [id, link] as const]) {
+        await this.lorebooks.update(key, { tavern });
+        await this.lorebookListIndex.update(key, { tavern });
       }
     });
   }
@@ -1536,7 +1622,8 @@ export class CharacterDatabase extends Dexie {
       payloadHash: input.payloadHash,
     };
 
-    await this.transaction('rw', this.lorebookSnapshots, this.lorebookSnapshotIndex, async () => {
+    return this.transaction('rw', this.lorebooks, this.lorebookSnapshots, this.lorebookSnapshotIndex, async () => {
+      if (await this.lorebooks.where('id').equals(input.lorebookId).count() === 0) return null;
       await this.lorebookSnapshots.add(snapshot);
       await this.lorebookSnapshotIndex.put({
         id: snapshot.id,
@@ -1546,9 +1633,8 @@ export class CharacterDatabase extends Dexie {
         payloadHash: snapshot.payloadHash,
       });
       await this.pruneLorebookSnapshots(input.lorebookId, 10);
+      return snapshot;
     });
-
-    return snapshot;
   }
 
   async getLorebookSnapshots(lorebookId: string): Promise<LorebookSnapshot[]> {
@@ -1720,27 +1806,29 @@ export class CharacterDatabase extends Dexie {
 
   /**
    * Replace a character's embedded lorebook.
-   * Returns false if the card is gone. Skips the put when the book is unchanged.
-   * Single get — does not re-read the card through updateCharacter.
+   * Returns null if the card is gone. Skips the put when the book is unchanged.
    */
-  async updateCharacterEmbeddedBook(id: string, book: CharacterBook): Promise<boolean> {
-    const character = await this.characters.get(id);
-    if (!character) return false;
-    if (JSON.stringify(character.data.characterBook ?? null) === JSON.stringify(book)) {
-      return true;
-    }
+  async updateCharacterEmbeddedBook(
+    id: string,
+    input: CharacterBook | ((stored: Character) => CharacterBook),
+  ): Promise<Character | null> {
+    return this.transaction('rw', this.characters, this.characterListIndex, async () => {
+      const character = await this.characters.get(id);
+      if (!character) return null;
+      const book = typeof input === 'function' ? input(character) : input;
+      if (JSON.stringify(character.data.characterBook ?? null) === JSON.stringify(book)) {
+        return character;
+      }
 
-    character.data = {
-      ...character.data,
-      characterBook: book,
-    };
-    character.updatedAt = new Date().toISOString();
-
-    await this.transaction('rw', this.characters, this.characterListIndex, async () => {
+      character.data = {
+        ...character.data,
+        characterBook: book,
+      };
+      character.updatedAt = new Date().toISOString();
       await this.characters.put(character);
       await this.syncCharacterListIndex(character);
+      return character;
     });
-    return true;
   }
 }
 

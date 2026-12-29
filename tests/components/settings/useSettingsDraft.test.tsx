@@ -1,4 +1,5 @@
 // @vitest-environment jsdom
+import { AGENT_NAME } from '../../../src/utils/agentName';
 import { act, cleanup, renderHook, waitFor } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import {
@@ -8,6 +9,7 @@ import {
 } from '../../../src/components/settings/hooks/useSettingsDraft';
 import {
   DEFAULT_CHARACTER_VAULT_SETTINGS,
+  DEFAULT_CHAT_SETTINGS,
   DEFAULT_SETTINGS,
   type CharacterVaultSettings,
 } from '../../../src/db/characterTypes';
@@ -131,6 +133,44 @@ describe('useSettingsDraft', () => {
       await waitFor(() => expect(hook.result.current.isLoading).toBe(false));
       return hook;
     }
+
+    it('keeps persona changes made in the Vault since opening settings', async () => {
+      mockStorage();
+      const items = [...DEFAULT_CHAT_SETTINGS.personaLibrary.items, { id: 'pilot', name: 'Sam', description: 'Pilot' }];
+      const settings = {
+        ...DEFAULT_CHARACTER_VAULT_SETTINGS, id: 'app-settings' as const,
+        chat: { ...DEFAULT_CHAT_SETTINGS, personaLibrary: { ...DEFAULT_CHAT_SETTINGS.personaLibrary, items } },
+      };
+      vi.mocked(characterSettingsService.getSettings).mockResolvedValue(settings);
+      const { hook } = setup();
+      await waitFor(() => expect(hook.result.current.isLoading).toBe(false));
+      const updated = [...items, { id: 'extra', name: 'New', description: '' }];
+      vi.mocked(characterSettingsService.getSettings).mockResolvedValue({
+        ...settings, chat: { ...settings.chat, personaLibrary: { ...settings.chat.personaLibrary, items: updated, activeId: 'pilot' } },
+      });
+      act(() => hook.result.current.setDraft(prev => ({
+        ...prev, chat: { ...prev.chat, personaWarning: !prev.chat.personaWarning },
+      })));
+      await act(async () => { await hook.result.current.flush(); });
+      const saved = vi.mocked(characterSettingsService.saveSettings).mock.calls[0][0];
+      expect(saved.chat?.personaLibrary).toMatchObject({ activeId: 'pilot', items: updated });
+      expect(saved.chat?.persona.name).toBe('Sam');
+    });
+
+    it('tracks portrait-only changes independently of the text settings', async () => {
+      const hook = await loaded();
+      const changePortrait = (avatar: string) => act(() => hook.result.current.setDraft((prev) => {
+        const library = prev.chat.personaLibrary;
+        const items = library.items.map((item) => ({ ...item, avatar }));
+        return { ...prev, chat: { ...prev.chat, personaLibrary: { ...library, items } } };
+      }));
+      changePortrait('data:image/png;base64,AAAA');
+      expect(hook.result.current.isDirty).toBe(true);
+      await act(async () => { await hook.result.current.flush(); });
+      expect(hook.result.current.isDirty).toBe(false);
+      changePortrait('data:image/png;base64,BBBB');
+      expect(hook.result.current.isDirty).toBe(true);
+    });
 
     it('is clean after load and dirty after an edit', async () => {
       const hook = await loaded();
@@ -322,7 +362,7 @@ describe('model routing validation', () => {
 
   it('names the agent', () => {
     expect(validateAgentModel({ baseUrl: endpoint, modelId: ' ' })).toBe(
-      'Agent: choose a model, or set the endpoint back to Default'
+      `${AGENT_NAME}: choose a model, or set the endpoint back to Default`
     );
   });
 });

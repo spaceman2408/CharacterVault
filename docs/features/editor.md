@@ -43,7 +43,7 @@ Custom works without a selection, but then it writes new text at the cursor inst
 
 ### Customizing the Toolbar
 
-Open **Settings** in the workspace header, then the **Prompts** tab. The **Toolbar Buttons** card at the top controls which buttons appear and in what order. Changes save automatically.
+Open **Settings** in the workspace header, then the **Prompts** page. **Toolbar buttons** at the top controls which buttons appear and in what order. Changes save automatically.
 
 - **Reorder** — Use the ↑ ↓ arrows on a button to move it left or right.
 - **Remove** — Use the trash can to take a built-in button off the toolbar. Removed built-ins wait under **Add buttons** and can be put back at any time.
@@ -80,7 +80,7 @@ AI suggestions appear **in the editor** as glowing ghost text at the exact place
 - Ghost text soft-pulses so you can tell it is ready to decide.
 - Accept / Reject appear in the slim result strip under the toolbar.
 - The strip header shows small pills for the model, time to first token (TTFT), and speed (t/s) when available.
-- If the reply hit the Max Tokens limit, a **⚠ Cut off at Max Tokens** warning appears.
+- If the reply hit the Max tokens limit, a **⚠ Cut off at Max tokens** warning appears.
 
 **Accept or Reject**
 
@@ -104,7 +104,7 @@ When text is selected (before you run an operation), the right side of the toolb
 
 **Reasoning**
 
-If the AI model produces reasoning (thinking) output, a collapsible **Thinking** fold appears in the compact result strip (same control as Orion and the Agent). It stays **collapsed by default** — expand it only if you want to read the thinking.
+If the AI model produces reasoning (thinking) output, a collapsible **Thinking** fold appears in the compact result strip (same control as Orion and Vega). It stays **collapsed by default** — expand it only if you want to read the thinking.
 
 If the operation **errors**, a **✕** appears on the result strip to dismiss it (`Escape` also dismisses).
 
@@ -161,21 +161,21 @@ This is available in every text editor that uses the shared CodeMirror toolbar, 
 
 - **Spellcheck** — A custom in-editor spellchecker (Hunspell-backed) underlines
   misspellings and offers quick-fix suggestions. Toggle on/off and pick the
-  language from **Character Workspace → Spellcheck** in Settings. The English dictionary is
+  language under **Settings → Editor → Spellcheck**. The English dictionary is
   fetched from `/dictionary/en.{aff,dic}` on first use and cached in IndexedDB
   for offline access. Hover or focus over a flagged word to see suggestions
   plus "Ignore word" and "Add to dictionary".
 - **Name macros** — `{{char}}` and `{{user}}` are syntax-colored so they stand
   out while you write (case-insensitive; optional spaces inside the braces).
-  Recolor them under **Character Workspace → Name macros** in Settings.
+  Recolor them under **Settings → Editor → Name macros**.
 - **Macro auto-convert** — Typing `char` or `user` as a word turns it into
   `{{char}}` or `{{user}}`. On by default; press Backspace right after to keep
   the plain word. See [Name macros](#name-macros).
 - **Roleplay colors** — `"dialogue"`, narration, and `*actions*` get distinct
-  colors in every prose editor. Customize under **Character Workspace →
-  Roleplay colors** in Settings.
+  colors in every prose editor. Customize under **Settings → Editor →
+  Roleplay colors**.
 - **Markdown image links** — Image syntax is highlighted; Ctrl+click to open
-  is controlled under **Settings → Character Workspace → Editor links**.
+  is controlled under **Settings → Editor → Links and previews**.
 - **Undo/Redo** — `Ctrl+Z` to undo, `Ctrl+Y` (`⌘+Shift+Z` on Mac) to redo. Undo covers only your own edits in that editor and survives switching sections. See [Editor Controls](/features/editor-controls#undo-and-saving).
 - **Line wrapping** — Long lines wrap automatically.
 - **Theme sync** — The editor follows the app's dark/light mode.
@@ -188,7 +188,7 @@ Markdown image syntax such as `![alt](https://example.com/art.png)` is
 highlighted in every shared text editor.
 
 - **Highlight** — Always on so image marks and URLs are easy to spot.
-- **Ctrl+click to open** — When **Settings → Character Workspace → Editor links → Open Markdown
+- **Ctrl+click to open** — When **Settings → Editor → Links and previews → Open Markdown
   image links with Ctrl+click** is enabled (it is on by default), Ctrl+click
   (⌘+click on Mac) an openable `http`/`https` URL, or tap it on a touch
   screen. A **Leaving CharacterVault** warning appears, then the link opens in
@@ -205,7 +205,7 @@ colors in the editor. Matching is case-insensitive so `{{Char}}` and
 `{{USER}}` highlight the same way.
 
 They follow the theme by default. To override one, open **Settings →
-Character Workspace → Name macros**, pick a color with the picker or
+Editor → Name macros**, pick a color with the picker or
 type a hex value. Clear the field (back to `auto`) to return to automatic.
 
 **Auto-convert** is on by default. Typing `char` or `user` as a whole word
@@ -216,14 +216,14 @@ Creator Notes and Extensions JSON.
 
 Press Backspace right after a conversion to keep the plain word instead. To
 turn it off, clear **Turn typed char and user into macros** under **Settings →
-Character Workspace → Name macros**.
+Editor → Name macros**.
 
 ### Roleplay colors
 
 Prose editors color-code roleplay text so dialogue, narration, and actions
 are easy to tell apart. Coloring is on by default in every prose editor. Turn
 it off with **Color dialogue, narration, and actions** under **Settings →
-Character Workspace → Roleplay colors**.
+Editor → Roleplay colors**.
 
 - **Dialogue** — Text in `"double quotes"` (straight or curly). Defaults to amber.
 - **Narration** — Plain prose outside quotes and asterisks. Follows the editor
@@ -231,7 +231,7 @@ Character Workspace → Roleplay colors**.
 - **Actions** — Text in single `*asterisks*`. Defaults to gray. `**bold**`
   markers are never treated as actions, and unclosed quotes stay narration.
 
-Change the colors under **Settings → Character Workspace → Roleplay colors**:
+Change the colors under **Settings → Editor → Roleplay colors**:
 each row has a color picker and a hex field, plus a live preview and a
 **Reset to default colors** button. `{{char}}` and `{{user}}` always keep their macro colors, even
 inside quotes.
@@ -268,7 +268,7 @@ How it works:
 - **Offline** — The English Hunspell dictionary is fetched once on first use
   and cached in IndexedDB for subsequent visits.
 
-Toggle or switch language in **Settings → Character Workspace → Spellcheck**.
+Toggle or switch language in **Settings → Editor → Spellcheck**.
 Only English (en-US) is available today.
 
 ## Section Layout
@@ -298,10 +298,10 @@ Tags are cleaned up as you add them. Empty tags are ignored, extra spaces are re
 
 ## Customizing AI Operation Prompts
 
-All built-in toolbar operation prompts are customizable, and each one can optionally use a **different AI endpoint and model** than your global AI Config selection. Custom buttons you create carry their own prompt template, edited from the button itself (see [Custom Buttons](#custom-buttons)).
+All built-in toolbar operation prompts are customizable, and each one can optionally use a **different AI endpoint and model** than the one on the AI page. Custom buttons you create carry their own prompt template, edited from the button itself (see [Custom Buttons](#custom-buttons)).
 
 1. Open **Settings** in the workspace header.
-2. Go to the **Prompts** tab.
+2. Go to the **Prompts** page.
 3. Expand an operation, edit the template, and (optionally) set **Model for this prompt**. The template saves when you click out of the box.
 
 ### Required Placeholders
@@ -351,17 +351,17 @@ Provide only the generated text without any additional commentary.
 ```
 
 ::: warning Not yet customizable
-The no-selection prompt is currently hardcoded and cannot be edited in the Prompts tab. Customization for this prompt is planned for a future release.
+The no-selection prompt is currently hardcoded and cannot be edited on the Prompts page.
 :::
 
 > Don't worry if you forget — you can't save a prompt without the required placeholders. An error message will remind you to include them.
 
 ### Per-operation model routing
 
-By default every toolbar op uses the model from **Settings → AI Config**. You can override that per prompt:
+By default every toolbar op uses the model from **Settings → AI**. You can override that per prompt:
 
 1. Expand a prompt (e.g. **Fix**).
-2. Under **Model for this prompt**, change **Endpoint** from **Default (AI Config)** to a provider preset (Nano-GPT, OpenRouter, DeepSeek, and the rest), **LM Studio / localhost**, or a custom URL that already has a key on AI Config. Or pick one of your [saved presets](/configuration/ai-setup#saved-presets) under **Saved**, which sets the model too.
+2. Under **Model for this prompt**, change **Endpoint** from **Default (AI settings)** to a provider preset (Nano-GPT, OpenRouter, DeepSeek, and the rest), **LM Studio / localhost**, or a custom URL that already has a key on the AI page. Or pick one of your [saved presets](/configuration/ai-setup#saved-presets) under **Saved**, which sets the model too.
 3. Choose a model from the sheet, **Fetch models** for that endpoint, or type a model ID. The mapping saves automatically.
 
 Collapsed headers show `→ model-id` when a mapping is active.
@@ -374,9 +374,9 @@ Collapsed headers show `→ model-id` when a mapping is active.
 | Shorten / Lengthen / Vivid / Emotion / Fix | matching polish op |
 | Your custom buttons | set in each button's editor, same picker |
 
-**Not overridden by these mappings:** Orion chat and AI Creation Studio always use the global AI Config model. Streaming, reasoning, and sampler settings stay global.
+**Not overridden by these mappings:** Orion chat and AI Creation Studio always use the model on the AI page. Streaming, reasoning, and sampler settings stay global.
 
-Full setup notes: [AI Setup → Prompts Tab](/configuration/ai-setup#prompts-tab).
+Full setup notes: [AI Setup → Prompts](/configuration/ai-setup#prompts-tab).
 
 ## Next Steps
 
@@ -384,6 +384,6 @@ Full setup notes: [AI Setup → Prompts Tab](/configuration/ai-setup#prompts-tab
 - [Lorebook Vault](/features/lorebook-vault)
 - [Creator Notes preview](/features/creator-notes)
 - [AI Assistant Orion](/features/ai-assistant)
-- [AI Agent](/features/ai-agent)
+- [Vega](/features/ai-agent)
 - [Configure AI provider](/configuration/ai-setup)
 - [Customize section tab layout](/configuration/section-layout)

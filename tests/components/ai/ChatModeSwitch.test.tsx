@@ -2,6 +2,7 @@
 import { cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { ChatModeSwitch } from '../../../src/components/ai/ChatModeSwitch';
+import { AGENT_NAME } from '../../../src/utils/agentName';
 
 afterEach(cleanup);
 
@@ -10,10 +11,10 @@ describe('ChatModeSwitch', () => {
     const onChange = vi.fn();
     render(<ChatModeSwitch mode="agent" onChange={onChange} />);
 
-    expect(screen.getByRole('button', { name: 'Agent' }).getAttribute('aria-pressed')).toBe('true');
+    expect(screen.getByRole('button', { name: AGENT_NAME }).getAttribute('aria-pressed')).toBe('true');
     expect(screen.getByRole('button', { name: 'Orion' }).getAttribute('aria-pressed')).toBe('false');
 
-    fireEvent.click(screen.getByRole('button', { name: 'Agent' }));
+    fireEvent.click(screen.getByRole('button', { name: AGENT_NAME }));
     expect(onChange).not.toHaveBeenCalled();
 
     fireEvent.click(screen.getByRole('button', { name: 'Orion' }));

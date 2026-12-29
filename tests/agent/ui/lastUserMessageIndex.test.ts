@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { lastUserMessageIndex } from '../../../src/agent/ui/useLorebookAgent';
+import { lastUserMessageIndex } from '../../../src/components/ai/utils';
 
 describe('lastUserMessageIndex', () => {
   it('returns the last user message so abort can retry that turn', () => {

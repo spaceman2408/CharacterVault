@@ -12,6 +12,9 @@ import {
   formatGreetingsForEdit,
   greetingsEditSeparator,
   formatReviewOutcome,
+  reviewCharacterChanges,
+  reviewIsStale,
+  reviewLorebookChanges,
   parseGreetingsFromEdit,
 } from '../../../src/agent/review/diff';
 import type {
@@ -103,6 +106,18 @@ describe('diffSpecChanges', () => {
       { id: 'greeting:0', kind: 'greeting', index: 0, before: 'Hi.', after: 'Hi edited.', added: false },
       { id: 'greeting:1', kind: 'greeting', index: 1, before: '', after: 'Welcome.', added: true },
     ]);
+  });
+
+  it.each([
+    ['one is deleted and another added', ['Door.', 'Tea.'], ['Tea.', 'Ladder.']],
+    ['one is deleted and two added', ['Door.', 'Tea.'], ['Tea.', 'Ladder.', 'Rope.']],
+    ['they swap places', ['Door.', 'Tea.'], ['Tea.', 'Door.']],
+  ])('keeps greetings as one change when %s, so denying loses none', (_, before, after) => {
+    const original = spec({ alternate_greetings: before });
+    const changes = diffSpecChanges(original, spec({ alternate_greetings: after }));
+    expect(changes).toEqual([{ id: 'greetings', kind: 'greetings', before, after }]);
+    const approved = applySpecDecisions(original, changes, defaultDecisions(changes));
+    expect(approved?.alternate_greetings).toEqual(after);
   });
 
   it('falls back to a whole-list change when greetings are removed', () => {
@@ -305,7 +320,7 @@ describe('live-base merging', () => {
     const changes = diffBookChanges(original, proposed);
     const decisions = defaultDecisions(changes);
     const live = book([entry({ id: 0, content: 'User entry added meanwhile.' })]);
-    const merged = applyBookDecisions(live, proposed, changes, decisions);
+    const merged = applyBookDecisions(live, { originalBook: original, proposedBook: proposed }, changes, decisions);
     expect(merged?.entries).toHaveLength(2);
     expect(merged?.entries.map((row) => row.id).sort()).toEqual([0, 1]);
     expect(merged?.entries.find((row) => row.id === 1)?.content).toBe('Agent entry.');
@@ -319,8 +334,20 @@ describe('live-base merging', () => {
     const proposed = book([entry({ id: 1, content: 'New.' })]);
     const changes = diffBookChanges(original, proposed);
     const decisions = defaultDecisions(changes);
-    const merged = applyBookDecisions(book(), proposed, changes, decisions);
+    const merged = applyBookDecisions(book(), { originalBook: original, proposedBook: proposed }, changes, decisions);
     expect(merged).toBeUndefined();
+  });
+
+  it('offers an entry back when you deleted what the run edited, denied until you approve', () => {
+    const payload = {
+      originalBook: book([entry({ id: 1, content: 'Old.' })]),
+      proposedBook: book([entry({ id: 1, content: 'New.' })]),
+    };
+    const changes = reviewLorebookChanges(payload, book());
+    expect(changes).toMatchObject([{ id: 'entry-added:1', content: 'New.', conflict: true }]);
+    expect(applyLorebookReview(payload, defaultDecisions(changes), book())).toBeNull();
+    const approved = applyLorebookReview(payload, { 'entry-added:1': { approved: true } }, book());
+    expect(approved?.entries).toMatchObject([{ id: 1, content: 'New.' }]);
   });
 
   it('writes a character run onto the latest card so edits made during the run survive', () => {
@@ -351,7 +378,7 @@ describe('live-base merging', () => {
     ]);
   });
 
-  it('keeps the agent version of a field both sides changed', () => {
+  it('writes the agent version of a field both sides changed only when approved', () => {
     const payload = {
       originalSpec: spec(),
       proposedSpec: spec({ description: 'Agent.' }),
@@ -499,4 +526,119 @@ describe('parseGreetingsFromEdit', () => {
     const merged = applySpecDecisions(original, changes, { greetings: { approved: true, edited } });
     expect(merged?.alternate_greetings).toEqual(['Dawn.\n---\nDusk.', 'Snow.']);
   });
+});
+
+describe('edits made while the agent worked', () => {
+  function lorebookRun(original: CharacterBook, proposed: CharacterBook, latest: CharacterBook) {
+    const payload = { originalBook: original, proposedBook: proposed };
+    const changes = reviewLorebookChanges(payload, latest);
+    return { changes, saved: applyLorebookReview(payload, defaultDecisions(changes), latest) };
+  }
+
+  function greetingRun(original: string[], proposed: string[], latest: string[]) {
+    const payload = {
+      originalSpec: spec({ alternate_greetings: original }),
+      proposedSpec: spec({ alternate_greetings: proposed }),
+      originalBook: book(),
+    };
+    const live = { spec: spec({ alternate_greetings: latest }), book: book() };
+    const changes = reviewCharacterChanges(payload, live);
+    const saved = applyCharacterReview(payload, defaultDecisions(changes), live).spec?.alternate_greetings;
+    return { conflict: changes.some((change) => change.conflict), saved: saved ?? latest };
+  }
+
+  it('keeps a key the user added to an entry the agent rewrote', () => {
+    const { changes, saved } = lorebookRun(
+      book([entry({ id: 1, extensions: { sticky: 1, cooldown: 1 } })]),
+      book([entry({ id: 1, content: 'Agent.', extensions: { sticky: 5, cooldown: 1 } })]),
+      book([entry({ id: 1, keys: ['harbor', 'docks'], extensions: { sticky: 1, cooldown: 9 } })]),
+    );
+    expect(changes[0].conflict).toBeUndefined();
+    expect(saved?.entries[0]).toMatchObject({
+      content: 'Agent.',
+      keys: ['harbor', 'docks'],
+      extensions: { sticky: 5, cooldown: 9 },
+    });
+  });
+
+  it('keeps a book rename when the agent changed scan depth', () => {
+    const { saved } = lorebookRun(
+      { ...book(), scan_depth: 2 },
+      { ...book(), scan_depth: 5 },
+      { ...book(), scan_depth: 2, name: 'Renamed' },
+    );
+    expect(saved).toMatchObject({ name: 'Renamed', scan_depth: 5 });
+  });
+
+  it('holds entry text both sides changed, showing the user version', () => {
+    const { changes, saved } = lorebookRun(
+      book([entry({ id: 1 })]),
+      book([entry({ id: 1, content: 'Agent.' })]),
+      book([entry({ id: 1, content: 'Mine.' })]),
+    );
+    expect(changes).toMatchObject([{ conflict: true, beforeContent: 'Mine.', afterContent: 'Agent.' }]);
+    expect(saved).toBeNull();
+  });
+
+  it('does not delete an entry the user edited without asking', () => {
+    const { changes, saved } = lorebookRun(
+      book([entry({ id: 1 })]), book(), book([entry({ id: 1, content: 'Mine.' })]),
+    );
+    expect(changes).toMatchObject([{ kind: 'entry-deleted', conflict: true, content: 'Mine.' }]);
+    expect(saved).toBeNull();
+  });
+
+  it('drops changes the user already made', () => {
+    const same = book([entry({ id: 1, content: 'Same.' })]);
+    expect(lorebookRun(book([entry({ id: 1 })]), same, same).changes).toEqual([]);
+  });
+
+  it('holds a field both sides changed', () => {
+    const payload = { originalSpec: spec(), proposedSpec: spec({ description: 'Agent.' }), originalBook: book() };
+    const live = { spec: spec({ description: 'Mine.' }), book: book() };
+    const changes = reviewCharacterChanges(payload, live);
+    expect(changes).toMatchObject([{ id: 'field:description', conflict: true, before: 'Mine.', after: 'Agent.' }]);
+    expect(applyCharacterReview(payload, defaultDecisions(changes), live)).toEqual({});
+  });
+
+  it.each([
+    ['moved greeting', ['A', 'B', 'C'], ['A', 'B', 'C2'], ['C', 'A', 'B'], ['C2', 'A', 'B']],
+    ['deleted greeting', ['A', 'B', 'C'], ['A', 'B2', 'C'], ['B', 'C'], ['B2', 'C']],
+    ['greeting added during an agent delete', ['A', 'B'], ['B'], ['A', 'B', 'Mine'], ['B', 'Mine']],
+    ['greeting added during an agent add', ['A'], ['A', 'Agent'], ['A', 'Mine'], ['A', 'Mine', 'Agent']],
+    ['edit to another greeting', ['A', 'B'], ['A2', 'B'], ['A', 'Mine'], ['A2', 'Mine']],
+  ])('lands on the right greeting: %s', (_name, original, proposed, latest, expected) => {
+    expect(greetingRun(original, proposed, latest)).toEqual({ conflict: false, saved: expected });
+  });
+
+  it.each([
+    ['same greeting edited', ['A', 'B'], ['A', 'Agent'], ['A', 'Mine']],
+    ['greeting the agent edited was deleted', ['A', 'B'], ['A', 'Agent'], ['A']],
+    ['greeting the agent deleted was edited', ['A', 'B'], ['A'], ['A', 'Mine']],
+    ['agent reordered while one was edited', ['A', 'B', 'C'], ['B', 'C', 'New'], ['A', 'Mine', 'C']],
+    ['duplicate greetings', ['A', 'A'], ['A', 'Agent'], ['Mine', 'A', 'A']],
+  ])('asks before touching greetings: %s', (_name, original, proposed, latest) => {
+    expect(greetingRun(original, proposed, latest)).toEqual({ conflict: true, saved: latest });
+  });
+
+  it('calls a review stale only when something approved changed underneath it', () => {
+    const payload = {
+      originalSpec: spec(),
+      proposedSpec: spec({ description: 'Agent.', scenario: 'Agent.' }),
+      originalBook: book(),
+    };
+    const shown = reviewCharacterChanges(payload, { spec: spec(), book: book() });
+    const current = reviewCharacterChanges(payload, { spec: spec({ description: 'Mine.' }), book: book() });
+    const decisions = defaultDecisions(shown);
+    expect(reviewIsStale(shown, shown, decisions)).toBe(false);
+    expect(reviewIsStale(shown, current, decisions)).toBe(true);
+    decisions['field:description'] = { approved: false };
+    expect(reviewIsStale(shown, current, decisions)).toBe(false);
+  });
+});
+
+it('does not add an entry again when the review was already applied', () => {
+  const payload = { originalBook: book([]), proposedBook: book([entry({ id: 1, content: 'New.' })]) };
+  expect(reviewLorebookChanges(payload, payload.proposedBook)).toEqual([]);
+  expect(reviewLorebookChanges(payload, book([entry({ id: 1, content: 'Mine.' })]))).toMatchObject([{ kind: 'entry-added' }]);
 });

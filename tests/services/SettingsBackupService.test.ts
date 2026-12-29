@@ -5,6 +5,7 @@ import {
   DEFAULT_SETTINGS,
   DEFAULT_STUDIO_SETTINGS,
   normalizeToolbarConfig,
+  DEFAULT_PERSONA_AGENT,
   type CharacterVaultSettings,
 } from '../../src/db/characterTypes';
 import {
@@ -12,8 +13,10 @@ import {
   buildBackupFilename,
   buildSettingsBackup,
   parseSettingsBackup,
+  withoutPersonas,
   type BackupDraftTarget,
 } from '../../src/services/SettingsBackupService';
+import { normalizeChatSettings } from '../../src/services/chat/chatPresets';
 
 function makeSaved(): CharacterVaultSettings {
   return {
@@ -59,6 +62,7 @@ function makeDraft(): BackupDraftTarget {
     requireAgentReview: false,
     agentKeepEdits: false,
     agentSkillsEnabled: true,
+    personaAgent: DEFAULT_PERSONA_AGENT,
     agentSkills: [],
     creatorNotesRemoteWarning: true,
     exportChecklist: true,
@@ -74,6 +78,7 @@ function makeDraft(): BackupDraftTarget {
     contextSectionIds: [],
     studioFavorites: [],
     studio: { ...DEFAULT_STUDIO_SETTINGS },
+    chat: normalizeChatSettings(undefined),
   };
 }
 
@@ -135,7 +140,7 @@ describe('parseSettingsBackup', () => {
       },
     });
     expect(file.settings.sampler.contextLength).toBeLessThanOrEqual(1_000_000);
-    expect(file.settings.sampler.maxTokens).toBeLessThanOrEqual(8192);
+    expect(file.settings.sampler.maxTokens).toBeLessThanOrEqual(16_384);
     expect(file.settings.sectionOrder).toContain('name');
     expect(file.settings.sectionOrder).not.toContain('nope');
     expect(file.settings.hiddenSections).toEqual(['tags']);
@@ -305,6 +310,16 @@ describe('applyBackupToDraft', () => {
     expect(next.agentModel).toBeUndefined();
   });
 
+  it('round-trips persona preferences and defaults invalid targets to Compact settings', () => {
+    const saved = makeSaved();
+    saved.ui.personaAgent = { length: 'custom', customTokens: 85, skillId: 'tone' };
+    const file = buildSettingsBackup(saved, false);
+    expect(applyBackupToDraft(makeDraft(), parseSettingsBackup(file)).personaAgent).toEqual(saved.ui.personaAgent);
+    const ui = { personaAgent: { length: 'unknown', customTokens: -5 } };
+    expect(parseSettingsBackup({ ...file, settings: { ...file.settings, ui } }).settings.ui.personaAgent)
+      .toEqual(DEFAULT_PERSONA_AGENT);
+  });
+
   it('keeps agent edits off unless the backup turned them on', () => {
     expect(applyBackupToDraft(makeDraft(), buildSettingsBackup(makeSaved(), false)).agentKeepEdits).toBe(
       false,
@@ -392,5 +407,58 @@ describe('buildBackupFilename', () => {
     expect(buildBackupFilename(new Date('2026-09-05T12:00:00Z'))).toBe(
       'charactervault-settings-2026-09-05.json'
     );
+  });
+});
+
+describe('chat settings in the settings backup', () => {
+  const chat = normalizeChatSettings({
+    presets: [{ id: 'p1', name: 'Spicy', postHistoryPrompt: 'Be spicy.' }],
+    activePresetId: 'p1',
+    persona: { name: 'Sam', description: 'A deckhand.' },
+  });
+
+  it('builds vault backups with the chat presets and persona', () => {
+    const file = buildSettingsBackup({ ...makeSaved(), chat }, false);
+    expect(file.settings.chat?.presets.map((p) => p.name)).toEqual(['Spicy']);
+    expect(file.settings.chat?.persona).toEqual({ name: 'Sam', description: 'A deckhand.' });
+  });
+
+  it('leaves personas and portraits out of the settings file', () => {
+    const withPortrait = normalizeChatSettings({
+      ...chat,
+      personaLibrary: {
+        version: 1,
+        activeId: 'sam',
+        items: [{ id: 'sam', name: 'Sam', description: 'A deckhand.', avatar: 'data:image/png;base64,b2xk' }],
+      },
+    });
+    const file = withoutPersonas(buildSettingsBackup({ ...makeSaved(), chat: withPortrait }, false));
+    expect(file.settings.chat?.presets.map((p) => p.name)).toEqual(['Spicy']);
+    expect(file.settings.chat).not.toHaveProperty('persona');
+    expect(file.settings.chat).not.toHaveProperty('personaLibrary');
+    expect(JSON.stringify(file)).not.toContain('b2xk');
+  });
+
+  it.each([
+    ['without personas', withoutPersonas],
+    ['that has personas', (file: ReturnType<typeof buildSettingsBackup>) => file],
+  ])('restores chat settings but keeps the current personas from a file %s', (_label, toFile) => {
+    const file = toFile(buildSettingsBackup({ ...makeSaved(), chat }, false));
+    const backup = parseSettingsBackup(JSON.parse(JSON.stringify(file)));
+    const current = normalizeChatSettings({ persona: { name: 'Mara', description: 'A pilot.' } });
+    const next = applyBackupToDraft({ ...makeDraft(), chat: current }, backup);
+    expect(next.chat.activePresetId).toBe('p1');
+    expect(next.chat.presets[0].postHistoryPrompt).toBe('Be spicy.');
+    expect(next.chat.persona).toEqual({ name: 'Mara', description: 'A pilot.' });
+    expect(next.chat.personaLibrary).toEqual(current.personaLibrary);
+  });
+
+  it('keeps the current chat settings when an older backup has none', () => {
+    const file = buildSettingsBackup(makeSaved(), false);
+    const { chat: _omitted, ...older } = file.settings;
+    void _omitted;
+    const draft = { ...makeDraft(), chat };
+    const next = applyBackupToDraft(draft, parseSettingsBackup({ ...file, settings: older }));
+    expect(next.chat).toBe(chat);
   });
 });

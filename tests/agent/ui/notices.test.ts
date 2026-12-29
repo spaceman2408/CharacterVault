@@ -5,6 +5,7 @@ import {
   foldToolRows,
   interruptedRunMessageIds,
   interruptedRunNotice,
+  lastRunKeptEdits,
   messageNotices,
   REVIEW_NOTE_TOOL,
   RUN_INTERRUPTED_TOOL,
@@ -120,15 +121,31 @@ describe('messageNotices', () => {
 
   it('adds the interrupted-run notice from the message events', () => {
     expect(messageNotices(undefined, [okAdd, interrupted])).toEqual([
-      'Interrupted by leaving or refreshing the page. These edits were not saved.',
+      'Interrupted before it finished. These edits were not saved.',
     ]);
+  });
+});
+
+describe('lastRunKeptEdits', () => {
+  const history = [{ id: 'u1', role: 'user' }, { id: 'a1', role: 'assistant' }, { id: 'u2', role: 'user' }, { id: 'a2', role: 'assistant' }];
+
+  it('counts only saved edits of the last run', () => {
+    expect(lastRunKeptEdits(history, { a2: [okRead, okAdd] })).toBe(true);
+    expect(lastRunKeptEdits(history, { a1: [okAdd], a2: [okRead] })).toBe(false);
+    expect(lastRunKeptEdits(history, { a2: [{ ...okAdd, denied: true }] })).toBe(false);
+    expect(lastRunKeptEdits(history, { a2: [okAdd, { toolName: RUN_INTERRUPTED_TOOL, ok: false, message: '' }] })).toBe(false);
+  });
+
+  it('counts a new item even when the run was cut off', () => {
+    const created: AgentToolEvent = { toolName: 'create_item', ok: true, message: 'Created character “Bo”' };
+    expect(lastRunKeptEdits(history, { a2: [created, { toolName: RUN_INTERRUPTED_TOOL, ok: false, message: '' }] })).toBe(true);
   });
 });
 
 describe('interruptedRunNotice', () => {
   it('says nothing changed when the run had no writes', () => {
     expect(interruptedRunNotice(false, false)).toBe(
-      'Interrupted by leaving or refreshing the page. Nothing was changed.',
+      'Interrupted before it finished. Nothing was changed.',
     );
   });
 
@@ -257,8 +274,10 @@ describe('writeRecapLine', () => {
   });
 
   it('counts successful writes only', () => {
-    expect(writeRecapLine([okAdd])).toBe('Applied 1 write');
-    expect(writeRecapLine([okAdd, okUpdate])).toBe('Applied 2 writes');
+    expect(writeRecapLine([okAdd])).toBe('1 edit');
+    expect(writeRecapLine([okAdd, okUpdate])).toBe('2 edits');
+    expect(writeRecapLine([okAdd, { ...okUpdate, denied: true }])).toBe('1 edit');
+    expect(writeRecapLine([{ ...okAdd, denied: true }])).toBe('Not saved');
     expect(writeRecapLine([failed])).toBeNull();
     expect(writeRecapLine([])).toBeNull();
   });
@@ -275,7 +294,7 @@ describe('writeRecapLine', () => {
       message: 'ok Book settings: recursive_scanning: on — no change',
     };
     expect(writeRecapLine([noChange, settingsNoChange])).toBeNull();
-    expect(writeRecapLine([okAdd, noChange])).toBe('Applied 1 write');
+    expect(writeRecapLine([okAdd, noChange])).toBe('1 edit');
   });
 });
 

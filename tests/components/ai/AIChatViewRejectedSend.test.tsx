@@ -5,9 +5,10 @@ import { AIChatView } from '../../../src/components/ai/AIChatView';
 
 afterEach(cleanup);
 
-function renderView(handleAsk: (question: string) => Promise<boolean | void>) {
+function renderView(handleAsk: (question: string) => Promise<boolean | void>, draftKey?: string) {
   render(
     <AIChatView
+      draftKey={draftKey}
       title="Orion"
       emptyTitle="Empty"
       emptyBody=""
@@ -45,6 +46,14 @@ describe('AIChatView rejected send', () => {
     await send(composer, '  Rewrite the intro  ');
     expect(handleAsk).toHaveBeenCalledWith('Rewrite the intro');
     expect(composer.value).toBe('  Rewrite the intro  ');
+  });
+
+  it('keeps unsent text for its own chat when the chat is closed', () => {
+    fireEvent.change(renderView(vi.fn(), 'agent:character:a'), { target: { value: 'Half a thought' } });
+    cleanup();
+    expect(renderView(vi.fn(), 'agent:character:b').value).toBe('');
+    cleanup();
+    expect(renderView(vi.fn(), 'agent:character:a').value).toBe('Half a thought');
   });
 
   it('keeps the composer clear after a send', async () => {

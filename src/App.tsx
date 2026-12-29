@@ -1,42 +1,38 @@
 /**
- * @fileoverview Root component with routing and tutorial gate.
+ * @fileoverview Root component with routing.
  * @module App
  */
 
-import { useState, useCallback, useEffect } from 'react';
-import { Routes, Route } from 'react-router-dom';
+import { Suspense, useEffect } from 'react';
+import { Routes, Route, useLocation } from 'react-router-dom';
 import { CharacterProvider, useCharacterContext, LorebookProvider, useLorebookContext } from './context';
 import { CharacterWorkspace, LorebookWorkspace } from './components/workspace';
-import { WelcomeTutorial } from './components/WelcomeTutorial';
 import { CharacterSelectionView } from './components/vault';
+import { AgentDock } from './components/AgentDock';
+import { PersonaRequests } from './components/personas/PersonaRequests';
 import { StagingTesterNotes } from './components/StagingTesterNotes';
 import { ImportPage } from './pages/ImportPage';
+import { CompanionPage } from './pages/CompanionPage';
 import { AICreationStudio } from './pages/ai-creation-studio/AICreationStudio';
+import { ChatListPage } from './pages/chat/ChatListPage';
+import { ChatPage } from './pages/chat/ChatPage';
 import { blockStrayFileDrop } from './utils/strayFileDrop';
 import { lorebookAttachmentService } from './services/LorebookAttachmentService';
 
-function AppContent(): React.ReactNode {
+function AppContent({ personas = false }: { personas?: boolean }): React.ReactNode {
   const { isCharacterOpen, openCharacter, closeCharacter } = useCharacterContext();
   const { isLorebookOpen, openLorebook, closeLorebook } = useLorebookContext();
-  const [isReady, setIsReady] = useState(false);
-  const [showTutorial, setShowTutorial] = useState(false);
-  const [isInitialTutorial, setIsInitialTutorial] = useState(false);
 
   useEffect(() => {
     void lorebookAttachmentService.resumeInterruptedSyncs();
   }, []);
 
   useEffect(() => {
-    const completed = WelcomeTutorial.isCompleted?.() ?? false;
-    const shouldShow = !completed;
-    requestAnimationFrame(() => {
-      setShowTutorial(shouldShow);
-      setIsInitialTutorial(shouldShow);
-      setIsReady(true);
-    });
-  }, []);
-
-  useEffect(() => {
+    if (personas) {
+      if (isCharacterOpen) closeCharacter();
+      if (isLorebookOpen) closeLorebook();
+      return;
+    }
     const hash = window.location.hash;
     const queryIndex = hash.indexOf('?');
     if (queryIndex === -1) return;
@@ -56,42 +52,16 @@ function AppContent(): React.ReactNode {
       const newHash = hash.slice(0, queryIndex);
       window.history.replaceState({}, document.title, window.location.pathname + newHash);
     }
-  }, [openCharacter, openLorebook, closeCharacter, closeLorebook]);
+  }, [personas, isCharacterOpen, isLorebookOpen, openCharacter, openLorebook, closeCharacter, closeLorebook]);
 
-  const handleTutorialComplete = useCallback(() => {
-    setShowTutorial(false);
-  }, []);
-
-  const handleReplayTutorial = useCallback(() => {
-    WelcomeTutorial.reset?.();
-    setIsInitialTutorial(false);
-    setShowTutorial(true);
-  }, []);
-
-  if (!isReady) {
-    return null;
-  }
-
-  return (
-    <>
-      {showTutorial && (
-        <WelcomeTutorial
-          onComplete={handleTutorialComplete}
-          skipEntranceAnimation={isInitialTutorial}
-        />
-      )}
-      {isLorebookOpen ? (
-        <LorebookWorkspace />
-      ) : isCharacterOpen ? (
-        <CharacterWorkspace />
-      ) : (
-        <CharacterSelectionView onReplayTutorial={handleReplayTutorial} />
-      )}
-    </>
-  );
+  if (isLorebookOpen) return <LorebookWorkspace />;
+  if (isCharacterOpen) return <CharacterWorkspace />;
+  return <CharacterSelectionView />;
 }
 
 function App(): React.ReactElement {
+  const { pathname } = useLocation();
+
   useEffect(() => {
     window.addEventListener('dragover', blockStrayFileDrop);
     window.addEventListener('drop', blockStrayFileDrop);
@@ -104,11 +74,21 @@ function App(): React.ReactElement {
   return (
     <CharacterProvider>
       <LorebookProvider>
-        <Routes>
-          <Route path="/" element={<AppContent />} />
-          <Route path="/import" element={<ImportPage />} />
-          <Route path="/ai-create" element={<AICreationStudio />} />
-        </Routes>
+        {/* Out here, not in ChatPage, so the page you leave stays up until a chat has loaded. */}
+        <Suspense fallback={null}>
+          <Routes>
+            <Route path="/" element={<AppContent />} />
+            <Route path="/personas" element={<AppContent personas />} />
+            <Route path="/import" element={<ImportPage />} />
+            <Route path="/companion" element={<CompanionPage />} />
+            <Route path="/ai-create" element={<AICreationStudio />} />
+            <Route path="/chat/:characterId" element={<ChatListPage />} />
+            <Route path="/chat/:characterId/:chatId" element={<ChatPage />} />
+          </Routes>
+        </Suspense>
+        <AgentDock />
+        {/* Keyed so the browser's Back button closes the dialog too. */}
+        <PersonaRequests key={pathname} />
         <StagingTesterNotes />
       </LorebookProvider>
     </CharacterProvider>

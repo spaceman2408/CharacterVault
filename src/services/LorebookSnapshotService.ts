@@ -176,7 +176,7 @@ export class LorebookSnapshotService {
       book: snapshot.payload.book,
     });
 
-    await lorebookAttachmentService.writeVaultToLinkedCharacters(updated.id, updated);
+    await lorebookAttachmentService.writeVaultToLinkedCharacters(updated.id);
     return updated;
   }
 }

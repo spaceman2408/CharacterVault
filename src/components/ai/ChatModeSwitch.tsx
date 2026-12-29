@@ -1,10 +1,11 @@
 import { Bot, MessageSquare } from 'lucide-react';
+import { AGENT_NAME } from '../../utils/agentName';
 
 export type ChatMode = 'orion' | 'agent';
 
 const MODES: Array<{ id: ChatMode; label: string; hint: string; Icon: typeof Bot }> = [
   { id: 'orion', label: 'Orion', hint: 'Orion · chat only, does not write', Icon: MessageSquare },
-  { id: 'agent', label: 'Agent', hint: 'Agent · writes the open card or book', Icon: Bot },
+  { id: 'agent', label: AGENT_NAME, hint: `${AGENT_NAME} · agent that writes the open card or book`, Icon: Bot },
 ];
 
 /** Icon switch between Orion and the Agent for the chat header; the active mode is highlighted. */

@@ -6,16 +6,16 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   ArrowLeft,
-  Book,
   Download,
   History,
   Search,
+  Send,
   Loader2,
   MessageSquare,
   PanelRight,
   Settings,
 } from 'lucide-react';
-import { LorebookAgentChat, type AgentToolTarget } from '../../agent';
+import { AgentChat, lorebookItem, useAgentChatRequest, useAgentWorking, type AgentToolTarget } from '../../agent';
 import { useCharacterContext, useLorebookContext } from '../../context';
 import { LorebookEditor } from '../editor/LorebookEditor';
 import { LorebookHistoryModal } from '../history/LorebookHistoryModal';
@@ -29,10 +29,11 @@ import { usePersistedPanelWidth } from '../ai/hooks/usePersistedPanelWidth';
 import { LinkedCharactersMenu } from './LinkedCharactersMenu';
 import { flushChatSessions } from '../../utils/chatSessionFlush';
 import { flushLorebookDraft } from '../editor/lorebook/draftFlush';
+import { useEditingLock } from '../../utils/editingLocks';
 import { registerPageHideFlush } from '../../utils/pageHideFlush';
 import { clearVaultSyncPending, markVaultSyncPending } from '../../utils/pendingLinkedSync';
 import { characterDb, mergeLorebookUpdate } from '../../db/CharacterDatabase';
-import { bookUpdateInput } from '../../services/LorebookService';
+import { bookUpdateInput, lorebookService } from '../../services/LorebookService';
 import { estimateEntryTokens } from '../editor/lorebook/utils';
 import type {
   CharacterBook,
@@ -42,7 +43,6 @@ import type {
 } from '../../db/characterTypes';
 import {
   createEmptyCharacterBook,
-  DEFAULT_AGENT_KEEP_EDITS,
   DEFAULT_MACRO_AUTO_CONVERT,
   DEFAULT_SETTINGS,
   EMPTY_CUSTOM_CONTEXT_META,
@@ -54,17 +54,20 @@ import { applyMacroHighlightColors } from '../../editor/extensions/macroHighligh
 import { setMacroAutoConvert } from '../../editor/extensions/characterMacroHelper';
 import { DEFAULT_FONT_SIZE } from '../../editor/extensions/fontSizeControl';
 import { useChatPanelMode } from '../../hooks/useChatPanelMode';
+import { useTavernLorebooks } from '../../hooks/useTavernLorebooks';
 import { useSaveEditorFontSize } from '../../hooks/useSaveEditorFontSize';
-import { activeAgentSkills } from '../../services/agentSkills';
 import { characterSettingsService } from '../../services/CharacterSettingsService';
-import { applyModelBinding } from '../../services/resolveOperationConfig';
 import {
   customContextService,
   formatCustomContextChunk,
 } from '../../services/CustomContextService';
 import { lorebookAttachmentService } from '../../services/LorebookAttachmentService';
+import { snapshotLorebook, saveLorebook } from '../../services/backgroundSaves';
+import { carryIntoBookSave, queueSave, registerEditor } from '../../services/itemSaves';
 import { lorebookSnapshotService } from '../../services/LorebookSnapshotService';
 import { showEphemeralToast } from '../../utils/ephemeralToast';
+import { LorebookCover } from '../vault/LorebookCover';
+import { AGENT_NAME } from '../../utils/agentName';
 
 const LINKED_CHARACTER_SYNC_MS = 400;
 
@@ -96,6 +99,7 @@ export function LorebookWorkspace(): React.ReactElement {
   const [historyOpen, setHistoryOpen] = useState(false);
   const [isSettingsOpen, setIsSettingsOpen] = useState(false);
   const [isSaving, setIsSaving] = useState(false);
+  useEditingLock(currentLorebook?.id);
   const [titleDraft, setTitleDraft] = useState(currentLorebook?.name ?? '');
   const [isMobile, setIsMobile] = useState(getIsMobileViewport);
   const [isChatOpen, setIsChatOpen] = useState(() => !getIsMobileViewport());
@@ -104,15 +108,17 @@ export function LorebookWorkspace(): React.ReactElement {
     defaultChatPanel,
     currentLorebook?.id ?? null,
   );
-  const [agentRunning, setAgentRunning] = useState(false);
+  const agentRunning = useAgentWorking('lorebook', currentLorebook?.id);
   const findReplace = useFindReplace();
+  const tavern = useTavernLorebooks();
   const [lorebookFocusEntry, setLorebookFocusEntry] = useState<{ id: number; nonce: number } | null>(
     null,
   );
   const openAgentTarget = useCallback((target: AgentToolTarget) => {
     if (target.type !== 'entry') return;
     setLorebookFocusEntry({ id: target.id, nonce: Date.now() });
-  }, []);
+    if (isMobile) setIsChatOpen(false);
+  }, [isMobile]);
   const [customContextMeta, setCustomContextMeta] = useState<CustomContextMeta>({
     ...EMPTY_CUSTOM_CONTEXT_META,
   });
@@ -121,10 +127,13 @@ export function LorebookWorkspace(): React.ReactElement {
   const currentLorebookRef = useRef<VaultLorebook | null>(currentLorebook);
   const titleDraftRef = useRef(titleDraft);
   const pendingSaveRef = useRef<Promise<VaultLorebook | null>>(Promise.resolve(null));
-  const unsavedBookRef = useRef<{ lorebookId: string; book: CharacterBook } | null>(null);
+  const unsavedBookRef = useRef<{ lorebookId: string; book: CharacterBook; shownAt?: string } | null>(null);
   const linkedSyncTimerRef = useRef<number | null>(null);
   const linkedSyncGenerationRef = useRef(0);
-  const linkedSyncPromiseRef = useRef<Promise<void>>(Promise.resolve());
+  const linkedSyncDueRef = useRef<string | null>(null);
+  /** The version on screen, which lags behind `currentLorebookRef` right after a background save. */
+  const shownAtRef = useRef(currentLorebook?.updatedAt);
+  shownAtRef.current = currentLorebook?.updatedAt;
   currentLorebookIdRef.current = currentLorebook?.id ?? null;
   currentLorebookRef.current = currentLorebook;
   titleDraftRef.current = titleDraft;
@@ -155,6 +164,11 @@ export function LorebookWorkspace(): React.ReactElement {
     mql.addEventListener('change', onChange);
     return () => mql.removeEventListener('change', onChange);
   }, []);
+
+  useAgentChatRequest('lorebook', currentLorebook?.id, useCallback(() => {
+    setAgentMode(true);
+    setIsChatOpen(true);
+  }, [setAgentMode]));
 
   useEffect(() => {
     setTitleDraft(currentLorebook?.name ?? '');
@@ -205,10 +219,6 @@ export function LorebookWorkspace(): React.ReactElement {
   const samplerSettings = settings?.sampler ?? DEFAULT_SETTINGS.sampler;
   const promptSettings = settings?.prompts ?? DEFAULT_SETTINGS.prompts;
   const promptModels = settings?.promptModels;
-  const agentAiConfig = useMemo(
-    () => applyModelBinding(aiConfig, settings?.agentModel),
-    [aiConfig, settings?.agentModel],
-  );
   const spellcheck = settings?.ui?.spellcheck;
   const markdownImageOpenLinks = settings?.ui?.markdownImageOpenLinks;
   const roleplayHighlight = useMemo(
@@ -228,9 +238,6 @@ export function LorebookWorkspace(): React.ReactElement {
   useEffect(() => {
     setMacroAutoConvert(macroAutoConvert);
   }, [macroAutoConvert]);
-  const requireAgentReview = settings?.ui?.requireAgentReview ?? false;
-  const agentKeepEdits = settings?.ui?.agentKeepEdits ?? DEFAULT_AGENT_KEEP_EDITS;
-  const agentSkills = activeAgentSkills(settings);
 
   const entryCount = currentLorebook?.book?.entries?.length ?? 0;
   const totalTokens = useMemo(() => {
@@ -353,11 +360,22 @@ export function LorebookWorkspace(): React.ReactElement {
     }
   }, []);
 
-  const syncLinkedCharacters = useCallback(async (lorebook: VaultLorebook) => {
+  /** Runs inside the save queue. */
+  const syncLinkedCharacters = useCallback(async () => {
+    const lorebookId = linkedSyncDueRef.current;
+    if (!lorebookId) return;
+    if (linkedSyncTimerRef.current !== null) {
+      window.clearTimeout(linkedSyncTimerRef.current);
+      linkedSyncTimerRef.current = null;
+    }
     const generation = linkedSyncGenerationRef.current;
     try {
-      await lorebookAttachmentService.writeVaultToLinkedCharacters(lorebook.id, lorebook);
-      if (generation === linkedSyncGenerationRef.current) clearVaultSyncPending(lorebook.id);
+      const saved = await lorebookService.get(lorebookId);
+      if (saved) await lorebookAttachmentService.pushVaultBook(saved);
+      if (generation === linkedSyncGenerationRef.current) {
+        linkedSyncDueRef.current = null;
+        clearVaultSyncPending(lorebookId);
+      }
     } catch (error) {
       console.error('Failed to sync lorebook to linked characters:', error);
     }
@@ -366,55 +384,47 @@ export function LorebookWorkspace(): React.ReactElement {
   const scheduleLinkedSync = useCallback(
     (lorebook: VaultLorebook) => {
       linkedSyncGenerationRef.current += 1;
+      linkedSyncDueRef.current = lorebook.id;
       markVaultSyncPending(lorebook.id);
       if (linkedSyncTimerRef.current !== null) {
         window.clearTimeout(linkedSyncTimerRef.current);
       }
       linkedSyncTimerRef.current = window.setTimeout(() => {
         linkedSyncTimerRef.current = null;
-        const run = syncLinkedCharacters(lorebook);
-        linkedSyncPromiseRef.current = run;
+        void queueSave(syncLinkedCharacters);
       }, LINKED_CHARACTER_SYNC_MS);
     },
     [syncLinkedCharacters],
   );
 
-  const flushLinkedSync = useCallback(
-    async (lorebook: VaultLorebook | null) => {
-      if (linkedSyncTimerRef.current !== null) {
-        window.clearTimeout(linkedSyncTimerRef.current);
-        linkedSyncTimerRef.current = null;
-        if (lorebook) {
-          await syncLinkedCharacters(lorebook);
-          return;
-        }
-      }
-      await linkedSyncPromiseRef.current;
-    },
-    [syncLinkedCharacters],
-  );
+  const flushLinkedSync = useCallback(() => queueSave(syncLinkedCharacters), [syncLinkedCharacters]);
 
+  const openLorebookId = currentLorebook?.id;
   useEffect(() => {
-    return () => {
-      // Leave paths already flushed. Only write here if a debounce is still pending
-      // (workspace dropped without handleClose / handleOpenLinkedCharacter).
-      if (linkedSyncTimerRef.current === null) return;
-      window.clearTimeout(linkedSyncTimerRef.current);
-      linkedSyncTimerRef.current = null;
-      const lorebook = currentLorebookRef.current;
-      if (lorebook) {
-        void lorebookAttachmentService
-          .writeVaultToLinkedCharacters(lorebook.id, lorebook)
-          .then(() => clearVaultSyncPending(lorebook.id));
-      }
-    };
-  }, []);
+    if (!openLorebookId) return;
+    return registerEditor({
+      type: 'lorebook',
+      id: openLorebookId,
+      flush: async () => {
+        flushLorebookDraft();
+        await pendingSaveRef.current;
+      },
+      syncLinks: syncLinkedCharacters,
+      onSaved: (saved) => {
+        if (saved.type !== 'lorebook' || currentLorebookRef.current?.id !== saved.item.id) return;
+        currentLorebookRef.current = saved.item;
+        // An edit still being written is newer than this one.
+        pendingSaveRef.current = pendingSaveRef.current.then((edit) =>
+          (edit?.id === saved.item.id && edit.updatedAt > saved.item.updatedAt ? edit : saved.item));
+      },
+    });
+  }, [openLorebookId, syncLinkedCharacters]);
 
   const handleBookChange = useCallback(
-    async (book: CharacterBook) => {
+    async (book: CharacterBook, shownAt = shownAtRef.current) => {
       const lorebook = currentLorebookRef.current;
       if (!lorebook) return;
-      const unsaved = { lorebookId: lorebook.id, book };
+      const unsaved = { lorebookId: lorebook.id, book, shownAt };
       unsavedBookRef.current = unsaved;
       setIsSaving(true);
       const save = (async () => {
@@ -422,7 +432,7 @@ export function LorebookWorkspace(): React.ReactElement {
           // A page-hide flush calls this and then writes synchronously; yielding keeps this
           // read-then-write from queuing ahead of that write, which unload would abort.
           await Promise.resolve();
-          const updated = await updateLorebookBook(lorebook.id, book);
+          const updated = await updateLorebookBook(lorebook.id, book, shownAt);
           if (unsavedBookRef.current === unsaved) unsavedBookRef.current = null;
           if (updated) {
             scheduleLinkedSync(updated);
@@ -441,35 +451,47 @@ export function LorebookWorkspace(): React.ReactElement {
     [updateLorebookBook, scheduleLinkedSync],
   );
 
-  const getAgentBook = useCallback((): CharacterBook => {
-    return currentLorebookRef.current?.book ?? createEmptyCharacterBook();
-  }, []);
+  // The agent can ask after this lorebook was left and another one opened.
+  const getAgentBook = useMemo(() => {
+    let last = createEmptyCharacterBook();
+    return (): CharacterBook => {
+      const open = currentLorebookRef.current;
+      if (open && open.id === openLorebookId) last = open.book;
+      return last;
+    };
+  }, [openLorebookId]);
 
   const setAgentBook = useCallback(async (
     build: (latest: CharacterBook) => CharacterBook | null,
   ) => {
-    flushLorebookDraft();
-    await pendingSaveRef.current;
-    const next = build(currentLorebookRef.current?.book ?? createEmptyCharacterBook());
-    if (next) await handleBookChange(next);
-  }, [handleBookChange]);
+    return openLorebookId ? saveLorebook(openLorebookId, build) : false;
+  }, [openLorebookId]);
 
   const getAgentCustomContext = useCallback(async (): Promise<string | null> => {
-    const lorebookId = currentLorebookIdRef.current;
-    if (!lorebookId) return null;
-    return customContextService.getEnabledContent(lorebookId, 'lorebook');
-  }, []);
+    if (!openLorebookId) return null;
+    return customContextService.getEnabledContent(openLorebookId, 'lorebook');
+  }, [openLorebookId]);
 
   const flushAgentDraft = useCallback(() => {
     flushLorebookDraft();
   }, []);
 
   const takeAgentSnapshot = useCallback(async () => {
-    await pendingSaveRef.current;
-    const lorebook = currentLorebookRef.current;
-    if (!lorebook) return;
-    await lorebookSnapshotService.createFromLorebook(lorebook, 'auto');
-  }, []);
+    if (openLorebookId) await snapshotLorebook(openLorebookId);
+  }, [openLorebookId]);
+
+  const customContextChars = customContextMeta.enabled ? customContextMeta.charLength : 0;
+  const openBook = currentLorebook?.book;
+  const agentItem = useMemo(() => lorebookItem({
+    id: openLorebookId ?? '',
+    book: openBook ?? createEmptyCharacterBook(),
+    getBook: getAgentBook,
+    setBook: setAgentBook,
+    getCustomContext: getAgentCustomContext,
+    customContextChars,
+    flushDraft: flushAgentDraft,
+    takeSnapshot: takeAgentSnapshot,
+  }), [customContextChars, flushAgentDraft, getAgentBook, getAgentCustomContext, openBook, openLorebookId, setAgentBook, takeAgentSnapshot]);
 
   const handleTitleBlur = useCallback(async () => {
     const lorebook = currentLorebookRef.current;
@@ -482,7 +504,7 @@ export function LorebookWorkspace(): React.ReactElement {
         ...lorebook.book,
         name: next,
       },
-    });
+    }, lorebook.updatedAt);
     currentLorebookRef.current = updated;
     scheduleLinkedSync(updated);
   }, [updateLorebook, scheduleLinkedSync]);
@@ -501,10 +523,10 @@ export function LorebookWorkspace(): React.ReactElement {
           ...lorebook.book,
           name: nextName,
         },
-      });
+      }, lorebook.updatedAt);
     }
     currentLorebookRef.current = latest;
-    await flushLinkedSync(latest);
+    await flushLinkedSync();
     return latest;
   }, [updateLorebook, flushLinkedSync]);
 
@@ -518,7 +540,9 @@ export function LorebookWorkspace(): React.ReactElement {
     if (!book && !renamed) return;
     const updatedAt = new Date().toISOString();
     let next = lorebook;
-    if (book) next = mergeLorebookUpdate(next, bookUpdateInput(book), updatedAt);
+    if (book) {
+      next = mergeLorebookUpdate(next, carryIntoBookSave(next.id, bookUpdateInput(book), unsaved?.shownAt), updatedAt);
+    }
     if (renamed) next = mergeLorebookUpdate(next, { name: title, book: { ...next.book, name: title } }, updatedAt);
     characterDb.putLorebookBeforeUnload(next);
     markVaultSyncPending(next.id);
@@ -539,12 +563,12 @@ export function LorebookWorkspace(): React.ReactElement {
     async (lorebook: VaultLorebook, book: CharacterBook): Promise<VaultLorebook> => {
       const name = book.name?.trim();
       if (name && name !== lorebook.name) {
-        const updated = await updateLorebook(lorebook.id, { name, book });
+        const updated = await updateLorebook(lorebook.id, { name, book }, lorebook.updatedAt);
         currentLorebookRef.current = updated;
         scheduleLinkedSync(updated);
         return updated;
       }
-      await handleBookChange(book);
+      await handleBookChange(book, lorebook.updatedAt);
       return currentLorebookRef.current ?? lorebook;
     },
     [updateLorebook, scheduleLinkedSync, handleBookChange],
@@ -631,8 +655,8 @@ export function LorebookWorkspace(): React.ReactElement {
           </button>
 
           <div className="flex items-center gap-2 md:gap-3 min-w-0">
-            <div className="hidden h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-hover sm:flex md:h-10 md:w-10">
-              <Book className="h-4 w-4 text-accent md:h-5 md:w-5" />
+            <div className="relative hidden h-8 w-8 shrink-0 overflow-hidden rounded-lg sm:block md:h-10 md:w-10">
+              <LorebookCover id={currentLorebook.id} small />
             </div>
             <div className="min-w-0">
               <input
@@ -656,7 +680,7 @@ export function LorebookWorkspace(): React.ReactElement {
                     title="New entries appear when the run finishes. Use Snapshots to roll back."
                     className="text-accent animate-pulse sm:ml-2"
                   >
-                    Agent writing
+                    {AGENT_NAME} writing
                   </span>
                 ) : null}
               </p>
@@ -741,8 +765,23 @@ export function LorebookWorkspace(): React.ReactElement {
             <Download className="w-4 h-4" />
             <span className="hidden md:inline">Export</span>
           </button>
+          {tavern.connected && (
+            <button
+              type="button"
+              onClick={() => tavern.send(currentLorebook.id, flushPendingLorebook)}
+              disabled={entryCount === 0 || tavern.sendingId !== null}
+              className={`${HEADER_ACTION_CLASS} disabled:cursor-not-allowed disabled:opacity-50`}
+              title="Export to SillyTavern"
+              aria-label="Export to SillyTavern"
+            >
+              {tavern.sendingId ? <Loader2 className="w-4 h-4 animate-spin" /> : <Send className="w-4 h-4" />}
+              <span className="hidden xl:inline">To SillyTavern</span>
+            </button>
+          )}
         </div>
       </header>
+
+      {tavern.dialogs}
 
       {isMobile && isChatOpen && (
         <button
@@ -816,30 +855,11 @@ export function LorebookWorkspace(): React.ReactElement {
           {isChatOpen && (
             <div key={currentLorebook.id} className="flex h-full min-h-0 w-full flex-col">
               {agentMode ? (
-                <LorebookAgentChat
-                  aiConfig={agentAiConfig}
-                  samplerSettings={samplerSettings}
-                  promptSettings={promptSettings}
-                  getBook={getAgentBook}
-                  setBook={setAgentBook}
-                  getCustomContext={getAgentCustomContext}
-                  flushDraft={flushAgentDraft}
-                  takeSnapshot={takeAgentSnapshot}
-                  chatOwnerType="lorebook"
-                  chatOwnerId={currentLorebook.id}
-                  customContextIncluded={
-                    customContextMeta.enabled && customContextMeta.charLength > 0
-                  }
-                  customContextCharLength={
-                    customContextMeta.enabled ? customContextMeta.charLength : 0
-                  }
+                <AgentChat
+                  item={agentItem}
                   headerLeading={chatModeSwitch}
                   onClose={() => setIsChatOpen(false)}
-                  onRunningChange={setAgentRunning}
                   onOpenTarget={openAgentTarget}
-                  requireReview={requireAgentReview}
-                  keepEdits={agentKeepEdits}
-                  skills={agentSkills}
                 />
               ) : (
                 <AIChatPanel

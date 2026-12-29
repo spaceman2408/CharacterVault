@@ -51,6 +51,9 @@ export type {
   StoredChatMessage,
   StoredChatToolEvent,
   StoredChatResponseStats,
+  VaultChat,
+  VaultChatNode,
+  VaultChatRole,
 } from './characterTypes';
 export {
   CHARACTER_SECTIONS,

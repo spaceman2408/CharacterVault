@@ -11,7 +11,7 @@ import { FoldedText } from '../../components/ai/components/FoldedText';
 import { StatsInfoButton } from '../../components/ai/components/StatsInfoButton';
 import { TURN_LIMIT_NOTICE } from './notices';
 import { ToolEventList } from './ToolEventList';
-import type { AgentToolEvent, AgentToolTarget } from './types';
+import type { AgentToolEvent, VaultItemTarget } from './types';
 
 export const AgentChatMessage = memo(function AgentChatMessage({
   message,
@@ -27,6 +27,7 @@ export const AgentChatMessage = memo(function AgentChatMessage({
   onRegenerate,
   onDelete,
   onOpenTarget,
+  onDeleteItem,
   onContinue,
   onEdit,
   onCancelEdit,
@@ -44,8 +45,9 @@ export const AgentChatMessage = memo(function AgentChatMessage({
   recapLine?: string | null;
   onRegenerate: () => void;
   onDelete: (messageId: string) => void;
-  onOpenTarget?: (target: AgentToolTarget) => void;
-  /** Shown on the turn-limit notice; pass only for the latest message. */
+  onOpenTarget?: (target: NonNullable<AgentToolEvent['target']>) => void;
+  onDeleteItem?: (target: VaultItemTarget) => void;
+  /** Shown on the last notice; pass only for the latest message. */
   onContinue?: () => void;
   /** Pass only for the last user message. */
   onEdit?: () => void;
@@ -69,7 +71,7 @@ export const AgentChatMessage = memo(function AgentChatMessage({
             <EditMessageButton onEdit={onEdit} onCancelEdit={onCancelEdit} disabled={isProcessing} />
             <DeleteMessageButton onDelete={handleDelete} disabled={isProcessing} variant="onAccent" />
           </div>
-          <span className="mt-1.5 flex items-center text-[11px] text-accent-fg/70">
+          <span className="mt-1.5 flex items-center text-[11px] text-accent-fg/85">
             {formatTime(message.timestamp)}
             {onCancelEdit ? (
               <span className="ml-1.5" title="Send to replace this message and the replies after it">
@@ -104,7 +106,7 @@ export const AgentChatMessage = memo(function AgentChatMessage({
         <p className="text-xs text-fg-muted">{recapLine}</p>
       ) : null}
 
-      <ToolEventList events={toolEvents} lost={writesLost} onOpenTarget={onOpenTarget} />
+      <ToolEventList events={toolEvents} lost={writesLost} onOpenTarget={onOpenTarget} onDeleteItem={onDeleteItem} />
 
       <NoticeList notices={notices} onContinue={onContinue} />
 
@@ -150,11 +152,11 @@ function NoticeList({
             }`}
           >
             <span className="min-w-0 flex-1">{notice}</span>
-            {turnLimit && onContinue ? (
+            {noticeIndex === notices.length - 1 && onContinue ? (
               <button
                 type="button"
                 onClick={onContinue}
-                className="shrink-0 rounded-md border border-warning/40 px-2 font-medium hover:opacity-90"
+                className="shrink-0 rounded-md border border-current/40 px-2 font-medium hover:opacity-90"
               >
                 Continue
               </button>

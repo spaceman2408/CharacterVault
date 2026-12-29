@@ -14,6 +14,8 @@ import type {
   RoleplayHighlightSettings,
   SpellcheckSettings,
   StudioSettings,
+  ChatSettings,
+  PersonaLibrary,
   ToolbarConfig,
 } from '../db/characterTypes';
 import { DEFAULT_SETTINGS } from '../db/characterTypes';
@@ -31,6 +33,7 @@ import {
 import { characterDb } from '../db/CharacterDatabase';
 import type { CharacterSection } from '../db/characterTypes';
 import { normalizeModelBinding, normalizePromptModelMap } from './resolveOperationConfig';
+import { normalizeChatSettings } from './chat/chatPresets';
 
 /** Drop ephemeral UI-only fields so model catalogs never land in IndexedDB. */
 export function persistableAIConfig(aiConfig: AIConfig): AIConfig {
@@ -48,7 +51,7 @@ export class CharacterSettingsService {
   /**
    * Get all settings
    */
-  async getSettings(): Promise<CharacterVaultSettings> {
+  async getSettings(options?: { includePortraits: boolean }): Promise<CharacterVaultSettings> {
     const settings = await characterDb.getSettings();
 
     if (!settings) {
@@ -76,6 +79,13 @@ export class CharacterSettingsService {
       await characterDb.settings.put(settings);
     }
 
+    const library = settings.chat?.personaLibrary;
+    if (options?.includePortraits && library) {
+      const portraits = await characterDb.personaPortraits.bulkGet(library.items.map(item => item.id));
+      library.items.forEach((item, index) => {
+        if (portraits[index]) item.avatar = portraits[index];
+      });
+    }
     return settings;
   }
 
@@ -208,8 +218,36 @@ export class CharacterSettingsService {
   /**
    * Save all settings
    */
-  async saveSettings(settings: CharacterVaultSettings): Promise<void> {
-    await characterDb.settings.put(settings);
+  async saveSettings(settings: CharacterVaultSettings, portraits?: PersonaLibrary | 'replace'): Promise<void> {
+    const chat = settings.chat;
+    if (!chat?.personaLibrary || portraits === undefined) {
+      await characterDb.settings.put(settings);
+      return;
+    }
+    const library = chat.personaLibrary;
+    const old = new Map(portraits === 'replace' ? [] : portraits.items.map(item => [item.id, item.avatar]));
+    const changed = library.items.filter(item => item.avatar && item.avatar !== old.get(item.id));
+    const retained = new Set(library.items.filter(item => item.avatar).map(item => item.id));
+    const items = library.items.map(item => {
+      const entry = { ...item };
+      delete entry.avatar;
+      return entry;
+    });
+    // Keep full portraits out of the settings row read by every AI operation.
+    const table = characterDb.personaPortraits;
+    const thumbnails = characterDb.personaThumbnails;
+    const replaced = new Set(changed.map(item => item.id));
+    await characterDb.transaction('rw', [table, thumbnails, characterDb.settings], async () => {
+      const removed = (await table.toCollection().primaryKeys()).filter(id => !retained.has(id));
+      if (removed.length) await table.bulkDelete(removed);
+      const stale = (await thumbnails.toCollection().primaryKeys()).filter(id => !retained.has(id) || replaced.has(id));
+      if (stale.length) await thumbnails.bulkDelete(stale);
+      if (changed.length) await table.bulkPut(changed.map(item => item.avatar!), changed.map(item => item.id));
+      await characterDb.settings.put({
+        ...settings,
+        chat: { ...chat, personaLibrary: { ...library, items } },
+      });
+    });
   }
 
   /**
@@ -340,6 +378,16 @@ export class CharacterSettingsService {
   async getAgentModel(): Promise<PromptModelBinding | undefined> {
     const settings = await this.getSettings();
     return normalizeModelBinding(settings.agentModel);
+  }
+
+  async getChatSettings(includePortraits = true): Promise<ChatSettings> {
+    const settings = await this.getSettings({ includePortraits });
+    return normalizeChatSettings(settings.chat);
+  }
+
+  async setPersonaWarning(enabled: boolean): Promise<void> {
+    const settings = await this.getSettings();
+    await this.saveSettings({ ...settings, chat: { ...normalizeChatSettings(settings.chat), personaWarning: enabled } });
   }
 
   async getStudioSettings(): Promise<StudioSettings> {

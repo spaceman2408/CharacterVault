@@ -1,26 +1,35 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
+import { useNavigate } from 'react-router-dom';
 import {
   Clock,
   Copy,
   Download,
   FileJson,
   Image as ImageIcon,
-  ImageOff,
   Info,
   Loader2,
+  MessageCircleMore,
   Pencil,
+  Send,
   Trash2,
-  User,
 } from 'lucide-react';
 import { formatTokenEstimate } from '../../services/AIService';
 import type { CharacterListItem } from '../../db';
 import type { CardExportFormat } from './types';
+import { useCompanion } from '../../services/companion/connection';
 import { formatRelativeTime } from './utils';
 import { CharacterCardDetailsSheet } from './CharacterCardDetailsSheet';
+import { PortraitCover } from './PortraitCover';
 import {
   cardActionBtnClass,
   cardActionBtnDangerClass,
+  cardActionsClass,
+  cardBodyClass,
+  cardFrameClass,
+  cardMetaClass,
+  cardNameClass,
+  cardPillClass,
   FavoriteButton,
   SelectionCheck,
   TagChips,
@@ -55,6 +64,7 @@ export function CharacterCard({
   isSelected = false,
   onToggleSelect,
 }: CharacterCardProps): React.ReactElement {
+  const navigate = useNavigate();
   const [exportMenuOpen, setExportMenuOpen] = useState(false);
   const [detailsOpen, setDetailsOpen] = useState(false);
   const [menuPosition, setMenuPosition] = useState<{ top: number; left: number } | null>(null);
@@ -77,7 +87,7 @@ export function CharacterCard({
     if (!exportBtnRef.current) return;
 
     const rect = exportBtnRef.current.getBoundingClientRect();
-    const menuWidth = 168;
+    const menuWidth = 208;
     const menuHeight = 96;
     const pad = 8;
 
@@ -130,14 +140,31 @@ export function CharacterCard({
     };
   }, [exportMenuOpen]);
 
+  const companion = useCompanion();
   const handleExport = async (format: CardExportFormat) => {
     setExportMenuOpen(false);
     await onExport(character.id, format);
   };
 
+  // Phones have no room for a fifth button in the top row, so Chat sits in the bottom corner there.
+  const chatButton = (className: string) => (
+    <button
+      type="button"
+      onClick={(e) => {
+        e.stopPropagation();
+        navigate(`/chat/${character.id}`);
+      }}
+      className={`${cardActionBtnClass} ${className}`}
+      title="Chat"
+      aria-label={`Chat with ${character.name}`}
+    >
+      <MessageCircleMore className="w-4 h-4 sm:w-3.5 sm:h-3.5" />
+    </button>
+  );
+
   return (
     <div
-      className={`group relative flex flex-col bg-surface rounded-2xl border shadow-xs hover:shadow-xl transition-all duration-300 overflow-hidden cursor-pointer select-none ${
+      className={`${cardFrameClass} cursor-pointer select-none ${
         isSelected ? 'border-accent ring-2 ring-accent' : 'border-border hover:border-accent/40'
       }`}
       onClick={(e) => {
@@ -156,13 +183,7 @@ export function CharacterCard({
             decoding="async"
           />
         ) : (
-          <div className="flex flex-col items-center justify-center w-full h-full gap-2 text-fg-subtle">
-            <User className="w-14 h-14 sm:w-16 sm:h-16 opacity-60" />
-            <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-medium uppercase tracking-wide bg-surface/80 border border-border text-fg-muted">
-              <ImageOff className="w-3 h-3" />
-              No image
-            </span>
-          </div>
+          <PortraitCover id={character.id} kind="character" />
         )}
 
         <div className="absolute inset-0 bg-linear-to-t from-vault-950/60 via-transparent to-vault-950/15 sm:from-vault-950/70 sm:to-transparent opacity-100 sm:opacity-0 sm:group-hover:opacity-100 transition-opacity duration-300" />
@@ -178,10 +199,13 @@ export function CharacterCard({
               className="absolute bottom-1.5 right-1.5 sm:bottom-auto sm:right-auto sm:top-2 sm:left-2"
             />
 
+            {chatButton('absolute bottom-1.5 left-1.5 sm:hidden')}
+
             <div
-              className="absolute top-1.5 right-1.5 sm:top-2 sm:right-2 flex flex-row gap-1 transition-all duration-200 opacity-100 translate-y-0 sm:opacity-0 sm:-translate-y-2 sm:group-hover:opacity-100 sm:group-hover:translate-y-0 sm:group-focus-within:opacity-100 sm:group-focus-within:translate-y-0"
+              className={cardActionsClass}
               onClick={(e) => e.stopPropagation()}
             >
+              {chatButton('max-sm:hidden')}
               <button
                 type="button"
                 onClick={openDetails}
@@ -238,12 +262,12 @@ export function CharacterCard({
       </div>
 
       {/* Mobile: image + name only. Desktop: full metadata (tags, activity, tokens). */}
-      <div className="flex flex-col gap-0 p-2.5 sm:gap-2.5 sm:p-4 flex-1">
-        <h3 className="font-semibold text-fg text-sm sm:text-[15px] leading-snug line-clamp-1 sm:line-clamp-2">
+      <div className={cardBodyClass}>
+        <h3 className={cardNameClass}>
           {character.name}
         </h3>
 
-        <div className={`hidden sm:flex flex-col gap-2.5 flex-1 ${isSelecting ? 'pointer-events-none' : ''}`}>
+        <div className={`${cardMetaClass} ${isSelecting ? 'pointer-events-none' : ''}`}>
           {tags.length > 0 ? (
             <div
               onClick={openDetails}
@@ -290,7 +314,7 @@ export function CharacterCard({
           <button
             type="button"
             onClick={openDetails}
-            className="inline-flex self-start items-center gap-1.5 px-2.5 py-1.5 rounded-full text-[11px] font-semibold tabular-nums bg-muted text-fg border border-border hover:border-accent/40 hover:bg-accent-soft active:scale-[0.98] transition-all touch-manipulation"
+            className={`${cardPillClass} hover:border-accent/40 hover:bg-accent-soft active:scale-[0.98] transition-all touch-manipulation`}
             aria-label={`Show token details for ${character.name}`}
             title="Click for token breakdown"
           >
@@ -307,7 +331,7 @@ export function CharacterCard({
           ref={exportMenuRef}
           role="menu"
           aria-label={`Export ${character.name}`}
-          className="fixed z-9999 w-44 rounded-xl border border-border bg-surface shadow-xl py-1 animate-in fade-in zoom-in-95"
+          className="fixed z-9999 w-52 rounded-xl border border-border bg-surface shadow-xl py-1 animate-in fade-in zoom-in-95"
           style={{ top: menuPosition.top, left: menuPosition.left }}
           onClick={(e) => e.stopPropagation()}
         >
@@ -329,6 +353,17 @@ export function CharacterCard({
             <FileJson className="w-4 h-4 shrink-0 text-fg-muted" />
             <span>Export JSON</span>
           </button>
+          {companion && !companion.reconnecting && (
+            <button
+              type="button"
+              role="menuitem"
+              className="flex w-full items-center gap-2.5 px-3 py-2.5 sm:py-2 text-sm text-fg hover:bg-accent-soft hover:text-accent active:bg-hover touch-manipulation"
+              onClick={() => void handleExport('sillytavern')}
+            >
+              <Send className="w-4 h-4 shrink-0 text-fg-muted" />
+              <span>Export to SillyTavern</span>
+            </button>
+          )}
         </div>,
         document.body
       )}

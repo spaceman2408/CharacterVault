@@ -10,6 +10,7 @@ import type {
   SamplerSettings,
   SpellcheckSettings,
 } from '../../../db/characterTypes';
+import type { EditorEntry } from '../../../utils/editorEntry';
 
 export interface LorebookCustomContextControls {
   ownerId: string;
@@ -43,6 +44,9 @@ export interface LorebookEditorProps {
   attachment?: LorebookAttachmentControls;
   /** Select this entry id when nonce changes (Agent tool-line navigation). */
   focusEntry?: { id: number; nonce: number } | null;
+  /** The entry to start on; read once. */
+  initialEntry?: EditorEntry;
+  onEntryViewed?: (entry: EditorEntry) => void;
 }
 
 export interface LorebookAttachmentControls {

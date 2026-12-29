@@ -59,6 +59,7 @@ describe('AIChatView retry', () => {
   it('shows no Retry when the last reply arrived', () => {
     renderView({ chatHistory: answered, error: 'Could not load earlier messages.' });
     expect(screen.queryByText('Retry')).toBeNull();
+    expect(screen.queryByText('Send to try again')).toBeNull();
     expect(screen.getByTitle('Send')).toBeTruthy();
   });
 
@@ -66,6 +67,7 @@ describe('AIChatView retry', () => {
     const handleRegenerate = vi.fn(async () => undefined);
     const composer = renderView({ handleRegenerate });
     expect(screen.getByTitle('Retry')).toBeTruthy();
+    expect(screen.getByText('Send to try again')).toBeTruthy();
     await act(async () => {
       fireEvent.keyDown(composer, { key: 'Enter' });
     });

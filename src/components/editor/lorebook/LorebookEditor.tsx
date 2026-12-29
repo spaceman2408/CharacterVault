@@ -3,7 +3,7 @@
  * Two-panel: entry list sidebar + detail editor.
  */
 
-import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import React, { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import {
   AlertCircle,
   Book,
@@ -108,6 +108,8 @@ function LorebookEditorInner({
   customContext,
   attachment,
   focusEntry,
+  initialEntry,
+  onEntryViewed,
 }: LorebookEditorProps): React.ReactElement {
   const normalizedPropLorebook = useMemo(
     () => normalizeCharacterBook(lorebook),
@@ -115,9 +117,12 @@ function LorebookEditorInner({
   );
 
   const [draftLorebook, setDraftLorebook] = useState<CharacterBook>(normalizedPropLorebook);
-  const [selectedEntryIndex, setSelectedEntryIndex] = useState(0);
+  const [initialIndex] = useState(() =>
+    initialEntry ? normalizedPropLorebook.entries.findIndex((entry) => entry.id === initialEntry.id) : -1,
+  );
+  const [selectedEntryIndex, setSelectedEntryIndex] = useState(Math.max(0, initialIndex));
   const [isBookSettingsOpen, setIsBookSettingsOpen] = useState(false);
-  const [isMobileViewOpen, setIsMobileViewOpen] = useState(false);
+  const [isMobileViewOpen, setIsMobileViewOpen] = useState(initialIndex >= 0 && initialEntry?.open === true);
   const [isRecursionMapOpen, setIsRecursionMapOpen] = useState(false);
   const [isOptionsOpen, setIsOptionsOpen] = useState(false);
   const optionsScrollTopRef = useRef(0);
@@ -130,25 +135,28 @@ function LorebookEditorInner({
   const [bulkApplyArmed, setBulkApplyArmed] = useState(false);
   const [pendingBulkAction, setPendingBulkAction] = useState<'delete' | 'duplicate' | 'exit' | null>(null);
 
-  useEffect(() => {
-    const timeoutId = setTimeout(() => {
-      setDraftLorebook(normalizedPropLorebook);
-      setSelectedEntryIndex((prev) =>
-        prev >= (normalizedPropLorebook.entries.length || 0) ? 0 : prev,
-      );
-      setPendingDeleteId((pending) =>
-        pending !== null && normalizedPropLorebook.entries.some((entry) => entry.id === pending)
-          ? pending
-          : null,
-      );
-      setPendingDuplicateId((pending) =>
-        pending !== null && normalizedPropLorebook.entries.some((entry) => entry.id === pending)
-          ? pending
-          : null,
-      );
-    }, 0);
-    return () => clearTimeout(timeoutId);
-  }, [normalizedPropLorebook]);
+  // Taken over while rendering, not in an effect: a save built from the old draft after the new
+  // book counts as shown would write over it.
+  const [shownLorebook, setShownLorebook] = useState(normalizedPropLorebook);
+  if (shownLorebook !== normalizedPropLorebook) {
+    const nextEntries = normalizedPropLorebook.entries;
+    const openId = draftLorebook.entries[selectedEntryIndex]?.id;
+    const nextIndex = nextEntries.findIndex((entry) => entry.id === openId);
+    const keepPending = (pending: number | null) =>
+      nextEntries.some((entry) => entry.id === pending) ? pending : null;
+    setShownLorebook(normalizedPropLorebook);
+    setDraftLorebook(normalizedPropLorebook);
+    if (nextIndex >= 0) {
+      setSelectedEntryIndex(nextIndex);
+    } else {
+      setSelectedEntryIndex(Math.max(0, Math.min(selectedEntryIndex, nextEntries.length - 1)));
+      if (openId !== undefined) setIsMobileViewOpen(false);
+    }
+    setPendingDeleteId(keepPending);
+    setPendingDuplicateId(keepPending);
+  }
+  const draftRef = useRef(draftLorebook);
+  draftRef.current = draftLorebook;
 
   const entries = draftLorebook.entries;
   const entriesRef = useRef(entries);
@@ -157,6 +165,17 @@ function LorebookEditorInner({
   const bookDescription = draftLorebook.description ?? '';
   const safeSelectedIndex = selectedEntryIndex < entries.length ? selectedEntryIndex : 0;
   const selectedEntry = entries[safeSelectedIndex];
+  const selectedEntryId = selectedEntry?.id;
+  const onEntryViewedRef = useRef(onEntryViewed);
+  onEntryViewedRef.current = onEntryViewed;
+  useEffect(() => {
+    if (selectedEntryId !== undefined) onEntryViewedRef.current?.({ id: selectedEntryId, open: isMobileViewOpen });
+  }, [selectedEntryId, isMobileViewOpen]);
+
+  const entryListRef = useRef<HTMLDivElement>(null);
+  useLayoutEffect(() => {
+    if (initialIndex > 0) entryListRef.current?.querySelector('[data-selected]')?.scrollIntoView({ block: 'nearest' });
+  }, [initialIndex]);
 
   useEffect(() => {
     if (!isOptionsOpen) optionsScrollTopRef.current = 0;
@@ -222,6 +241,7 @@ function LorebookEditorInner({
 
   const persistLorebook = useCallback(
     (updatedLorebook: CharacterBook) => {
+      draftRef.current = updatedLorebook;
       setDraftLorebook(updatedLorebook);
       onChange(updatedLorebook);
     },
@@ -230,11 +250,15 @@ function LorebookEditorInner({
 
   const handleEntryPersistUpdate = useCallback(
     (updatedEntry: LorebookEntry) => {
-      const newEntries = [...entries];
-      newEntries[safeSelectedIndex] = updatedEntry;
-      persistLorebook(buildUpdatedLorebook(newEntries, bookName, bookDescription));
+      // An entry that is closing saves its last edits here after the list may have changed.
+      const book = draftRef.current;
+      if (!book.entries.some((entry) => entry.id === updatedEntry.id)) return;
+      persistLorebook({
+        ...book,
+        entries: book.entries.map((entry) => (entry.id === updatedEntry.id ? updatedEntry : entry)),
+      });
     },
-    [entries, safeSelectedIndex, bookName, bookDescription, buildUpdatedLorebook, persistLorebook],
+    [persistLorebook],
   );
 
   const handleAddEntry = useCallback(() => {
@@ -569,7 +593,7 @@ function LorebookEditorInner({
     contextSummary.status === 'good'
       ? 'bg-success'
       : contextSummary.status === 'warning'
-        ? 'bg-yellow-500'
+        ? 'bg-warning'
         : 'bg-danger';
 
   const editor = (
@@ -901,7 +925,7 @@ function LorebookEditorInner({
           </div>
         )}
 
-        <div className="min-h-0 flex-1 space-y-1.5 overflow-y-auto p-2.5">
+        <div ref={entryListRef} className="min-h-0 flex-1 space-y-1.5 overflow-y-auto p-2.5">
           {entries.length === 0 ? (
             <div className="flex h-full min-h-40 flex-col items-center justify-center px-4 py-10 text-center text-fg-subtle">
               <Book className="mb-3 h-10 w-10 opacity-40" />

@@ -11,13 +11,11 @@ import type {
   SnapshotMetadata,
   SnapshotDiffEntry,
   CustomContextMeta,
-  AgentSkill,
 } from '../db/characterTypes';
 import type {
   SamplerSettings,
   AIConfig,
   PromptSettings,
-  PromptModelBinding,
   PromptModelMap,
   SectionMeta,
   SpellcheckSettings,
@@ -84,10 +82,6 @@ export interface CharacterEditorContextValue {
   promptModels: PromptModelMap;
   /** Toolbar button layout + user-created ops */
   toolbarConfig: ToolbarConfig;
-  /** Per-agent endpoint + model override. Missing uses global AIConfig */
-  agentModel: PromptModelBinding | undefined;
-  /** AI config with the agent model binding applied */
-  agentAiConfig: AIConfig;
   /** Whether the history modal is open */
   isHistoryOpen: boolean;
   /** Persisted snapshot metadata for the current character (lightweight, no payloads) */
@@ -108,12 +102,6 @@ export interface CharacterEditorContextValue {
   markdownImageOpenLinks: boolean;
   /** Studio default for Ask AI: Orion or Agent. Header toggle still works. */
   defaultChatPanel: DefaultChatPanel;
-  /** Studio gate: review Agent edits before they are applied. */
-  requireAgentReview: boolean;
-  /** Agent: send earlier runs' exact edits with each new message. */
-  agentKeepEdits: boolean;
-  /** Agent skills from Settings (defaults when never edited). */
-  agentSkills: readonly AgentSkill[];
   /** Warn when the Creator Notes preview loads remote resources. */
   creatorNotesRemoteWarning: boolean;
   /** Prose color coding for "dialogue", narration, and *actions*. */
@@ -130,7 +118,8 @@ export interface CharacterEditorContextValue {
   /** Set the active section */
   setActiveSection: (section: CharacterSection) => void;
   /** Update the current character */
-  updateCharacter: (input: Partial<Character>) => Promise<Character>;
+  /** `shownAt` is the `updatedAt` of the card the edit was built from, when that isn't the one on screen. */
+  updateCharacter: (input: Partial<Character>, shownAt?: string) => Promise<Character>;
   /** Update a specific spec field */
   updateSpecField: (field: keyof Character['data']['spec'], value: string | string[]) => Promise<Character>;
   /** Commit queued debounced character/spec saves and return the latest card */

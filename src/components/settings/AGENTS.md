@@ -37,6 +37,7 @@ Consumers (unchanged API): `CharacterWorkspace`, `AICreationStudio` — `isOpen`
 
 - Tabs only change the draft; `useSettingsDraft` autosaves it (debounced; textareas save on blur, and closing the panel flushes). Do not write IndexedDB from tabs.
 - A draft that fails validation is not saved; the footer shows why. Bulk replacements (e.g. backup import) confirm first, since there is no Save step to back out of.
+- Settings backups must hold every setting. Prefer the database; a choice kept in `localStorage` also goes in the key list in `utils/browserSettings.ts`.
 - Secret fields (API keys) use `SecretInput` — never `type="password"`.
 - AI-only side effects (models, OAuth, clear) live in helpers / AI hooks — not in other tabs.
 - Defaults: `DEFAULT_SETTINGS` / `DEFAULT_*` in `characterTypes` — no duplicate hardcodes.

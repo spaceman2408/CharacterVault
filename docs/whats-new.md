@@ -6,6 +6,18 @@ Quick overview of recent updates to CharacterVault.
 
 ## December 2026
 
+### 2.0.0
+
+CharacterVault 2.0 is the biggest update yet. You can now chat with your characters right where you write them, keep personas for who you play, and send cards, personas, and lorebooks to and from SillyTavern. The Agent is now Vega, who can work across your whole vault and keeps going when you leave. Settings are rebuilt with search, and there are ten themes.
+
+- **Chat**: click the **chat bubble** on a character's card for swipes, branches, guides, summaries, and full lorebook support
+- **Personas**: keep who you are in chats in the **Personas** tab, with a default or one per chat
+- **Vega**: the Agent, renamed, works in the background, reaches your whole vault, and lists his work from the corner
+- **SillyTavern Companion**: **Companion** beside the library tabs sends characters, personas, and lorebooks both ways
+- **Themes and Settings**: ten themes under **Settings → Appearance**, and one Settings dialog with search
+
+[Release 2.0.0 →](/releases/v2.0.0) · [Chat →](/features/chat) · [Personas →](/features/personas) · [Vega →](/features/ai-agent) · [Companion →](/features/companion)
+
 ### 1.12.0
 
 CharacterVault 1.12.0 lets you select many characters or lorebooks at once to favorite, tag, export, or delete, filters either library by tags, and gives lorebooks the same library as characters. Lorebook entry options are regrouped with Sticky, Cooldown, and Delay plus bulk edit, and replies show token usage and cost.
@@ -50,16 +62,6 @@ CharacterVault 1.10.0 adds Find & Replace across a whole character or lorebook, 
 - **Creation Studio thinking and keyless endpoints**: each Studio field shows its **Thinking** while it generates, and endpoints with no API key work in the Studio and **Settings → Prompts**
 
 [Release 1.10.0 →](/releases/v1.10.0) · [Find & Replace →](/features/editor#find-replace) · [Lorebook Vault →](/features/lorebook-vault#find-replace)
-
-### 1.9.2
-
-CharacterVault 1.9.2 makes the Creator Notes preview render the way SillyTavern does, with preview controls, a resizable Dock, and CSS tools. The editor keeps your cursor, scroll, and undo when you switch sections, wraps a selection when you type `*` or `"`, and fits phones with the keyboard open. Plus OpenAI and Google Gemini presets, a simpler Sampler, native-only Agent tool calls, and a fix for absurd tokens-per-second readings.
-
-- **Creator Notes that render like SillyTavern**: **Creator Notes → Preview** has **Match SillyTavern** on by default, with Width, Background, Replay, and Remote media controls, a resizable **Dock**, **Insert** snippets, color swatches, and **Format**
-- **The editor keeps your place**: switching sections keeps cursor, scroll, and undo; typing `*` or `"` over a selection wraps it; **Ctrl+D** selects the next match
-- **Phone editing that fits**: no iPhone focus zoom, toolbars that fit, and more lines visible while the keyboard is open
-
-[Release 1.9.2 →](/releases/v1.9.2) · [Creator Notes →](/features/creator-notes#match-sillytavern) · [Editor Controls →](/features/editor-controls)
 
 ---
 

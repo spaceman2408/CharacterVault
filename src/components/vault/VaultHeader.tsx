@@ -16,14 +16,14 @@ import {
 } from 'lucide-react';
 import { StagingPromoBanner } from '../StagingPromoBanner';
 import { IconButton } from './IconButton';
-import { logoSrc } from './utils';
+import { VaultLogo } from './VaultLogo';
 
 export interface VaultHeaderProps {
   searchQuery: string;
   onSearchChange: (value: string) => void;
   isDark: boolean;
   onToggleTheme: () => void;
-  onReplayTutorial: () => void;
+  onReplayTour: () => void;
   onOpenSettings: () => void;
   onImportClick: () => void;
   onBackupClick: () => void;
@@ -100,7 +100,7 @@ export function VaultHeader({
   onSearchChange,
   isDark,
   onToggleTheme,
-  onReplayTutorial,
+  onReplayTour,
   onOpenSettings,
   onImportClick,
   onBackupClick,
@@ -169,11 +169,8 @@ export function VaultHeader({
         <header className="w-full backdrop-blur-xl bg-surface/85 border-b border-border">
           <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center gap-2 sm:gap-3">
             <div className="flex items-center gap-2 shrink-0 min-w-0">
-              <img
-                src={logoSrc}
-                alt="Character Vault Logo"
-                className="shrink-0 h-8 w-auto sm:h-9 lg:h-10 transition-[filter] dark:grayscale"
-              />
+              <VaultLogo markOnly label="CharacterVault" className="shrink-0 h-8 w-auto sm:hidden" />
+              <VaultLogo label="CharacterVault" className="hidden shrink-0 h-6 w-auto sm:block lg:h-7" />
             </div>
 
             <div className="flex-1 min-w-0 max-w-md hidden sm:block">
@@ -225,7 +222,7 @@ export function VaultHeader({
                   onClick={onBackupClick}
                   disabled={!canBackup || isExportingVault}
                   className="hidden lg:inline-flex items-center gap-2 px-3 py-1.5 text-sm font-medium text-fg-muted hover:bg-accent-soft hover:text-accent rounded-lg transition-colors disabled:opacity-50"
-                  title="Download a full backup of cards, lorebooks, and settings"
+                  title="Download a full backup of cards, lorebooks, personas, and settings"
                 >
                   {isExportingVault ? <Loader2 className="w-4 h-4 animate-spin" /> : <Download className="w-4 h-4" />}
                   Backup
@@ -299,8 +296,8 @@ export function VaultHeader({
                 <span className="hidden md:contents">
                   <IconButton
                     icon={HelpCircle}
-                    onClick={onReplayTutorial}
-                    title="Replay Tutorial"
+                    onClick={onReplayTour}
+                    title="Replay tour"
                   />
 
                   <a
@@ -397,11 +394,11 @@ export function VaultHeader({
                       <button
                         type="button"
                         role="menuitem"
-                        onClick={() => { closeMore(); onReplayTutorial(); }}
+                        onClick={() => { closeMore(); onReplayTour(); }}
                         className="flex w-full items-center gap-3 px-4 py-2.5 text-sm text-fg hover:bg-accent-soft hover:text-accent"
                       >
                         <HelpCircle className="w-4 h-4 text-fg-subtle" />
-                        Replay tutorial
+                        Replay tour
                       </button>
                       <a
                         href={`${import.meta.env.BASE_URL}docs/`}

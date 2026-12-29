@@ -4,15 +4,17 @@
  * @module @components/workspace/CharacterWorkspace
  */
 
-import React, { useState, useEffect, useCallback } from 'react';
+import React, { useState, useEffect, useCallback, useMemo } from 'react';
 import { createPortal } from 'react-dom';
-import { CharacterAgentChat, type AgentToolTarget } from '../../agent';
+import { useLocation, useNavigate } from 'react-router-dom';
+import { AgentChat, characterItem, useAgentChatRequest, useAgentWorking, type AgentToolTarget } from '../../agent';
 import { useCharacterContext, CharacterEditorProvider, useCharacterEditorContext } from '../../context';
 import type { Character, CharacterBook, CharacterSection, CharacterSpec, SectionMeta } from '../../db/characterTypes';
 import { createEmptyCharacterBook, DEFAULT_EXPORT_CHECKLIST } from '../../db/characterTypes';
 import { useChatPanelMode } from '../../hooks/useChatPanelMode';
 import { generateThumbnail } from '../../utils/thumbnail';
 import { SectionEditor } from '../editor/SectionEditor';
+import { chatService } from '../../services/chat/ChatService';
 import { flushChatSessions } from '../../utils/chatSessionFlush';
 import { flushLorebookDraft } from '../editor/lorebook/draftFlush';
 import { ContextPanel } from '../ai/ContextPanel';
@@ -26,10 +28,14 @@ import { showUndoneToast, showUndoRefusedToast, useFindReplace } from '../editor
 import { sameFindReplaceCard, type FindReplaceCard } from '../../services/findReplace';
 import { estimateCharacterCardTokens, formatTokenEstimate } from '../../services/AIService';
 import { characterExportService } from '../../services/CharacterExportService';
+import { exportToTavern } from '../../services/companion/characters';
+import { useCompanion } from '../../services/companion/connection';
 import { characterSnapshotService } from '../../services/CharacterSnapshotService';
+import { saveCard, snapshotCard } from '../../services/backgroundSaves';
 import { customContextService } from '../../services/CustomContextService';
 import { checkCardForExport, type ExportCheckFinding } from '../../services/exportChecklist';
 import { ExportChecklistDialog } from '../ui/ExportChecklistDialog';
+import { useEditingLock } from '../../utils/editingLocks';
 import { showEphemeralToast } from '../../utils/ephemeralToast';
 import {
   ArrowLeft,
@@ -41,6 +47,7 @@ import {
   Map,
   MessageCircle,
   MessagesSquare,
+  MessageCircleMore,
   Terminal,
   History,
   Eye,
@@ -64,9 +71,25 @@ import {
   X,
   FileJson,
   Search,
+  Send,
   Image as ImageIcon,
 } from 'lucide-react';
 import { ConfirmDeleteDialog } from '../editor/ConfirmDeleteDialog';
+import { PortraitCover } from '../vault/PortraitCover';
+import { AGENT_NAME } from '../../utils/agentName';
+
+const EMPTY_SPEC: CharacterSpec = {
+  name: '',
+  description: '',
+  personality: '',
+  scenario: '',
+  first_mes: '',
+  mes_example: '',
+  system_prompt: '',
+  post_history_instructions: '',
+  alternate_greetings: [],
+  physical_description: '',
+};
 
 interface ToastNotification {
   id: string;
@@ -416,7 +439,7 @@ function ImageEditor(): React.ReactElement {
         <button
           type="button"
           onClick={openFilePicker}
-          className="inline-flex items-center gap-2 px-4 py-2 bg-accent hover:opacity-90 text-white rounded-xl font-medium transition-colors duration-200"
+          className="inline-flex items-center gap-2 px-4 py-2 bg-accent hover:opacity-90 text-accent-fg rounded-xl font-medium transition-colors duration-200"
         >
           <Upload className="w-4 h-4" />
           {hasImage ? 'Change Image' : 'Upload Image'}
@@ -464,6 +487,7 @@ function ImageEditor(): React.ReactElement {
  */
 interface CharacterHeaderProps {
   onClose: () => void;
+  onOpenRoleplayChat: () => void;
   onOpenSettings: () => void;
   onOpenFindReplace: () => void;
   onOpenRevisions: () => void;
@@ -477,10 +501,11 @@ interface CharacterHeaderProps {
   onOpenTarget: (target: AgentToolTarget) => void;
 }
 
-type ExportFormat = 'json' | 'png';
+type ExportFormat = 'json' | 'png' | 'sillytavern';
 
 function CharacterHeader({
   onClose,
+  onOpenRoleplayChat,
   onOpenSettings, 
   onOpenFindReplace,
   onOpenRevisions,
@@ -530,6 +555,16 @@ function CharacterHeader({
     const character = await latestForExport();
     if (!character) return;
 
+    if (format === 'sillytavern') {
+      try {
+        const filename = await exportToTavern(character, message => showEphemeralToast({ title: message }));
+        showEphemeralToast({ type: 'success', title: `Imported into SillyTavern as ${filename}` });
+      } catch (error) {
+        showEphemeralToast({ type: 'error', title: 'Export to SillyTavern failed', message: error instanceof Error ? error.message : undefined });
+      }
+      return;
+    }
+
     const result =
       format === 'png'
         ? await characterExportService.exportAsPNG(character)
@@ -562,8 +597,8 @@ function CharacterHeader({
   };
 
   return (
-    <header className="h-16 flex items-center justify-between px-4 md:px-6 bg-surface/60 backdrop-blur-xl border-b border-border/60 shrink-0 kb-open:[&:not(:focus-within)]:hidden">
-      <div className="flex items-center gap-3 md:gap-4">
+    <header className="h-16 flex items-center justify-between px-2 sm:px-4 md:px-6 bg-surface/60 backdrop-blur-xl border-b border-border/60 shrink-0 kb-open:[&:not(:focus-within)]:hidden">
+      <div className="flex min-w-0 items-center gap-2 sm:gap-3 md:gap-4">
         <button
           onClick={onClose}
           className="p-2 text-fg-muted hover:text-accent hover:bg-accent-soft rounded-xl transition-all duration-200 focus:outline-none focus:ring-2 focus:ring-accent active:scale-95 shrink-0"
@@ -580,8 +615,8 @@ function CharacterHeader({
               className="w-8 h-8 md:w-10 md:h-10 rounded-lg object-cover border border-border shrink-0"
             />
           ) : (
-            <div className="w-8 h-8 md:w-10 md:h-10 rounded-lg bg-hover flex items-center justify-center shrink-0">
-              <User className="w-4 h-4 md:w-5 md:h-5 text-fg-muted" />
+            <div className="relative w-8 h-8 md:w-10 md:h-10 rounded-lg overflow-hidden shrink-0">
+              <PortraitCover id={currentCharacter.id} kind="character" small />
             </div>
           )}
           <div className="min-w-0">
@@ -589,7 +624,7 @@ function CharacterHeader({
               {currentCharacter.name}
             </h1>
             <p className="flex items-center gap-2 text-xs">
-              <span className="hidden text-fg-muted sm:inline">
+              <span className="hidden shrink-0 text-fg-muted xl:inline">
                 Editing character
               </span>
               <span
@@ -602,14 +637,14 @@ function CharacterHeader({
                       ? 'Saving changes locally…'
                       : 'All changes saved locally'
                 }
-                className={`inline-flex items-center gap-1 ${saveTextClass}`}
+                className={`inline-flex shrink-0 items-center gap-1 ${saveTextClass}`}
               >
                 <span aria-hidden="true" className={`h-1.5 w-1.5 rounded-full ${saveDotClass}`} />
                 <span className="hidden sm:inline">{saveLabel}</span>
               </span>
               {cardTokens ? (
                 <span
-                  className="hidden whitespace-nowrap tabular-nums text-fg-subtle md:inline"
+                  className="hidden truncate tabular-nums text-fg-subtle md:inline"
                   title={`Active: ${cardTokens.active.toLocaleString()} tokens sent every message (name, description, appearance, personality, scenario, system, post-history, examples). Total: ${cardTokens.total.toLocaleString()}, adding greetings and lorebook entries.`}
                 >
                   <span className="text-accent">{formatTokenEstimate(cardTokens.active)}</span> active ·{' '}
@@ -621,9 +656,9 @@ function CharacterHeader({
                   role="status"
                   aria-live="polite"
                   title="Changes appear when the run finishes. Use Snapshots to roll back."
-                  className="text-accent animate-pulse sm:ml-2"
+                  className="truncate text-accent animate-pulse sm:ml-2"
                 >
-                  Agent writing
+                  {AGENT_NAME} writing
                 </span>
               ) : null}
             </p>
@@ -631,7 +666,7 @@ function CharacterHeader({
         </div>
       </div>
 
-      <div className="flex items-center gap-1 md:gap-2">
+      <div className="flex shrink-0 items-center sm:gap-1 md:gap-2">
         {/* Mobile panel toggle buttons */}
         {isMobile && (
           <>
@@ -691,12 +726,21 @@ function CharacterHeader({
         <div className="h-6 w-px bg-hover mx-1 hidden sm:block" />
 
         <button
+          onClick={onOpenRoleplayChat}
+          className="flex items-center gap-2 px-2 md:px-3 py-2 text-sm font-medium text-fg-muted hover:bg-accent-soft hover:text-accent rounded-xl transition-colors duration-200"
+          title="Chat with this character"
+        >
+          <MessageCircleMore className="w-4 h-4" />
+          <span className="hidden lg:inline">Chat</span>
+        </button>
+
+        <button
           onClick={onOpenFindReplace}
           className="flex items-center gap-2 px-2 md:px-3 py-2 text-sm font-medium text-fg-muted hover:bg-accent-soft hover:text-accent rounded-xl transition-colors duration-200"
           title="Find & Replace (Ctrl+Shift+F)"
         >
           <Search className="w-4 h-4" />
-          <span className="hidden md:inline">Find</span>
+          <span className="hidden lg:inline">Find</span>
         </button>
 
         <button
@@ -706,7 +750,7 @@ function CharacterHeader({
           title="Open revisions"
         >
           <History className="w-4 h-4" />
-          <span className="hidden md:inline">Snapshots</span>
+          <span className="hidden lg:inline">Snapshots</span>
         </button>
 
         <button
@@ -715,13 +759,14 @@ function CharacterHeader({
           title="AI Settings"
         >
           <Settings className="w-4 h-4" />
-          <span className="hidden md:inline">Settings</span>
+          <span className="hidden lg:inline">Settings</span>
         </button>
         
         {/* Export Dropdown */}
         <ExportDropdown 
           onExportJSON={() => void handleExport('json')}
           onExportPNG={() => void handleExport('png')}
+          onExportTavern={() => void handleExport('sillytavern')}
         />
       </div>
 
@@ -751,9 +796,11 @@ function CharacterHeader({
 interface ExportDropdownProps {
   onExportJSON: () => void;
   onExportPNG: () => void;
+  onExportTavern: () => void;
 }
 
-function ExportDropdown({ onExportJSON, onExportPNG }: ExportDropdownProps): React.ReactElement {
+function ExportDropdown({ onExportJSON, onExportPNG, onExportTavern }: ExportDropdownProps): React.ReactElement {
+  const companion = useCompanion();
   const [isOpen, setIsOpen] = useState(false);
   const buttonRef = React.useRef<HTMLButtonElement>(null);
   const menuRef = React.useRef<HTMLDivElement>(null);
@@ -808,14 +855,14 @@ function ExportDropdown({ onExportJSON, onExportPNG }: ExportDropdownProps): Rea
         title="Export character"
       >
         <Download className="w-4 h-4" />
-        <span className="hidden md:inline">Export</span>
-        <ChevronDown className={`w-3 h-3 transition-transform ${isOpen ? 'rotate-180' : ''}`} />
+        <span className="hidden lg:inline">Export</span>
+        <ChevronDown className={`hidden sm:block w-3 h-3 transition-transform ${isOpen ? 'rotate-180' : ''}`} />
       </button>
 
       {isOpen && menuPosition && createPortal(
         <div
           ref={menuRef}
-          className="fixed w-40 bg-surface rounded-xl border border-border shadow-lg py-1 z-9999"
+          className="fixed w-52 bg-surface rounded-xl border border-border shadow-lg py-1 z-9999"
           style={{ top: menuPosition.top, right: menuPosition.right }}
         >
           <button
@@ -832,6 +879,18 @@ function ExportDropdown({ onExportJSON, onExportPNG }: ExportDropdownProps): Rea
             <ImageIcon className="w-4 h-4" />
             <span>Export PNG</span>
           </button>
+          {companion && !companion.reconnecting && (
+            <button
+              onClick={() => {
+                onExportTavern();
+                setIsOpen(false);
+              }}
+              className="flex items-center gap-2 w-full px-4 py-2 text-sm text-fg-muted hover:bg-accent-soft hover:text-accent transition-colors"
+            >
+              <Send className="w-4 h-4" />
+              <span>Export to SillyTavern</span>
+            </button>
+          )}
         </div>,
         document.body
       )}
@@ -867,6 +926,8 @@ function getIsMobileViewport(): boolean {
 
 function CharacterWorkspaceContent(): React.ReactElement {
   const { currentCharacter } = useCharacterContext();
+  useEditingLock(currentCharacter?.id);
+  const location = useLocation();
   const [isSettingsOpen, setIsSettingsOpen] = useState(false);
 
   const [isMobile, setIsMobile] = useState(getIsMobileViewport);
@@ -900,7 +961,10 @@ function CharacterWorkspaceContent(): React.ReactElement {
   }
 
   return (
-    <CharacterEditorProvider>
+    <CharacterEditorProvider
+      key={currentCharacter.id}
+      restoreSection={location.state?.fromChat === currentCharacter.id}
+    >
       <CharacterWorkspaceInner
         key={currentCharacter.id}
         isSettingsOpen={isSettingsOpen}
@@ -938,6 +1002,8 @@ function CharacterWorkspaceInner({
   isMobile,
 }: CharacterWorkspaceInnerProps): React.ReactElement {
   const { closeCharacter } = useCharacterContext();
+  const navigate = useNavigate();
+  const location = useLocation();
   const closingRef = React.useRef(false);
   const [lorebookFocusEntry, setLorebookFocusEntry] = useState<{ id: number; nonce: number } | null>(
     null,
@@ -952,7 +1018,6 @@ function CharacterWorkspaceInner({
     contextSectionIds,
     customContextMeta,
     aiConfig,
-    agentAiConfig,
     samplerSettings,
     promptSettings,
     isHistoryOpen,
@@ -965,15 +1030,17 @@ function CharacterWorkspaceInner({
     updateCharacter,
     flushPendingSaves,
     defaultChatPanel,
-    requireAgentReview,
-    agentKeepEdits,
-    agentSkills,
   } = useCharacterEditorContext();
 
   const [agentMode, setAgentMode] = useChatPanelMode(
     defaultChatPanel,
     currentCharacter?.id ?? null,
   );
+
+  useAgentChatRequest('character', currentCharacter?.id, useCallback(() => {
+    setAgentMode(true);
+    setIsChatOpen(true);
+  }, [setAgentMode, setIsChatOpen]));
 
   const openAgentTarget = useCallback(
     (target: AgentToolTarget) => {
@@ -991,6 +1058,11 @@ function CharacterWorkspaceInner({
     },
     [setActiveSection],
   );
+
+  const openTargetFromChat = useCallback((target: AgentToolTarget) => {
+    openAgentTarget(target);
+    if (isMobile) setIsChatOpen(false);
+  }, [isMobile, openAgentTarget, setIsChatOpen]);
 
   const latestFindReplaceCard = useCallback(async (): Promise<{ character: Character; card: FindReplaceCard } | null> => {
     flushLorebookDraft();
@@ -1010,7 +1082,7 @@ function CharacterWorkspaceInner({
       return updateCharacter({
         name: spec.name,
         data: { spec, characterBook: card.book, extensions: character.data.extensions },
-      });
+      }, character.updatedAt);
     },
     [updateCharacter],
   );
@@ -1054,7 +1126,7 @@ function CharacterWorkspaceInner({
     if (activeSection !== 'lorebook') setLorebookFocusEntry(null);
     if (activeSection !== 'alternate_greetings') setGreetingFocus(null);
   }, [activeSection]);
-  const [agentRunning, setAgentRunning] = useState(false);
+  const agentRunning = useAgentWorking('character', currentCharacter?.id);
 
   const customContextIncluded =
     customContextMeta.enabled && customContextMeta.charLength > 0;
@@ -1062,59 +1134,20 @@ function CharacterWorkspaceInner({
     ? customContextMeta.charLength
     : 0;
 
-  const getAgentSpec = useCallback((): CharacterSpec => {
-    return currentCharacter?.data.spec ?? {
-      name: '',
-      description: '',
-      personality: '',
-      scenario: '',
-      first_mes: '',
-      mes_example: '',
-      system_prompt: '',
-      post_history_instructions: '',
-      alternate_greetings: [],
-      physical_description: '',
-    };
-  }, [currentCharacter]);
-
-  const getAgentBook = useCallback((): CharacterBook => {
-    return currentCharacter?.data.characterBook
-      ?? createEmptyCharacterBook(currentCharacter?.name ?? '');
-  }, [currentCharacter]);
-
+  const currentCharacterId = currentCharacter?.id;
   const persistAgentCard = useCallback(async (
     build: (latest: { spec: CharacterSpec; book: CharacterBook }) => {
       spec?: CharacterSpec;
       book?: CharacterBook;
     },
   ) => {
-    // The entry draft queues a card save, so flush it before reading the latest card.
-    flushLorebookDraft();
-    const latest = await flushPendingSaves();
-    const character = latest ?? currentCharacter;
-    if (!character) return;
-    const update = build({
-      spec: character.data.spec,
-      book: character.data.characterBook ?? createEmptyCharacterBook(character.name),
-    });
-    if (!update.spec && !update.book) return;
-    const spec = update.spec ?? character.data.spec;
-    const book = update.book ?? character.data.characterBook;
-    await updateCharacter({
-      name: spec.name,
-      data: {
-        spec,
-        characterBook: book,
-        extensions: character.data.extensions,
-      },
-    });
-  }, [currentCharacter, flushPendingSaves, updateCharacter]);
+    return currentCharacterId ? saveCard(currentCharacterId, build) : false;
+  }, [currentCharacterId]);
 
   const getAgentCustomContext = useCallback(async (): Promise<string | null> => {
-    const characterId = currentCharacter?.id;
-    if (!characterId) return null;
-    return customContextService.getEnabledContent(characterId);
-  }, [currentCharacter?.id]);
+    if (!currentCharacterId) return null;
+    return customContextService.getEnabledContent(currentCharacterId);
+  }, [currentCharacterId]);
 
   const flushAgentCardDraft = useCallback(async () => {
     await flushPendingSaves();
@@ -1133,12 +1166,41 @@ function CharacterWorkspaceInner({
     }
   }, [closeCharacter, flushPendingSaves]);
 
+  const handleOpenRoleplayChat = useCallback(async () => {
+    if (!currentCharacter || closingRef.current) return;
+    closingRef.current = true;
+    const characterId = currentCharacter.id;
+    try {
+      await flushChatSessions();
+      flushLorebookDraft();
+      await flushPendingSaves();
+      const chatId = await chatService.lastChatId(characterId);
+      navigate(chatId ? `/chat/${characterId}/${chatId}` : `/chat/${characterId}`);
+    } catch (error) {
+      showEphemeralToast({
+        type: 'error',
+        title: "Couldn't open chat",
+        message: error instanceof Error ? error.message : undefined,
+      });
+    } finally {
+      closingRef.current = false;
+    }
+  }, [currentCharacter, flushPendingSaves, navigate]);
+
   const takeAgentSnapshot = useCallback(async () => {
-    const latest = await flushPendingSaves();
-    const character = latest ?? currentCharacter;
-    if (!character) return;
-    await characterSnapshotService.createSnapshot(character, 'auto');
-  }, [currentCharacter, flushPendingSaves]);
+    if (currentCharacterId) await snapshotCard(currentCharacterId);
+  }, [currentCharacterId]);
+
+  const agentItem = useMemo(() => characterItem({
+    id: currentCharacter?.id ?? '',
+    spec: currentCharacter?.data.spec ?? EMPTY_SPEC,
+    book: currentCharacter?.data.characterBook ?? createEmptyCharacterBook(currentCharacter?.name ?? ''),
+    persist: persistAgentCard,
+    getCustomContext: getAgentCustomContext,
+    customContextChars: customContextCharLength,
+    flushDraft: flushAgentCardDraft,
+    takeSnapshot: takeAgentSnapshot,
+  }), [currentCharacter, customContextCharLength, flushAgentCardDraft, getAgentCustomContext, persistAgentCard, takeAgentSnapshot]);
 
   const chatModeSwitch = (
     <ChatModeSwitch
@@ -1222,6 +1284,7 @@ function CharacterWorkspaceInner({
       
       <CharacterHeader
         onClose={() => { void handleClose(); }}
+        onOpenRoleplayChat={() => { void handleOpenRoleplayChat(); }}
         onOpenSettings={() => setIsSettingsOpen(true)}
         onOpenFindReplace={findReplace.open}
         onOpenRevisions={() => { void openHistory(); }}
@@ -1294,6 +1357,7 @@ function CharacterWorkspaceInner({
                     section={activeSection}
                     focusEntry={lorebookFocusEntry}
                     focusGreeting={greetingFocus}
+                    restoreEntry={location.state?.fromChat === currentCharacter?.id}
                   />
                 )}
               </div>
@@ -1341,27 +1405,11 @@ function CharacterWorkspaceInner({
               className="flex h-full min-h-0 w-full flex-col"
             >
               {agentMode ? (
-                <CharacterAgentChat
-                  aiConfig={agentAiConfig}
-                  samplerSettings={samplerSettings}
-                  promptSettings={promptSettings}
-                  getSpec={getAgentSpec}
-                  getBook={getAgentBook}
-                  persist={persistAgentCard}
-                  getCustomContext={getAgentCustomContext}
-                  flushDraft={flushAgentCardDraft}
-                  takeSnapshot={takeAgentSnapshot}
-                  customContextIncluded={customContextIncluded}
-                  customContextCharLength={customContextCharLength}
+                <AgentChat
+                  item={agentItem}
                   headerLeading={chatModeSwitch}
                   onClose={() => setIsChatOpen(false)}
-                  onRunningChange={setAgentRunning}
-                  onOpenTarget={openAgentTarget}
-                  requireReview={requireAgentReview}
-                  keepEdits={agentKeepEdits}
-                  skills={agentSkills}
-                  chatOwnerType="character"
-                  chatOwnerId={currentCharacter?.id ?? ''}
+                  onOpenTarget={openTargetFromChat}
                 />
               ) : (
                 <AIChatPanel

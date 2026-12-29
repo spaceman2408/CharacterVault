@@ -974,7 +974,7 @@ function createToolbarPanel(
     padding: 6px 12px;
     font-size: 13px;
     font-weight: 500;
-    color: white;
+    color: var(--danger-fg);
     background: var(--danger);
     border: none;
     border-radius: 6px;
@@ -1253,7 +1253,7 @@ function createToolbarPanel(
     padding: 8px 16px;
     font-size: 13px;
     font-weight: 500;
-    color: white;
+    color: var(--success-fg);
     background: var(--ai-toolbar-accept-bg);
     border: none;
     border-radius: 6px;

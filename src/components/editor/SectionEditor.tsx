@@ -23,6 +23,12 @@ import { creatorNotesExtensions, formatCreatorNotesCssInView } from '../../edito
 import type { ToolbarActionConfig } from '../../editor/extensions';
 import { estimateTokens } from '../../services/AIService';
 import { mergeLorebookEntries } from '../../services/LorebookAttachmentService';
+import {
+  recallEditorEntry,
+  recallEditorGreeting,
+  rememberEditorEntry,
+  rememberEditorGreeting,
+} from '../../utils/editorEntry';
 import { isImeComposing } from '../../utils/imeComposing';
 import { formatBytes, measureCreatorNotes } from '../../utils/creatorNotesSize';
 import { json } from '@codemirror/lang-json';
@@ -43,6 +49,8 @@ interface SectionEditorProps {
   focusEntry?: { id: number; nonce: number } | null;
   /** Select this greeting (0-based) when nonce changes (Agent tool-line navigation). */
   focusGreeting?: { index: number; nonce: number } | null;
+  /** Start the lorebook on the entry it was left on. */
+  restoreEntry?: boolean;
 }
 
 interface MinimalSectionHeaderProps {
@@ -195,7 +203,7 @@ function TagsFieldEditor({ tags, onChange, label, description }: TagsFieldEditor
             <button
               type="button"
               onClick={() => removeTag(tag)}
-              className="rounded-sm text-accent/70 transition-colors hover:text-danger focus:outline-none focus:ring-2 focus:ring-accent/30"
+              className="rounded-sm text-accent transition-colors hover:text-danger focus:outline-none focus:ring-2 focus:ring-accent/30"
               aria-label={`Remove ${tag}`}
             >
               x
@@ -264,7 +272,7 @@ function getSectionValue(character: { data: { spec: { name: string; description:
  * Section Editor with CodeMirror and AI integration
  * Uses fixed AI toolbar panel at top of editor - no floating elements, no drag needed
  */
-export function SectionEditor({ section, focusEntry, focusGreeting }: SectionEditorProps): React.ReactElement {
+export function SectionEditor({ section, focusEntry, focusGreeting, restoreEntry }: SectionEditorProps): React.ReactElement {
   const {
     currentCharacter,
     updateCharacter,
@@ -553,14 +561,18 @@ export function SectionEditor({ section, focusEntry, focusGreeting }: SectionEdi
   // Handle alternate_greetings section specially
   if (section === 'alternate_greetings') {
     const characterId = currentCharacter?.id;
+    const restored = restoreEntry && characterId ? recallEditorGreeting(characterId) : undefined;
     return (
       <div className="absolute inset-0 h-full w-full animate-fade-in-slow">
         <GreetingsEditor
           greetings={currentCharacter?.data?.spec?.alternate_greetings || []}
           onChange={(greetings) => void updateSpecField(section, greetings)}
-          initialIndex={characterId ? getLastGreetingIndex(characterId) : 0}
-          onSelectedIndexChange={(index) => {
-            if (characterId) rememberGreetingIndex(characterId, index);
+          initialIndex={restored?.id ?? (characterId ? getLastGreetingIndex(characterId) : 0)}
+          initialOpen={restored?.open}
+          onGreetingViewed={(index, open) => {
+            if (!characterId) return;
+            rememberGreetingIndex(characterId, index);
+            rememberEditorGreeting(characterId, { id: index, open });
           }}
           focusGreeting={focusGreeting}
           selectedText={''}
@@ -620,6 +632,8 @@ export function SectionEditor({ section, focusEntry, focusGreeting }: SectionEdi
             markdownImageOpenLinks={markdownImageOpenLinks}
             roleplayHighlight={roleplayHighlight}
             focusEntry={focusEntry}
+            initialEntry={restoreEntry && currentCharacter ? recallEditorEntry(currentCharacter.id) : undefined}
+            onEntryViewed={(entry) => currentCharacter && rememberEditorEntry(currentCharacter.id, entry)}
             attachment={
               currentCharacter?.id
                 ? {
@@ -639,7 +653,7 @@ export function SectionEditor({ section, focusEntry, focusGreeting }: SectionEdi
                                 ? mergeLorebookEntries(current, lorebook)
                                 : lorebook,
                           },
-                        });
+                        }, latest.updatedAt);
                       })();
                     },
                   }

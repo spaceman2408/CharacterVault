@@ -5,7 +5,7 @@ Character Vault includes a built-in AI assistant called **Orion** that helps you
 ::: tip
 Orion requires an AI provider to be configured. See [AI Setup](/configuration/ai-setup) to get connected first.
 
-Orion always uses the model set on **Settings → AI Config**. The inline AI toolbar and the [Agent](/features/ai-agent) can each be pointed at a different model on **Settings → Prompts**.
+Orion always uses the model set on **Settings → AI**. The inline AI toolbar can use other models on **Settings → Prompts**, and [Vega](/features/ai-agent) on **Settings → Vega**.
 :::
 
 ## Which AI feature do I want?
@@ -14,7 +14,7 @@ Orion always uses the model set on **Settings → AI Config**. The inline AI too
 | :--- | :--- | :--- |
 | **Orion** | **Ask AI** panel (chat bubble icon) | Chats about your card. Never edits it; copy its text into a field yourself. |
 | **AI toolbar** | Select text in the editor | Rewrites, expands, or fixes the selection in place. See [Editor → AI Toolbar](/features/editor#ai-toolbar). |
-| **[Agent](/features/ai-agent)** | **Ask AI** panel (robot icon) | Edits the open card or lorebook for you, with a snapshot first (or a review step). |
+| **[Vega](/features/ai-agent)** | **Ask AI** panel (robot icon) | Edits the open card or lorebook for you, with a snapshot first (or a review step). Also writes personas and can reach the rest of your vault. |
 | **[AI Creation Studio](/features/ai-creation-studio)** | **AI Create** in the vault header | Generates a new card (name, description, first message, examples) from a concept or tags. |
 
 ## Opening the AI Panels
@@ -22,9 +22,9 @@ Orion always uses the model set on **Settings → AI Config**. The inline AI too
 The workspace has two docked panels:
 
 - **Context Panel** (left) — Choose which character sections (and optional custom notes) the AI can see.
-- **Ask AI Panel** (right) — Chat with the AI assistant. Its header reads **Ask Orion**, or **Character agent** when the Agent is selected.
+- **Ask AI Panel** (right) — Chat with the AI assistant. Its header reads **Ask Orion**, or **Vega** when Vega is selected.
 
-Both panels can be toggled from the workspace header. At the left of the chat header, a two-icon switch picks the chat: the chat bubble is Orion and the robot is the writing Agent. The highlighted icon is the one in use. The two threads stay separate, and each is saved on the open character or lorebook.
+Both panels can be toggled from the workspace header. At the left of the chat header, a two-icon switch picks the chat: the chat bubble is Orion and the robot is Vega, which writes. The highlighted icon is the one in use. The two threads stay separate, and each is saved on the open character or lorebook.
 
 ## Using the Context Panel
 
@@ -50,11 +50,11 @@ The chat input supports multi-line text. Use **Shift+Enter** to insert line brea
 
 Orion uses a fixed system prompt that defines its persona: it knows about Character Vault's features, the V2/V3 character card spec, and is designed to be clear, beginner-friendly, and non-judgmental of all content types.
 
-Images in Orion and Agent replies show as **Image: …** links that open on click, so a reply can't load a URL on its own.
+Images in Orion and Vega replies show as **Image: …** links that open on click, so a reply can't load a URL on its own.
 
 ### Saved chats
 
-The Orion thread for this character or standalone lorebook is stored in the browser. Close Ask AI, switch cards, or come back later and it is still there. **New chat** asks first, then clears only Orion’s saved thread for this owner — the Agent thread is untouched. Chats are not written into PNG/JSON export. Deleting the character or lorebook deletes its chats with it.
+The Orion thread for this character or standalone lorebook is stored in the browser. Close Ask AI, switch cards, or come back later and it is still there. **New chat** asks first, then clears only Orion’s saved thread for this owner — the thread with Vega is untouched. Chats are not written into PNG/JSON export. Deleting the character or lorebook deletes its chats with it.
 
 **Load earlier messages** pages older turns back in. The on-screen window stays small; oldest rows drop past 500 saved messages per panel.
 
@@ -86,16 +86,16 @@ See [AI Setup → How Truncation Works](/configuration/ai-setup#how-truncation-w
 
 ## Reasoning
 
-Orion works with models that output reasoning/thinking content (DeepSeek R1, Qwen/QwQ, OpenAI o1/o3/o4-mini, Gemma 4, etc.). Reasoning uses the same **Thinking** fold as the [Agent](/features/ai-agent) and the editor toolbar.
+Orion works with models that output reasoning/thinking content (DeepSeek R1, Qwen/QwQ, OpenAI o1/o3/o4-mini, Gemma 4, etc.). Reasoning uses the same **Thinking** fold as [Vega](/features/ai-agent) and the editor toolbar.
 
 - While a reply is streaming, **Thinking** starts **expanded**
 - After the reply, it is collapsed; expand it if you want to read the committed thinking
 
-To enable and configure reasoning, see [AI Setup → Advanced Options](/configuration/ai-setup#advanced-options). The (i) **Response stats** button on a finished reply shows **TTFT** (time to first token), speed in t/s, the model, and the provider. On NanoGPT it also shows what the reply cost. A reply you stopped early shows no cost line.
+To enable and configure reasoning, see [AI Setup → Generation](/configuration/ai-setup#advanced-options). The (i) **Response stats** button on a finished reply shows **TTFT** (time to first token), speed in t/s, the model, and the provider. On NanoGPT it also shows what the reply cost. A reply you stopped early shows no cost line.
 
 ## Next Steps
 
-- [AI Agent](/features/ai-agent) (writes the open card or book)
+- [Vega](/features/ai-agent) (writes the open card or book)
 - [AI Context Panel](/features/ai-context)
 - [Configure your AI provider](/configuration/ai-setup)
 - [Use the AI toolbar for text operations](/features/editor#ai-toolbar)

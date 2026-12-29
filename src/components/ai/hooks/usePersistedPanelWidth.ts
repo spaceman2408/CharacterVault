@@ -4,6 +4,7 @@
  */
 
 import { useCallback, useEffect, useRef, useState, type PointerEvent as ReactPointerEvent } from 'react';
+import { onBrowserSettingsRestored } from '../../../utils/browserSettings';
 
 const DEFAULT_WIDTH = 384;
 const MIN_WIDTH = 320;
@@ -71,6 +72,8 @@ export function usePersistedPanelWidth(
   useEffect(() => {
     storageKeyRef.current = storageKey;
   }, [storageKey]);
+
+  useEffect(() => onBrowserSettingsRestored(() => setWidth(readStoredWidth(storageKey))), [storageKey]);
 
   useEffect(() => {
     enabledRef.current = enabled;

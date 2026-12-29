@@ -25,6 +25,8 @@ export interface ResponseStats {
   promptTokens?: number;
   /** How many of those the host read from its prompt cache. Unset when the host does not say. */
   cachedTokens?: number;
+  outputTokens?: number;
+  reasoningTokens?: number;
 }
 
 export interface ChatMessage {
@@ -74,3 +76,6 @@ export interface ConversationMessage {
   role: 'user' | 'assistant';
   content: string;
 }
+
+/** Fills the composer and returns the text it replaced. */
+export type SetComposerText = (text: string) => string;

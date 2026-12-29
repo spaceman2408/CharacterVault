@@ -1,0 +1,22 @@
+name = "charactervault-companion-relay"
+main = "worker.js"
+compatibility_date = "2026-06-01"
+workers_dev = false
+preview_urls = false
+routes = [
+  { pattern = "vault.charactervault.app/companion-room/*", zone_name = "charactervault.app" },
+  { pattern = "staging.charactervault.app/companion-room/*", zone_name = "charactervault.app" },
+]
+
+[[durable_objects.bindings]]
+name = "ROOMS"
+class_name = "CompanionRoom"
+
+[[migrations]]
+tag = "v1"
+new_sqlite_classes = ["CompanionRoom"]
+
+[[ratelimits]]
+name = "ROOM_LIMIT"
+namespace_id = "7302"
+simple = { limit = 60, period = 60 }

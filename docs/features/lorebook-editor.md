@@ -225,6 +225,6 @@ For how linking, syncing, and card export work, see [Lorebook Vault → Linking]
 - [Recursion Map Guide](/features/recursion-map-guide)
 - [Lorebook Vault](/features/lorebook-vault)
 - [AI Context](/features/ai-context)
-- [AI Agent](/features/ai-agent)
+- [Vega](/features/ai-agent)
 - [Creating & Editing Characters](/getting-started/creating-characters)
 - [Configure AI](/configuration/ai-setup)

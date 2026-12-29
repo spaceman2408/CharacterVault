@@ -13,7 +13,7 @@ import {
   type DecorationSet,
   type ViewUpdate,
 } from '@codemirror/view';
-import { DEFAULT_ROLEPLAY_HIGHLIGHT_SETTINGS } from '../../db/characterTypes';
+import { customRoleplayColor, DEFAULT_ROLEPLAY_HIGHLIGHT_SETTINGS } from '../../db/characterTypes';
 import type { RoleplayHighlightSettings } from '../../db/characterTypes';
 import { findNameMacroRanges } from './macroHighlight';
 
@@ -210,11 +210,9 @@ export function applyRoleplayHighlightColors(
 ): void {
   if (typeof document === 'undefined') return;
   const root = document.documentElement;
-  root.style.setProperty('--rp-dialogue', colors.dialogue);
-  if (colors.narration) {
-    root.style.setProperty('--rp-narration', colors.narration);
-  } else {
-    root.style.removeProperty('--rp-narration');
+  for (const key of ['dialogue', 'narration', 'action'] as const) {
+    const color = customRoleplayColor(colors, key);
+    if (color) root.style.setProperty(`--rp-${key}`, color);
+    else root.style.removeProperty(`--rp-${key}`);
   }
-  root.style.setProperty('--rp-action', colors.action);
 }

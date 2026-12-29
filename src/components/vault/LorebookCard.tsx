@@ -1,19 +1,23 @@
 import React from 'react';
-import { Book, Copy, Download, Loader2, Trash2, User, Users } from 'lucide-react';
+import { Copy, Download, List, Pencil, Send, Trash2 } from 'lucide-react';
 import type { CharacterListItem, LorebookListItem } from '../../db/characterTypes';
+import { formatTokenEstimate } from '../../services/AIService';
+import { LorebookCover } from './LorebookCover';
+import { PortraitCover } from './PortraitCover';
 import { formatRelativeTime } from './utils';
 import {
+  CardActionButton,
+  cardActionsClass,
+  cardBodyClass,
+  cardFrameClass,
+  cardMetaClass,
+  cardNameClass,
+  cardPillClass,
   FavoriteButton,
   SelectionCheck,
   TagChips,
 } from './VaultCardParts';
 import type { VaultCardContext } from './VaultLibraryView';
-
-const footerBtnBase =
-  'inline-flex items-center justify-center min-h-9 min-w-9 sm:min-h-8 sm:min-w-8 p-2 sm:p-1.5 rounded-lg ' +
-  'text-fg-muted active:scale-95 transition-colors disabled:opacity-50 touch-manipulation';
-const footerBtnClass = `${footerBtnBase} hover:bg-accent-soft hover:text-accent`;
-const footerBtnDangerClass = `${footerBtnBase} hover:bg-danger-soft hover:text-danger`;
 
 function LinkedCharacters({
   characters,
@@ -32,8 +36,7 @@ function LinkedCharacters({
     .join(', ');
 
   return (
-    <div className="flex items-center gap-2">
-      <Users className="h-3 w-3 shrink-0 text-fg-subtle" />
+    <div className="flex min-w-0 items-center gap-2">
       <div className="flex shrink-0 -space-x-1.5">
         {preview.map((character) => (
           <button
@@ -49,9 +52,7 @@ function LinkedCharacters({
             {character.thumbnailData ? (
               <img src={character.thumbnailData} alt="" className="h-full w-full object-cover" />
             ) : (
-              <span className="flex h-full w-full items-center justify-center text-fg-subtle">
-                <User className="h-3 w-3" />
-              </span>
+              <PortraitCover id={character.id} kind="character" small />
             )}
           </button>
         ))}
@@ -61,7 +62,7 @@ function LinkedCharacters({
           </span>
         )}
       </div>
-      <p className="min-w-0 truncate text-[11px] text-fg-muted">
+      <p className="hidden min-w-0 truncate text-[11px] text-white/85 sm:block">
         {names}
         {characters.length > 2 ? ` +${characters.length - 2}` : ''}
       </p>
@@ -77,6 +78,9 @@ export interface LorebookCardProps {
   onOpenCharacter: (characterId: string) => void;
   onExport: (id: string) => void;
   isExporting: boolean;
+  /** Set while SillyTavern is connected. */
+  onSend?: (id: string) => void;
+  isSending: boolean;
 }
 
 export function LorebookCard({
@@ -87,6 +91,8 @@ export function LorebookCard({
   onOpenCharacter,
   onExport,
   isExporting,
+  onSend,
+  isSending,
 }: LorebookCardProps): React.ReactElement {
   const { isSelecting, isSelected } = context;
   const isFavorite = lorebook.favorite === true;
@@ -109,103 +115,98 @@ export function LorebookCard({
       role={isSelecting ? 'checkbox' : 'button'}
       aria-checked={isSelecting ? isSelected : undefined}
       aria-label={isSelecting ? lorebook.name : `Open ${lorebook.name}`}
-      className={`group relative flex flex-col gap-2.5 rounded-2xl border bg-surface p-4 shadow-xs hover:shadow-xl transition-all duration-300 cursor-pointer select-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent ${
+      className={`${cardFrameClass} cursor-pointer select-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent ${
         isSelected ? 'border-accent ring-2 ring-accent' : 'border-border hover:border-accent/40'
       }`}
     >
-      <div className="flex items-start gap-3">
-        <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-border bg-muted">
-          <Book className="h-5 w-5 text-accent" />
-        </div>
-        <div className="min-w-0 flex-1">
-          <h3 className="truncate text-sm font-semibold text-fg group-hover:text-accent">{lorebook.name}</h3>
-          <p className="mt-0.5 line-clamp-2 text-xs text-fg-muted">
-            {lorebook.description || 'No description'}
-          </p>
-        </div>
-        {isSelecting ? (
-          <SelectionCheck isSelected={isSelected} onImage={false} className="shrink-0" />
-        ) : (
-          <FavoriteButton
-            name={lorebook.name}
-            isFavorite={isFavorite}
-            onToggle={(favorite) => context.onToggleFavorite(lorebook.id, favorite)}
-            className="-mr-1 -mt-1 shrink-0"
-          />
-        )}
-      </div>
+      <div className="relative aspect-3/4 w-full overflow-hidden bg-muted">
+        <LorebookCover id={lorebook.id} />
 
-      <div className={`flex flex-col gap-2.5 ${isSelecting ? 'pointer-events-none' : ''}`}>
-        {lorebook.tags.length > 0 && (
-          <div className="flex flex-wrap gap-1">
-            <TagChips name={lorebook.name} tags={lorebook.tags} onTagClick={context.onTagClick} />
-          </div>
-        )}
-
-        <div className="flex flex-wrap gap-x-3 gap-y-1 text-[11px] text-fg-subtle">
-          <span>
-            {lorebook.entryCount} entr{lorebook.entryCount === 1 ? 'y' : 'ies'}
-          </span>
-          <span>{lorebook.totalTokens.toLocaleString()} tokens</span>
-          <span>Edited {formatRelativeTime(lorebook.updatedAt)}</span>
-        </div>
-
-        <LinkedCharacters characters={linkedCharacters} onOpenCharacter={onOpenCharacter} />
-      </div>
-
-      <div
-        className={`mt-auto flex items-center gap-1 border-t border-border pt-3 ${isSelecting ? 'invisible' : ''}`}
-        onClick={(event) => event.stopPropagation()}
-      >
-        <button
-          type="button"
-          onClick={() => onExport(lorebook.id)}
-          disabled={isExporting}
-          className={footerBtnClass}
-          title="Export"
-          aria-label={`Export ${lorebook.name}`}
+        <div
+          className={`absolute inset-x-0 bottom-0 flex min-h-1/4 flex-col justify-end gap-2 bg-linear-to-t from-vault-950/85 via-vault-950/55 to-transparent p-2.5 pr-12 pt-10 text-white sm:p-3 sm:pt-12 ${isSelecting ? 'pointer-events-none' : ''}`}
         >
-          {isExporting ? (
-            <Loader2 className="w-4 h-4 sm:w-3.5 sm:h-3.5 animate-spin" />
-          ) : (
-            <Download className="w-4 h-4 sm:w-3.5 sm:h-3.5" />
+          {lorebook.description && (
+            <p className="hidden text-xs leading-relaxed wrap-anywhere sm:line-clamp-2">{lorebook.description}</p>
           )}
-        </button>
-        <button
-          type="button"
-          onClick={() => context.onRequestDuplicate(lorebook.id, lorebook.name)}
-          className={footerBtnClass}
-          title="Duplicate"
-          aria-label={`Duplicate ${lorebook.name}`}
-        >
-          <Copy className="w-4 h-4 sm:w-3.5 sm:h-3.5" />
-        </button>
-        <button
-          type="button"
-          onClick={() => context.onRequestDelete(lorebook.id, lorebook.name)}
-          className={`${footerBtnDangerClass} ml-auto`}
-          title="Delete"
-          aria-label={`Delete ${lorebook.name}`}
-        >
-          <Trash2 className="w-4 h-4 sm:w-3.5 sm:h-3.5" />
-        </button>
+          <LinkedCharacters characters={linkedCharacters} onOpenCharacter={onOpenCharacter} />
+        </div>
+
+        {isSelecting ? (
+          <SelectionCheck isSelected={isSelected} className="absolute top-2 left-2" />
+        ) : (
+          <>
+            <FavoriteButton
+              name={lorebook.name}
+              isFavorite={isFavorite}
+              onToggle={(favorite) => context.onToggleFavorite(lorebook.id, favorite)}
+              className="absolute bottom-1.5 right-1.5 sm:bottom-auto sm:right-auto sm:top-2 sm:left-2"
+            />
+            <div className={cardActionsClass} onClick={(event) => event.stopPropagation()}>
+              <CardActionButton
+                icon={Download}
+                title="Export"
+                label={`Export ${lorebook.name}`}
+                onClick={() => onExport(lorebook.id)}
+                busy={isExporting}
+              />
+              {onSend && (
+                <CardActionButton
+                  icon={Send}
+                  title="Export to SillyTavern"
+                  label={`Export ${lorebook.name} to SillyTavern`}
+                  onClick={() => onSend(lorebook.id)}
+                  busy={isSending}
+                />
+              )}
+              <CardActionButton
+                icon={Copy}
+                title="Duplicate"
+                label={`Duplicate ${lorebook.name}`}
+                onClick={() => context.onRequestDuplicate(lorebook.id, lorebook.name)}
+              />
+              <CardActionButton
+                icon={Trash2}
+                title="Delete"
+                label={`Delete ${lorebook.name}`}
+                onClick={() => context.onRequestDelete(lorebook.id, lorebook.name)}
+                danger
+              />
+            </div>
+          </>
+        )}
+      </div>
+
+      <div className={cardBodyClass}>
+        <h3 className={cardNameClass}>{lorebook.name}</h3>
+
+        <div className={`${cardMetaClass} ${isSelecting ? 'pointer-events-none' : ''}`}>
+          {lorebook.tags.length > 0 ? (
+            <div className="flex flex-wrap gap-1 py-0.5">
+              <TagChips name={lorebook.name} tags={lorebook.tags} onTagClick={context.onTagClick} />
+            </div>
+          ) : (
+            <p className="text-[11px] italic text-fg-subtle">No tags</p>
+          )}
+
+          <div className="mt-auto flex flex-col gap-1 py-0.5 text-[11px] text-fg-muted">
+            <div className="flex min-w-0 items-center gap-1.5">
+              <List className="h-3 w-3 shrink-0 text-fg-subtle" />
+              <span className="truncate">
+                {lorebook.entryCount} entr{lorebook.entryCount === 1 ? 'y' : 'ies'}
+              </span>
+            </div>
+            <div className="flex min-w-0 items-center gap-1.5">
+              <Pencil className="h-3 w-3 shrink-0 text-fg-subtle" />
+              <span className="truncate">Edited {formatRelativeTime(lorebook.updatedAt)}</span>
+            </div>
+          </div>
+
+          <span className={cardPillClass} title={`${lorebook.totalTokens.toLocaleString()} tokens`}>
+            <span className="text-accent">{formatTokenEstimate(lorebook.totalTokens)}</span>
+            <span className="font-medium text-fg-subtle">tok</span>
+          </span>
+        </div>
       </div>
     </article>
-  );
-}
-
-export function LorebookCardSkeleton(): React.ReactElement {
-  return (
-    <div className="flex flex-col gap-3 rounded-2xl border border-border bg-surface p-4 shadow-xs">
-      <div className="flex items-start gap-3">
-        <div className="h-10 w-10 shrink-0 rounded-xl skeleton" />
-        <div className="flex flex-1 flex-col gap-2">
-          <div className="h-4 w-2/3 rounded-md skeleton" />
-          <div className="h-3 w-full rounded-md skeleton" />
-        </div>
-      </div>
-      <div className="h-3 w-1/2 rounded-md skeleton" />
-      <div className="h-8 w-full rounded-md skeleton" />
-    </div>
   );
 }

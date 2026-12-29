@@ -18,10 +18,12 @@ export default defineConfig({
     },
   },
   head: [
+    ['link', { rel: 'icon', type: 'image/png', sizes: '48x48', href: '/docs/favicon-48.png' }],
     ['link', { rel: 'icon', type: 'image/svg+xml', href: '/docs/CharacterVaultFavicon.svg' }],
+    ['link', { rel: 'apple-touch-icon', href: '/docs/apple-touch-icon.png' }],
   ],
   themeConfig: {
-    logo: '/CharacterVaultLogo.svg',
+    logo: { light: '/CharacterVaultLogo.png', dark: '/CharacterVaultLogoDark.png', alt: 'CharacterVault' },
 nav: [
       { text: 'App', link: 'https://vault.charactervault.app' },
       { text: 'GitHub', link: 'https://github.com/spaceman2408/CharacterVault' },
@@ -38,9 +40,10 @@ nav: [
 {
         text: 'Features',
         items: [
+          { text: 'Chat', link: '/features/chat' },
           { text: 'AI Creation Studio', link: '/features/ai-creation-studio' },
           { text: 'AI Assistant Orion', link: '/features/ai-assistant' },
-          { text: 'AI Agent', link: '/features/ai-agent' },
+          { text: 'Vega (AI agent)', link: '/features/ai-agent' },
           { text: 'AI Context Panel', link: '/features/ai-context' },
           { text: 'Editor & AI Toolkit', link: '/features/editor' },
           { text: 'Editor Controls', link: '/features/editor-controls' },
@@ -48,7 +51,9 @@ nav: [
           { text: 'Lorebook Editor', link: '/features/lorebook-editor' },
           { text: 'Recursion Map Guide', link: '/features/recursion-map-guide' },
           { text: 'Lorebook Vault', link: '/features/lorebook-vault' },
+          { text: 'Personas', link: '/features/personas' },
           { text: 'Creator Notes Preview', link: '/features/creator-notes' },
+          { text: 'SillyTavern Companion', link: '/features/companion' },
           { text: 'Import & Export', link: '/features/import-export' },
           { text: 'Snapshots & Rollback', link: '/features/snapshots-history' },
           { text: 'Vault Organization', link: '/features/vault-organization' },
@@ -73,11 +78,11 @@ nav: [
           { text: 'FAQ', link: '/faq' },
           { text: 'Privacy', link: '/privacy' },
           { text: 'Changelog', link: '/changelog' },
+          { text: 'Release 2.0.0', link: '/releases/v2.0.0' },
           { text: 'Release 1.12.0', link: '/releases/v1.12.0' },
           { text: 'Release 1.11.1', link: '/releases/v1.11.1' },
           { text: 'Release 1.11.0', link: '/releases/v1.11.0' },
           { text: 'Release 1.10.0', link: '/releases/v1.10.0' },
-          { text: 'Release 1.9.2', link: '/releases/v1.9.2' },
           { text: 'Older releases', link: 'https://github.com/spaceman2408/CharacterVault/releases' },
         ],
       },

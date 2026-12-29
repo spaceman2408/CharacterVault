@@ -10,6 +10,7 @@ Main capabilities:
 - Full card editor (description, personality, scenario, greetings, lorebook, creator notes, etc.)
 - AI assistant (Orion), inline AI toolbar, and AI Creation Studio
 - Snapshots / history rollback
+- SillyTavern Companion: pair with SillyTavern to move personas and character cards both ways (extension lives in its own repo)
 - Settings for AI providers (OpenAI-compatible + NanoGPT), prompts, sampler, sections, studio
 
 Live site: Cloudflare Pages (`charactervault.app` landing, `vault.charactervault.app` app). License: GPL-3.0-only.
@@ -47,7 +48,7 @@ docs/                     # User-facing VitePress docs
 public/                   # Static assets, dictionary files
 ```
 
-Feature-specific agent notes may live next to a module (e.g. `src/components/settings/AGENTS.md`). Prefer those over inventing new patterns for that area.
+Feature-specific agent notes may live next to a module (e.g. `src/components/settings/AGENTS.md`, `src/services/companion/AGENTS.md`). Prefer those over inventing new patterns for that area.
 
 ## Coding policies
 
@@ -70,6 +71,13 @@ npm test
 ```
 
 Do not treat a change as done if lint or build fails. Fix the errors you introduced.
+
+### Commits
+
+- Commit each logical change as soon as it is complete and verified, without waiting for a separate commit request unless the user asks otherwise.
+- Keep independent features, fixes, and refactors in separate commits. Include each change's tests in the same commit.
+- Use a descriptive, imperative subject with a conventional prefix such as `feat:`, `fix:`, `refactor:`, or `docs:`.
+- Review the staged diff before committing and leave unrelated work unstaged.
 
 ### Comments
 
@@ -113,3 +121,8 @@ Do not treat a change as done if lint or build fails. Fix the errors you introdu
 - Settings UI and persistence path: see `src/components/settings/AGENTS.md`
 
 Settings are autosaved from the draft by `useSettingsDraft`; do not persist from tab components directly.
+
+## Companion (orientation)
+
+- Vault side: `src/services/companion/`, `public/companion-relay.html`, `src/pages/CompanionPage.tsx`. Read `src/services/companion/AGENTS.md` before changing any of them.
+- SillyTavern side: the separate `SillyTavern-CharacterVaultCompanion` repository. Protocol changes need matching changes there.

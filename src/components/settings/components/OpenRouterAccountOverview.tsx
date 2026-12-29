@@ -80,7 +80,7 @@ function barStatus(percentUsed: number): BarStatus {
 
 const barFillStyles: Record<BarStatus, string> = {
   good: 'bg-success',
-  warning: 'bg-yellow-500',
+  warning: 'bg-warning',
   danger: 'bg-danger',
 };
 
@@ -329,7 +329,7 @@ export const OpenRouterAccountOverview: React.FC<OpenRouterAccountOverviewProps>
                 ? `Wait ${cooldownSec}s before refreshing again`
                 : 'Refresh key usage'
             }
-            className="inline-flex items-center gap-1.5 px-2 py-1 text-xs font-medium text-fg-muted hover:bg-hover rounded-md transition-colors disabled:opacity-50 disabled:cursor-not-allowed focus:outline-none focus:ring-2 focus:ring-accent/50"
+            className="inline-flex items-center gap-1.5 px-2 py-1 text-xs font-medium text-fg-muted hover:bg-hover rounded-md transition-colors disabled:opacity-50 disabled:cursor-not-allowed outline-none! focus:ring-2 focus:ring-accent/50"
             aria-label={
               cooldownSec > 0
                 ? `Refresh available in ${cooldownSec} seconds`

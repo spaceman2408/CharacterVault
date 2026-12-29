@@ -1,10 +1,16 @@
-import React, { useState } from 'react';
-import { Book, Coffee, Upload, User, X } from 'lucide-react';
+import React, { useRef, useState } from 'react';
+import { flushSync } from 'react-dom';
+import { Book, Coffee, ContactRound, Link2, Upload, User, X } from 'lucide-react';
+import { useLocation, useNavigate } from 'react-router-dom';
+import { usePersonaVault } from '../../hooks/usePersonaVault';
+import { useCompanion } from '../../services/companion/connection';
 import { useCharacterContext, useLorebookContext } from '../../context';
-import { PromoBanner } from '../PromoBanner';
+import { useCompanionNotice } from '../../hooks/useCompanionNotice';
+import { CompanionCard } from './CompanionCard';
 import { showEphemeralToast } from '../../utils/ephemeralToast';
+import { toggleThemeMode, useTheme } from '../../utils/theme';
 import { DEFAULT_EXPORT_CHECKLIST } from '../../db/characterTypes';
-import { VAULT_LOREBOOK_SORT_STORAGE_KEY, VAULT_SORT_STORAGE_KEY, type VaultTab } from './types';
+import { VAULT_LOREBOOK_SORT_STORAGE_KEY, VAULT_SORT_STORAGE_KEY, VAULT_TAB_KEY, type VaultTab } from './types';
 import { useVaultLibrary } from './useVaultLibrary';
 import { useVaultIO } from './useVaultIO';
 import { useLorebookLinks } from './useLorebookLinks';
@@ -12,17 +18,18 @@ import { VaultHeader } from './VaultHeader';
 import { VaultModals } from './VaultModals';
 import { CharacterVaultView } from './CharacterVaultView';
 import { LorebookVaultView } from './LorebookVaultView';
+import { PersonaVaultView } from './PersonaVaultView';
+import { SafariNote } from './SafariNote';
 import { ThumbnailNote } from './ThumbnailNote';
 import { CharacterSettingsPanel } from '../settings/CharacterSettingsPanel';
+import type { SettingsTabId } from '../settings/types';
+import { WelcomeTour } from '../tour/WelcomeTour';
+import type { TourAction } from '../tour/TourScenes';
+import { isTourCompleted, markTourCompleted } from '../tour/tourStorage';
 import { ExportChecklistDialog } from '../ui/ExportChecklistDialog';
 
-const VAULT_TAB_KEY = 'characterVaultActiveTab';
 
-export function CharacterSelectionView({
-  onReplayTutorial,
-}: {
-  onReplayTutorial: () => void;
-}): React.ReactElement {
+export function CharacterSelectionView(): React.ReactElement {
   const {
     characterListItems,
     isLoading,
@@ -54,7 +61,9 @@ export function CharacterSelectionView({
     await openCharacter(id);
   };
 
-  const [vaultTab, setVaultTab] = useState<VaultTab>(() => {
+  const navigate = useNavigate();
+  const { pathname } = useLocation();
+  const [libraryTab, setLibraryTab] = useState<VaultTab>(() => {
     try {
       const stored = localStorage.getItem(VAULT_TAB_KEY);
       return stored === 'lorebooks' ? 'lorebooks' : 'characters';
@@ -62,30 +71,41 @@ export function CharacterSelectionView({
       return 'characters';
     }
   });
+  const isPersonasTab = pathname === '/personas';
+  const vaultTab = isPersonasTab ? 'personas' : libraryTab;
+  const personas = usePersonaVault(isPersonasTab);
+  const companion = useCompanion();
+  const [personaSearch, setPersonaSearch] = useState('');
 
   const [isCreating, setIsCreating] = useState(false);
   const [newItemName, setNewItemName] = useState('');
   const [isSettingsOpen, setIsSettingsOpen] = useState(false);
+  const [settingsTab, setSettingsTab] = useState<SettingsTabId>();
+  const [tourCompleted, setTourCompleted] = useState(isTourCompleted);
+  const [isReplayingTour, setIsReplayingTour] = useState(false);
+  const isTourOpen = isReplayingTour || (!tourCompleted && !isPersonasTab);
+  const tourOpenerRef = useRef<Element | null>(null);
 
-  const selectTab = (tab: VaultTab) => {
-    setVaultTab(tab);
+  const selectTab = (tab: VaultTab | 'personas') => {
+    if (tab === vaultTab) return;
     setIsCreating(false);
     setNewItemName('');
+    if (tab === 'personas') {
+      void navigate('/personas');
+      return;
+    }
+    setLibraryTab(tab);
     try {
       localStorage.setItem(VAULT_TAB_KEY, tab);
     } catch {
       // ignore
     }
+    if (isPersonasTab) void navigate('/');
   };
 
-  const [isPromoDismissed, setIsPromoDismissed] = useState(() => {
-    return localStorage.getItem('characterVaultPromoDismissed') === 'true';
-  });
+  const { notice, dismiss: dismissNotice } = useCompanionNotice();
 
-  const [isDark, setIsDark] = useState(() => {
-    if (typeof document === 'undefined') return true;
-    return document.documentElement.classList.contains('dark');
-  });
+  const isDark = useTheme().mode === 'dark';
 
   const { linkedByBook, matchesLorebook } = useLorebookLinks(lorebookListItems, characterListItems);
   const characterLibrary = useVaultLibrary(characterListItems, { sortStorageKey: VAULT_SORT_STORAGE_KEY });
@@ -96,24 +116,12 @@ export function CharacterSelectionView({
   const io = useVaultIO({
     characterCount: characterListItems.length,
     lorebookCount: lorebookListItems.length,
-    vaultTab,
+    vaultTab: libraryTab,
     refreshCharacters,
     refreshLorebooks,
     importLorebookFile,
     checkBeforeExport: settings?.ui.exportChecklist ?? DEFAULT_EXPORT_CHECKLIST,
   });
-
-  const handlePromoDismiss = () => {
-    localStorage.setItem('characterVaultPromoDismissed', 'true');
-    setIsPromoDismissed(true);
-  };
-
-  const toggleTheme = () => {
-    const newDark = !isDark;
-    setIsDark(newDark);
-    document.documentElement.classList.toggle('dark', newDark);
-    localStorage.setItem('theme', newDark ? 'dark' : 'light');
-  };
 
   const handleCreate = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -138,16 +146,41 @@ export function CharacterSelectionView({
     }
   };
 
+  const openSettings = (tab?: SettingsTabId) => {
+    setSettingsTab(tab);
+    setIsSettingsOpen(true);
+  };
+
+  const replayTour = () => {
+    tourOpenerRef.current = document.activeElement;
+    setIsReplayingTour(true);
+  };
+
+  const closeTour = (action?: TourAction) => {
+    markTourCompleted();
+    // The file picker needs the click that got us here, and must accept card files, so settle the tab first.
+    flushSync(() => {
+      setTourCompleted(true);
+      setIsReplayingTour(false);
+      if (action === 'import' || action === 'create') selectTab('characters');
+    });
+    if (action === 'import') io.openFilePicker();
+    else if (action === 'create') setIsCreating(true);
+    else if (action === 'companion') void navigate('/companion');
+    else if (action === 'ai') openSettings('ai');
+    else if (tourOpenerRef.current instanceof HTMLElement) tourOpenerRef.current.focus();
+  };
+
   const isLorebooksTab = vaultTab === 'lorebooks';
   const activeLibrary = isLorebooksTab ? lorebookLibrary : characterLibrary;
 
   return (
     <div
       className="h-dvh overflow-y-auto bg-bg text-fg transition-colors duration-500 animate-fade-in-slow relative"
-      onDragEnter={io.handleDragEnter}
-      onDragLeave={io.handleDragLeave}
-      onDragOver={io.handleDragOver}
-      onDrop={io.handleDrop}
+      onDragEnter={isPersonasTab ? undefined : io.handleDragEnter}
+      onDragLeave={isPersonasTab ? undefined : io.handleDragLeave}
+      onDragOver={isPersonasTab ? undefined : io.handleDragOver}
+      onDrop={isPersonasTab ? undefined : io.handleDrop}
     >
       {io.isDragOver && (
         <div className="pointer-events-none fixed inset-0 z-50 flex items-center justify-center bg-overlay backdrop-blur-sm">
@@ -179,62 +212,68 @@ export function CharacterSelectionView({
       )}
 
       <VaultHeader
-        searchQuery={activeLibrary.searchQuery}
-        onSearchChange={activeLibrary.setSearchQuery}
+        searchQuery={isPersonasTab ? personaSearch : activeLibrary.searchQuery}
+        onSearchChange={isPersonasTab ? setPersonaSearch : activeLibrary.setSearchQuery}
         isDark={isDark}
-        onToggleTheme={toggleTheme}
-        onReplayTutorial={onReplayTutorial}
-        onOpenSettings={() => setIsSettingsOpen(true)}
-        onImportClick={io.openFilePicker}
+        onToggleTheme={toggleThemeMode}
+        onReplayTour={replayTour}
+        onOpenSettings={() => openSettings()}
+        onImportClick={isPersonasTab ? () => personas.openImport() : io.openFilePicker}
         onBackupClick={io.handleBackupClick}
-        onCreateClick={() => setIsCreating(true)}
-        isImporting={io.isImporting}
+        onCreateClick={isPersonasTab ? personas.create : () => setIsCreating(true)}
+        isImporting={isPersonasTab ? personas.loading : io.isImporting}
         isExportingVault={io.isExportingVault}
         canBackup={io.canBackup}
         fileInputRef={io.fileInputRef}
         onImportChange={io.handleImport}
-        searchPlaceholder={isLorebooksTab ? 'Search lorebooks...' : 'Search name or tags...'}
+        searchPlaceholder={isPersonasTab ? 'Search personas...' : isLorebooksTab ? 'Search lorebooks...' : 'Search name or tags...'}
         importAccept={
           isLorebooksTab
             ? '.json,.zip,application/json,application/zip'
             : '.png,.json,.zip,image/png,application/json,application/zip'
         }
-        importTitle={isLorebooksTab ? 'Import lorebook JSON or backup ZIP' : 'Import character cards or backup ZIP'}
-        createLabel={isLorebooksTab ? 'New Lorebook' : 'Create'}
+        importTitle={isPersonasTab ? 'Import personas' : isLorebooksTab ? 'Import lorebook JSON or backup ZIP' : 'Import character cards or backup ZIP'}
+        createLabel={isPersonasTab ? 'New Persona' : isLorebooksTab ? 'New Lorebook' : 'Create'}
       />
 
       <main className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
         <div className="mb-6 flex flex-wrap items-center gap-2">
-          <div className="inline-flex rounded-xl border border-border bg-surface p-1">
-            <button
-              type="button"
-              onClick={() => selectTab('characters')}
-              className={`inline-flex items-center gap-2 rounded-lg px-3 py-1.5 text-sm font-medium transition-colors ${
-                vaultTab === 'characters'
-                  ? 'bg-accent-soft text-accent'
-                  : 'text-fg-muted hover:text-fg'
-              }`}
-            >
-              <User className="h-4 w-4" />
-              Characters
-              <span className="text-xs opacity-70">{characterListItems.length}</span>
-            </button>
-            <button
-              type="button"
-              onClick={() => selectTab('lorebooks')}
-              className={`inline-flex items-center gap-2 rounded-lg px-3 py-1.5 text-sm font-medium transition-colors ${
-                vaultTab === 'lorebooks'
-                  ? 'bg-accent-soft text-accent'
-                  : 'text-fg-muted hover:text-fg'
-              }`}
-            >
-              <Book className="h-4 w-4" />
-              Lorebooks
-              <span className="text-xs opacity-70">{lorebookListItems.length}</span>
-            </button>
+          <div className="inline-flex max-w-full rounded-xl border border-border bg-surface p-1" role="group" aria-label="Vault libraries">
+            {([
+              ['characters', 'Characters', User, characterListItems.length],
+              ['lorebooks', 'Lorebooks', Book, lorebookListItems.length],
+              ['personas', 'Personas', ContactRound, personas.loading ? null : personas.library.items.length],
+            ] as const).map(([id, label, Icon, count]) => (
+              <button
+                key={id}
+                type="button"
+                onClick={() => selectTab(id)}
+                aria-pressed={vaultTab === id}
+                className="inline-flex items-center gap-1 rounded-lg px-2 py-2 text-xs font-medium text-fg-muted transition-colors hover:text-fg aria-pressed:bg-accent-soft aria-pressed:text-accent sm:gap-2 sm:px-3 sm:py-1.5 sm:text-sm"
+              >
+                <Icon className="hidden size-4 sm:block" />
+                {label}
+                <span className="hidden text-xs min-[380px]:inline">{count}</span>
+              </button>
+            ))}
           </div>
-          {!isLorebooksTab && <ThumbnailNote />}
+          <div className="inline-flex rounded-xl border border-border bg-surface p-1">
+            <a
+              href="#/companion"
+              title={companion ? (companion.reconnecting ? 'Waiting for SillyTavern' : 'Connected to SillyTavern') : 'Connect SillyTavern'}
+              className="inline-flex items-center gap-1 rounded-lg px-2 py-2 text-xs font-medium text-fg-muted transition-colors hover:text-fg sm:gap-2 sm:px-3 sm:py-1.5 sm:text-sm"
+            >
+              <Link2 className="hidden size-4 sm:block" />
+              Companion
+              {companion && (
+                <span className={`size-2 rounded-full ${companion.reconnecting ? 'bg-fg-muted' : 'bg-success'}`} aria-hidden="true" />
+              )}
+            </a>
+          </div>
+          {vaultTab === 'characters' && <ThumbnailNote />}
         </div>
+
+        {characterListItems.length + lorebookListItems.length > 0 && <SafariNote onBackup={io.handleBackupClick} />}
 
         <VaultModals
           isCreating={isCreating}
@@ -250,6 +289,8 @@ export function CharacterSelectionView({
           isExportingVault={io.isExportingVault}
           onBackupConfirm={() => void io.handleExportVault()}
           onBackupCancel={io.handleBackupCancel}
+          includeBackupChats={io.includeBackupChats}
+          onIncludeBackupChatsChange={io.setIncludeBackupChats}
           includeBackupKeys={io.includeBackupKeys}
           onIncludeBackupKeysChange={io.setIncludeBackupKeys}
           restorePreview={io.restoreLoaded?.preview ?? null}
@@ -275,7 +316,9 @@ export function CharacterSelectionView({
           />
         )}
 
-        {vaultTab === 'characters' ? (
+        {isPersonasTab ? (
+          <PersonaVaultView vault={personas} searchQuery={personaSearch} />
+        ) : vaultTab === 'characters' ? (
           <CharacterVaultView
             items={characterListItems}
             library={characterLibrary}
@@ -292,20 +335,7 @@ export function CharacterSelectionView({
             onExport={(id, format) => io.handleCardExport(id, format)}
             exportingCardId={io.exportingCardId}
             onImportClick={io.openFilePicker}
-            beforeGrid={
-              !isPromoDismissed && !isLoading ? (
-                <>
-                  <div className="hidden lg:block fixed left-4 xl:left-6 top-36 z-40 w-56 xl:w-64">
-                    <div className="sticky top-36">
-                      <PromoBanner onDismiss={handlePromoDismiss} />
-                    </div>
-                  </div>
-                  <div className="lg:hidden mb-6">
-                    <PromoBanner onDismiss={handlePromoDismiss} />
-                  </div>
-                </>
-              ) : null
-            }
+            leadingCard={notice && <CompanionCard update={notice === 'update'} onDismiss={dismissNotice} />}
           />
         ) : (
           <LorebookVaultView
@@ -328,6 +358,7 @@ export function CharacterSelectionView({
           />
         )}
       </main>
+      {personas.dialogs}
 
       <footer className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pb-8 pt-2">
         <nav
@@ -391,9 +422,12 @@ export function CharacterSelectionView({
       </footer>
 
       <CharacterSettingsPanel
+        key={settingsTab ?? 'default'}
+        initialTab={settingsTab}
         isOpen={isSettingsOpen}
         onClose={() => setIsSettingsOpen(false)}
       />
+      {isTourOpen && <WelcomeTour onClose={closeTour} />}
     </div>
   );
 }

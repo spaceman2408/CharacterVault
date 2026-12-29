@@ -10,7 +10,11 @@ import type {
   UpdateVaultLorebookInput,
   VaultLorebook,
 } from '../db/characterTypes';
-import { lorebookService } from '../services/LorebookService';
+import { discardAgentRun } from '../agent/session/sessions';
+import { dropPendingChatWritesForOwner, pendingChatWritesForOwner } from '../services/ChatHistoryService';
+import { LOREBOOKS_CHANGED } from '../services/companion/lorebooks';
+import { bookUpdateInput, lorebookService } from '../services/LorebookService';
+import { queueSave, subscribeSaves } from '../services/itemSaves';
 import { lorebookSnapshotService } from '../services/LorebookSnapshotService';
 import {
   dropOpenCharacterPayload,
@@ -29,8 +33,9 @@ interface LorebookOperations {
   openLorebook: (id: string) => Promise<void>;
   closeLorebook: () => void;
   deleteLorebook: (id: string) => Promise<void>;
-  updateLorebook: (id: string, input: UpdateVaultLorebookInput) => Promise<VaultLorebook>;
-  updateLorebookBook: (id: string, book: CharacterBook) => Promise<VaultLorebook>;
+  /** `shownAt` is the `updatedAt` of the lorebook the edit was made on, so a background save it missed is kept. */
+  updateLorebook: (id: string, input: UpdateVaultLorebookInput, shownAt?: string) => Promise<VaultLorebook>;
+  updateLorebookBook: (id: string, book: CharacterBook, shownAt?: string) => Promise<VaultLorebook>;
   duplicateLorebook: (id: string, newName: string) => Promise<VaultLorebook>;
   refreshLorebooks: () => Promise<void>;
   importLorebookFile: (file: File) => Promise<VaultLorebook>;
@@ -76,6 +81,19 @@ export function useLorebook(): [LorebookResult, LorebookOperations] {
     void load();
   }, [refreshLorebooks]);
 
+  useEffect(() => {
+    const refresh = () => void refreshLorebooks();
+    window.addEventListener(LOREBOOKS_CHANGED, refresh);
+    return () => window.removeEventListener(LOREBOOKS_CHANGED, refresh);
+  }, [refreshLorebooks]);
+
+  useEffect(() => subscribeSaves((saved) => {
+    if (saved.type !== 'lorebook') return;
+    const { item } = saved;
+    setCurrentLorebook((prev) => (prev?.id === item.id ? item : prev));
+    void refreshLorebooks();
+  }), [refreshLorebooks]);
+
   // Keep current lorebook in sync when list id is set
   useEffect(() => {
     if (!currentLorebookId) {
@@ -84,11 +102,13 @@ export function useLorebook(): [LorebookResult, LorebookOperations] {
     }
     let cancelled = false;
     void (async () => {
-      const book = await lorebookService.get(currentLorebookId);
-      if (!cancelled) {
-        setCurrentLorebook(book ?? null);
-        if (!book) setCurrentLorebookId(null);
-      }
+      await queueSave(async () => {
+        const book = await lorebookService.get(currentLorebookId);
+        if (!cancelled) {
+          setCurrentLorebook(book ?? null);
+          if (!book) setCurrentLorebookId(null);
+        }
+      });
     })();
     return () => {
       cancelled = true;
@@ -109,13 +129,17 @@ export function useLorebook(): [LorebookResult, LorebookOperations] {
   const openLorebook = useCallback(async (id: string) => {
     // Exclusive workspace: drop full character before loading a full vault book
     dropOpenCharacterPayload();
-    const book = await lorebookService.get(id);
-    if (!book) {
-      throw new Error('Lorebook not found');
-    }
-    await lorebookService.markOpened(id);
-    setCurrentLorebookId(id);
-    setCurrentLorebook(book);
+    // In the save queue, so a background save cannot land between reading the book and showing it.
+    const book = await queueSave(async () => {
+      const stored = await lorebookService.get(id);
+      if (!stored) {
+        throw new Error('Lorebook not found');
+      }
+      await lorebookService.markOpened(id);
+      setCurrentLorebookId(id);
+      setCurrentLorebook(stored);
+      return stored;
+    });
     await lorebookSnapshotService.createFromLorebook(book, 'open');
     await refreshLorebooks();
   }, [refreshLorebooks]);
@@ -125,15 +149,19 @@ export function useLorebook(): [LorebookResult, LorebookOperations] {
   }, [dropLorebookPayload]);
 
   const deleteLorebook = useCallback(async (id: string) => {
+    const agentRunGone = await discardAgentRun('lorebook', id);
+    await pendingChatWritesForOwner('lorebook', id);
     await lorebookService.delete(id);
+    agentRunGone();
+    dropPendingChatWritesForOwner('lorebook', id);
     if (currentLorebookId === id) {
       dropLorebookPayload();
     }
     await refreshLorebooks();
   }, [currentLorebookId, refreshLorebooks, dropLorebookPayload]);
 
-  const updateLorebook = useCallback(async (id: string, input: UpdateVaultLorebookInput) => {
-    const updated = await lorebookService.update(id, input);
+  const updateLorebook = useCallback(async (id: string, input: UpdateVaultLorebookInput, shownAt?: string) => {
+    const updated = await lorebookService.update(id, input, shownAt);
     if (currentLorebookId === id) {
       setCurrentLorebook(updated);
     }
@@ -141,14 +169,10 @@ export function useLorebook(): [LorebookResult, LorebookOperations] {
     return updated;
   }, [currentLorebookId, refreshLorebooks]);
 
-  const updateLorebookBook = useCallback(async (id: string, book: CharacterBook) => {
-    const updated = await lorebookService.updateBook(id, book);
-    if (currentLorebookId === id) {
-      setCurrentLorebook(updated);
-    }
-    await refreshLorebooks();
-    return updated;
-  }, [currentLorebookId, refreshLorebooks]);
+  const updateLorebookBook = useCallback(
+    (id: string, book: CharacterBook, shownAt?: string) => updateLorebook(id, bookUpdateInput(book), shownAt),
+    [updateLorebook],
+  );
 
   const duplicateLorebook = useCallback(async (id: string, newName: string) => {
     const duplicated = await lorebookService.duplicate(id, newName);

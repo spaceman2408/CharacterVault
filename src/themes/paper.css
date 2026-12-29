@@ -1,0 +1,31 @@
+[data-theme="paper"] {
+  --bg: #f4ecdc;
+  --surface: #fbf6ea;
+  --muted: #ebe1cc;
+  --hover: #e8dcc3;
+  --fg: #3a2e20;
+  --fg-muted: #66553f;
+  --fg-subtle: #735f47;
+  --border: #ddcfb4;
+  --border-strong: #c3b08d;
+  --accent: #853d13;
+  --accent-fg: #ffffff;
+  --success: #3f6b26;
+  --success-fg: #ffffff;
+  --warning: #8a5300;
+  --warning-fg: #ffffff;
+  --danger: #a82a1e;
+  --danger-fg: #ffffff;
+  /* Mixed greens turn gray over a warm background. */
+  --diff-add-line: #e2edc6;
+  --diff-add-word: #bfd98f;
+  --overlay: rgba(58, 46, 32, 0.45);
+  --syntax-keyword: #853d13;
+  --syntax-string: #4b6b1e;
+  --syntax-number: #8a5300;
+  --syntax-variable: #96305a;
+  --syntax-type: #a82a1e;
+  --syntax-property: #1f6470;
+  --rp-dialogue: #96400c;
+  --rp-action: #62553f;
+}

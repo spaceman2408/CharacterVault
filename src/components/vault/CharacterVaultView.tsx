@@ -1,11 +1,13 @@
 import React from 'react';
-import { User, Users } from 'lucide-react';
+import { Users } from 'lucide-react';
 import type { CharacterListItem } from '../../db';
 import type { CardExportFormat } from './types';
 import type { VaultLibrary } from './useVaultLibrary';
 import { VaultLibraryView, type VaultItemActions } from './VaultLibraryView';
 import { CharacterCard } from './CharacterCard';
-import { CharacterCardSkeleton } from './CharacterCardSkeleton';
+import { ImportCard } from './ImportCard';
+import { PortraitCover } from './PortraitCover';
+import { VaultCardSkeleton } from './VaultCardSkeleton';
 
 export interface CharacterVaultViewProps {
   items: CharacterListItem[];
@@ -16,7 +18,7 @@ export interface CharacterVaultViewProps {
   exportingCardId: string | null;
   onImportClick: () => void;
   beforeToolbar?: React.ReactNode;
-  beforeGrid?: React.ReactNode;
+  leadingCard?: React.ReactNode;
 }
 
 export function CharacterVaultView({
@@ -28,7 +30,7 @@ export function CharacterVaultView({
   exportingCardId,
   onImportClick,
   beforeToolbar,
-  beforeGrid,
+  leadingCard,
 }: CharacterVaultViewProps): React.ReactElement {
   return (
     <VaultLibraryView
@@ -38,8 +40,7 @@ export function CharacterVaultView({
       isLoading={isLoading}
       actions={actions}
       deleteMessage="Snapshots and chats are deleted too."
-      gridClassName="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-3 sm:gap-5 md:gap-6"
-      renderSkeleton={(i) => <CharacterCardSkeleton key={i} />}
+      renderSkeleton={(i) => <VaultCardSkeleton key={i} />}
       emptyIcon={<Users className="w-10 h-10 text-fg-subtle" />}
       emptyMessage="Get started by creating a new character or importing a card."
       emptyAction={
@@ -52,14 +53,13 @@ export function CharacterVaultView({
         </button>
       }
       beforeToolbar={beforeToolbar}
-      beforeGrid={beforeGrid}
+      leadingCard={leadingCard}
+      emptyCard={<ImportCard onImport={onImportClick} />}
       renderAvatar={(item) =>
         item.thumbnailData ? (
           <img src={item.thumbnailData} alt="" className="w-full h-full object-cover" />
         ) : (
-          <div className="flex items-center justify-center w-full h-full text-fg-subtle">
-            <User className="w-4 h-4" />
-          </div>
+          <PortraitCover id={item.id} kind="character" small />
         )
       }
       renderCard={(item, context) => (

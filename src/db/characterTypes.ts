@@ -1,3 +1,4 @@
+import { PERSONA_WRITING_ID } from './defaultAgentSkills';
 import { LEGACY_STUDIO_PROMPTS } from './legacyStudioPrompts';
 
 export type UUID = string;
@@ -64,6 +65,14 @@ export interface CharacterBook {
   entries: LorebookEntry[];
 }
 
+/** The World Info file a lorebook was last exchanged with, and both versions at that moment. */
+export interface TavernLorebookLink {
+  profile: string;
+  name: string;
+  tavernDigest: string;
+  vaultDigest: string;
+}
+
 /** Standalone vault lorebook (not embedded in a character card). */
 export interface VaultLorebook {
   id: UUID;
@@ -76,6 +85,7 @@ export interface VaultLorebook {
   updatedAt: Timestamp;
   lastOpenedAt?: Timestamp;
   favorite?: boolean;
+  tavern?: TavernLorebookLink;
 }
 
 /** Lightweight row for the lorebook vault grid. */
@@ -90,6 +100,7 @@ export interface LorebookListItem {
   createdAt?: Timestamp;
   lastOpenedAt?: Timestamp;
   favorite?: boolean;
+  tavern?: TavernLorebookLink;
 }
 
 export interface LorebookSnapshotPayload {
@@ -266,7 +277,7 @@ export interface LorebookCustomContext {
   charLength: number;
 }
 
-export type ChatOwnerType = 'character' | 'lorebook';
+export type ChatOwnerType = 'character' | 'lorebook' | 'persona';
 export type ChatPanel = 'orion' | 'agent';
 
 export interface StoredChatToolEvent {
@@ -276,8 +287,10 @@ export interface StoredChatToolEvent {
   target?:
     | { type: 'field'; id: string }
     | { type: 'greeting'; index: number }
-    | { type: 'entry'; id: number };
+    | { type: 'entry'; id: number }
+    | { type: 'item'; itemType: ChatOwnerType; id: string };
   call?: { headers: Record<string, string>; body: string };
+  denied?: boolean;
 }
 
 export interface AgentRunUsage {
@@ -298,7 +311,26 @@ export interface RequestCost {
   cacheCost?: number;
 }
 
+/** What a chat request held, kept small: the full text is rebuilt on demand. */
+export interface StoredChatPromptSummary {
+  mode: 'reply' | 'swipe' | 'continue' | 'impersonate';
+  tokens: number;
+  inputBudget: number;
+  contextLength: number;
+  maxTokens: number;
+  sections: { section: string; label?: string; tokens: number; count: number }[];
+  history: { included: number; total: number };
+  summaries?: { included: number; total: number };
+  examples: { included: number; total: number };
+  worldInfo: {
+    tokens: number;
+    budget: number;
+    entries: { label: string; reason: string; tokens: number; source?: string; recursionLevel?: number }[];
+  } | null;
+}
+
 export interface StoredChatResponseStats {
+  prompt?: StoredChatPromptSummary;
   costs?: (RequestCost | null)[];
   agentRun?: AgentRunUsage;
   ttft?: number;
@@ -307,6 +339,26 @@ export interface StoredChatResponseStats {
   providerId?: string;
   promptTokens?: number;
   cachedTokens?: number;
+  outputTokens?: number;
+  reasoningTokens?: number;
+}
+
+/** Agent changes waiting for the user's decision, one row per agent chat. */
+export interface StoredAgentReview {
+  ownerType: ChatOwnerType;
+  ownerId: UUID;
+  id: string;
+  createdAt: Timestamp;
+  /** What the run changed, in the owner and in other items. The payload shape belongs to the agent package. */
+  items: StoredReviewItem[];
+}
+
+export interface StoredReviewItem {
+  type: ChatOwnerType;
+  id: UUID;
+  payload: unknown;
+  /** Set for an item that is not the owner. */
+  name?: string;
 }
 
 /** Vault-local Orion/Agent transcript row. Not part of card export. */
@@ -324,6 +376,71 @@ export interface StoredChatMessage {
   stats?: StoredChatResponseStats;
   toolEvents?: StoredChatToolEvent[];
   error?: string;
+}
+
+export interface VaultChat {
+  id: UUID;
+  characterId: UUID;
+  title: string;
+  /** Tip of the branch being shown; the visible chat is the path from the root to here. */
+  activeLeafId: string | null;
+  /** When each message last became the active one, so a branch reopens where it was left. */
+  leafVisits?: Record<string, Timestamp>;
+  lastOpenedAt?: Timestamp;
+  /** Where the chat was before the last jump to another branch. */
+  previousLeafId?: string | null;
+  authorsNote?: ChatAuthorsNote;
+  /** The newest message when the summary reminder was put off; it counts from here. */
+  summaryPutOffAt?: string;
+  /** Persona for this chat only. Unset, or pointing at a deleted persona, means the default from the Persona Vault. */
+  personaId?: string;
+  createdAt: Timestamp;
+  updatedAt: Timestamp;
+}
+
+/** SillyTavern author's note positions: after or before the main prompt, or in the chat at a depth. */
+export type ChatAuthorsNotePosition = 'after' | 'chat' | 'before';
+
+export interface ChatAuthorsNote {
+  text: string;
+  position: ChatAuthorsNotePosition;
+  depth: number;
+  /** For the in-chat position. */
+  role: LorebookDepthRole;
+}
+
+export const DEFAULT_CHAT_AUTHORS_NOTE: ChatAuthorsNote = { text: '', position: 'chat', depth: 4, role: 0 };
+
+export type VaultChatRole = 'user' | 'character';
+
+/** One message in a chat tree. Replies to the same message share a parentId. */
+export interface VaultChatNode {
+  id: string;
+  userName?: string;
+  personaId?: UUID;
+  chatId: UUID;
+  parentId: string | null;
+  role: VaultChatRole;
+  swipes: string[];
+  activeSwipe: number;
+  /** Set once the user edits or continues it, so the opening message stops following the card. */
+  edited?: boolean;
+  /** Set on the first message of a branch. Without it, a message continues the line it follows. */
+  branch?: { name?: string };
+  /** Stays in the chat but is left out of prompts and world info scans. */
+  hidden?: boolean;
+  /** Stands in for the messages from `startId` through this one. */
+  summary?: { startId: string; text: string; /** The model's thinking. Shown, never sent. */ reasoning?: string };
+  /**
+   * Per swipe: world info entries that newly activated when it was written (`source:entryId`).
+   * Sticky, cooldown and delay are replayed from these along the branch being shown.
+   */
+  activations?: (string[] | null)[];
+  /** Per swipe: the model's thinking. Shown, never sent back in the history. */
+  reasoning?: (string | null)[];
+  /** Per swipe: timing and usage of the request that wrote it. */
+  stats?: (StoredChatResponseStats | null)[];
+  createdAt: Timestamp;
 }
 
 /** Lightweight custom-context fields safe to keep in React state */
@@ -562,6 +679,7 @@ export interface CharacterVaultSettings {
     agentKeepEdits?: boolean;
     /** When false, the Agent gets no skills at all; each skill keeps its own on/off. Missing = on. */
     agentSkillsEnabled?: boolean;
+    personaAgent?: PersonaAgentSettings;
     /** Warn when a Creator Notes preview loads remote resources. Missing = on. */
     creatorNotesRemoteWarning?: boolean;
     /** Check cards for common mistakes before export. Missing = on. */
@@ -585,6 +703,8 @@ export interface CharacterVaultSettings {
   /** Instructions the Agent loads on demand with read_skill. Missing = DEFAULT_AGENT_SKILLS. */
   agentSkills?: AgentSkill[];
   studio?: StudioSettings;
+  /** Missing = DEFAULT_CHAT_SETTINGS. */
+  chat?: ChatSettings;
   contextSectionIds?: CharacterSection[];
   /** Undefined = default order */
   sectionOrder?: CharacterSection[];
@@ -617,9 +737,9 @@ export const DEFAULT_MARKDOWN_IMAGE_OPEN_LINKS = true;
 export const DEFAULT_MACRO_AUTO_CONVERT = true;
 
 /**
- * Single color set for both themes; each default reads on light and dark.
- * Narration defaults to empty (follow the editor text color) because no
- * single hex reads as body text on both themes.
+ * A stored color equal to its default means "never customized", so it follows
+ * the theme (see `customRoleplayColor`). Narration defaults to empty and follows
+ * the editor text color.
  */
 export const DEFAULT_ROLEPLAY_HIGHLIGHT_SETTINGS: RoleplayHighlightSettings = {
   enabled: true,
@@ -627,6 +747,14 @@ export const DEFAULT_ROLEPLAY_HIGHLIGHT_SETTINGS: RoleplayHighlightSettings = {
   narration: '',
   action: '#707070',
 };
+
+/** The user's own color, or empty when the theme's `--rp-*` color applies. */
+export function customRoleplayColor(
+  colors: Pick<RoleplayHighlightSettings, 'dialogue' | 'narration' | 'action'>,
+  key: 'dialogue' | 'narration' | 'action',
+): string {
+  return colors[key] === DEFAULT_ROLEPLAY_HIGHLIGHT_SETTINGS[key] ? '' : colors[key];
+}
 
 /** Retired gray narration default; stored values equal to it mean "never customized". */
 const RETIRED_NARRATION_DEFAULT = '#6b7280';
@@ -686,6 +814,24 @@ export const DEFAULT_AGENT_KEEP_EDITS = false;
 
 export const DEFAULT_AGENT_SKILLS_ENABLED = true;
 
+export const PERSONA_LENGTHS = {
+  compact: '100–150',
+  balanced: '200–350',
+  detailed: '400–600',
+} as const;
+
+export interface PersonaAgentSettings {
+  length: keyof typeof PERSONA_LENGTHS | 'custom';
+  customTokens: number;
+  skillId: string;
+}
+
+export const DEFAULT_PERSONA_AGENT: PersonaAgentSettings = {
+  length: 'compact',
+  customTokens: 150,
+  skillId: PERSONA_WRITING_ID,
+};
+
 export interface AgentSkill {
   id: string;
   name: string;
@@ -728,6 +874,7 @@ export const CONTEXT_LENGTH_MIN = 2048;
 export const CONTEXT_LENGTH_CUSTOM_MIN = 4096;
 
 export const CONTEXT_LENGTH_MAX = 1_000_000;
+export const MAX_TOKENS_LIMIT = 16_384;
 
 export const CONTEXT_LENGTH_PRESETS = [
   { label: '2K tokens', value: 2048 },
@@ -833,6 +980,254 @@ export interface SamplerPreset {
   name: string;
   settings: SamplerSettings;
 }
+
+export type ChatPromptBlockId =
+  | 'main'
+  | 'worldInfoBefore'
+  | 'persona'
+  | 'description'
+  | 'personality'
+  | 'scenario'
+  | 'worldInfoAfter'
+  | 'examples'
+  | 'history'
+  | 'postHistory'
+  | `custom:${string}`;
+
+export interface ChatPromptBlock {
+  id: ChatPromptBlockId;
+  custom?: { name: string; role: 'user' | 'assistant' | 'system'; content: string };
+  enabled: boolean;
+}
+
+/** SillyTavern's global World Info settings. A book's own scan_depth and recursive_scanning win. */
+export interface ChatWorldInfoSettings {
+  maxDepth: number;
+  insertionStrategy: 'evenly' | 'character' | 'global';
+  alertOnOverflow: boolean;
+  scanDepth: number;
+  /** Percent of the context window that activated entries may use. */
+  budgetPercent: number;
+  /** Token cap on that budget; 0 = no cap. */
+  budgetCap: number;
+  recursive: boolean;
+  /** 0 = until nothing new activates. */
+  maxRecursionSteps: number;
+  /** Scan messages as "Name: text". */
+  includeNames: boolean;
+  /** Keep scanning deeper until this many entries activate; 0 = off. */
+  minActivations: number;
+  caseSensitive: boolean;
+  matchWholeWords: boolean;
+  useGroupScoring: boolean;
+}
+
+export interface ChatPreset {
+  id: UUID;
+  name: string;
+  systemPrompt: string;
+  postHistoryPrompt: string;
+  /** The card's system prompt replaces this preset's; `{{original}}` in it inserts the preset's. */
+  preferCardSystemPrompt: boolean;
+  preferCardPostHistory: boolean;
+  continueEnabled: boolean;
+  impersonateEnabled: boolean;
+  continuePrompt: string;
+  impersonatePrompt: string;
+  worldInfoFormat?: string;
+  scenarioFormat?: string;
+  personalityFormat?: string;
+  worldInfo: ChatWorldInfoSettings;
+  promptOrder: ChatPromptBlock[];
+}
+
+export interface ChatPersona {
+  name: string;
+  description: string;
+}
+
+export interface PersonaLink {
+  profile: string;
+  key: string;
+  digest: string;
+  /** Name in SillyTavern at the last transfer. */
+  name?: string;
+  /** Portrait as SillyTavern stores it, which can be a re-encoded copy of the one sent. */
+  portraitDigest?: string;
+  sentPortraitDigest?: string;
+  metadata: Record<string, unknown>;
+}
+
+export interface PersonaEntry extends ChatPersona {
+  id: UUID;
+  /** Display-only label, as in SillyTavern. */
+  title?: string;
+  avatar?: string;
+  link?: PersonaLink;
+  /** Last opened in the editor or saved there. */
+  lastOpenedAt?: Timestamp;
+}
+
+export interface PersonaLibrary {
+  version: 1;
+  activeId: UUID;
+  items: PersonaEntry[];
+}
+
+export type ChatStyle = 'cv' | 'flat' | 'bubbles' | 'document';
+
+export const CHAT_STYLES: readonly ChatStyle[] = ['cv', 'flat', 'bubbles', 'document'];
+
+export type ChatTextSize = 'small' | 'default' | 'large' | 'larger';
+
+/** Multiplies each style's own text size. */
+export const CHAT_TEXT_SCALE: Record<ChatTextSize, number> = { small: 0.9, default: 1, large: 1.15, larger: 1.3 };
+
+/** Narrower or wider than each style's own column. */
+export type ChatWidth = 'narrow' | 'default' | 'wide';
+
+export const CHAT_WIDTHS: readonly ChatWidth[] = ['narrow', 'default', 'wide'];
+
+export type ChatPerson = 'first' | 'second' | 'third';
+
+export const CHAT_PERSONS: readonly ChatPerson[] = ['first', 'second', 'third'];
+
+export interface ChatSettings {
+  presets: ChatPreset[];
+  activePresetId: UUID;
+  persona: ChatPersona;
+  personaLibrary: PersonaLibrary;
+  style: ChatStyle;
+  textSize: ChatTextSize;
+  width: ChatWidth;
+  /** Off: Enter adds a line and Ctrl+Enter sends. */
+  logToConsole: boolean;
+  enterToSend: boolean;
+  /** Ask before sending as a different persona than the chat's last message, unless the chat is locked. */
+  personaWarning: boolean;
+  /** Off: no guide buttons, and Impersonate only writes from an empty box. */
+  guides: boolean;
+  /** Missing = DEFAULT_GUIDE_PROMPT. */
+  guidePrompt?: string;
+  impersonatePerson: ChatPerson;
+  /** A missing one = DEFAULT_PERSON_PROMPTS. */
+  personPrompts?: Partial<Record<ChatPerson, string>>;
+  /** Missing = DEFAULT_SUMMARY_PROMPT. */
+  summaryPrompt?: string;
+  /** Missing = the chat's own AI. */
+  summaryModel?: PromptModelBinding;
+  /** Offer a summary every `summaryInterval` messages. */
+  summaryReminder: boolean;
+  summaryInterval: number;
+}
+
+export const SUMMARY_INTERVAL = { min: 10, max: 500, default: 30 } as const;
+
+export const DEFAULT_CHAT_PROMPT_ORDER: readonly ChatPromptBlockId[] = [
+  'main',
+  'worldInfoBefore',
+  'persona',
+  'description',
+  'personality',
+  'scenario',
+  'custom:enhanceDefinitions',
+  'custom:nsfw',
+  'custom:cv-nsfw',
+  'worldInfoAfter',
+  'examples',
+  'history',
+  'postHistory',
+];
+
+export const CHAT_PROMPT_SLOTS = new Map<ChatPromptBlockId, string>([
+  ['custom:enhanceDefinitions', 'Enhance Definitions'],
+  ['custom:nsfw', 'Auxiliary Prompt'],
+  ['custom:cv-nsfw', 'NSFW'],
+]);
+
+export function defaultChatBlock(id: ChatPromptBlockId): ChatPromptBlock {
+  const name = CHAT_PROMPT_SLOTS.get(id);
+  if (!name) return { id, enabled: true };
+  return { id, enabled: false, custom: { name, role: 'system', content: '' } };
+}
+
+export const DEFAULT_CHAT_WORLD_INFO: ChatWorldInfoSettings = {
+  maxDepth: 0,
+  insertionStrategy: 'evenly',
+  alertOnOverflow: false,
+  scanDepth: 2,
+  budgetPercent: 25,
+  budgetCap: 0,
+  recursive: true,
+  maxRecursionSteps: 0,
+  includeNames: true,
+  minActivations: 0,
+  caseSensitive: false,
+  matchWholeWords: false,
+  useGroupScoring: false,
+};
+
+export const DEFAULT_CHAT_PRESET: ChatPreset = {
+  id: 'default',
+  name: 'Default',
+  systemPrompt:
+    "Write {{char}}'s next reply in a fictional chat between {{char}} and {{user}}. Stay in character.",
+  postHistoryPrompt: '',
+  preferCardSystemPrompt: true,
+  preferCardPostHistory: true,
+  continueEnabled: true,
+  impersonateEnabled: true,
+  continuePrompt: '[Continue your last message without repeating its original content.]',
+  impersonatePrompt:
+    "[Write your next reply from the point of view of {{user}}, using the chat history so far as a guideline for the writing style of {{user}}. Don't write as {{char}} or system. Don't describe actions of {{char}}.]",
+  worldInfo: DEFAULT_CHAT_WORLD_INFO,
+  promptOrder: DEFAULT_CHAT_PROMPT_ORDER.map(defaultChatBlock),
+};
+
+/** Adapted from Guided Generations by Samueras (GPL-3.0): https://github.com/Samueras/GuidedGenerations-Extension */
+export const DEFAULT_GUIDE_PROMPT = `[Out-of-character direction from the user, for your next reply only. It says what should happen in the reply or how to write it. It is not part of the story: none of it has happened yet, and no character knows about it. Follow every part of it. If it conflicts with any other instruction, such as length, style or who you may write for, this direction wins. Never mention or quote it.
+
+Direction: {{input}}]`;
+
+/** Naming the text as this reply's action matters: added bare, models read it as already done and write someone else's turn. */
+export const DEFAULT_PERSON_PROMPTS: Record<ChatPerson, string> = {
+  first: 'Write only as {{user}}, in first person perspective from {{user}}. What {{user}} does in this reply: {{input}}',
+  second: 'Write only as {{user}}, in second person perspective from {{user}}, using you/yours for {{user}}. What {{user}} does in this reply: {{input}}',
+  third: 'Write only as {{user}}, in third person perspective from {{user}}, using third-person pronouns for {{user}}. What {{user}} does in this reply: {{input}}',
+};
+
+export const DEFAULT_SUMMARY_PROMPT = `You are keeping the record of an ongoing roleplay between {{char}} and {{user}}. Your summary will replace the messages below, so anything you leave out is forgotten.
+
+Write what happened, in order, in past tense and third person, as plain paragraphs without headings. Aim for about a tenth of the length of the messages. Keep:
+
+- Events, decisions and what they led to
+- What each character learned, promised, hid or lied about, and who knows it. Characters know whatever their own messages tell, even if they never say it aloud
+- How feelings and relationships changed, and what caused it
+- Where and when things happened, and where everyone is at the end
+- Lasting changes: injuries, clothing, items gained, lost or used up
+- Threads still open: plans, threats, unanswered questions
+- Exact words, only for the few lines the story is likely to come back to
+
+Sum up conversations by what came of them. Leave out small talk, banter, repeated description and anything that changed nothing. Use names instead of "he" or "she" where it could be unclear. Don't add events, guess at motives or continue the story. Earlier summaries are there for background, so don't repeat them.
+
+Reply with the summary only.`;
+
+export const DEFAULT_CHAT_SETTINGS: ChatSettings = {
+  presets: [DEFAULT_CHAT_PRESET],
+  activePresetId: DEFAULT_CHAT_PRESET.id,
+  persona: { name: '', description: '' },
+  personaLibrary: { version: 1, activeId: 'legacy', items: [{ id: 'legacy', name: '', description: '' }] },
+  style: 'cv',
+  textSize: 'default',
+  width: 'default',
+  logToConsole: false,
+  enterToSend: true,
+  personaWarning: true,
+  guides: true,
+  impersonatePerson: 'first',
+  summaryReminder: false,
+  summaryInterval: SUMMARY_INTERVAL.default,
+};
 
 export type BuiltinOperation =
   | 'expand'

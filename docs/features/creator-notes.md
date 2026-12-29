@@ -65,7 +65,7 @@ The preview renders inside an isolated frame with security restrictions:
 - Only https images, fonts, and stylesheets load, plus images embedded in the notes (`data:` URLs). Everything else is blocked
 - The preview environment uses a dark gray background by default and a base sans-serif font stack
 
-When the notes pull images, fonts, or styles from another site, the preview shows a yellow warning bar: that site can see your IP address and that you opened the card. The warning is on by default; turn it off in **Settings → Character Workspace → Warn about remote content in Creator Notes preview**.
+When the notes pull images, fonts, or styles from another site, the preview shows a yellow warning bar: that site can see your IP address and that you opened the card. The warning is on by default; turn it off in **Settings → Editor → Warn about remote content in Creator Notes preview**.
 
 ::: tip
 Always design your CSS for a dark background. The preview environment uses a dark color scheme by default, and most SillyTavern setups do too.

@@ -11,7 +11,18 @@ const db = vi.hoisted(() => ({
   getCharacterLorebookAttachments: vi.fn(),
 }));
 
-vi.mock('../../src/db/CharacterDatabase', () => ({ characterDb: db }));
+// The service builds each write from the stored row; the fakes record what it built.
+vi.mock('../../src/db/CharacterDatabase', () => ({
+  characterDb: {
+    ...db,
+    updateLorebook: async (id: string, build: (stored: unknown) => unknown) =>
+      db.updateLorebook(id, build(await db.getLorebook(id))),
+    updateCharacterEmbeddedBook: async (id: string, build: (stored: unknown) => unknown) => {
+      const stored = { id, updatedAt: '', data: { spec: {} } };
+      return (await db.updateCharacterEmbeddedBook(id, build(stored))) ? stored : null;
+    },
+  },
+}));
 
 import { lorebookAttachmentService } from '../../src/services/LorebookAttachmentService';
 import {

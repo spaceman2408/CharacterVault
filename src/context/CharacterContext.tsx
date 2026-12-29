@@ -26,7 +26,7 @@ interface CharacterContextValue {
   openCharacter: (characterId: string) => Promise<void>;
   closeCharacter: () => void;
   deleteCharacter: (characterId: string) => Promise<void>;
-  updateCharacter: (characterId: string, input: UpdateCharacterInput) => Promise<Character>;
+  updateCharacter: (characterId: string, input: UpdateCharacterInput, shownAt?: string) => Promise<Character>;
   duplicateCharacter: (characterId: string, newName: string) => Promise<Character>;
   setCharacterFavorite: (characterId: string, favorite: boolean) => Promise<void>;
   updateSpecField: (characterId: string, field: keyof Character['data']['spec'], value: string | string[]) => Promise<Character>;

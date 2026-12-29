@@ -1,5 +1,23 @@
 # Changelog
 
+## 2.0.0 (2026-12-29)
+
+CharacterVault 2.0 is the biggest update yet. You can now chat with your characters right where you write them, keep personas for who you play, and send cards, personas, and lorebooks to and from SillyTavern. The Agent is now Vega, who can work across your whole vault and keeps going when you leave. Settings are rebuilt with search, and there are ten themes. Full notes: [v2.0.0 release notes](/releases/v2.0.0).
+
+### Highlights
+
+- **Chat** — click the **chat bubble** on a character's card, or **Chat** in the editor, for swipes, branches with a tree view, guides, summaries, and SillyTavern-style lorebook support. Chats go in a vault backup only if you tick **Include chats**
+- **Personas** — the **Personas** tab holds who you are in chats, with a default for all chats or one locked to a chat
+- **Vega** — the Agent, renamed: works in the background, reaches your whole vault, and shows up in the corner. Changes to items you don't have open always wait for review, and only you can confirm a delete
+- **SillyTavern Companion** — **Companion** beside the library tabs pairs SillyTavern with your vault and sends characters, personas, and lorebooks both ways, encrypted when they pass through the relay
+- **Themes** — four light and six dark under **Settings → Appearance**
+- **Settings** — one dialog with a sidebar and search. **AI Config** and **Sampler** are now **AI**, and **Agent Skills** is now **Vega → Skills**
+- **A new look** — new library cards, covers, and logo, and a welcome tour you can replay from the **?** in the library header
+
+Details: [Chat](/features/chat) · [Personas](/features/personas) · [Vega](/features/ai-agent) · [SillyTavern Companion](/features/companion) · [What's New](/whats-new)
+
+---
+
 ## 1.12.0 (2026-12-16)
 
 CharacterVault 1.12.0 lets you select many characters or lorebooks at once to favorite, tag, export, or delete, filters either library by tags, and gives lorebooks the same library as characters. Lorebook entry options are regrouped with Sticky, Cooldown, and Delay plus bulk edit, and replies show token usage and cost. Full notes: [v1.12.0 release notes](/releases/v1.12.0).

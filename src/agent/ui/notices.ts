@@ -1,11 +1,23 @@
+import { CREATE_ITEM_TOOL, DELETE_ITEM_TOOL, VAULT_LOOKUP_TOOLS } from '../hosts/vault/schemas';
 import { DEFAULT_MAX_TURNS } from '../core/runLoop';
 import type { ActionResult, ParsedAction } from '../core/types';
+import { lastUserMessageIndex } from '../../components/ai/utils';
 import { stripFences } from '../core/stripFences';
 import { formatToolEvent, isNoChangeWrite } from './formatToolEvent';
 import { parseToolTarget } from './toolTarget';
 import type { AgentToolEvent } from './types';
+import { AGENT_NAME } from '../../utils/agentName';
 
 export const TURN_LIMIT_NOTICE = `Stopped at the ${DEFAULT_MAX_TURNS}-turn limit for one run.`;
+export const WORKING_ELSEWHERE_HINT = 'Working in another tab';
+export const CHANGED_ELSEWHERE_HINT = `${AGENT_NAME} is changing this from another chat`;
+
+export function agentNewChatWarning(isProcessing: boolean): string | undefined {
+  return isProcessing
+    ? `${AGENT_NAME} is still working. It will stop, and its changes will not be saved.`
+    : undefined;
+}
+
 export const CONTINUE_MESSAGE = 'Continue where you left off.';
 
 export const LOREBOOK_LOOKUP_TOOLS = new Set([
@@ -18,6 +30,7 @@ export const LOREBOOK_LOOKUP_TOOLS = new Set([
   'suggest_names',
   'suggest_places',
   'read_skill',
+  ...VAULT_LOOKUP_TOOLS,
 ]);
 export const LOREBOOK_WRITE_TOOLS = new Set([
   'add_entry',
@@ -36,11 +49,27 @@ export const RUN_INTERRUPTED_TOOL = 'run_interrupted';
 export const RUN_INTERRUPTED_NOTE =
   'this run was interrupted by leaving or refreshing the page; none of its edits were saved.';
 
-export function interruptedRunNotice(wrote: boolean, reviewWaiting: boolean): string {
-  if (!wrote) return 'Interrupted by leaving or refreshing the page. Nothing was changed.';
+/** New items are saved as they are made, so a stop, a lost run or a discarded review never undoes them. */
+export function isCreatedItem(event: AgentToolEvent): boolean {
+  return event.ok && event.toolName === CREATE_ITEM_TOOL;
+}
+
+/** A question to the user, not an edit. Only the button on its row deletes anything. */
+export function isDeleteRequest(event: AgentToolEvent): boolean {
+  return event.ok && event.toolName === DELETE_ITEM_TOOL;
+}
+
+/** Rows that stay true when the run's edits are lost or discarded. */
+export function outlivesRun(event: AgentToolEvent): boolean {
+  return isCreatedItem(event) || isDeleteRequest(event);
+}
+
+export function interruptedRunNotice(wrote: boolean, reviewWaiting: boolean, created = false): string {
+  if (!wrote && created) return 'Interrupted before it finished.';
+  if (!wrote) return 'Interrupted before it finished. Nothing was changed.';
   return reviewWaiting
     ? 'Interrupted by leaving or refreshing the page before review. These edits were not saved.'
-    : 'Interrupted by leaving or refreshing the page. These edits were not saved.';
+    : 'Interrupted before it finished. These edits were not saved.';
 }
 
 export const CHARACTER_LOOKUP_TOOLS = new Set([
@@ -57,6 +86,20 @@ export const CHARACTER_LOOKUP_TOOLS = new Set([
   'suggest_names',
   'suggest_places',
   'read_skill',
+  ...VAULT_LOOKUP_TOOLS,
+]);
+
+/** The first six no longer exist. Saved chats still show them. */
+export const PERSONA_LOOKUP_TOOLS = new Set([
+  'list_personas',
+  'search_personas',
+  'read_persona',
+  'search_characters',
+  'read_character',
+  'read_lorebook',
+  'suggest_names',
+  'read_skill',
+  ...VAULT_LOOKUP_TOOLS,
 ]);
 
 function writeEntryId(
@@ -70,7 +113,7 @@ function writeEntryId(
 
 /** Successful lookups (reads, searches, checks) as opposed to writes, in either Agent. */
 export function isLookupEvent(event: AgentToolEvent): boolean {
-  return event.ok && (CHARACTER_LOOKUP_TOOLS.has(event.toolName) || LOREBOOK_LOOKUP_TOOLS.has(event.toolName));
+  return event.ok && (PERSONA_LOOKUP_TOOLS.has(event.toolName) || CHARACTER_LOOKUP_TOOLS.has(event.toolName) || LOREBOOK_LOOKUP_TOOLS.has(event.toolName));
 }
 
 /** Writes and failed calls of a turn, with an entry's later writes folded into its first row. */
@@ -129,7 +172,7 @@ export function foldToolRows(events: AgentToolEvent[]): ToolRow[] {
   const rows: ToolRow[] = [];
   const byKey = new Map<string, ToolRow>();
   for (const event of events) {
-    const key = JSON.stringify([event.toolName, event.ok, formatToolEvent(event), event.target ?? null]);
+    const key = JSON.stringify([event.toolName, event.ok, formatToolEvent(event), event.target ?? null, event.denied ?? false]);
     const row = byKey.get(key);
     if (row) {
       row.count += 1;
@@ -265,9 +308,23 @@ export function toAgentToolEvent(
   return event;
 }
 
+/** Edits and new items of the last run that are in the vault, whatever happens to its messages. */
+export function lastRunKeptEdits(
+  history: { id: string; role: string }[],
+  toolEventsByMessageId: Record<string, AgentToolEvent[]>,
+): boolean {
+  const lost = interruptedRunMessageIds(history, toolEventsByMessageId);
+  return history.slice(lastUserMessageIndex(history) + 1).some(({ id }) => (toolEventsByMessageId[id] ?? []).some((event) => (
+    isCreatedItem(event)
+    || (event.ok && !event.denied && !lost.has(id) && !isLookupEvent(event) && !isNoChangeWrite(event)
+      && !isDeleteRequest(event) && event.toolName !== REVIEW_NOTE_TOOL && event.toolName !== RUN_INTERRUPTED_TOOL)
+  )));
+}
+
 export function writeRecapLine(events: AgentToolEvent[], lost = false): string | null {
-  const n = events.filter((event) => event.ok && !isNoChangeWrite(event)).length;
-  if (n === 0) return null;
-  if (lost) return 'Not saved';
-  return n === 1 ? 'Applied 1 write' : `Applied ${n} writes`;
+  const edits = events.filter((event) => event.ok && !isNoChangeWrite(event) && !outlivesRun(event));
+  if (edits.length === 0) return null;
+  const n = lost ? 0 : edits.filter((event) => !event.denied).length;
+  if (n === 0) return 'Not saved';
+  return n === 1 ? '1 edit' : `${n} edits`;
 }

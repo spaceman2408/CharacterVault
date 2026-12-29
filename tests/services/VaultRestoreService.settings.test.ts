@@ -39,6 +39,24 @@ function mockStorage() {
 }
 
 describe('vaultRestoreService.applySettingsBackup', () => {
+  it('restores the theme with a vault backup', async () => {
+    mockStorage();
+    localStorage.setItem('theme-dark', 'ember');
+    const backup = buildSettingsBackup(savedSettings(), false);
+    localStorage.setItem('theme-dark', 'forest');
+    await vaultRestoreService.applySettingsBackup(backup);
+    expect(localStorage.getItem('theme-dark')).toBe('ember');
+  });
+
+  it('restores the editor font size', async () => {
+    const saveSettings = mockStorage();
+    await vaultRestoreService.applySettingsBackup(buildSettingsBackup(savedSettings({ editorFontSize: 19 }), false));
+    expect(saveSettings).toHaveBeenCalledWith(
+      expect.objectContaining({ ui: expect.objectContaining({ editorFontSize: 19 }) }),
+      'replace',
+    );
+  });
+
   it('restores agentKeepEdits when the backup had it on', async () => {
     const saveSettings = mockStorage();
     await vaultRestoreService.applySettingsBackup(
@@ -46,6 +64,7 @@ describe('vaultRestoreService.applySettingsBackup', () => {
     );
     expect(saveSettings).toHaveBeenCalledWith(
       expect.objectContaining({ ui: expect.objectContaining({ agentKeepEdits: true }) }),
+      'replace',
     );
   });
 
@@ -54,6 +73,7 @@ describe('vaultRestoreService.applySettingsBackup', () => {
     await vaultRestoreService.applySettingsBackup(buildSettingsBackup(savedSettings(), false));
     expect(saveSettings).toHaveBeenCalledWith(
       expect.objectContaining({ ui: expect.objectContaining({ agentKeepEdits: false }) }),
+      'replace',
     );
   });
 });

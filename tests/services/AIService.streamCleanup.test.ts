@@ -124,6 +124,28 @@ describe('AIService stream cleanup', () => {
     expect(after.reasoning).toBe('');
   });
 
+  it('reports a connection that drops mid-reply as a network failure', async () => {
+    let sent = false;
+    const body = new ReadableStream<Uint8Array>({
+      pull(controller) {
+        if (sent) {
+          controller.error(new TypeError('network error'));
+          return;
+        }
+        sent = true;
+        controller.enqueue(new TextEncoder().encode(sseChunk({ content: 'Hi' })));
+      },
+    });
+    vi.stubGlobal('fetch', vi.fn(async () => new Response(body, {
+      status: 200, headers: { 'Content-Type': 'text/event-stream' },
+    })));
+    const service = new AIService(baseConfig(), baseSampler());
+
+    await expect(service.chat([{ role: 'user', content: 'hi' }], undefined, () => undefined)).rejects.toMatchObject({
+      type: 'network', message: 'The connection dropped before the reply finished.',
+    });
+  });
+
   it('streaming success returns content and finishes cleanly', async () => {
     const body = streamFromParts([
       sseChunk({ content: 'Hi' }),

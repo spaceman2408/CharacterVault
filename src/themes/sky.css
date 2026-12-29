@@ -1,0 +1,31 @@
+[data-theme="sky"] {
+  --bg: #eaf3fa;
+  --surface: #f9fcff;
+  --muted: #dfebf5;
+  --hover: #d5e5f2;
+  --fg: #1b3246;
+  --fg-muted: #3b5368;
+  --fg-subtle: #465e73;
+  --border: #bcd3e5;
+  --border-strong: #86a9c4;
+  --accent: #0b5f94;
+  --accent-fg: #ffffff;
+  --success: #1c6e4a;
+  --success-fg: #ffffff;
+  --warning: #8a5200;
+  --warning-fg: #ffffff;
+  --danger: #b3283a;
+  --danger-fg: #ffffff;
+  /* Mixed greens turn gray over a tinted background. */
+  --diff-add-line: #d9f2e2;
+  --diff-add-word: #a6dfbe;
+  --overlay: rgba(27, 50, 70, 0.4);
+  --syntax-keyword: #0b5f94;
+  --syntax-string: #1c6e4a;
+  --syntax-number: #8a5200;
+  --syntax-variable: #8a3a8f;
+  --syntax-type: #b3283a;
+  --syntax-property: #0f6a72;
+  --rp-dialogue: #94450c;
+  --rp-action: #4a6277;
+}

@@ -1,0 +1,137 @@
+.dark,
+[data-theme="dark"] {
+  color-scheme: dark;
+
+  /* VS Code Dark+ (2019) inspired shell — deep editor grays + classic blue accent */
+  --bg: #1e1e1e;
+  --surface: #252526;
+  --muted: #2d2d2d;
+  --inverse: #007acc;
+  --hover: #2a2d2e;
+  --fg: #cccccc;
+  --fg-muted: #9d9d9d;
+  --fg-subtle: #949494;
+  --fg-inverse: #ffffff;
+  --border: #3e3e42;
+  --border-strong: #555555;
+  --accent: #007acc;
+  --accent-fg: #ffffff;
+  --accent-soft: rgba(0, 122, 204, 0.22);
+  --success: #89d185;
+  --success-fg: #1e1e1e;
+  --success-soft: rgba(137, 209, 133, 0.16);
+  --success-soft-fg: #b5e8b0;
+  --warning: #cca700;
+  --warning-fg: #1e1e1e;
+  --warning-soft: rgba(204, 167, 0, 0.16);
+  --warning-soft-fg: #e0c060;
+  --danger: #f48771;
+  --danger-fg: #1e1e1e;
+  --danger-soft: rgba(244, 135, 113, 0.16);
+  --danger-soft-fg: #f7b0a0;
+  --diff-del-line: rgba(244, 135, 113, 0.12);
+  --diff-del-word: rgba(244, 135, 113, 0.38);
+  --diff-add-line: rgba(137, 209, 133, 0.1);
+  --diff-add-word: rgba(137, 209, 133, 0.34);
+  --info: #3794ff;
+  --info-soft: rgba(55, 148, 255, 0.16);
+  --info-soft-fg: #9cdcfe;
+  --overlay: rgba(0, 0, 0, 0.55);
+  --ring: #007acc;
+
+  --editor-bg: transparent;
+  --editor-text: var(--fg);
+  --editor-text-secondary: var(--fg-muted);
+  --editor-caret: #aeafad;
+  --editor-selection: #264f78;
+  --editor-gutter: #858585;
+  --editor-active-line-gutter: rgba(255, 255, 255, 0.04);
+  --editor-active-line: #2a2a2a;
+  --editor-fold-bg: #333333;
+  --editor-fold-text: #c5c5c5;
+
+  /* Syntax — VS Code Dark+ */
+  --syntax-keyword: #569cd6;
+  --syntax-string: #ce9178;
+  --syntax-comment: #6a9955;
+  --syntax-tag: #569cd6;
+  --syntax-attribute: #9cdcfe;
+  --syntax-number: #b5cea8;
+  --syntax-punctuation: #d4d4d4;
+  --syntax-variable: #9cdcfe;
+  --syntax-type: #4ec9b0;
+  --syntax-property: #9cdcfe;
+  --syntax-operator: #d4d4d4;
+  --syntax-meta: #d4d4d4;
+
+  /* Character card name macros ({{char}} / {{user}}) */
+  --macro-char: #c586c0;
+  --macro-user: #4ec9b0;
+
+  /* Roleplay prose colors ("dialogue", narration, *actions*) — user-overridable.
+     Narration is intentionally unset so it inherits the editor text color. */
+  --rp-dialogue: #d4803a;
+  --rp-action: #949494;
+
+  --ai-toolbar-bg: var(--surface);
+  --ai-toolbar-border: var(--border);
+  --ai-toolbar-input-bg: var(--bg);
+  --ai-toolbar-input-border: var(--border-strong);
+  --ai-toolbar-text: var(--fg);
+  --ai-toolbar-text-secondary: var(--fg-muted);
+  --ai-toolbar-text-muted: var(--fg-subtle);
+  --ai-toolbar-btn-hover: var(--hover);
+  --ai-toolbar-result-bg: var(--surface);
+  --ai-toolbar-error-bg: var(--danger-soft);
+  --ai-toolbar-error-border: rgba(244, 135, 113, 0.4);
+  --ai-toolbar-error-text: var(--danger);
+  --ai-toolbar-accent-primary: #007acc;
+  --ai-toolbar-accent-secondary: #569cd6;
+  --ai-toolbar-accent-success: #89d185;
+  --ai-toolbar-accent-warning: #cca700;
+  --ai-toolbar-accent-info: #3794ff;
+  --ai-toolbar-accent-pink: #c586c0;
+  --ai-toolbar-accent-rose: #f48771;
+  --ai-toolbar-accent-neutral: #858585;
+  --ai-toolbar-accept-bg: var(--success);
+  --ai-toolbar-active: var(--accent);
+  --ai-toolbar-active-bg: var(--accent-soft);
+  --ai-toolbar-focus-shadow: var(--vault-search-focus-shadow);
+
+  --ai-ghost-text: rgba(55, 148, 255, 0.8);
+  --ai-ghost-text-peak: rgba(55, 148, 255, 0.95);
+  --ai-ghost-bg: rgba(0, 122, 204, 0.08);
+  --ai-ghost-glow: rgba(0, 122, 204, 0.28);
+  --ai-ghost-glow-peak: rgba(55, 148, 255, 0.55);
+
+  --vault-search-bg: var(--surface);
+  --vault-search-border: var(--border);
+  --vault-search-input-bg: #3c3c3c;
+  --vault-search-input-border: var(--border-strong);
+  --vault-search-text: var(--fg);
+  --vault-search-text-secondary: var(--fg-muted);
+  --vault-search-btn-bg: var(--muted);
+  --vault-search-btn-hover: var(--hover);
+  --vault-search-primary: var(--accent);
+  --vault-search-match-bg: rgba(234, 92, 0, 0.33);
+  --vault-search-match-selected: rgba(234, 92, 0, 0.55);
+  --vault-search-match-selected-ring: rgba(234, 92, 0, 0.75);
+  --vault-search-focus-shadow: rgba(0, 122, 204, 0.45);
+
+  --tooltip-bg: #252526;
+  --tooltip-border: var(--border);
+  --tooltip-text: var(--fg);
+  --tooltip-muted: var(--fg-muted);
+  --tooltip-accent: var(--accent);
+  --tooltip-entry-hover: rgba(0, 122, 204, 0.18);
+
+  --category-ref-color: #3794ff;
+  --category-ref-hover-bg: rgba(0, 122, 204, 0.16);
+
+  --focus-ring: var(--ring);
+  --scrollbar: #424242;
+  --scrollbar-hover: #4f4f4f;
+
+  color: var(--fg);
+  background-color: var(--bg);
+}

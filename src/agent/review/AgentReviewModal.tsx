@@ -1,4 +1,6 @@
-import { useEffect, useMemo, useState } from 'react';
+import { estimateTokens } from '../../services/AIService';
+import { PortalTarget } from '../../components/ui/PortalTarget';
+import { useContext, useEffect, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import {
   Book,
@@ -24,20 +26,50 @@ import {
   type DiffLabels,
   type TextPair,
 } from '../../components/diff';
+import type { ChatOwnerType } from '../../db/characterTypes';
+import { itemWord } from '../../services/agentReviewStore';
 import { SettingList } from '../../components/history/SnapshotChangeList';
+import { keepDecisionDraft, readDecisionDraft } from './decisionDraft';
 import { countApproved, defaultDecisions, formatGreetingsForEdit, greetingsEditSeparator } from './diff';
 import type { AgentReviewChange, ReviewDecision, ReviewDecisions } from './types';
+import { AGENT_NAME } from '../../utils/agentName';
+
+export interface ReviewGroup {
+  key: string;
+  type: ChatOwnerType;
+  /** Set for an item that is not the open one. */
+  name?: string;
+  changes: AgentReviewChange[];
+}
+
+/** By group key, then by change id. */
+export type GroupDecisions = Record<string, ReviewDecisions>;
 
 interface AgentReviewModalProps {
-  changes: AgentReviewChange[];
+  /** Closing and opening the same review again keeps what was decided in it. */
+  reviewId: string;
+  groups: ReviewGroup[];
   isApplying: boolean;
-  onApply: (decisions: ReviewDecisions) => void;
+  onApply: (decisions: GroupDecisions) => void;
   onDiscard: () => void;
   onMinimize: () => void;
 }
 
-function changeTitle(change: AgentReviewChange): { label: string; detail: string } {
+function changeTitle(change: AgentReviewChange, other: boolean): { label: string; detail: string } {
+  const title = describeChange(change, other);
+  if (!change.conflict) return title;
+  return {
+    ...title,
+    detail: change.kind === 'entry-added'
+      ? 'You deleted this. Approve to bring it back.'
+      : 'You changed this too. Approve to replace yours.',
+  };
+}
+
+function describeChange(change: AgentReviewChange, other: boolean): { label: string; detail: string } {
   switch (change.kind) {
+    case 'persona':
+      return { label: change.label, detail: other ? 'Persona' : 'Persona draft' };
     case 'field':
       return { label: change.label, detail: 'Character field' };
     case 'greeting':
@@ -64,6 +96,8 @@ function changeTitle(change: AgentReviewChange): { label: string; detail: string
 function ChangeIcon({ change }: { change: AgentReviewChange }): React.ReactElement {
   const className = 'h-4 w-4 shrink-0 text-accent';
   switch (change.kind) {
+    case 'persona':
+      return <User className={className} />;
     case 'field':
       return change.fieldId === 'name' ? <User className={className} /> : <FileText className={className} />;
     case 'greeting':
@@ -95,6 +129,8 @@ function entryProposedKeys(change: EntryEditChange): string[] {
 
 function changeTextPair(change: AgentReviewChange): TextPair | null {
   switch (change.kind) {
+    case 'persona':
+      return change.id === 'avatar' ? null : { before: change.before, after: change.after };
     case 'field':
     case 'greeting':
       return { before: change.before, after: change.after };
@@ -111,7 +147,8 @@ function changeTextPair(change: AgentReviewChange): TextPair | null {
   }
 }
 
-const REVIEW_LABELS: DiffLabels = { before: 'Original', after: 'Agent' };
+const REVIEW_LABELS: DiffLabels = { before: 'Original', after: AGENT_NAME };
+const CONFLICT_LABELS: DiffLabels = { before: 'Yours', after: AGENT_NAME };
 
 function GreetingsStat({ before, after }: { before: string[]; after: string[] }): React.ReactElement | null {
   const added = Math.max(0, after.length - before.length);
@@ -207,7 +244,7 @@ function GreetingsListView({ before, after }: { before: string[]; after: string[
       <div className="min-w-0 space-y-2">
         <p className="flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-wider text-fg-subtle">
           <span aria-hidden="true" className="inline-block h-2 w-2 rounded-full bg-accent" />
-          Agent · {after.length} greeting{after.length === 1 ? '' : 's'}
+          {AGENT_NAME} · {after.length} greeting{after.length === 1 ? '' : 's'}
         </p>
         {after.length === 0 && (
           <p className="rounded-lg border border-border bg-bg p-2.5 text-xs italic text-fg-subtle">
@@ -232,6 +269,8 @@ function GreetingsListView({ before, after }: { before: string[]; after: string[
 
 interface ChangeRowProps {
   change: AgentReviewChange;
+  /** The change is in an item that is not open. */
+  other: boolean;
   decision: ReviewDecision;
   expanded: boolean;
   onToggleExpanded: () => void;
@@ -240,8 +279,21 @@ interface ChangeRowProps {
   onEditKeys: (raw: string) => void;
 }
 
+function DescriptionTokens({ before, after }: TextPair) {
+  const original = estimateTokens(before);
+  const proposed = estimateTokens(after);
+  const delta = proposed - original;
+  return (
+    <span className="block text-xs font-normal tabular-nums text-fg-muted" title="Estimated description tokens">
+      {original.toLocaleString()} → {proposed.toLocaleString()} tokens
+      {delta !== 0 && ` (${delta > 0 ? '+' : ''}${delta.toLocaleString()})`}
+    </span>
+  );
+}
+
 function ChangeRow({
   change,
+  other,
   decision,
   expanded,
   onToggleExpanded,
@@ -250,10 +302,14 @@ function ChangeRow({
   onEditKeys,
 }: ChangeRowProps): React.ReactElement {
   const [isEditing, setIsEditing] = useState(false);
-  const { label, detail } = changeTitle(change);
+  const { label, detail } = changeTitle(change, other);
+  // A conflict starts denied, so its diff has to show before the user approves it.
+  const showBody = expanded && (decision.approved || change.conflict === true);
   const pair = useMemo(() => changeTextPair(change), [change]);
-  const { counts, diff: lineDiff } = useLazyLineDiff(pair, expanded && decision.approved && !isEditing);
+  const { counts, diff: lineDiff } = useLazyLineDiff(pair, showBody && !isEditing);
+  const labels = change.conflict ? CONFLICT_LABELS : REVIEW_LABELS;
   const editable =
+    (change.kind === 'persona' && change.id !== 'avatar') ||
     change.kind === 'field' ||
     change.kind === 'greeting' ||
     change.kind === 'greetings' ||
@@ -261,7 +317,7 @@ function ChangeRow({
     change.kind === 'entry-updated';
   const editedText =
     decision.edited ??
-    (change.kind === 'field' || change.kind === 'greeting'
+    (change.kind === 'persona' || change.kind === 'field' || change.kind === 'greeting'
       ? change.after
       : change.kind === 'greetings'
         ? formatGreetingsForEdit(change.after)
@@ -272,7 +328,7 @@ function ChangeRow({
   return (
     <article
       className={`overflow-hidden rounded-xl border transition-colors ${
-        decision.approved ? 'border-border bg-surface' : 'border-border bg-bg opacity-75'
+        decision.approved ? 'border-border bg-surface' : 'border-border bg-bg opacity-90'
       }`}
     >
       <div className="flex items-center gap-1.5 p-2 sm:gap-2 sm:p-2.5">
@@ -291,7 +347,10 @@ function ChangeRow({
           </span>
           <span className="min-w-0 flex-1">
             <span className="block truncate text-sm font-semibold text-fg">{label}</span>
-            <span className="block truncate text-[11px] text-fg-subtle">{detail}</span>
+            <span className={`block text-[11px] ${change.conflict ? 'text-warning-soft-fg' : 'truncate text-fg-subtle'}`}>{detail}</span>
+            {change.kind === 'persona' && change.id === 'description' && (
+              <DescriptionTokens before={change.before} after={editedText} />
+            )}
           </span>
         </button>
         {counts && (
@@ -330,7 +389,7 @@ function ChangeRow({
         </button>
       </div>
 
-      {expanded && decision.approved && (
+      {showBody && (
         <div className="space-y-2 border-t border-border px-3 py-3">
           {(change.kind === 'entry-added' || change.kind === 'entry-updated') && (
             <div className="grid grid-cols-1 gap-2 md:grid-cols-2">
@@ -338,26 +397,24 @@ function ChangeRow({
                 Keys: {(change.kind === 'entry-added' ? change.keys : change.beforeKeys).join(', ') || '—'}
               </p>
               <p className="truncate text-[11px] text-fg-subtle">
-                <span className="font-semibold text-accent">Agent keys: </span>
+                <span className="font-semibold text-accent">{AGENT_NAME}'s keys: </span>
                 {(decision.editedKeys ?? entryProposedKeys(change)).join(', ') || '—'}
               </p>
             </div>
           )}
-          {isEditing ? (
+          {isEditing && decision.approved ? (
             <div className="space-y-2">
               {(change.kind === 'entry-added' || change.kind === 'entry-updated') && (
-                <input
-                  value={(decision.editedKeys ?? entryProposedKeys(change)).join(', ')}
-                  onChange={(e) => onEditKeys(e.target.value)}
-                  placeholder="Keys, comma separated"
-                  className="w-full rounded-lg border border-accent/40 bg-bg px-2.5 py-1.5 text-xs text-fg outline-none focus:ring-2 focus:ring-accent/30"
-                  aria-label={`Edited keys for ${label}`}
+                <KeysInput
+                  keys={decision.editedKeys ?? entryProposedKeys(change)}
+                  onChange={onEditKeys}
+                  label={`Edited keys for ${label}`}
                 />
               )}
               <textarea
                 value={editedText}
                 onChange={(e) => onEditText(e.target.value)}
-                rows={change.kind === 'field' || change.kind === 'greeting' ? 6 : 8}
+                rows={change.kind === 'persona' || change.kind === 'field' || change.kind === 'greeting' ? 6 : 8}
                 className="w-full rounded-lg border border-accent/40 bg-bg p-2.5 text-xs leading-relaxed text-fg outline-none focus:ring-2 focus:ring-accent/30"
                 aria-label={`Edited ${label}`}
               />
@@ -369,8 +426,18 @@ function ChangeRow({
             </div>
           ) : (
             <>
-              {change.kind === 'entry-updated' && <SettingList settings={change.settings} labels={REVIEW_LABELS} />}
-              {lineDiff && <LineDiffView diff={lineDiff} labels={REVIEW_LABELS} />}
+              {change.kind === 'entry-updated' && <SettingList settings={change.settings} labels={labels} />}
+              {change.kind === 'persona' && change.id === 'avatar' && (
+                <div className="flex justify-around gap-3">
+                  {[change.before, change.after].map((src, i) => (
+                    <figure key={i} className="text-center text-xs">
+                      <figcaption>{i ? 'Proposed' : 'Current'}</figcaption>
+                      {src ? <img className="mt-2 h-36 object-contain" src={src} alt={i ? 'Proposed portrait' : 'Current portrait'} /> : 'None'}
+                    </figure>
+                  ))}
+                </div>
+              )}
+              {lineDiff && <LineDiffView diff={lineDiff} labels={labels} />}
               {change.kind === 'greetings' && (
                 <GreetingsListView before={change.before} after={change.after} />
               )}
@@ -391,32 +458,113 @@ function ChangeRow({
   );
 }
 
+/** Keeps the text as typed: rebuilding it from the parsed keys would eat every comma and space. */
+function KeysInput({ keys, onChange, label }: {
+  keys: string[];
+  onChange: (raw: string) => void;
+  label: string;
+}): React.ReactElement {
+  const [text, setText] = useState(() => keys.join(', '));
+  return (
+    <input
+      value={text}
+      onChange={(e) => {
+        setText(e.target.value);
+        onChange(e.target.value);
+      }}
+      placeholder="Keys, comma separated"
+      className="w-full rounded-lg border border-accent/40 bg-bg px-2.5 py-1.5 text-xs text-fg outline-none focus:ring-2 focus:ring-accent/30"
+      aria-label={label}
+    />
+  );
+}
+
+interface ReviewRow {
+  /** Unique across groups. */
+  key: string;
+  group: ReviewGroup;
+  change: AgentReviewChange;
+}
+
+const rowKey = (group: ReviewGroup, change: AgentReviewChange) => `${group.key}|${change.id}`;
+
+function initiallyExpanded(rows: ReviewRow[]): Set<string> {
+  const conflicts = rows.filter((row) => row.change.conflict);
+  return new Set((conflicts.length > 0 ? conflicts : rows.slice(0, 1)).map((row) => row.key));
+}
+
+function defaultRowDecisions(rows: ReviewRow[]): ReviewDecisions {
+  return Object.fromEntries(rows.map(({ key, change }) => [key, defaultDecisions([change])[change.id]]));
+}
+
+/** New conflicts go back to denied; everything else keeps the user's decisions and edits. */
+function carryDecisions(rows: ReviewRow[], prev: ReviewDecisions): ReviewDecisions {
+  const next = defaultRowDecisions(rows);
+  for (const { key, change } of rows) {
+    if (prev[key]) next[key] = change.conflict ? { ...prev[key], approved: false } : prev[key];
+  }
+  return next;
+}
+
+const isBookChange = ({ kind }: AgentReviewChange) => kind.startsWith('entry-') || kind === 'book-settings';
+
+function GroupTitle({ group }: { group: ReviewGroup }): React.ReactElement {
+  const word = itemWord(group.type);
+  const Icon = group.type === 'lorebook' ? Book : User;
+  return (
+    <h3 className="flex items-center gap-2 text-sm font-bold text-fg">
+      <Icon className="h-4 w-4 shrink-0 text-accent" aria-hidden />
+      <span className="truncate">{group.name === undefined ? `This ${word}` : group.name.trim() || '(unnamed)'}</span>
+      {group.name !== undefined && (
+        <span className="shrink-0 rounded bg-muted px-1.5 py-0.5 text-[11px] font-medium text-fg-muted">{word}</span>
+      )}
+    </h3>
+  );
+}
+
 export function AgentReviewModal({
-  changes,
+  reviewId,
+  groups,
   isApplying,
   onApply,
   onDiscard,
   onMinimize,
 }: AgentReviewModalProps): React.ReactElement {
-  const [decisions, setDecisions] = useState<ReviewDecisions>(() => defaultDecisions(changes));
+  const portalTarget = useContext(PortalTarget);
+  const rows: ReviewRow[] = groups.flatMap((group) =>
+    group.changes.map((change) => ({ key: rowKey(group, change), group, change })));
+  const rowsKey = rows.map(({ key, change }) => `${key}:${change.conflict ?? false}`).join('\n');
+  const [decisions, setDecisions] = useState<ReviewDecisions>(() => {
+    const kept = readDecisionDraft(reviewId);
+    if (!kept) return defaultRowDecisions(rows);
+    return kept.rowsKey === rowsKey ? kept.decisions : carryDecisions(rows, kept.decisions);
+  });
   const [expanded, setExpanded] = useState<ReadonlySet<string>>(
-    () => new Set(changes.slice(0, 1).map((change) => change.id)),
+    () => initiallyExpanded(rows),
   );
   const [confirmDiscard, setConfirmDiscard] = useState(false);
 
-  // Resync when a new review payload arrives while the modal is mounted;
-  // otherwise decisions/expanded would silently refer to stale change ids.
-  const changeIdsKey = changes.map((change) => change.id).join('\n');
+  // An item can change while the modal is open.
+  const decidedRowsRef = useRef(rowsKey);
   useEffect(() => {
-    setDecisions(defaultDecisions(changes));
-    setExpanded(new Set(changes.slice(0, 1).map((change) => change.id)));
+    if (decidedRowsRef.current === rowsKey) return;
+    decidedRowsRef.current = rowsKey;
+    setDecisions((prev) => carryDecisions(rows, prev));
+    setExpanded(initiallyExpanded(rows));
     setConfirmDiscard(false);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [changeIdsKey]);
+  }, [rowsKey]);
+
+  useEffect(() => {
+    keepDecisionDraft(reviewId, { rowsKey, decisions });
+  }, [decisions, reviewId, rowsKey]);
 
   useEffect(() => {
     const handleKey = (event: KeyboardEvent) => {
-      if (event.key === 'Escape') onMinimize();
+      if (event.key === 'Escape') {
+        event.preventDefault();
+        onMinimize();
+      }
     };
     document.addEventListener('keydown', handleKey);
     return () => document.removeEventListener('keydown', handleKey);
@@ -424,78 +572,102 @@ export function AgentReviewModal({
 
   const approvedCount = useMemo(() => countApproved(decisions), [decisions]);
 
-  const setApproved = (id: string, approved: boolean) => {
-    setDecisions((prev) => ({ ...prev, [id]: { ...prev[id], approved } }));
+  const setApproved = (key: string, approved: boolean) => {
+    setDecisions((prev) => ({ ...prev, [key]: { ...prev[key], approved } }));
   };
 
-  const setEdited = (id: string, edited: string) => {
-    setDecisions((prev) => ({ ...prev, [id]: { ...prev[id], approved: true, edited } }));
+  const setEdited = (key: string, edited: string) => {
+    setDecisions((prev) => ({ ...prev, [key]: { ...prev[key], approved: true, edited } }));
   };
 
-  const setEditedKeys = (id: string, raw: string) => {
+  const setEditedKeys = (key: string, raw: string) => {
     const editedKeys = raw
       .split(',')
       .map((part) => part.trim())
       .filter((part) => part.length > 0);
-    setDecisions((prev) => ({ ...prev, [id]: { ...prev[id], approved: true, editedKeys } }));
+    setDecisions((prev) => ({ ...prev, [key]: { ...prev[key], approved: true, editedKeys } }));
   };
 
-  const toggleExpanded = (id: string) => {
+  const toggleExpanded = (key: string) => {
     setExpanded((prev) => {
       const next = new Set(prev);
-      if (next.has(id)) next.delete(id);
-      else next.add(id);
+      if (next.has(key)) next.delete(key);
+      else next.add(key);
       return next;
     });
   };
 
-  const approveAll = () => {
-    setDecisions((prev) => {
-      const next: ReviewDecisions = {};
-      for (const change of changes) next[change.id] = { ...prev[change.id], approved: true };
-      return next;
-    });
+  const setAll = (approved: boolean) => {
+    setDecisions((prev) => Object.fromEntries(rows.map(({ key }) => [key, { ...prev[key], approved }])));
   };
 
   const denyAll = () => {
-    setDecisions((prev) => {
-      const next: ReviewDecisions = {};
-      for (const change of changes) next[change.id] = { ...prev[change.id], approved: false };
-      return next;
-    });
+    setAll(false);
     setConfirmDiscard(false);
   };
 
-  const expandAll = () => setExpanded(new Set(changes.map((change) => change.id)));
+  const expandAll = () => setExpanded(new Set(rows.map((row) => row.key)));
   const collapseAll = () => setExpanded(new Set());
 
-  const specChanges = changes.filter(
-    (change) => change.kind === 'field' || change.kind === 'greeting' || change.kind === 'greetings',
-  );
-  const bookChanges = changes.filter(
-    (change) =>
-      change.kind === 'entry-added' ||
-      change.kind === 'entry-updated' ||
-      change.kind === 'entry-deleted' ||
-      change.kind === 'book-settings',
-  );
+  const apply = () => onApply(Object.fromEntries(groups.map((group) => [
+    group.key,
+    Object.fromEntries(group.changes.map((change) => [
+      change.id, decisions[rowKey(group, change)] ?? { approved: false },
+    ])),
+  ])));
 
-  const renderSection = (sectionChanges: AgentReviewChange[]) => (
+  const renderSection = (group: ReviewGroup, sectionChanges: AgentReviewChange[]) => (
     <>
-      {sectionChanges.map((change) => (
-        <ChangeRow
-          key={change.id}
-          change={change}
-          decision={decisions[change.id] ?? { approved: true }}
-          expanded={expanded.has(change.id)}
-          onToggleExpanded={() => toggleExpanded(change.id)}
-          onApproveChange={(approved) => setApproved(change.id, approved)}
-          onEditText={(edited) => setEdited(change.id, edited)}
-          onEditKeys={(raw) => setEditedKeys(change.id, raw)}
-        />
-      ))}
+      {sectionChanges.map((change) => {
+        const key = rowKey(group, change);
+        return (
+          <ChangeRow
+            key={key}
+            change={change}
+            other={group.name !== undefined}
+            decision={decisions[key] ?? { approved: !change.conflict }}
+            expanded={expanded.has(key)}
+            onToggleExpanded={() => toggleExpanded(key)}
+            onApproveChange={(approved) => setApproved(key, approved)}
+            onEditText={(edited) => setEdited(key, edited)}
+            onEditKeys={(raw) => setEditedKeys(key, raw)}
+          />
+        );
+      })}
     </>
   );
+
+  const renderGroup = (group: ReviewGroup) => {
+    const specChanges = group.changes.filter((change) => !isBookChange(change));
+    const bookChanges = group.changes.filter(isBookChange);
+    return (
+      <>
+        {specChanges.length > 0 && (
+          <section aria-label={specChanges[0].kind === 'persona' ? 'Persona changes' : 'Character changes'} className="space-y-2">
+            {bookChanges.length > 0 && (
+              <h4 className="text-xs font-bold uppercase tracking-wider text-fg-muted">
+                Character
+              </h4>
+            )}
+            {renderSection(group, specChanges)}
+          </section>
+        )}
+        {bookChanges.length > 0 && (
+          <section aria-label="Lorebook changes" className="space-y-2">
+            {specChanges.length > 0 && (
+              <h4 className="text-xs font-bold uppercase tracking-wider text-fg-muted">
+                Lorebook
+              </h4>
+            )}
+            {renderSection(group, bookChanges)}
+          </section>
+        )}
+      </>
+    );
+  };
+
+  const shown = groups.filter((group) => group.changes.length > 0);
+  const titled = shown.length > 1 || shown.some((group) => group.name !== undefined);
 
   return createPortal(
     <div
@@ -516,10 +688,10 @@ export function AgentReviewModal({
           </span>
           <div className="min-w-0 flex-1">
             <h2 id="agent-review-title" className="truncate text-base font-bold text-fg">
-              Review agent edits
+              Review {AGENT_NAME}'s edits
             </h2>
             <p className="text-xs text-fg-muted">
-              {approvedCount} of {changes.length} approved · nothing is applied until you confirm
+              {approvedCount} of {rows.length} approved · nothing is applied until you confirm
             </p>
           </div>
           <button
@@ -535,7 +707,7 @@ export function AgentReviewModal({
 
         <div className="flex shrink-0 items-center gap-1 border-b border-border bg-bg px-4 py-1.5 sm:px-5">
           <span className="mr-auto text-[11px] text-fg-subtle">
-            {changes.length} {changes.length === 1 ? 'edit' : 'edits'} proposed
+            {rows.length} {rows.length === 1 ? 'edit' : 'edits'} proposed{shown.length > 1 ? ` in ${shown.length} items` : ''}
           </span>
           <button
             type="button"
@@ -556,32 +728,21 @@ export function AgentReviewModal({
         </div>
 
         <div className="min-h-0 flex-1 space-y-4 overflow-y-auto overscroll-contain p-3 sm:p-5">
-          {specChanges.length > 0 && (
-            <section aria-label="Character changes" className="space-y-2">
-              {bookChanges.length > 0 && (
-                <h3 className="text-xs font-bold uppercase tracking-wider text-fg-muted">
-                  Character
-                </h3>
-              )}
-              {renderSection(specChanges)}
-            </section>
-          )}
-          {bookChanges.length > 0 && (
-            <section aria-label="Lorebook changes" className="space-y-2">
-              {specChanges.length > 0 && (
-                <h3 className="text-xs font-bold uppercase tracking-wider text-fg-muted">
-                  Lorebook
-                </h3>
-              )}
-              {renderSection(bookChanges)}
-            </section>
-          )}
+          {shown.map((group) => (
+            <div
+              key={group.key}
+              className={titled ? 'space-y-3 [&:not(:first-child)]:border-t [&:not(:first-child)]:border-border [&:not(:first-child)]:pt-4' : 'space-y-4'}
+            >
+              {titled && <GroupTitle group={group} />}
+              {renderGroup(group)}
+            </div>
+          ))}
         </div>
 
         <div className="flex shrink-0 flex-wrap items-center gap-2 border-t border-border bg-surface px-4 py-3 sm:px-5">
           <button
             type="button"
-            onClick={approveAll}
+            onClick={() => setAll(true)}
             className="rounded-lg px-3 py-2 text-xs font-medium text-fg-muted transition-colors hover:bg-muted hover:text-fg"
           >
             Approve all
@@ -607,7 +768,7 @@ export function AgentReviewModal({
                 type="button"
                 onClick={onDiscard}
                 disabled={isApplying}
-                className="inline-flex items-center gap-1.5 rounded-lg bg-danger px-4 py-2 text-xs font-medium text-white transition-opacity hover:opacity-90 disabled:opacity-50"
+                className="inline-flex items-center gap-1.5 rounded-lg bg-danger px-4 py-2 text-xs font-medium text-danger-fg transition-opacity hover:opacity-90 disabled:opacity-50"
               >
                 <Trash2 className="h-3.5 w-3.5" />
                 Confirm discard
@@ -625,7 +786,7 @@ export function AgentReviewModal({
           )}
           <button
             type="button"
-            onClick={() => onApply(decisions)}
+            onClick={apply}
             disabled={isApplying || approvedCount === 0}
             className="inline-flex items-center gap-1.5 rounded-lg bg-accent px-4 py-2 text-xs font-medium text-accent-fg transition-opacity hover:opacity-90 disabled:opacity-50"
           >
@@ -635,6 +796,6 @@ export function AgentReviewModal({
         </div>
       </div>
     </div>,
-    document.body,
+    portalTarget ?? document.body,
   );
 }

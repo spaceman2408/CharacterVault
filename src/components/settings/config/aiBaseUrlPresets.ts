@@ -10,8 +10,14 @@ export {
   defaultPresetLabel,
 } from '../../../utils/aiBaseUrl';
 
-import type { CustomBaseUrlPreset } from '../../../db/characterTypes';
-import { defaultPresetLabel, normalizeBaseUrl } from '../../../utils/aiBaseUrl';
+import type { AIConfig, CustomBaseUrlPreset, ReasoningEffort, SamplerSettings } from '../../../db/characterTypes';
+import { CONTEXT_LENGTH_PRESETS } from '../../../db/characterTypes';
+import {
+  defaultPresetLabel,
+  getStoredApiKey,
+  getStoredModelId,
+  normalizeBaseUrl,
+} from '../../../utils/aiBaseUrl';
 
 export const SAVED_PRESET_PREFIX = 'saved:';
 
@@ -197,4 +203,56 @@ export function removeSavedPreset(
   const url = normalizeBaseUrl(target.baseUrl);
   const model = target.modelId ?? '';
   return (saved ?? []).filter((preset) => !isSamePreset(preset, url, model));
+}
+
+/**
+ * Switch to a saved preset outside the settings panel, the way picking it there does:
+ * the URL's own key, the preset's model (or the URL's remembered one), and that model's host.
+ */
+export function applySavedPreset(ai: AIConfig, preset: CustomBaseUrlPreset): AIConfig {
+  const baseUrl = preset.baseUrl;
+  const sameUrl = normalizeBaseUrl(baseUrl) === normalizeBaseUrl(ai.baseUrl);
+  const leavingCustom = !!ai.baseUrl && !isPresetUrl(ai.baseUrl, ai.customBaseUrlPresets) && !sameUrl;
+  const storedModel = getStoredModelId(ai.modelIdsByBaseUrl, baseUrl);
+  const modelId = preset.modelId || storedModel;
+  const savedProvider = ai.providerByModelId?.[modelId];
+  return {
+    ...ai,
+    baseUrl,
+    lastCustomBaseUrl: leavingCustom ? normalizeBaseUrl(ai.baseUrl) : ai.lastCustomBaseUrl,
+    apiKey: getStoredApiKey(ai.apiKeysByBaseUrl, baseUrl),
+    modelId,
+    selectedProvider:
+      modelId !== storedModel && savedProvider !== undefined ? savedProvider : ai.selectedProvider,
+    availableModels: sameUrl ? ai.availableModels : [],
+  };
+}
+
+const EFFORT_LABELS: Record<ReasoningEffort, string> = {
+  minimal: 'Minimal',
+  low: 'Low',
+  medium: 'Medium',
+  high: 'High',
+  xhigh: 'Extra high',
+  max: 'Max',
+};
+
+/** The saved preset's name, else endpoint and model. */
+export function aiConfigLabel(ai: AIConfig): string {
+  const saved = findSavedPreset(ai.customBaseUrlPresets ?? [], ai.baseUrl, ai.modelId);
+  if (saved) return saved.label;
+  const endpoint = builtinPresetForUrl(ai.baseUrl)?.label ?? (ai.baseUrl ? 'Custom URL' : 'Not set up');
+  return ai.modelId ? `${endpoint} · ${ai.modelId}` : endpoint;
+}
+
+/** One-line readouts of the AI settings, for places that use them without editing them. */
+export function describeAISettings(ai: AIConfig, sampler: SamplerSettings) {
+  const context =
+    CONTEXT_LENGTH_PRESETS.find((p) => p.value === sampler.contextLength)?.label.replace(/ tokens$/, '') ??
+    sampler.contextLength.toLocaleString();
+  return {
+    model: ai.modelId || 'No model',
+    thinking: ai.enableReasoning ? `On · ${EFFORT_LABELS[ai.reasoningEffort ?? 'medium']}` : 'Off',
+    sampler: `Temp ${sampler.temperature} · Top P ${sampler.topP} · ${sampler.maxTokens.toLocaleString()} max · ${context} context`,
+  };
 }

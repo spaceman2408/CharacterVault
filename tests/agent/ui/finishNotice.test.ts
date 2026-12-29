@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { noteRunFinished } from '../../../src/agent/ui/finishNotice';
+import { AGENT_NAME } from '../../../src/utils/agentName';
 
 class FakeDocument extends EventTarget {
   hidden = false;
@@ -32,7 +33,7 @@ describe('noteRunFinished', () => {
   it('marks the title while the tab is hidden and restores it on return', () => {
     const { doc, note, show } = setup({ hidden: true });
     note();
-    expect(doc.title).toBe('Agent finished · Character Vault');
+    expect(doc.title).toBe(`${AGENT_NAME} finished · Character Vault`);
     show();
     expect(doc.title).toBe('Character Vault');
   });
@@ -40,7 +41,7 @@ describe('noteRunFinished', () => {
   it('marks the title while the window is unfocused and restores it on focus', () => {
     const { doc, note, focus } = setup({ focused: false });
     note();
-    expect(doc.title).toBe('Agent finished · Character Vault');
+    expect(doc.title).toBe(`${AGENT_NAME} finished · Character Vault`);
     focus();
     expect(doc.title).toBe('Character Vault');
   });
@@ -49,7 +50,7 @@ describe('noteRunFinished', () => {
     const { doc, note, show, focus } = setup({ hidden: true, focused: false });
     note();
     show();
-    expect(doc.title).toBe('Agent finished · Character Vault');
+    expect(doc.title).toBe(`${AGENT_NAME} finished · Character Vault`);
     focus();
     expect(doc.title).toBe('Character Vault');
   });
@@ -64,7 +65,7 @@ describe('noteRunFinished', () => {
     const { doc, note, focus } = setup({ focused: false });
     note();
     note();
-    expect(doc.title).toBe('Agent finished · Character Vault');
+    expect(doc.title).toBe(`${AGENT_NAME} finished · Character Vault`);
     focus();
     expect(doc.title).toBe('Character Vault');
   });

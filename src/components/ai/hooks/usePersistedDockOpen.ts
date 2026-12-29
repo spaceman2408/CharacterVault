@@ -1,4 +1,5 @@
-import { useCallback, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
+import { onBrowserSettingsRestored } from '../../../utils/browserSettings';
 
 function readStoredOpen(storageKey: string): boolean {
   try {
@@ -23,6 +24,11 @@ export function usePersistedDockOpen(
     setLastIsMobile(isMobile);
     setIsOpen(!isMobile && readStoredOpen(storageKey));
   }
+
+  useEffect(
+    () => onBrowserSettingsRestored(() => { if (!isMobile) setIsOpen(readStoredOpen(storageKey)); }),
+    [isMobile, storageKey]
+  );
 
   const setOpen = useCallback(
     (open: boolean) => {

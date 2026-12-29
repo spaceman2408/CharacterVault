@@ -14,6 +14,7 @@ import { characterDb } from '../../db/CharacterDatabase';
 import { checkCardForExport, type ExportCheckFinding } from '../../services/exportChecklist';
 import type { CardExportFormat, VaultTab } from './types';
 import { downloadBlob } from './utils';
+import { exportToTavern } from '../../services/companion/characters';
 
 interface UseVaultIOOptions {
   characterCount: number;
@@ -67,6 +68,7 @@ export function useVaultIO({
   const [isDragOver, setIsDragOver] = useState(false);
   const [statusMessage, setStatusMessage] = useState<string | null>(null);
   const [backupConfirmOpen, setBackupConfirmOpen] = useState(false);
+  const [includeBackupChats, setIncludeBackupChats] = useState(false);
   const [includeBackupKeys, setIncludeBackupKeys] = useState(false);
   const [restoreLoaded, setRestoreLoaded] = useState<LoadedRestore | null>(null);
   const [isRestoring, setIsRestoring] = useState(false);
@@ -266,6 +268,7 @@ export function useVaultIO({
 
   const handleBackupClick = () => {
     if (isExportingVault) return;
+    setIncludeBackupChats(false);
     setBackupConfirmOpen(true);
   };
 
@@ -278,13 +281,20 @@ export function useVaultIO({
     if (isExportingVault) return;
     setIsExportingVault(true);
     try {
-      const saved = await characterSettingsService.getSettings();
+      const saved = await characterSettingsService.getSettings({ includePortraits: true });
       const settings = buildSettingsBackup(saved, includeBackupKeys, getFavoriteTags());
+      const history = includeBackupChats
+        ? await characterDb.transaction('r', characterDb.chats, characterDb.chatNodes, async () => ({
+            chats: await characterDb.chats.toArray(),
+            chatNodes: await characterDb.chatNodes.toArray(),
+          }))
+        : undefined;
       const result = await characterExportService.exportFullVaultAsZip(
         characterDb.iterateAllCharacters(),
         characterDb.iterateAllLorebooks(),
         settings,
         {
+          history,
           linkedCharacterIdsByLorebook: await characterDb.getLinkedCharacterIdsByLorebook(),
           characterCustomContext: await customContextService.listAll('character'),
           lorebookCustomContext: await customContextService.listAll('lorebook'),
@@ -299,6 +309,7 @@ export function useVaultIO({
         if (lorebookCount > 0) {
           parts.push(`${lorebookCount} lorebook${lorebookCount === 1 ? '' : 's'}`);
         }
+        if (history) parts.push(`${history.chats.length} chat${history.chats.length === 1 ? '' : 's'}`);
         parts.push('settings');
         showStatus(
           result.error
@@ -334,6 +345,16 @@ export function useVaultIO({
             setCardExportCheck({ id, name: character.name, format, findings });
             return;
           }
+        }
+
+        if (format === 'sillytavern') {
+          try {
+            const filename = await exportToTavern(character, message => showStatus(message, 120000));
+            showStatus(`Imported “${character.name}” into SillyTavern as ${filename}.`);
+          } catch (error) {
+            showStatus(error instanceof Error ? error.message : 'Export to SillyTavern failed.', 7000);
+          }
+          return;
         }
 
         const result =
@@ -487,6 +508,8 @@ export function useVaultIO({
     setStatusMessage,
     canBackup,
     backupConfirmOpen,
+    includeBackupChats,
+    setIncludeBackupChats,
     includeBackupKeys,
     setIncludeBackupKeys,
     restoreLoaded,

@@ -2,6 +2,8 @@ import React, { useMemo, useRef, useState } from 'react';
 import { showEphemeralToast } from '../../utils/ephemeralToast';
 import { ConfirmDialog } from '../ui/ConfirmDialog';
 import type { ConfirmTarget } from './types';
+import { useAgentDeleteNote } from '../../agent';
+import type { ChatOwnerType } from '../../db/characterTypes';
 import type { VaultLibrary } from './useVaultLibrary';
 import { useVaultSelection } from './useVaultSelection';
 import { VaultToolbar } from './VaultToolbar';
@@ -32,7 +34,7 @@ export interface VaultCardContext {
 }
 
 export interface VaultLibraryViewProps<T extends VaultLibraryItem> {
-  noun: [singular: string, plural: string];
+  noun: [singular: ChatOwnerType, plural: string];
   items: T[];
   library: VaultLibrary<T>;
   isLoading: boolean;
@@ -40,13 +42,14 @@ export interface VaultLibraryViewProps<T extends VaultLibraryItem> {
   renderCard: (item: T, context: VaultCardContext) => React.ReactNode;
   renderAvatar: (item: T) => React.ReactNode;
   renderSkeleton: (index: number) => React.ReactNode;
-  gridClassName: string;
   emptyIcon: React.ReactNode;
   emptyMessage: string;
   emptyAction?: React.ReactNode;
   deleteMessage: string;
   beforeToolbar?: React.ReactNode;
-  beforeGrid?: React.ReactNode;
+  /** Shown first on an unfiltered first page. */
+  leadingCard?: React.ReactNode;
+  emptyCard?: React.ReactNode;
 }
 
 function capitalize(word: string): string {
@@ -62,13 +65,13 @@ export function VaultLibraryView<T extends VaultLibraryItem>({
   renderCard,
   renderAvatar,
   renderSkeleton,
-  gridClassName,
   emptyIcon,
   emptyMessage,
   emptyAction,
   deleteMessage,
   beforeToolbar,
-  beforeGrid,
+  leadingCard,
+  emptyCard,
 }: VaultLibraryViewProps<T>): React.ReactElement {
   const selection = useVaultSelection(library.sortedItems, items);
   const [deleteTarget, setDeleteTarget] = useState<ConfirmTarget | null>(null);
@@ -78,6 +81,10 @@ export function VaultLibraryView<T extends VaultLibraryItem>({
   const [isBulkBusy, setIsBulkBusy] = useState(false);
   const confirmBusyRef = useRef(false);
 
+  const deleteIds = deleteTarget ? [deleteTarget.id] : bulkDeleteOpen ? [...selection.selectedIds] : [];
+  const agentNote = useAgentDeleteNote(noun[0], deleteIds);
+  const deleteText = [deleteMessage, "This can't be undone."].filter(Boolean).join(' ');
+  const deleteLabel = agentNote.working ? 'Stop and delete' : 'Delete';
   const libraryTags = useMemo(() => collectLibraryTags(items), [items]);
   const allSelectedAreFavorites =
     selection.selectedItems.length > 0 && selection.selectedItems.every((item) => item.favorite === true);
@@ -197,8 +204,6 @@ export function VaultLibraryView<T extends VaultLibraryItem>({
         />
       )}
 
-      {beforeGrid}
-
       <VaultGrid
         isLoading={isLoading}
         noun={noun}
@@ -210,7 +215,8 @@ export function VaultLibraryView<T extends VaultLibraryItem>({
         safeCurrentPage={library.safeCurrentPage}
         totalPages={library.totalPages}
         onPageChange={library.setCurrentPage}
-        gridClassName={gridClassName}
+        leadingCard={!selection.isSelecting && !library.isFiltered && library.safeCurrentPage === 1 && leadingCard}
+        emptyCard={emptyCard}
         renderSkeleton={renderSkeleton}
         emptyIcon={emptyIcon}
         emptyMessage={emptyMessage}
@@ -260,8 +266,9 @@ export function VaultLibraryView<T extends VaultLibraryItem>({
       <ConfirmDialog
         open={bulkDeleteOpen}
         title={`Delete ${countLabel}?`}
-        message={`${deleteMessage} This can't be undone.`}
-        confirmLabel={isBulkBusy ? 'Deleting…' : 'Delete'}
+        message={deleteText}
+        warning={agentNote.warning}
+        confirmLabel={isBulkBusy ? 'Deleting…' : deleteLabel}
         variant="danger"
         onConfirm={() => {
           if (!isBulkBusy) void handleBulkDelete();
@@ -274,8 +281,9 @@ export function VaultLibraryView<T extends VaultLibraryItem>({
       <ConfirmDialog
         open={deleteTarget !== null}
         title={`Delete “${deleteTarget?.name ?? ''}”?`}
-        message={`${deleteMessage} This can't be undone.`}
-        confirmLabel="Delete"
+        message={deleteText}
+        warning={agentNote.warning}
+        confirmLabel={deleteLabel}
         variant="danger"
         onConfirm={() =>
           void runConfirm(deleteTarget, `Failed to delete ${noun[0]}`, async (target) => {
