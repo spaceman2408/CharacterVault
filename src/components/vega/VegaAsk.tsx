@@ -71,10 +71,23 @@ interface VegaAskProps {
   onTarget?: (target: AskTarget | null) => void;
   focusOnOpen: boolean;
   onSend: () => void;
+  onHide: () => void;
+}
+
+export function HideVega({ onHide, className = '' }: { onHide: () => void; className?: string }) {
+  return (
+    <button
+      type="button"
+      onClick={onHide}
+      className={`shrink-0 rounded-full px-2 py-1 text-xs text-fg-muted hover:bg-accent-soft hover:text-fg ${className}`}
+    >
+      Hide {AGENT_NAME}
+    </button>
+  );
 }
 
 /** The text box in the mascot's bubble. It has no chat: the message goes to the item's own chat. */
-export function VegaAsk({ text, onText, target, onTarget, focusOnOpen, onSend }: VegaAskProps) {
+export function VegaAsk({ text, onText, target, onTarget, focusOnOpen, onSend, onHide }: VegaAskProps) {
   const [picking, setPicking] = useState(false);
   const inputRef = useRef<HTMLInputElement>(null);
   useLayoutEffect(() => { if (focusOnOpen) inputRef.current?.focus(); }, [focusOnOpen]);
@@ -105,7 +118,7 @@ export function VegaAsk({ text, onText, target, onTarget, focusOnOpen, onSend }:
           <ArrowUp className="size-4" />
         </button>
       </form>
-      {onTarget && (picking ? (
+      {onTarget && picking ? (
         <TargetPicker
           onPick={(picked) => {
             onTarget(picked);
@@ -114,16 +127,22 @@ export function VegaAsk({ text, onText, target, onTarget, focusOnOpen, onSend }:
           }}
         />
       ) : (
-        <button
-          type="button"
-          onClick={() => setPicking(true)}
-          title="Change what this is for"
-          className="mt-2 flex max-w-full shrink-0 items-center gap-1 self-start rounded-full bg-accent-soft px-2.5 py-1 text-xs hover:bg-hover"
-        >
-          <span className="truncate">{target?.name ?? NEW_CARD}</span>
-          <ChevronDown className="size-3.5 shrink-0" />
-        </button>
-      ))}
+        <div className="mt-2 flex shrink-0 items-center gap-2">
+          {onTarget && (
+            <button
+              type="button"
+              onClick={() => setPicking(true)}
+              title="Change what this is for"
+              className="flex min-w-0 items-center gap-1 rounded-full bg-accent-soft px-2.5 py-1 text-xs hover:bg-hover"
+            >
+              <span className="truncate">{target?.name ?? NEW_CARD}</span>
+              <ChevronDown className="size-3.5 shrink-0" />
+            </button>
+          )}
+          {/* Hiding him would lose what is typed. */}
+          <HideVega onHide={onHide} className={`-mr-1 ml-auto ${text.trim() ? 'invisible' : ''}`} />
+        </div>
+      )}
     </>
   );
 }

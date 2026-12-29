@@ -295,7 +295,7 @@ What clicking him does depends on what Vega is doing:
 
 When a run you aren't watching ends, a speech bubble says so. Click the words to open the item. In a roleplay chat he only speaks up when changes are waiting for your review.
 
-Turn him off in **Settings → Vega → Mascot**. He still appears while Vega is busy or waiting somewhere you are not looking.
+To hide him, click him and choose **Hide Vega**, or turn him off in **Settings → Vega → Mascot**, where you can also bring him back. He still appears while Vega is busy or waiting somewhere you are not looking.
 
 - If you both changed the same thing, the run waits for [review](#review-edits) when you return.
 - Deleting an item stops its run first. The confirm tells you when one is going.

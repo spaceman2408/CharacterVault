@@ -249,6 +249,41 @@ it('is ready to type in after a mouse click, but brings up no keyboard on touch'
   expect(document.activeElement).toBe(box());
 });
 
+it('can be hidden from his text box, and says where to find him before he goes', () => {
+  vi.useFakeTimers();
+  show();
+  tap();
+  fireEvent.change(box(), { target: { value: 'a blacksmith' } });
+  expect(screen.getByText(`Hide ${AGENT_NAME}`).className).toContain('invisible');
+  fireEvent.change(box(), { target: { value: '' } });
+  fireEvent.click(screen.getByRole('button', { name: `Hide ${AGENT_NAME}` }));
+  expect(localStorage.getItem('cv.mascotHidden')).toBe('1');
+  expect(screen.getByRole('status').textContent).toBe('Bring me back anytime in Settings → Vega.');
+  tap();
+  expect(bubble()).toBeNull();
+  pass(4900);
+  expect(button()).not.toBeNull();
+  pass(200);
+  pass(1200);
+  expect(button()).toBeNull();
+  act(() => setMascotShown(true));
+  expect(button()).not.toBeNull();
+});
+
+it('can be hidden before there is a model, and still comes back when a run needs you', () => {
+  vi.useFakeTimers();
+  state.modelId = '';
+  const view = show();
+  tap();
+  fireEvent.click(screen.getByRole('button', { name: `Hide ${AGENT_NAME}` }));
+  pass(5000);
+  pass(1200);
+  expect(button()).toBeNull();
+  state.rows = [row('a', 'review')];
+  view.rerender(<MemoryRouter><AgentDock /></MemoryRouter>);
+  expect(button()).not.toBeNull();
+});
+
 it('makes a new card from the library, and keeps your words when that fails', async () => {
   state.createFails = true;
   show();

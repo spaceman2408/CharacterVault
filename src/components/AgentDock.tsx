@@ -17,14 +17,14 @@ import { useDraggableSpot } from '../hooks/useDraggableSpot';
 import { sayItemDeleted } from '../services/agentReviewStore';
 import { readPersonaVault } from '../services/chat/personaVault';
 import { applyModelBinding } from '../services/resolveOperationConfig';
-import { useMascotShown } from '../utils/mascotShown';
+import { setMascotShown, useMascotShown } from '../utils/mascotShown';
 import { CharacterSettingsPanel } from './settings/CharacterSettingsPanel';
 import { ConfirmDialog } from './ui/ConfirmDialog';
 import { LorebookCover } from './vault/LorebookCover';
 import { PortraitCover } from './vault/PortraitCover';
 import { Vega } from './vega/Vega';
 import { useVegaAction, type VegaAction, type VegaMood } from './vega/useVegaAction';
-import { VegaAsk, type AskTarget } from './vega/VegaAsk';
+import { HideVega, VegaAsk, type AskTarget } from './vega/VegaAsk';
 import { BusyLine, VegaBubble, type BubbleLook } from './vega/VegaBubble';
 import { useVegaLanding } from './vega/flight';
 import { markVegaMet, vegaGreeting } from './vega/greetings';
@@ -36,6 +36,8 @@ const LEAVE_MS = 1150;
 const ASK_FADE_MS = 5000;
 const NEWS_FADE_MS = 8000;
 const TICKLE_FADE_MS = 3000;
+const GOODBYE = 'Bring me back anytime in Settings → Vega.';
+const GOODBYE_MS = 5000;
 const TICKLE_CLICKS = 5;
 const TICKLE_WINDOW_MS = 2200;
 
@@ -115,7 +117,7 @@ function SessionRow({ row, onOpen, onDiscard }: { row: NamedRow; onOpen: () => v
 
 type Note =
   | { kind: 'ask'; line: string; focus: boolean }
-  | { kind: 'setup' | 'list' | 'tickle' | 'landed' | 'busy' | 'dream' }
+  | { kind: 'setup' | 'list' | 'tickle' | 'landed' | 'busy' | 'dream' | 'bye' }
   | { kind: 'news'; row: NamedRow };
 
 // What he acts out while busy runs on a timer, so the label must not claim it is what the run is doing.
@@ -158,9 +160,13 @@ interface DockProps {
   needsModel: boolean;
   /** Null makes a new card. Resolves false when it could not be sent. */
   onAsk: (target: AskTarget | null, message: string) => Promise<boolean>;
+  /** Switched off, but still here to say goodbye. */
+  parting: boolean;
+  onHide: () => void;
+  onGone: () => void;
 }
 
-function Dock({ rows, onOpen, here, quiet, needsModel, onAsk }: DockProps) {
+function Dock({ rows, onOpen, here, quiet, needsModel, onAsk, parting, onHide, onGone }: DockProps) {
   const { buttonRef, spot, dragging, endsDrag, dragHandlers } = useDraggableSpot('cv.agentDockSpot', HEADER_HEIGHT);
   const rootRef = useRef<HTMLDivElement>(null);
   const clicksRef = useRef<number[]>([]);
@@ -192,7 +198,7 @@ function Dock({ rows, onOpen, here, quiet, needsModel, onAsk }: DockProps) {
     else if (note?.kind === 'list' && rows.length === 0) setNote(null);
   }
 
-  const { shown, leaving } = useLinger(note ?? (quiet ? null : AMBIENT[action] ?? null));
+  const { shown, leaving } = useLinger(note ?? (quiet || parting ? null : AMBIENT[action] ?? null));
 
   useEffect(() => {
     if (!open) return;
@@ -213,8 +219,30 @@ function Dock({ rows, onOpen, here, quiet, needsModel, onAsk }: DockProps) {
     };
   }, [buttonRef, open]);
 
+  const saysBye = note?.kind === 'bye';
+  // Not the bubble's own timer: the pointer is still over it after the click on Hide, which would hold it open.
+  useEffect(() => {
+    if (!saysBye) return;
+    const timer = setTimeout(() => setNote(null), GOODBYE_MS);
+    return () => clearTimeout(timer);
+  }, [saysBye]);
+
+  const goneRef = useRef(onGone);
+  useEffect(() => { goneRef.current = onGone; });
+  const exits = parting && !note;
+  useEffect(() => {
+    if (!exits) return;
+    const timer = setTimeout(() => goneRef.current(), LEAVE_MS);
+    return () => clearTimeout(timer);
+  }, [exits]);
+
+  const hide = () => {
+    setNote({ kind: 'bye' });
+    onHide();
+  };
+
   const click = (event: React.MouseEvent) => {
-    if (endsDrag()) return;
+    if (endsDrag() || parting) return;
     // On a touch screen focus would bring up the keyboard.
     const byMouse = (event.nativeEvent as PointerEvent).pointerType === 'mouse';
     setPokes((count) => count + 1);
@@ -257,6 +285,8 @@ function Dock({ rows, onOpen, here, quiet, needsModel, onAsk }: DockProps) {
         return <VegaBubble key="dream" {...common} look="dream" title="z z z" />;
       case 'tickle':
         return <VegaBubble key="tickle" {...common} look="talk" fadeMs={TICKLE_FADE_MS} title="Hey! That tickles." />;
+      case 'bye':
+        return <VegaBubble key="bye" {...common} look="talk" title={GOODBYE} />;
       case 'landed':
         return <VegaBubble key="landed" {...common} look="talk" fadeMs={NEWS_FADE_MS} title="I'll be right here if you need a hand." />;
       case 'news': {
@@ -278,13 +308,16 @@ function Dock({ rows, onOpen, here, quiet, needsModel, onAsk }: DockProps) {
       case 'setup':
         return (
           <VegaBubble key="setup" {...common} look="talk" label={AGENT_NAME} fadeMs={ASK_FADE_MS} title="I need an AI model first.">
-            <button
-              type="button"
-              onClick={() => { close(); setSettingsOpen(true); }}
-              className="mt-2 self-start rounded-full bg-accent px-3.5 py-1.5 font-semibold text-accent-fg hover:opacity-90"
-            >
-              Set one up
-            </button>
+            <div className="mt-2 flex shrink-0 items-center gap-2">
+              <button
+                type="button"
+                onClick={() => { close(); setSettingsOpen(true); }}
+                className="rounded-full bg-accent px-3.5 py-1.5 font-semibold text-accent-fg hover:opacity-90"
+              >
+                Set one up
+              </button>
+              <HideVega onHide={hide} className="-mr-1 ml-auto" />
+            </div>
           </VegaBubble>
         );
       case 'ask':
@@ -304,6 +337,7 @@ function Dock({ rows, onOpen, here, quiet, needsModel, onAsk }: DockProps) {
               onTarget={here ? undefined : setPicked}
               focusOnOpen={current.focus}
               onSend={() => void send()}
+              onHide={hide}
             />
           </VegaBubble>
         );
@@ -351,7 +385,10 @@ function Dock({ rows, onOpen, here, quiet, needsModel, onAsk }: DockProps) {
             dragging ? 'cursor-grabbing' : 'cursor-pointer'
           }`}
         >
-          <Vega action={action} />
+          {/* Not on the button, whose own transition in index.css would win. */}
+          <span className={`block size-full transition duration-500 ease-in ${exits ? 'opacity-0 motion-safe:scale-0' : ''}`}>
+            <Vega action={saysBye ? 'wave' : action} />
+          </span>
           {rows.length > 0 ? (
             <span
               aria-hidden="true"
@@ -362,7 +399,7 @@ function Dock({ rows, onOpen, here, quiet, needsModel, onAsk }: DockProps) {
           ) : null}
         </button>
         {shown && bubble(shown)}
-        <span role="status" className="sr-only">{summary}</span>
+        <span role="status" className="sr-only">{saysBye ? GOODBYE : summary}</span>
       </div>
       <ConfirmDialog
         open={discarding !== null}
@@ -389,6 +426,8 @@ export function AgentDock(): React.ReactElement | null {
   const openItem = useOpenVaultItem();
   const askForNewCard = useAskForNewCard();
   const shown = useMascotShown();
+  const [farewell, setFarewell] = useState(false);
+  const parting = farewell && !shown;
 
   const agentRows = useAgentRows();
   const personaIds = agentRows.filter((row) => row.ownerType === 'persona').map((row) => row.ownerId);
@@ -422,7 +461,7 @@ export function AgentDock(): React.ReactElement | null {
   };
 
   // Leaving the studio would throw away a character that is not saved yet.
-  if (pathname === '/ai-create' || (!shown && rows.every((row) => row.viewed))) return null;
+  if (pathname === '/ai-create' || (!shown && !parting && rows.every((row) => row.viewed))) return null;
 
   const chatCharacterId = matchPath('/chat/:characterId/*', pathname)?.params.characterId;
   const chatCharacter = characterListItems.find(({ id }) => id === chatCharacterId);
@@ -441,6 +480,12 @@ export function AgentDock(): React.ReactElement | null {
       onAsk={(target, message) => (target
         ? openItem(target.type, target.id, { showAgent: true, message, onMissing: () => sayItemDeleted(target.type) })
         : askForNewCard(message))}
+      parting={parting}
+      onHide={() => {
+        setFarewell(true);
+        setMascotShown(false);
+      }}
+      onGone={() => setFarewell(false)}
     />
   );
 }
