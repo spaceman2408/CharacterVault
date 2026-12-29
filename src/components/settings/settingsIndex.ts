@@ -275,7 +275,7 @@ export const SETTINGS_INDEX: SettingEntry[] = [
       keywords: 'agent sessions pet corner button hide',
     },
   ]),
-  ...group('agent', 'agent-persona', 'Personas', [
+  ...group('agent', 'agent-persona', 'Writing personas', [
     { id: 'persona-length', label: 'Preferred description length', keywords: 'persona agent compact balanced detailed custom tokens' },
     { id: 'persona-writing', label: 'Writing skill', keywords: 'persona agent instructions' },
   ]),

@@ -102,7 +102,7 @@ export const SETTINGS_TABS: SettingsTabModule[] = [
       { id: 'agent-model', label: 'Model' },
       { id: 'agent-edits', label: 'Edits' },
       { id: 'agent-mascot', label: 'Mascot' },
-      { id: 'agent-persona', label: 'Personas' },
+      { id: 'agent-persona', label: 'Writing personas' },
       { id: 'agent-skills', label: 'Skills' },
       { id: 'agent-glossary', label: 'Tools glossary' },
     ],

@@ -36,6 +36,8 @@ Changes to a persona are saved only when you click **Save changes**. If you clos
 
 Click the robot icon at the top of the editor and describe who you want to play, or start from one of your characters. You review the changes before they reach the editor, and nothing is saved until you save the persona. See [Vega → On a persona](/features/ai-agent#on-a-persona).
 
+**Settings → Vega → Writing personas** sets how long Vega makes the description and which writing skill it follows.
+
 ## Choose who you play
 
 ### Your default

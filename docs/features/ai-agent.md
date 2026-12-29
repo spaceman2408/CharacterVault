@@ -80,7 +80,7 @@ Same lorebook entry and settings tools as above, for the vault book you have ope
 
 Name, title, and description, plus the portrait when you become a character. It always shows you a review first, and nothing reaches the vault until you save in the editor.
 
-**Settings → Vega → Personas** sets a preferred description length and a writing skill to use in every persona request.
+**Settings → Vega → Writing personas** sets a preferred description length and a writing skill to use in every persona request.
 
 ### Character names {#character-names}
 
