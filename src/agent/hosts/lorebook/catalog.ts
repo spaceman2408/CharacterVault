@@ -1,5 +1,5 @@
 import type { CharacterBook, LorebookEntry } from '../../../db/characterTypes';
-import { entryName } from './entryName';
+import { entryName } from '../../../utils/lorebookEntryName';
 import { formatBookSettings, formatEntryFlagSuffix } from './flags';
 
 function entryLabel(entry: LorebookEntry): string {

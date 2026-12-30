@@ -1,6 +1,7 @@
 import React from 'react';
 import { Copy, Eye, EyeOff, Trash2 } from 'lucide-react';
 import type { LorebookEntryListItemProps } from './types';
+import { entryName } from '../../../utils/lorebookEntryName';
 
 function LorebookEntryListItem({
   entry,
@@ -28,7 +29,7 @@ function LorebookEntryListItem({
     onToggleContext(entry.id);
   };
 
-  const label = (entry.comment || entry.name || '').trim();
+  const label = entryName(entry);
   const highlighted = selectMode ? isChecked : isSelected;
 
   return (

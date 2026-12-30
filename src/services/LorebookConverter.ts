@@ -585,7 +585,7 @@ export function convertToSTEntry(entry: LorebookEntry, displayIndex: number): ST
     uid: entry.id,
     key: entry.keys || [],
     keysecondary: entry.secondary_keys || [],
-    comment: entry.comment || '',
+    comment: entry.comment || entry.name || '',
     content: entry.content || '',
     constant: entry.constant ?? false,
     selective: entry.selective ?? false,

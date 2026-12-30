@@ -68,6 +68,7 @@ import { lorebookSnapshotService } from '../../services/LorebookSnapshotService'
 import { showEphemeralToast } from '../../utils/ephemeralToast';
 import { LorebookCover } from '../vault/LorebookCover';
 import { AGENT_NAME } from '../../utils/agentName';
+import { entryName } from '../../utils/lorebookEntryName';
 
 const LINKED_CHARACTER_SYNC_MS = 400;
 
@@ -254,7 +255,7 @@ export function LorebookWorkspace(): React.ReactElement {
     for (const entry of book.entries || []) {
       if (entry.extensions?.context_enabled === false) continue;
       if (!entry.enabled) continue;
-      const title = entry.comment || entry.name || `Entry ${entry.id}`;
+      const title = entryName(entry) || `Entry ${entry.id}`;
       const keys = entry.keys?.length ? `Keys: ${entry.keys.join(', ')}\n` : '';
       const secondary =
         entry.selective && entry.secondary_keys?.length

@@ -18,6 +18,7 @@ import { registerLorebookDraftFlush } from './draftFlush';
 import { registerPageHideFlush } from '../../../utils/pageHideFlush';
 import { ToggleChip } from './ToggleChip';
 import { EntryOptionsPanel } from './EntryOptionsPanel';
+import { entryName } from '../../../utils/lorebookEntryName';
 
 export function LorebookEntryDetail({
   entry,
@@ -381,7 +382,7 @@ export function LorebookEntryDetail({
         {isOptionsOpen && (
           <EntryOptionsPanel
             entry={draftEntry}
-            entryTitle={draftEntry.comment || draftEntry.name || `Entry #${draftEntry.id}`}
+            entryTitle={entryName(draftEntry) || `Entry #${draftEntry.id}`}
             secondaryKeysInput={secondaryKeysInput}
             onSecondaryKeysInputChange={setSecondaryKeysInput}
             onSecondaryKeysBlur={handleSecondaryKeysBlur}

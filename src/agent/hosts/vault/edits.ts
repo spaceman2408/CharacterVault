@@ -2,7 +2,7 @@ import type { ActionResult, ParsedAction } from '../../core/types';
 import type { CharacterReviewPayload, LorebookReviewPayload } from '../../review/types';
 import { fieldLabel, parseGreetingIndex } from '../character/fields';
 import { addGreeting, deleteGreeting, replaceInField, replaceInGreeting, updateField, updateGreeting } from '../character/tools';
-import { entryName } from '../lorebook/entryName';
+import { entryName } from '../../../utils/lorebookEntryName';
 import {
   addEntry, deleteEntry, findEntryById, replaceInEntry, updateBookSettings, updateEntry,
 } from '../lorebook/tools';

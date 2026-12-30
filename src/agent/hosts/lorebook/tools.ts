@@ -12,7 +12,7 @@ import {
 } from '../search';
 import { formatBookAudit } from './audit';
 import { formatEntryCatalog } from './catalog';
-import { entryName } from './entryName';
+import { entryName } from '../../../utils/lorebookEntryName';
 import { formatKeyTest } from './keyTest';
 import { entryLabel, formatRecursionMap, neverActivatesReason } from './recursion';
 import {
@@ -258,7 +258,9 @@ function applyUpdateEntry(book: CharacterBook, action: ParsedAction): UpdateEntr
   }
 
   const content = hasContent ? action.body.trim() : existing.content;
-  const name = hasName ? (action.headers.name ?? '').trim() : existing.name;
+  const comment = hasName ? (action.headers.name ?? '').trim() : existing.comment;
+  // With no title, the notes were standing in as the name, so a rename replaces them.
+  const name = hasName && !existing.comment?.trim() ? '' : existing.name;
   const keys = hasKeys ? parseCommaList(action.headers.keys) : existing.keys;
   const constant = constantFlag.value;
 
@@ -269,8 +271,9 @@ function applyUpdateEntry(book: CharacterBook, action: ParsedAction): UpdateEntr
     return updateEntryError(book, 'error: non-constant entries need at least one key');
   }
 
-  const displayName = entryName({ name, comment: existing.comment, keys });
-  const collision = findEntryByName(entries, displayName);
+  const displayName = entryName({ name, comment, keys });
+  const renamed = displayName !== entryName(existing);
+  const collision = renamed ? findEntryByName(entries, displayName) : undefined;
   if (collision && collision.id !== existing.id) {
     return updateEntryError(
       book,
@@ -280,6 +283,7 @@ function applyUpdateEntry(book: CharacterBook, action: ParsedAction): UpdateEntr
 
   let nextEntry: LorebookEntry = {
     ...existing,
+    comment,
     name,
     keys,
     content,
@@ -296,6 +300,7 @@ function applyUpdateEntry(book: CharacterBook, action: ParsedAction): UpdateEntr
 
   const unchanged =
     nextEntry.content === existing.content &&
+    nextEntry.comment === existing.comment &&
     nextEntry.name === existing.name &&
     sameList(nextEntry.keys, existing.keys) &&
     Boolean(nextEntry.constant) === Boolean(existing.constant) &&
@@ -491,7 +496,7 @@ function applyAddEntry(
 
     let nextEntry: LorebookEntry = {
       ...existing,
-      name: name || existing.name,
+      comment: name || existing.comment,
       keys: keys.length > 0 ? keys : existing.keys,
       content,
     };
@@ -511,7 +516,7 @@ function applyAddEntry(
   }
 
   const entry = applyEntryFlagPatch(createBlankLorebookEntry(nextAvailableEntryId(entries, reservedIds)), flags.patch);
-  entry.name = name;
+  entry.comment = name;
   entry.keys = keys;
   entry.content = content;
   if (constant) entry.constant = true;

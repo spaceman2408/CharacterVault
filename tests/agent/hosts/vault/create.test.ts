@@ -52,7 +52,7 @@ describe('create_item', () => {
         name: 'Maren', description: 'A shipwright.', first_mes: 'You are late.', tags: ['sister', 'harbor'], creator_notes: 'Hi',
         alternate_greetings: ['Ahoy, you.', 'Rain,\nagain.'],
       },
-      book: { entries: [{ name: 'Yard', keys: ['yard', 'dock'] }, { name: 'Fire', keys: ['fire', 'burn'], content: 'Long ago, {{char}} ran.' }] },
+      book: { entries: [{ comment: 'Yard', keys: ['yard', 'dock'] }, { comment: 'Fire', keys: ['fire', 'burn'], content: 'Long ago, {{char}} ran.' }] },
     });
   });
 
@@ -72,7 +72,7 @@ describe('create_item', () => {
     const { made, create } = setup();
     const text = JSON.stringify([entry('A', 'a, b', 'One, two.')]);
     await create({ type: 'lorebook', name: 'Coast', entries: text.split(',').map((part) => part.trim()) });
-    expect(made[0]).toMatchObject({ book: { entries: [{ name: 'A', keys: ['a', 'b'], content: 'One, two.' }] } });
+    expect(made[0]).toMatchObject({ book: { entries: [{ comment: 'A', keys: ['a', 'b'], content: 'One, two.' }] } });
   });
 
   it('makes a lorebook and a persona', async () => {

@@ -48,6 +48,12 @@ describe('LorebookConverter', () => {
     expect(entry.extensions._st_position).toBe(4);
   });
 
+  it('exports the notes as the SillyTavern title when an entry has no title', () => {
+    const entry: LorebookEntry = { id: 1, keys: ['dock'], content: 'Salt.', extensions: {}, enabled: true, name: 'Harbor' };
+    expect(convertToSTEntry(entry, 0).comment).toBe('Harbor');
+    expect(convertToSTEntry({ ...entry, comment: 'Docks' }, 0).comment).toBe('Docks');
+  });
+
   it('round-trips curated activation fields through ST export', () => {
     const original: LorebookEntry = {
       id: 7,

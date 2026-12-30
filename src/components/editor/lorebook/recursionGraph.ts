@@ -5,6 +5,7 @@
  */
 
 import type { LorebookEntry } from '../../../db/characterTypes';
+import { entryName } from '../../../utils/lorebookEntryName';
 
 export type RecursionEdge = {
   fromId: number;
@@ -389,8 +390,7 @@ export function applyEntryFlagPatch(
 export const applyEntryPatch = applyEntryFlagPatch;
 
 export function entryDisplayName(entry: LorebookEntry): string {
-  const label = (entry.comment || entry.name || '').trim();
-  return label || `Entry #${entry.id}`;
+  return entryName(entry) || `Entry #${entry.id}`;
 }
 
 /** Prefer list mode when the book is large enough that a free layout is noisy. */

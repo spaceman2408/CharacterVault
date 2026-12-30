@@ -1,5 +1,6 @@
 import type { CharacterBook, LorebookEntry } from '../../../db/characterTypes';
 import { getEntryOrder } from '../../LorebookConverter';
+import { entryName } from '../../../utils/lorebookEntryName';
 
 /** SillyTavern's numeric world_info_position. */
 export const WI_POSITION = {
@@ -125,7 +126,7 @@ export function toWorldInfoEntry(source: WorldInfoBookSource, entry: LorebookEnt
 
   return {
     key: `${source.sourceId}:${entry.id}`,
-    label: entry.comment?.trim() || entry.name?.trim() || entry.keys?.[0] || `Entry ${entry.id}`,
+    label: entryName(entry) || `Entry ${entry.id}`,
     raw: entry,
     keys: cleanList(entry.keys),
     secondaryKeys: cleanList(entry.secondary_keys),
