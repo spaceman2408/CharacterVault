@@ -230,6 +230,8 @@ export interface Character {
   updatedAt: Timestamp;
   lastOpenedAt?: Timestamp;
   favorite?: boolean;
+  /** Tells same-named cards apart in the vault. Never exported or sent to a chat model. */
+  vaultLabel?: string;
 }
 
 export type SnapshotSource = 'open' | 'auto' | 'manual' | 'rollback' | 'replace';
@@ -509,6 +511,7 @@ export interface CreateCharacterInput {
 
 export interface UpdateCharacterInput {
   name?: string;
+  vaultLabel?: string;
   imageData?: string;
   thumbnailData?: string;
   data?: Partial<Character['data']>;
@@ -518,6 +521,7 @@ export interface UpdateCharacterInput {
 export interface CharacterListItem {
   id: UUID;
   name: string;
+  vaultLabel?: string;
   thumbnailData: string;
   lastOpenedAt?: Timestamp;
   favorite?: boolean;

@@ -33,6 +33,7 @@ import { isImeComposing } from '../../utils/imeComposing';
 import { formatBytes, measureCreatorNotes } from '../../utils/creatorNotesSize';
 import { json } from '@codemirror/lang-json';
 import type { Extension } from '@codemirror/state';
+import { VAULT_LABEL_MAX } from '../../utils/vaultLabel';
 
 const CREATOR_NOTES_TOOLBAR_ACTIONS: ToolbarActionConfig[] = [
   ...defaultToolbarActions,
@@ -58,9 +59,37 @@ interface MinimalSectionHeaderProps {
   description?: string;
 }
 
+const shortFieldClass =
+  'w-full rounded-xl border px-4 py-3 text-base outline-none transition-all focus:ring-2 border-border bg-surface text-fg placeholder:text-fg-subtle focus:border-border-strong focus:ring-accent/20';
+
 interface NameFieldEditorProps extends MinimalSectionHeaderProps {
   value: string;
+  children?: React.ReactNode;
   onChange: (value: string) => void;
+}
+
+function VaultLabelField({ initial, onChange }: { initial: string; onChange: (value: string) => void }): React.ReactElement {
+  const [draft, setDraft] = React.useState(initial);
+  return (
+    <div className="mt-6">
+      <label htmlFor="vault-label" className="block text-sm font-medium text-fg">Vault label</label>
+      <p id="vault-label-hint" className="mb-2 text-sm text-fg-muted">Only in CharacterVault. Never exported.</p>
+      <input
+        id="vault-label"
+        type="text"
+        value={draft}
+        maxLength={VAULT_LABEL_MAX}
+        onChange={(event) => {
+          setDraft(event.target.value);
+          onChange(event.target.value);
+        }}
+        aria-describedby="vault-label-hint"
+        autoComplete="off"
+        className={shortFieldClass}
+        placeholder="Main, Shy version…"
+      />
+    </div>
+  );
 }
 
 interface TagsFieldEditorProps extends MinimalSectionHeaderProps {
@@ -83,7 +112,7 @@ function MinimalSectionHeader({ label, description }: MinimalSectionHeaderProps)
   );
 }
 
-function NameFieldEditor({ value, onChange, label, description }: NameFieldEditorProps): React.ReactElement {
+function NameFieldEditor({ value, onChange, label, description, children }: NameFieldEditorProps): React.ReactElement {
   const [draftName, setDraftName] = React.useState(value);
 
   React.useEffect(() => {
@@ -103,9 +132,10 @@ function NameFieldEditor({ value, onChange, label, description }: NameFieldEdito
         type="text"
         value={draftName}
         onChange={handleChange}
-        className="w-full rounded-xl border px-4 py-3 text-base outline-none transition-all focus:ring-2 border-border bg-surface text-fg placeholder:text-fg-subtle focus:border-border-strong focus:ring-accent/20"
+        className={shortFieldClass}
         placeholder="Character name"
       />
+      {children}
     </div>
   );
 }
@@ -494,7 +524,13 @@ export function SectionEditor({ section, focusEntry, focusGreeting, restoreEntry
         onChange={(value) => void updateSpecField('name', value)}
         label={sectionMeta?.label}
         description={sectionMeta?.description}
-      />
+      >
+        <VaultLabelField
+          key={currentCharacter.id}
+          initial={currentCharacter.vaultLabel ?? ''}
+          onChange={(vaultLabel) => void updateCharacter({ vaultLabel })}
+        />
+      </NameFieldEditor>
     );
   }
 

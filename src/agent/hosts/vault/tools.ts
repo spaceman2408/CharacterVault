@@ -8,6 +8,7 @@ import { createItem, MAX_CREATES_PER_RUN } from './create';
 import { flat, fold, itemName, sameName } from './names';
 import { createVaultEdits, type VaultEdits } from './edits';
 import { CREATE_ITEM_TOOL, DELETE_ITEM_TOOL, FIND_ITEMS_TOOL, READ_ITEM_TOOL, UPDATE_ITEM_TOOL } from './schemas';
+import { labeledName } from '../../../utils/vaultLabel';
 import { VAULT_ITEM_TYPES, type VaultItem, type VaultRow, type VaultSource } from './source';
 
 export const FIND_PAGE_SIZE = 25;
@@ -27,7 +28,8 @@ function formatRow(row: VaultRow, openId: string | undefined): string {
     ? `${row.tokens} tokens`
     : `${row.entryCount} ${row.entryCount === 1 ? 'entry' : 'entries'}, ${row.tokens} tokens`;
   return [
-    `${row.type} “${itemName(row)}”${row.id === openId ? ' (open now)' : ''}`,
+    `${row.type} “${itemName({ name: row.name })}”${row.id === openId ? ' (open now)' : ''}`,
+    row.vaultLabel ? `label “${flat(row.vaultLabel)}”` : '',
     `id ${row.id}`,
     size,
     row.tags.length > 0 ? `tags: ${flat(row.tags.slice(0, TAGS_MAX).join(', '), SNIPPET_MAX)}` : '',
@@ -42,11 +44,11 @@ export async function findItems(source: VaultSource, action: ParsedAction, openI
     return { ok: false, toolName: FIND_ITEMS_TOOL, message: `error: unknown type "${flat(type, 40)}" (${VAULT_ITEM_TYPES.join(', ')})` };
   }
   const words = fold(query).split(/\s+/).filter(Boolean);
-  const inName = (row: VaultRow) => words.every((word) => fold(row.name).includes(word));
+  const inName = (row: VaultRow) => words.every((word) => fold(labeledName(row)).includes(word));
   const rows = (await source.list())
     .filter((row) => !type || type === 'all' || row.type === type)
     .filter((row) => {
-      const text = fold([row.name, ...row.tags, row.description].join(' '));
+      const text = fold([labeledName(row), ...row.tags, row.description].join(' '));
       return words.every((word) => text.includes(word));
     })
     .sort((a, b) => Number(inName(b)) - Number(inName(a)) || b.usedAt.localeCompare(a.usedAt));
@@ -149,7 +151,7 @@ async function resolveItem(source: VaultSource, raw: string, open: VaultItem | u
   if (open && id === open.id) return open;
   const item = await source.read(id);
   if (item) return item;
-  const named = (await source.list()).filter((row) => sameName(row.name, id));
+  const named = (await source.list()).filter((row) => sameName(row.name, id) || sameName(labeledName(row), id));
   if (named.length > 1) {
     return `error: several items have that name\nPick one by id:\n${named.slice(0, FIND_PAGE_SIZE).map((row) => formatRow(row, open?.id)).join('\n')}`;
   }

@@ -12,6 +12,7 @@ import { VaultBulkBar } from './VaultBulkBar';
 import { VaultTagFilter } from './VaultTagFilter';
 import { BulkTagsDialog } from './BulkTagsDialog';
 import { applyTagEdits, collectLibraryTags, sameTags, type VaultLibraryItem } from './vaultLibrary';
+import { labeledName } from '../../utils/vaultLabel';
 
 export interface VaultItemActions {
   open: (id: string) => void;
@@ -173,6 +174,8 @@ export function VaultLibraryView<T extends VaultLibraryItem>({
   };
 
   const lastActive = library.lastActive;
+  const shownName = (target: { id: string; name: string } | null) =>
+    target ? labeledName(items.find((item) => item.id === target.id) ?? target) : '';
 
   return (
     <>
@@ -187,7 +190,7 @@ export function VaultLibraryView<T extends VaultLibraryItem>({
         onSortChange={library.handleSortChange}
         lastActive={
           lastActive
-            ? { id: lastActive.id, name: lastActive.name, avatar: renderAvatar(lastActive) }
+            ? { id: lastActive.id, name: labeledName(lastActive), avatar: renderAvatar(lastActive) }
             : undefined
         }
         onContinue={actions.open}
@@ -280,7 +283,7 @@ export function VaultLibraryView<T extends VaultLibraryItem>({
 
       <ConfirmDialog
         open={deleteTarget !== null}
-        title={`Delete “${deleteTarget?.name ?? ''}”?`}
+        title={`Delete “${shownName(deleteTarget)}”?`}
         message={deleteText}
         warning={agentNote.warning}
         confirmLabel={deleteLabel}
@@ -297,7 +300,7 @@ export function VaultLibraryView<T extends VaultLibraryItem>({
       <ConfirmDialog
         open={copyTarget !== null}
         title={`Copy ${capitalize(noun[0])}?`}
-        message={`Create a copy of “${copyTarget?.name ?? ''}”?`}
+        message={`Create a copy of “${shownName(copyTarget)}”?`}
         confirmLabel="Copy"
         onConfirm={() =>
           void runConfirm(copyTarget, `Failed to copy ${noun[0]}`, async (target) => {

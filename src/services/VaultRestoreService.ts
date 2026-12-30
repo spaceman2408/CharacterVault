@@ -24,6 +24,7 @@ import { isDefaultAgentSkills } from './agentSkills';
 import { characterDb } from '../db/CharacterDatabase';
 import type { CharacterBook, VaultChat, VaultChatNode, VaultLorebook } from '../db/characterTypes';
 import { notifyFavoritesChanged, setFavoriteTags } from '../pages/ai-creation-studio/tags/tagData';
+import { VAULT_LABEL_MAX } from '../utils/vaultLabel';
 
 export interface RestorePreview {
   mode: 'full' | 'legacy';
@@ -99,6 +100,15 @@ function parseLorebookTags(input: unknown): Record<string, string[]> {
   return tagsByPath;
 }
 
+function parseVaultLabels(input: unknown): Record<string, string> {
+  if (typeof input !== 'object' || input === null || Array.isArray(input)) return {};
+  const labelByPath: Record<string, string> = {};
+  for (const [path, label] of Object.entries(input)) {
+    if (typeof label === 'string' && label.trim()) labelByPath[cleanZipPath(path)] = label.trim().slice(0, VAULT_LABEL_MAX);
+  }
+  return labelByPath;
+}
+
 function parseCustomContext(input: unknown): Record<string, BackupCustomContext> {
   if (typeof input !== 'object' || input === null || Array.isArray(input)) return {};
   const contextByPath: Record<string, BackupCustomContext> = {};
@@ -136,6 +146,7 @@ function parseManifest(input: unknown): FullBackupManifest {
     ...(Array.isArray(raw.favorites)
       ? { favorites: raw.favorites.filter((path): path is string => typeof path === 'string').map(cleanZipPath) }
       : {}),
+    ...(raw.vaultLabels !== undefined ? { vaultLabels: parseVaultLabels(raw.vaultLabels) } : {}),
     ...(Array.isArray(raw.links) ? { links: parseLinks(raw.links) } : {}),
     ...(raw.lorebookTags !== undefined ? { lorebookTags: parseLorebookTags(raw.lorebookTags) } : {}),
     ...(raw.customContext !== undefined ? { customContext: parseCustomContext(raw.customContext) } : {}),
@@ -303,6 +314,10 @@ export class VaultRestoreService {
           if (result.character) restoredCharacterIds.set(path, result.character.id);
           if (result.character && favorites.has(path)) {
             await characterDb.setFavorite(result.character.id, true).catch(() => undefined);
+          }
+          const vaultLabel = preview.manifest?.vaultLabels?.[path];
+          if (result.character && vaultLabel) {
+            await characterDb.updateCharacter(result.character.id, { vaultLabel }).catch(() => undefined);
           }
         } else {
           charactersFailed += 1;

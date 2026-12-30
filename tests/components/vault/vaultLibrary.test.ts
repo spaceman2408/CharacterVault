@@ -32,6 +32,12 @@ describe('filterVaultItems', () => {
     expect(filterVaultItems(items, 'BR', matchesNameOrTags).map((i) => i.id)).toEqual(['Bram']);
   });
 
+  it('finds same-named items by their vault label', () => {
+    const fayes = [item('1', { name: 'Faye', vaultLabel: 'Main' }), item('2', { name: 'Faye', vaultLabel: 'Shy version' })];
+    expect(filterVaultItems(fayes, 'shy', matchesNameOrTags).map((i) => i.id)).toEqual(['2']);
+    expect(filterVaultItems(fayes, 'faye', matchesNameOrTags)).toHaveLength(2);
+  });
+
   it('passes the lowered query to a custom matcher', () => {
     const seen: string[] = [];
     filterVaultItems(items, 'XyZ', (_i, q) => {

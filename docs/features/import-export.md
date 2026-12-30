@@ -44,7 +44,7 @@ From the library header, click **Backup** to download a ZIP of the whole vault:
 | `lorebooks/` | Standalone vault lorebooks as SillyTavern-oriented JSON |
 | `settings.json` | App settings, and your [personas](/features/personas) with their portraits |
 | `chats.json` | Roleplay chats with their branches and swipes. Only with **Include chats**. |
-| `manifest.json` | Backup kind, date, counts, whether API keys were included, favorites, lorebook links and tags, and [custom context](/features/ai-context#custom-context) notes |
+| `manifest.json` | Backup kind, date, counts, whether API keys were included, favorites, vault labels, lorebook links and tags, and [custom context](/features/ai-context#custom-context) notes |
 
 **Include API keys** is off by default. Turn it on only when you are moving your own setup between browsers. Anyone with that file can spend your AI quota.
 

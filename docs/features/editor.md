@@ -291,6 +291,7 @@ Each section tab shows a title, description, and the editor. Some sections have 
 Some short fields use simpler editors instead of the full writing toolbar:
 
 - **Name** — Type the character name directly.
+- **Vault label** — Under Name. A short note such as "Main" or "Shy version" that tells characters with the same name apart. It shows under the name in your library, search finds it, and Vega sees it. [Vault backups](/features/import-export#vault-backup) keep it. It's never in exported cards, sent to SillyTavern, or sent to the AI in a chat.
 - **Creator** — Type the creator name directly.
 - **Tags** — Add tags with **Enter**, commas, or paste. Remove a tag with its **x** button.
 

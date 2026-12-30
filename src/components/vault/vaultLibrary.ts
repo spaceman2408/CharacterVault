@@ -1,8 +1,10 @@
+import { labeledName } from '../../utils/vaultLabel';
 import type { VaultSortMode } from './types';
 
 export interface VaultLibraryItem {
   id: string;
   name: string;
+  vaultLabel?: string;
   tags?: string[];
   favorite?: boolean;
   updatedAt: string;
@@ -11,7 +13,7 @@ export interface VaultLibraryItem {
 }
 
 export function matchesNameOrTags(item: VaultLibraryItem, query: string): boolean {
-  if (item.name.toLowerCase().includes(query)) return true;
+  if (labeledName(item).toLowerCase().includes(query)) return true;
   return (item.tags ?? []).some((tag) => tag.toLowerCase().includes(query));
 }
 

@@ -595,6 +595,7 @@ function ChatView({ characterId, chatId }: { characterId: string; chatId: string
           <ChatPageHeader
             characterId={characterId}
             title={character?.name ?? ''}
+            vaultLabel={character?.vaultLabel?.trim()}
             chatId={chatId}
             chatTitle={session.chat?.title}
             branchTitle={currentBranch?.parent ? branchTitle(currentBranch, names) : undefined}

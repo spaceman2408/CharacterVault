@@ -5,6 +5,7 @@ import { useCharacterContext, useLorebookContext } from '../../context';
 import type { ChatOwnerType } from '../../db/characterTypes';
 import { readPersonaVault } from '../../services/chat/personaVault';
 import { AGENT_NAME } from '../../utils/agentName';
+import { labeledName } from '../../utils/vaultLabel';
 
 export interface AskTarget {
   type: ChatOwnerType;
@@ -29,7 +30,7 @@ function TargetPicker({ onPick }: { onPick: (target: AskTarget | null) => void }
   const [query, setQuery] = useState('');
   const wanted = query.trim().toLowerCase();
   const items: AskTarget[] = [
-    ...characterListItems.map(({ id, name }) => ({ type: 'character' as const, id, name })),
+    ...characterListItems.map((item) => ({ type: 'character' as const, id: item.id, name: labeledName(item) })),
     ...lorebookListItems.map(({ id, name }) => ({ type: 'lorebook' as const, id, name })),
     ...(personas ?? []).map(({ id, name }) => ({ type: 'persona' as const, id, name: name.trim() || 'User' })),
   ].filter(({ name }) => name.toLowerCase().includes(wanted)).slice(0, MAX_MATCHES);

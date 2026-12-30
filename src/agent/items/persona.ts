@@ -6,6 +6,7 @@ import { skillMentions } from '../ui/mentions';
 import { PERSONA_LOOKUP_TOOLS } from '../ui/notices';
 import type { AgentItem } from './types';
 import { AGENT_NAME } from '../../utils/agentName';
+import { labeledName } from '../../utils/vaultLabel';
 
 interface SourceCharacter {
   id: string;
@@ -47,7 +48,7 @@ export function personaItem(options: PersonaItemOptions): AgentItem<PersonaRevie
     suggestions,
     mentions: (skills) => [
       ...skillMentions(skills),
-      ...characters.map((item) => ({ label: item.name, detail: 'Character' })),
+      ...characters.map((item) => ({ label: labeledName(item), detail: 'Character' })),
       ...library.map((item) => ({ label: item.name, detail: 'Persona' })),
     ],
     entries: [],

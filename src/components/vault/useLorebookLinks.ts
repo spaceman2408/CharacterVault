@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import type { CharacterListItem, LorebookListItem } from '../../db/characterTypes';
 import { lorebookAttachmentService } from '../../services/LorebookAttachmentService';
+import { labeledName } from '../../utils/vaultLabel';
 import { matchesNameOrTags } from './vaultLibrary';
 
 export function useLorebookLinks(
@@ -42,7 +43,7 @@ export function useLorebookLinks(
     (item: LorebookListItem, query: string) =>
       matchesNameOrTags(item, query) ||
       (item.description || '').toLowerCase().includes(query) ||
-      Boolean(linkedByBook.get(item.id)?.some((character) => character.name.toLowerCase().includes(query))),
+      Boolean(linkedByBook.get(item.id)?.some((character) => labeledName(character).toLowerCase().includes(query))),
     [linkedByBook],
   );
 

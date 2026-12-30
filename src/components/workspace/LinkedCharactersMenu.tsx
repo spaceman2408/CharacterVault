@@ -233,8 +233,9 @@ export function LinkedCharactersMenu({
                           <PortraitCover id={character.id} kind="character" small />
                         )}
                       </div>
-                      <span className="min-w-0 flex-1 truncate text-sm font-medium text-fg">
-                        {character.name || 'Untitled'}
+                      <span className="min-w-0 flex-1">
+                        <span className="block truncate text-sm font-medium text-fg">{character.name || 'Untitled'}</span>
+                        {character.vaultLabel && <span className="block truncate text-xs text-fg-muted">{character.vaultLabel}</span>}
                       </span>
                       {isOpening ? (
                         <Loader2 className="h-3.5 w-3.5 shrink-0 animate-spin text-fg-muted" />

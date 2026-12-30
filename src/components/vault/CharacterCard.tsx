@@ -263,9 +263,14 @@ export function CharacterCard({
 
       {/* Mobile: image + name only. Desktop: full metadata (tags, activity, tokens). */}
       <div className={cardBodyClass}>
-        <h3 className={cardNameClass}>
-          {character.name}
-        </h3>
+        <div>
+          <h3 className={cardNameClass}>
+            {character.name}
+          </h3>
+          {character.vaultLabel && (
+            <p className="truncate text-xs text-fg-muted" title={character.vaultLabel}>{character.vaultLabel}</p>
+          )}
+        </div>
 
         <div className={`${cardMetaClass} ${isSelecting ? 'pointer-events-none' : ''}`}>
           {tags.length > 0 ? (

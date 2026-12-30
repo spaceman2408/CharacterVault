@@ -17,6 +17,7 @@ import { usePersonaVault } from '../hooks/usePersonaVault';
 import { useTavernLorebooks } from '../hooks/useTavernLorebooks';
 import { connectCompanion, fastTransfers, MIN_COMPANION_VERSION, parseInvitation, useCompanion, useCompanionOutdated, type CompanionInvitation, type Connection } from '../services/companion/connection';
 import { pairingCode } from '../services/companion/room';
+import { labeledName } from '../utils/vaultLabel';
 
 function PersonasSection() {
   const vault = usePersonaVault(false);
@@ -72,7 +73,7 @@ function CardTransfers({ connection }: { connection: Connection }) {
   const [query, setQuery] = useState('');
   const [busy, setBusy] = useState(false);
   const [status, setStatus] = useState('');
-  const filtered = cards?.filter(item => item.name.toLowerCase().includes(query.trim().toLowerCase()));
+  const filtered = cards?.filter(item => labeledName(item).toLowerCase().includes(query.trim().toLowerCase()));
   const card = filtered?.find(item => item.id === selected);
 
   async function transfer(send: boolean) {
@@ -122,6 +123,7 @@ function CardTransfers({ connection }: { connection: Connection }) {
                 <ChatAvatar id={item.id} name={item.name} src={item.thumbnailData} tone="character" className="size-10 rounded-lg" />
                 <span className="min-w-0 flex-1">
                   <span className="block truncate text-sm font-medium">{item.name}</span>
+                  {item.vaultLabel && <span className="block truncate text-xs text-fg-muted">{item.vaultLabel}</span>}
                   <span className="block truncate text-xs text-fg-muted">{new Date(item.updatedAt).toLocaleString()}</span>
                 </span>
                 {selected === item.id && <Check className="size-4 shrink-0 text-accent" />}

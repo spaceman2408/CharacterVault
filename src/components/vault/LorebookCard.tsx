@@ -17,6 +17,7 @@ import {
   SelectionCheck,
   TagChips,
 } from './VaultCardParts';
+import { labeledName } from '../../utils/vaultLabel';
 import type { VaultCardContext } from './VaultLibraryView';
 
 function LinkedCharacters({
@@ -32,7 +33,7 @@ function LinkedCharacters({
   const extra = characters.length - preview.length;
   const names = characters
     .slice(0, 2)
-    .map((item) => item.name || 'Untitled')
+    .map((item) => labeledName({ ...item, name: item.name || 'Untitled' }))
     .join(', ');
 
   return (
@@ -42,7 +43,7 @@ function LinkedCharacters({
           <button
             key={character.id}
             type="button"
-            title={`Open ${character.name || 'character'}`}
+            title={`Open ${labeledName({ ...character, name: character.name || 'character' })}`}
             onClick={(event) => {
               event.stopPropagation();
               onOpenCharacter(character.id);

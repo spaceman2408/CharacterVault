@@ -46,6 +46,7 @@ export function ChatCharacterCard({
 
       <div className="min-w-0 sm:self-end lg:self-auto">
         <h1 className="line-clamp-3 text-2xl font-bold leading-tight text-fg wrap-anywhere">{character?.name}</h1>
+        {character?.vaultLabel?.trim() && <p className="mt-1 text-sm text-fg-muted wrap-anywhere">{character.vaultLabel}</p>}
         <EditCharacterLink
           characterId={characterId}
           className="mt-1.5 inline-flex items-center gap-1.5 rounded text-sm text-fg-muted hover:text-accent"

@@ -29,6 +29,7 @@ import { BusyLine, VegaBubble, type BubbleLook } from './vega/VegaBubble';
 import { useVegaLanding } from './vega/flight';
 import { markVegaMet, vegaGreeting } from './vega/greetings';
 import { AGENT_NAME } from '../utils/agentName';
+import { labeledName } from '../utils/vaultLabel';
 
 const NOTHING = 'Nothing running';
 /** As long as the slowest way out in `vega.css`. */
@@ -446,7 +447,7 @@ export function AgentDock(): React.ReactElement | null {
       return book ? [{ ...row, name: book.name }] : [];
     }
     const card = characterListItems.find(({ id }) => id === row.ownerId);
-    return card ? [{ ...row, name: card.name, thumbnail: card.thumbnailData }] : [];
+    return card ? [{ ...row, name: labeledName(card), thumbnail: card.thumbnailData }] : [];
   });
 
   const open = async ({ ownerType, ownerId, viewed }: NamedRow) => {

@@ -148,6 +148,7 @@ export function toCharacterListItem(character: Character): CharacterListItem {
   return {
     id: character.id,
     name: character.name,
+    vaultLabel: character.vaultLabel?.trim() || undefined,
     thumbnailData: character.thumbnailData,
     lastOpenedAt: character.lastOpenedAt,
     favorite: character.favorite,
@@ -195,6 +196,7 @@ export function mergeCharacterUpdate(
   return {
     ...character,
     name: input.name ?? character.name,
+    vaultLabel: input.vaultLabel ?? character.vaultLabel,
     imageData: input.imageData ?? character.imageData,
     thumbnailData: input.thumbnailData ?? character.thumbnailData,
     data: {

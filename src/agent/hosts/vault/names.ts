@@ -1,3 +1,5 @@
+import { labeledName } from '../../../utils/vaultLabel';
+
 const NAME_MAX = 80;
 
 export function flat(text: string, max = NAME_MAX): string {
@@ -14,6 +16,6 @@ export function sameName(a: string, b: string): boolean {
   return a.trim().toLowerCase() === b.trim().toLowerCase();
 }
 
-export function itemName(item: { name: string }): string {
-  return flat(item.name) || '(unnamed)';
+export function itemName(item: { name: string; vaultLabel?: string }): string {
+  return flat(labeledName(item)) || '(unnamed)';
 }

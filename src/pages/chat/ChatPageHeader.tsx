@@ -9,6 +9,7 @@ import { EditCharacterLink } from './EditCharacterLink';
 interface ChatPageHeaderProps {
   characterId: string;
   title: string;
+  vaultLabel?: string;
   chatId: string;
   /** Undefined while loading. */
   chatTitle?: string;
@@ -37,6 +38,7 @@ const editButtonClass =
 export function ChatPageHeader({
   characterId,
   title,
+  vaultLabel,
   chatId,
   chatTitle,
   branchTitle,
@@ -84,6 +86,7 @@ export function ChatPageHeader({
                 className="group mr-1 flex items-center gap-1.5 rounded hover:text-accent"
               >
                 <span className="truncate">{title}</span>
+                {vaultLabel && <span className="max-w-40 truncate text-xs font-normal text-fg-muted max-sm:hidden">{vaultLabel}</span>}
                 <Pencil className="hidden size-3 shrink-0 sm:block text-fg-muted group-hover:text-accent" />
               </EditCharacterLink>
             </h1>

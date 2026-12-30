@@ -114,6 +114,7 @@ export function CharacterCardDetailsSheet({
               <p className="font-semibold text-fg text-base leading-snug wrap-break-word">
                 {character.name}
               </p>
+              {character.vaultLabel && <p className="text-sm text-fg-muted wrap-break-word">{character.vaultLabel}</p>}
               <p className="mt-1.5 inline-flex items-center gap-1 text-xs text-fg-muted">
                 {hasImage ? (
                   <>Has thumbnail</>

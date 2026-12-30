@@ -622,6 +622,9 @@ function CharacterHeader({
           <div className="min-w-0">
             <h1 className="font-semibold text-fg text-sm md:text-base truncate">
               {currentCharacter.name}
+              {currentCharacter.vaultLabel?.trim() && (
+                <span className="ml-2 text-xs font-normal text-fg-muted">{currentCharacter.vaultLabel}</span>
+              )}
             </h1>
             <p className="flex items-center gap-2 text-xs">
               <span className="hidden shrink-0 text-fg-muted xl:inline">

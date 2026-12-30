@@ -36,6 +36,8 @@ export interface FullBackupManifest {
   };
   /** Zip paths of favorite characters and lorebooks. Older backups omit it. */
   favorites?: string[];
+  /** Vault labels by character zip path. Older backups omit it. */
+  vaultLabels?: Record<string, string>;
   /** Character ↔ vault lorebook links as zip paths. Older backups omit it. */
   links?: FullBackupLink[];
   /** Vault lorebook tags by zip path. Older backups omit it. */
@@ -253,6 +255,7 @@ export class CharacterExportService {
       let lorebooksExported = 0;
       const failures: string[] = [];
       const favorites: string[] = [];
+      const vaultLabels: Record<string, string> = {};
       const characterPaths = new Map<string, string>();
       const links: FullBackupLink[] = [];
       const lorebookTags: Record<string, string[]> = {};
@@ -265,6 +268,8 @@ export class CharacterExportService {
           charactersExported += 1;
           characterPaths.set(character.id, path);
           if (character.favorite) favorites.push(path);
+          const vaultLabel = character.vaultLabel?.trim();
+          if (vaultLabel) vaultLabels[path] = vaultLabel;
           const context = characterCustomContext[character.id];
           if (context) customContext[path] = { content: context.content, enabled: context.enabled };
         }
@@ -305,6 +310,7 @@ export class CharacterExportService {
           ...(vaultData.history && { chats: vaultData.history.chats.length }),
         },
         ...(favorites.length > 0 ? { favorites } : {}),
+        ...(Object.keys(vaultLabels).length > 0 ? { vaultLabels } : {}),
         ...(links.length > 0 ? { links } : {}),
         ...(Object.keys(lorebookTags).length > 0 ? { lorebookTags } : {}),
         ...(Object.keys(customContext).length > 0 ? { customContext } : {}),
@@ -409,6 +415,7 @@ export class CharacterExportService {
         createdAt: character.createdAt,
         updatedAt: character.updatedAt,
         lastOpenedAt: character.lastOpenedAt,
+        vaultLabel: undefined,
       };
 
       const json = JSON.stringify(exportData, null, 2);

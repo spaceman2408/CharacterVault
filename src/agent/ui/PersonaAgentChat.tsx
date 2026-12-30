@@ -7,6 +7,7 @@ import { setPersonaUncreated } from '../../services/chat/personaExists';
 import { createSourceHolder, personaItem } from '../items/persona';
 import { AgentChat } from './AgentChat';
 import { AGENT_NAME } from '../../utils/agentName';
+import { labeledName } from '../../utils/vaultLabel';
 
 const become = 'Become a character';
 const world = 'Create in their world';
@@ -44,7 +45,7 @@ export function PersonaAgentChat({ draft, isNew, library, visible, onSettings, o
     setQuery('');
     setMode(choice);
   }
-  const matches = characters.filter(card => card.name.toLowerCase().includes(query.trim().toLowerCase()));
+  const matches = characters.filter(card => labeledName(card).toLowerCase().includes(query.trim().toLowerCase()));
   return (
     <div className="relative h-full">
       <AgentChat
@@ -97,7 +98,10 @@ export function PersonaAgentChat({ draft, isNew, library, visible, onSettings, o
                     .finally(() => source.set(undefined));
                 }}>
                 {card.thumbnailData && <img loading="lazy" className="h-12 w-9 rounded object-cover" src={card.thumbnailData} alt="" />}
-                {card.name}
+                <span className="min-w-0">
+                  <span className="block">{card.name}</span>
+                  {card.vaultLabel && <span className="block truncate text-xs text-fg-muted">{card.vaultLabel}</span>}
+                </span>
               </button>)}
             </div>
           </section>

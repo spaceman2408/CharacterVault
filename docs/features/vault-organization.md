@@ -32,7 +32,7 @@ Click the star on a card to make it a favorite. On desktop it's in the top-left 
 
 Use the search bar (in the header on desktop, below the header on mobile) to filter characters. The grid updates in real-time as you type.
 
-Search matches **character name** and **tags**.
+Search matches **character name**, **[vault label](/features/editor#name-creator-and-tags)**, and **tags**.
 
 - **Tag chips**: click a tag on a library card to add it to the [tag filter](#filter-by-tag). The **+N** chip still opens the card details.
 - **Clear**: click the **×** in the search box, or press **Escape**. Press **Escape** again to leave the box.

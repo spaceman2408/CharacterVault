@@ -14,6 +14,7 @@ export interface VaultRow {
   type: VaultItemType;
   id: string;
   name: string;
+  vaultLabel?: string;
   tokens: number;
   tags: string[];
   description: string;
@@ -27,7 +28,7 @@ export type VaultDraft = { name: string } & (
   | { type: 'persona'; title: string; description: string }
 );
 
-export type VaultItem = VaultDraft & { id: string };
+export type VaultItem = VaultDraft & { id: string; vaultLabel?: string };
 
 /** The vault as the agent sees it. Nothing here changes or deletes an item that already exists. */
 export interface VaultSource {
@@ -46,7 +47,7 @@ export const vaultSource: VaultSource = {
     ]);
     return [
       ...characters.map((item): VaultRow => ({
-        type: 'character', id: item.id, name: item.name, tokens: item.totalTokens, tags: item.tags ?? [],
+        type: 'character', id: item.id, name: item.name, vaultLabel: item.vaultLabel, tokens: item.totalTokens, tags: item.tags ?? [],
         description: '', usedAt: String(item.lastOpenedAt ?? item.updatedAt),
       })),
       ...lorebooks.map((item): VaultRow => ({
@@ -68,7 +69,7 @@ export const vaultSource: VaultSource = {
     const character = await characterDb.getCharacter(id);
     if (character) {
       return {
-        type: 'character', id, name: character.name, spec: character.data.spec,
+        type: 'character', id, name: character.name, vaultLabel: character.vaultLabel, spec: character.data.spec,
         book: character.data.characterBook ?? createEmptyCharacterBook(),
       };
     }

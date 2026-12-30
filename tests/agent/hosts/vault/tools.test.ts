@@ -65,6 +65,18 @@ describe('find_items', () => {
     expect((await find({ query: 'mira', type: 'personas' })).message).toContain('Found 0 items');
   });
 
+  it('tells same-named characters apart by vault label', async () => {
+    const source = sourceOf([
+      row('character', 'c1', 'Mira', '2026-01-01', { vaultLabel: 'Main' }),
+      row('character', 'c2', 'Mira', '2026-02-01', { vaultLabel: 'Shy version' }),
+    ], [{ ...mira, vaultLabel: 'Main' } as VaultItem]);
+    const { message } = await find({ query: 'mira (main)' }, source);
+    expect(message).toContain('Found 1 item ');
+    expect(message).toContain('“Mira” — label “Main” — id c1');
+    expect((await read({ id: 'Mira (Main)' }, source)).message).toContain('Read “Mira (Main)” (character)');
+    expect((await read({ id: 'Mira' }, source)).message).toContain('several items have that name');
+  });
+
   it('pages long lists and rejects an unknown type', async () => {
     const many = Array.from({ length: FIND_PAGE_SIZE + 3 }, (_, i) => row('character', `x${i}`, `Card ${i}`, ''));
     const first = (await find({}, sourceOf(many))).message.split('\n');
