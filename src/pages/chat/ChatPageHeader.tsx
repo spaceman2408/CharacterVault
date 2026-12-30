@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
-import { ArrowLeft, Book, GitBranch, Pencil } from 'lucide-react';
+import { Link } from 'react-router-dom';
+import { ArrowLeft, Book, GitBranch, House, Pencil } from 'lucide-react';
 import { ChatAvatar } from './ChatAvatar';
 import { ChatPersonaEditButton } from './ChatPersonaEditButton';
 import { ChatSwitcher } from './ChatSwitcher';
@@ -26,6 +27,9 @@ interface ChatPageHeaderProps {
   onShowBranches: () => void;
   children?: React.ReactNode;
 }
+
+const navButtonClass =
+  'shrink-0 p-2 rounded-lg transition-all duration-200 active:scale-95 text-fg-muted hover:text-accent hover:bg-accent-soft';
 
 const editButtonClass =
   'shrink-0 rounded p-1.5 text-fg-muted sm:p-1 transition-colors hover:bg-accent-soft hover:text-accent disabled:opacity-50';
@@ -60,13 +64,16 @@ export function ChatPageHeader({
       <div className={`${width} mx-auto px-4 sm:px-6 h-16 flex items-center gap-1 sm:gap-3`}>
         <button
           onClick={onBack}
-          className="-ml-2 p-2 rounded-lg transition-all duration-200 active:scale-95 text-fg-muted hover:text-accent hover:bg-accent-soft"
+          className={`-ml-2 ${navButtonClass}`}
           title={backLabel}
           aria-label={backLabel}
         >
           <ArrowLeft className="w-4 h-4" />
         </button>
-        <ChatAvatar id={characterId} name={title} src={thumbnail} tone="character" className="mr-1 w-10 h-10 rounded-xl sm:mr-0" />
+        <Link to="/" className={`-ml-1 sm:-ml-3 ${navButtonClass}`} title="Library" aria-label="Library">
+          <House className="w-4 h-4" />
+        </Link>
+        <ChatAvatar id={characterId} name={title} src={thumbnail} tone="character" className="w-10 h-10 rounded-xl max-sm:hidden" />
         <div className="min-w-0 flex-1">
           <div className="flex items-center gap-0.5">
             <h1 className="min-w-0 text-sm font-semibold">
