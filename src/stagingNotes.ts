@@ -24,7 +24,14 @@ export function shouldShowStagingNotes(seenVersion: string | null, version: stri
 }
 
 /** Bump this every time you post new notes so testers see the popup again. */
-export const STAGING_VERSION = 'v2.0.1 staging 1';
+export const STAGING_VERSION = 'v2.1.0 staging 1';
 
 /** One short line per thing you want testers to try. */
-export const STAGING_TEST_NOTES: string[] = [];
+export const STAGING_TEST_NOTES: string[] = [
+  'Impersonate: type what you want to do in the message box, then click the mask. It should write as you, not as the character. Tell us which model you used if it gets that wrong.',
+  "Pick a separate model for guides and Impersonate in Settings → Chat → Guides. Normal replies should keep using the chat's own model.",
+  'Continue: click it on the latest reply. It should carry on from where the reply stopped, without repeating it.',
+  'Edit a long message near the bottom of a chat. The message should stay in view, and the chat should not jump while you type.',
+  'While a message or summary is being edited, Send and everything else that generates should be off until you save or cancel.',
+  'Recover text should list only what you typed, not what Impersonate wrote. Text saved there before this update stays.',
+];
