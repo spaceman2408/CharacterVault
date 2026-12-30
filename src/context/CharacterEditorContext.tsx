@@ -52,6 +52,7 @@ import { registerPageHideFlush } from '../utils/pageHideFlush';
 import { clearCardSyncPending, markCardSyncPending } from '../utils/pendingLinkedSync';
 import { characterDb, mergeCharacterUpdate, mergeSpecField } from '../db/CharacterDatabase';
 import { useSaveEditorFontSize } from '../hooks/useSaveEditorFontSize';
+import { entryName } from '../utils/lorebookEntryName';
 
 const CENTRAL_SAVE_DEBOUNCE_MS = 500;
 
@@ -1128,10 +1129,11 @@ export default function CharacterEditorProvider({ children, restoreSection }: Ch
 
           for (const entry of enabledEntries) {
             let block = `[Entry ${entry.id}]`;
-            if (entry.name) block += ` ${entry.name}`;
+            const title = entryName(entry);
+            if (title) block += ` ${title}`;
             block += '\n';
             block += `Keys: ${entry.keys.join(', ')}\n`;
-            if (entry.comment) block += `Note: ${entry.comment}\n`;
+            if (entry.comment?.trim() && entry.name) block += `Note: ${entry.name}\n`;
             block += entry.content;
             push(block);
           }
