@@ -151,7 +151,12 @@ export function buildChatPromptParts({
   const enabled = new Set(preset.promptOrder.filter((b) => b.enabled).map((b) => b.id));
   enabled.add('history');
 
-  const tail = [system('nudge', macro(nudge ?? '')), system('guide', macro(guide ?? ''))].filter((item) => item !== null);
+  // Sent as the user: some providers move system messages to the top, leaving the character's last message to be carried on.
+  const instruction = (section: 'nudge' | 'guide', text = '') => {
+    const content = macro(text);
+    return content ? [part(section, { role: 'user', content })] : [];
+  };
+  const tail = [...instruction('nudge', nudge), ...instruction('guide', guide)];
 
   const inputBudget = AIService.inputTokenBudget(sampler);
   // World info placed at the author's note wraps the note, as in SillyTavern, even when the note is empty.

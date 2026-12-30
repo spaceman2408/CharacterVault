@@ -547,6 +547,7 @@ describe('guides', () => {
     const prompt = assemble('In first person. {{input}}', '', 'impersonate');
     expect(prompt.parts.slice(-2).map((p) => p.section)).toEqual(['nudge', 'guide']);
     expect(last(prompt)).toBe('In first person.');
+    expect(prompt.messages.slice(-2).map((m) => m.role)).toEqual(['user', 'user']);
     expect(prompt.tokens).toBe(prompt.parts.reduce((sum, p) => sum + p.tokens, 0));
   });
 
