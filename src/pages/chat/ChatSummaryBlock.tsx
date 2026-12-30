@@ -35,6 +35,7 @@ interface ChatSummaryBlockProps {
   /** Drawn because of a scroll: an unfinished edit in it must not pull the view or the focus. */
   quiet?: boolean;
   trackEdit?: () => () => void;
+  canGenerate?: boolean;
   /** Opens or closes the originals. */
   onToggle: () => void;
   onEdit: (text: string) => void;
@@ -54,6 +55,7 @@ export function ChatSummaryBlock({
   open,
   quiet = false,
   trackEdit,
+  canGenerate = true,
   onToggle,
   onEdit,
   onRegenerate,
@@ -114,7 +116,7 @@ export function ChatSummaryBlock({
               <button className={actionBtn} disabled={busy} onClick={() => setEditing(true)} title="Edit summary" aria-label="Edit summary">
                 <Pencil className="h-3.5 w-3.5" />
               </button>
-              <button className={actionBtn} disabled={busy} onClick={onRegenerate} title="Regenerate summary" aria-label="Regenerate summary">
+              <button className={actionBtn} disabled={busy || !canGenerate} onClick={onRegenerate} title="Regenerate summary" aria-label="Regenerate summary">
                 <RotateCcw className="h-3.5 w-3.5" />
               </button>
               <button

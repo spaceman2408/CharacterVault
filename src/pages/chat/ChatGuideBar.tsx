@@ -8,6 +8,7 @@ interface ChatGuideBarProps {
   busy: boolean;
   /** The latest message is a reply that can be written again. */
   canRewrite: boolean;
+  canGenerate: boolean;
   /** Newest first. */
   recent: readonly string[];
   onRecover: (text: string) => void;
@@ -23,7 +24,7 @@ const GUIDES = [
   { mode: 'regenerate', label: 'Guide regenerate', Icon: GuideRegenerateIcon },
 ] as const;
 
-export function ChatGuideBar({ hasText, busy, canRewrite, recent, onRecover, onGuide }: ChatGuideBarProps): React.ReactElement {
+export function ChatGuideBar({ hasText, busy, canRewrite, canGenerate, recent, onRecover, onGuide }: ChatGuideBarProps): React.ReactElement {
   const [position, setPosition] = useState<{ bottom: number; left: number } | null>(null);
   const buttonRef = useRef<HTMLButtonElement>(null);
   const menuRef = useRef<HTMLDivElement>(null);
@@ -79,7 +80,7 @@ export function ChatGuideBar({ hasText, busy, canRewrite, recent, onRecover, onG
               key={mode}
               type="button"
               onClick={() => onGuide(mode)}
-              disabled={busy || (mode !== 'reply' && !canRewrite)}
+              disabled={busy || !canGenerate || (mode !== 'reply' && !canRewrite)}
               className={buttonClass}
               title={label}
               aria-label={label}

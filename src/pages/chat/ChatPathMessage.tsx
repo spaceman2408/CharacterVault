@@ -39,6 +39,7 @@ interface ChatPathMessageProps {
   style: ChatStyle;
   showReasoning: boolean;
   busy: boolean;
+  openEdits: number;
   editRequest?: number;
   quiet?: boolean;
   actions: ChatMessageActions;
@@ -62,6 +63,7 @@ export const ChatPathMessage = memo(function ChatPathMessage({
   style,
   showReasoning,
   busy,
+  openEdits,
   editRequest,
   quiet,
   actions,
@@ -102,6 +104,7 @@ export const ChatPathMessage = memo(function ChatPathMessage({
       quiet={quiet}
       streaming={draft !== null}
       busy={busy}
+      openEdits={openEdits}
       swipes={
         showSwipes
           ? {
@@ -109,7 +112,7 @@ export const ChatPathMessage = memo(function ChatPathMessage({
               count: swipeCount,
               onPrev: () => void actions.setSwipe(node.id, node.activeSwipe - 1),
               onNext: () => actions.runAtBottom(() => actions.swipeNext(node.id)),
-              canGenerateNext: !isGreeting,
+              canGenerateNext: !isGreeting && openEdits === 0,
               ...(isGreeting ? { open: { text: 'All greetings', onClick: actions.openGreetings } } : {}),
             }
           : undefined

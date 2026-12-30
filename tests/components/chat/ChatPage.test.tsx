@@ -5,6 +5,7 @@ import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import type { Character, VaultChatNode } from '../../../src/db/characterTypes';
 import { ChatPage } from '../../../src/pages/chat/ChatPage';
 import { chatService } from '../../../src/services/chat';
+import { characterSettingsService } from '../../../src/services/CharacterSettingsService';
 
 vi.mock('dexie-react-hooks', () => ({ useLiveQuery: (_query: unknown, _deps: unknown, initial: unknown) => initial }));
 vi.mock('../../../src/pages/chat/ChatPageHeader', () => ({ ChatPageHeader: () => null }));
@@ -64,17 +65,29 @@ it('leaves the reply alone while it is being edited', async () => {
   expect(setActiveSwipe).not.toHaveBeenCalled();
 });
 
-it('blocks sending while a message is being edited', async () => {
+it('generates nothing while a message is being edited', async () => {
   const addNode = vi.spyOn(chatService, 'addNode').mockResolvedValue(null);
   const box = screen.getByRole('textbox', { name: 'Message' });
-  const send = screen.getByRole<HTMLButtonElement>('button', { name: 'Send' });
+  const names = ['Send', 'Impersonate', 'Guide reply', 'Guide swipe', 'Guide regenerate', 'Regenerate', 'Continue'];
+  const off = () => names.map((name) => screen.getByRole<HTMLButtonElement>('button', { name }).disabled);
   fireEvent.change(box, { target: { value: 'Too soon' } });
-  fireEvent.click(screen.getAllByRole('button', { name: 'Edit' }).at(-1)!);
-  expect(send.disabled).toBe(true);
+  expect(off()).toEqual(names.map(() => false));
+
+  fireEvent.click(screen.getAllByRole('button', { name: 'Edit' })[1]);
+  expect(off()).toEqual(names.map(() => true));
+  expect(screen.getByRole<HTMLButtonElement>('button', { name: 'Next swipe' }).disabled).toBe(true);
+  expect(screen.getByRole<HTMLButtonElement>('button', { name: 'Save and regenerate the reply' }).disabled).toBe(false);
+  const readAI = vi.spyOn(characterSettingsService, 'getAISettings');
   await act(async () => void fireEvent.keyDown(box, { key: 'Enter' }));
+  await act(async () => void fireEvent.keyDown(document.body, { key: 'ArrowRight' }));
+  expect(readAI).not.toHaveBeenCalled();
   expect(addNode).not.toHaveBeenCalled();
-  fireEvent.click(screen.getByRole('button', { name: 'Cancel edit' }));
-  expect(send.disabled).toBe(false);
+
+  fireEvent.click(screen.getAllByRole('button', { name: 'Edit' }).at(-1)!);
+  expect(screen.getByRole<HTMLButtonElement>('button', { name: 'Save and regenerate the reply' }).disabled).toBe(true);
+
+  for (const button of screen.getAllByRole('button', { name: 'Cancel edit' })) fireEvent.click(button);
+  expect(off()).toEqual(names.map(() => false));
 });
 
 it('keeps the typed message when it could not be sent', async () => {

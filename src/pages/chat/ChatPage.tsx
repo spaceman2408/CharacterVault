@@ -414,6 +414,7 @@ function ChatView({ characterId, chatId }: { characterId: string; chatId: string
     setSwipe, swipeNext, editMessage, editAndRegenerate, deleteMessage, deleteSwipe, setHidden, branchFrom, regenerate, continueLast,
   } = session;
   const [openEdits, setOpenEdits] = useState(0);
+  const canGenerate = openEdits === 0;
   const trackEdit = useCallback(() => {
     setOpenEdits((count) => count + 1);
     return () => setOpenEdits((count) => count - 1);
@@ -490,6 +491,7 @@ function ChatView({ characterId, chatId }: { characterId: string; chatId: string
         void session.setSwipe(tip.id, tip.activeSwipe - 1);
       } else {
         event.preventDefault();
+        if (!canGenerate && tip.activeSwipe >= tip.swipes.length - 1) return;
         runAtBottom(() => session.swipeNext(tip.id));
       }
     };
@@ -549,6 +551,7 @@ function ChatView({ characterId, chatId }: { characterId: string; chatId: string
         style={style}
         showReasoning={showReasoning}
         busy={busy}
+        openEdits={openEdits}
         editRequest={editRequest?.id === node.id ? editRequest.n : undefined}
         quiet={scrolled}
         actions={actions}
@@ -665,6 +668,7 @@ function ChatView({ characterId, chatId }: { characterId: string; chatId: string
                     key={row.key}
                     quiet={messageWindow.moved}
                     trackEdit={trackEdit}
+                    canGenerate={canGenerate}
                     summary={item}
                     names={names}
                     style={style}
@@ -770,7 +774,8 @@ function ChatView({ characterId, chatId }: { characterId: string; chatId: string
                   {lastRole === 'user' && (
                     <button
                       onClick={() => void session.generate()}
-                      className="flex items-center gap-1 font-medium hover:underline shrink-0"
+                      disabled={!canGenerate}
+                      className="disabled:opacity-40 disabled:no-underline flex items-center gap-1 font-medium hover:underline shrink-0"
                     >
                       <RotateCcw className="w-3.5 h-3.5" />
                       Retry
@@ -829,6 +834,7 @@ function ChatView({ characterId, chatId }: { characterId: string; chatId: string
               <div className={`${width} mx-auto px-4 sm:px-6 pt-2`}>
                 <ChatSummaryBar
                   range={picked}
+                  canGenerate={canGenerate}
                   onSummarize={() => void summarizeRange()}
                   startText={messageSnippet(picked.nodes[0], names).slice(0, 200)}
                   onWrite={() => {
@@ -848,6 +854,7 @@ function ChatView({ characterId, chatId }: { characterId: string; chatId: string
                   hasText={input.trim() !== ''}
                   busy={busy || !session.chat}
                   canRewrite={lastRole === 'character' && !!leaf?.parentId && !leafHasChildren && !leafFolded}
+                  canGenerate={canGenerate}
                   recent={recentGuides}
                   onRecover={replaceInput}
                   onGuide={handleGuide}
@@ -872,7 +879,7 @@ function ChatView({ characterId, chatId }: { characterId: string; chatId: string
               />
               <button
                 onClick={() => void handleImpersonate()}
-                disabled={busy || !session.chat || (!session.guides && input.trim() !== '')}
+                disabled={busy || !canGenerate || !session.chat || (!session.guides && input.trim() !== '')}
                 className="p-2.5 rounded-xl text-fg-muted hover:text-accent hover:bg-accent-soft disabled:opacity-40 disabled:hover:bg-transparent disabled:hover:text-fg-muted transition-colors"
                 title="Impersonate"
                 aria-label="Impersonate"
@@ -898,7 +905,7 @@ function ChatView({ characterId, chatId }: { characterId: string; chatId: string
                   const withModifier = e.ctrlKey || e.metaKey;
                   if (session.enterToSend ? !e.altKey : withModifier) {
                     e.preventDefault();
-                    if (openEdits === 0) handleSend();
+                    if (canGenerate) handleSend();
                   }
                 }}
                 rows={1}
@@ -932,9 +939,9 @@ function ChatView({ characterId, chatId }: { characterId: string; chatId: string
               ) : (
                 <button
                   onClick={handleSend}
-                  disabled={openEdits > 0 || !session.chat || (!input.trim() && lastRole !== 'user')}
+                  disabled={!canGenerate || !session.chat || (!input.trim() && lastRole !== 'user')}
                   className="p-2.5 rounded-xl bg-accent text-accent-fg hover:opacity-90 disabled:opacity-40 transition-all active:scale-95"
-                  title={openEdits > 0 ? 'Finish editing first' : 'Send'}
+                  title={canGenerate ? 'Send' : 'Finish editing first'}
                   aria-label="Send"
                 >
                   <SendHorizontal className="w-4 h-4" />

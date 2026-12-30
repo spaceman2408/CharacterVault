@@ -228,6 +228,8 @@ export interface ChatMessageItemProps {
   editRequest?: number;
   /** Called when an edit opens; what it returns, when it closes. */
   trackEdit?: () => () => void;
+  /** Edits open anywhere in the chat, this message's included. Nothing generates until they close. */
+  openEdits?: number;
   /** Drawn because of a scroll: an unfinished edit in it must not pull the view or the focus. */
   quiet?: boolean;
 }
@@ -262,6 +264,7 @@ export function ChatMessageItem({
   rawText,
   editRequest,
   trackEdit,
+  openEdits = 0,
   quiet = false,
 }: ChatMessageItemProps): React.ReactElement {
   const isUser = node.role === 'user';
@@ -285,6 +288,7 @@ export function ChatMessageItem({
   const editorRef = useRef<HTMLTextAreaElement>(null);
 
   const isEditing = editing !== null;
+  const held = openEdits > (isEditing ? 1 : 0);
   useLayoutEffect(() => fitTextBox(editorRef.current), [editing]);
 
   // After the box has its full height: focusing sooner scrolls to where a two-line box would be.
@@ -327,7 +331,7 @@ export function ChatMessageItem({
   };
 
   const saveAndRegenerate = () => {
-    if (editing === null || busy || !onEditAndRegenerate) return;
+    if (editing === null || busy || held || !onEditAndRegenerate) return;
     const next = editing.trim();
     if (!next) return;
     closeEditor();
@@ -349,12 +353,12 @@ export function ChatMessageItem({
           </button>
         )}
         {onContinue && (
-          <button className={actionBtn} onClick={onContinue} disabled={busy} title="Continue" aria-label="Continue">
+          <button className={actionBtn} onClick={onContinue} disabled={busy || held} title="Continue" aria-label="Continue">
             <ChevronsRight className="w-3.5 h-3.5" />
           </button>
         )}
         {onRegenerate && (
-          <button className={actionBtn} onClick={onRegenerate} disabled={busy} title="Regenerate" aria-label="Regenerate">
+          <button className={actionBtn} onClick={onRegenerate} disabled={busy || held} title="Regenerate" aria-label="Regenerate">
             <RotateCcw className="w-3.5 h-3.5" />
           </button>
         )}
@@ -522,7 +526,7 @@ export function ChatMessageItem({
                 {onEditAndRegenerate && (
                   <button
                     onClick={saveAndRegenerate}
-                    disabled={busy}
+                    disabled={busy || held}
                     className={iconBtn}
                     title="Save and regenerate the reply"
                     aria-label="Save and regenerate the reply"

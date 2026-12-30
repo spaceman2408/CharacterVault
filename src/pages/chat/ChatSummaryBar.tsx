@@ -34,12 +34,13 @@ interface ChatSummaryBarProps {
   range: PickedRange;
   /** The first message, as one line. */
   startText: string;
+  canGenerate: boolean;
   onSummarize: () => void;
   onWrite: () => void;
   onCancel: () => void;
 }
 
-export function ChatSummaryBar({ range, startText, onSummarize, onWrite, onCancel }: ChatSummaryBarProps): React.ReactElement {
+export function ChatSummaryBar({ range, startText, canGenerate, onSummarize, onWrite, onCancel }: ChatSummaryBarProps): React.ReactElement {
   const tokens = range.nodes.reduce((sum, node) => sum + (node.hidden ? 0 : estimateTokens(activeText(node))), 0);
   return (
     <div role="status" className={barClass}>
@@ -55,7 +56,7 @@ export function ChatSummaryBar({ range, startText, onSummarize, onWrite, onCance
       <div className="ml-auto flex">
         {range.complete && (
           <>
-            <button onClick={onSummarize} className={buttonClass}>
+            <button onClick={onSummarize} disabled={!canGenerate} className={`${buttonClass} disabled:opacity-40 disabled:hover:bg-transparent`}>
               AI summary
             </button>
             <button onClick={onWrite} className={buttonClass}>
