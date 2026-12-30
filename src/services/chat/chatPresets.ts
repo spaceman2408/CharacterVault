@@ -177,6 +177,7 @@ export function normalizeChatSettings(raw: unknown): ChatSettings {
     return text ? [[person, text]] : [];
   }));
   const summaryModel = normalizeModelBinding(s.summaryModel);
+  const guideModel = normalizeModelBinding(s.guideModel);
   return {
     presets,
     activePresetId,
@@ -190,6 +191,7 @@ export function normalizeChatSettings(raw: unknown): ChatSettings {
     personaWarning: s.personaWarning !== false,
     guides: s.guides !== false,
     ...(guidePrompt ? { guidePrompt } : {}),
+    ...(guideModel ? { guideModel } : {}),
     impersonatePerson: CHAT_PERSONS.find((person) => person === s.impersonatePerson) ?? 'first',
     ...(Object.keys(personPrompts).length ? { personPrompts } : {}),
     ...(summaryPrompt ? { summaryPrompt } : {}),

@@ -253,6 +253,7 @@ export const SETTINGS_INDEX: SettingEntry[] = [
   ...group('chat', 'chat-guides', 'Guides', [
     { id: 'chat-guides-on', label: 'Guide buttons', keywords: 'guided generations reply swipe regenerate steer recover' },
     { id: 'chat-guide-prompt-row', target: 'chat-guides', label: 'Guide prompt', keywords: 'guided generations steer' },
+    { id: 'chat-guide-model-row', target: 'chat-guides', label: 'Model for guides and Impersonate', keywords: 'guided ai endpoint smarter' },
     { id: 'chat-person-row', target: 'chat-guides', label: 'Impersonate in 1st, 2nd or 3rd person', keywords: 'guided perspective first second third pov' },
   ]),
   ...group('chat', 'chat-summaries', 'Summaries', [

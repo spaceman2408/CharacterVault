@@ -720,7 +720,7 @@ export const ChatTab: React.FC<SettingsTabProps> = ({ draft, setDraft, helpers, 
         />
       </SettingsGroup>
 
-      <GuideSettings draft={draft} setDraft={setDraft} />
+      <GuideSettings draft={draft} setDraft={setDraft} helpers={helpers} />
       <SummarySettings draft={draft} setDraft={setDraft} helpers={helpers} />
     </div>
   );

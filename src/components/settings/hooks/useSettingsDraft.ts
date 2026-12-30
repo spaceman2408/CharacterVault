@@ -244,6 +244,7 @@ export function validateDraft(draft: SettingsDraft): string | null {
     validateAgentSkills(draft.agentSkills) ??
     validateStudioPrompts(draft.studio.prompts) ??
     validateChatSettings(draft.chat) ??
+    (draft.chat.guideModel ? bindingError('Guides', draft.chat.guideModel) : null) ??
     (draft.chat.summaryModel ? bindingError('Summaries', draft.chat.summaryModel) : null)
   );
 }

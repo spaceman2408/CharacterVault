@@ -1109,6 +1109,8 @@ export interface ChatSettings {
   guides: boolean;
   /** Missing = DEFAULT_GUIDE_PROMPT. */
   guidePrompt?: string;
+  /** Writes guided replies and Impersonate while guides are on. Missing = the chat's own AI. */
+  guideModel?: PromptModelBinding;
   impersonatePerson: ChatPerson;
   /** A missing one = DEFAULT_PERSON_PROMPTS. */
   personPrompts?: Partial<Record<ChatPerson, string>>;

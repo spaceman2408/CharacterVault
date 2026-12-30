@@ -425,7 +425,7 @@ export function useChatSession(opening: ChatOpening, character: Character | null
       };
 
       try {
-        const [config, runSampler, chatSettings, currentCharacter, runBooks, savedChat] = await Promise.all([
+        const [chatConfig, runSampler, chatSettings, currentCharacter, runBooks, savedChat] = await Promise.all([
           characterSettingsService.getAISettings(),
           characterSettingsService.getSamplerSettings(),
           characterSettingsService.getChatSettings(false),
@@ -436,6 +436,8 @@ export function useChatSession(opening: ChatOpening, character: Character | null
         if (stoppedRef.current) return null;
         if (!savedChat) throw new Error(goneMessage('nothing was sent'));
         if (!currentCharacter) throw new Error('This character no longer exists.');
+        const guided = guideText !== undefined && chatSettings.guides;
+        const config = guided ? applyModelBinding(chatConfig, chatSettings.guideModel) : chatConfig;
         const runPreset = activeChatPreset(chatSettings);
         const runPersona = chatPersona(chatSettings.personaLibrary, currentChat.personaId);
         if (!config.baseUrl || !config.modelId) {
@@ -453,7 +455,7 @@ export function useChatSession(opening: ChatOpening, character: Character | null
           sampler: runSampler,
           persona: runPersona.description,
           authorsNote: currentChat.authorsNote,
-          guide: guideText === undefined || !chatSettings.guides ? undefined : {
+          guide: !guided ? undefined : {
             text: guideText,
             template: mode === 'impersonate'
               ? chatSettings.personPrompts?.[chatSettings.impersonatePerson] ?? DEFAULT_PERSON_PROMPTS[chatSettings.impersonatePerson]

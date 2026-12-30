@@ -84,7 +84,7 @@ For example: *She lies about the letter, but her hands give her away.*
 
 Guide text isn't added to the chat. It stays in the message box so you can use it again. **Recover text** brings back earlier ones.
 
-In **Settings → Chat → Guides** you can change the prompts, choose whether Impersonate writes in first, second, or third person, or turn the buttons off.
+In **Settings → Chat → Guides** you can change the prompts, pick a different model for guides and Impersonate, choose whether Impersonate writes in first, second, or third person, or turn the buttons off.
 
 Guides are inspired by [Guided Generations](https://github.com/Samueras/GuidedGenerations-Extension) by Samueras (GPL-3.0). The default guide prompts are adapted from it.
 

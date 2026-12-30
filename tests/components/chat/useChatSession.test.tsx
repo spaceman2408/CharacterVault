@@ -235,6 +235,23 @@ describe('guides', () => {
     expect(lastMessage(request)).toBe('Write only as User, in third person perspective from User, using third-person pronouns for User. What User does in this reply:');
   });
 
+  it('uses its own model for guides and impersonate only', async () => {
+    const guideModel = { baseUrl: 'https://smart.test/v1', modelId: 'smart' };
+    vi.mocked(characterSettingsService.getChatSettings).mockResolvedValue(normalizeChatSettings({ guideModel }));
+    const used: string[] = [];
+    vi.spyOn(AIService.prototype, 'chat').mockImplementation(async function (this: AIService) {
+      used.push((this as unknown as { config: { modelId: string } }).config.modelId);
+      return { content: 'Hi.' } as never;
+    });
+    const session = open();
+    await act(() => session.current.impersonate('wave'));
+    await act(() => session.current.guide('reply', 'She lies'));
+    await act(() => session.current.regenerate());
+    expect(used.slice(0, 2)).toEqual(['smart', 'smart']);
+    expect(used).toHaveLength(3);
+    expect(used[2]).not.toBe('smart');
+  });
+
   it('leaves impersonate as it was while guides are off', async () => {
     vi.mocked(characterSettingsService.getChatSettings).mockResolvedValue(normalizeChatSettings({ guides: false }));
     const request = answer('I wave.');

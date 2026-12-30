@@ -7,6 +7,7 @@ import {
   type ChatSettings,
 } from '../../../db/characterTypes';
 import type { SettingsTabProps } from '../types';
+import { PromptModelBindingSelect } from './PromptModelBindingSelect';
 import { EditedBadge, ResetPromptButton } from './ResetPromptButton';
 import { SettingsGroup } from './SettingsGroup';
 import { SettingsRow } from './SettingsRow';
@@ -47,8 +48,8 @@ function GuidePrompt({ id, label, value, fallback, onChange }: {
   );
 }
 
-export const GuideSettings: React.FC<Pick<SettingsTabProps, 'draft' | 'setDraft'>> = ({ draft, setDraft }) => {
-  const { guides, guidePrompt, impersonatePerson: person, personPrompts } = draft.chat;
+export const GuideSettings: React.FC<Pick<SettingsTabProps, 'draft' | 'setDraft' | 'helpers'>> = ({ draft, setDraft, helpers }) => {
+  const { guides, guidePrompt, guideModel, impersonatePerson: person, personPrompts } = draft.chat;
   const update = (patch: Partial<ChatSettings>) =>
     setDraft((prev) => ({ ...prev, chat: { ...prev.chat, ...patch } }));
 
@@ -64,6 +65,21 @@ export const GuideSettings: React.FC<Pick<SettingsTabProps, 'draft' | 'setDraft'
       />
       {guides && (
         <>
+          {helpers && (
+            <div id="chat-guide-model-row" className="scroll-mt-4 px-4 py-3">
+              <PromptModelBindingSelect
+                heading="Model for guides and Impersonate"
+                bare
+                binding={guideModel}
+                globalAi={draft.ai}
+                modelsByBaseUrl={helpers.modelsByBaseUrl}
+                onChange={(binding) => update({ guideModel: binding })}
+                onFetch={helpers.fetchModelsForUrl}
+                isFetching={guideModel?.baseUrl ? helpers.isFetchingModelsForUrl(guideModel.baseUrl) : false}
+                fetchError={guideModel?.baseUrl ? helpers.modelFetchErrorForUrl(guideModel.baseUrl) : null}
+              />
+            </div>
+          )}
           <GuidePrompt
             id="chat-guide-prompt"
             label="Guide prompt"
