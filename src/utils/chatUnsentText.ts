@@ -1,6 +1,7 @@
 const PREFIX = 'cv-chat-unsent:';
 const EDIT_PREFIX = 'cv-chat-edit:';
 const GUIDES_PREFIX = 'cv-chat-guides:';
+const AI_TEXT_PREFIX = 'cv-chat-ai-text:';
 const GUIDES_KEPT = 10;
 
 /** Text typed in a chat's message box but not sent, kept in this browser only. */
@@ -62,7 +63,24 @@ export function saveUnsavedSummary(chatId: string, startId: string, endId: strin
   saveUnsavedEdit(chatId, NEW_SUMMARY, `${startId}|${endId}`, text.trim() ? text : null);
 }
 
-/** Text used as a guide, or taken out of the box, newest first. */
+/** Remembers the text the AI put in the message box, so it isn't kept as something the user typed. */
+export function saveAIText(chatId: string, text: string): void {
+  try {
+    localStorage.setItem(AI_TEXT_PREFIX + chatId, text.trim());
+  } catch {
+    // Storage full or blocked: the text may show up under Recover text.
+  }
+}
+
+function isAIText(chatId: string, text: string): boolean {
+  try {
+    return localStorage.getItem(AI_TEXT_PREFIX + chatId) === text;
+  } catch {
+    return false;
+  }
+}
+
+/** Text the user typed and used as a guide, or took out of the box, newest first. */
 export function loadRecentGuides(chatId: string): string[] {
   try {
     const saved: unknown = JSON.parse(localStorage.getItem(GUIDES_PREFIX + chatId) ?? '[]');
@@ -74,7 +92,7 @@ export function loadRecentGuides(chatId: string): string[] {
 
 export function addRecentGuide(chatId: string, recent: readonly string[], text: string): string[] {
   const added = text.trim();
-  if (!added) return [...recent];
+  if (!added || isAIText(chatId, added)) return [...recent];
   const next = [added, ...recent.filter((item) => item !== added)].slice(0, GUIDES_KEPT);
   try {
     localStorage.setItem(GUIDES_PREFIX + chatId, JSON.stringify(next));
@@ -87,7 +105,10 @@ export function addRecentGuide(chatId: string, recent: readonly string[], text: 
 export function clearUnsentText(chatIds: readonly string[]): void {
   for (const id of chatIds) saveUnsentText(id, '');
   try {
-    for (const id of chatIds) localStorage.removeItem(GUIDES_PREFIX + id);
+    for (const id of chatIds) {
+      localStorage.removeItem(GUIDES_PREFIX + id);
+      localStorage.removeItem(AI_TEXT_PREFIX + id);
+    }
     for (const key of Object.keys(localStorage)) {
       if (chatIds.some((id) => key.startsWith(`${EDIT_PREFIX}${id}:`))) localStorage.removeItem(key);
     }

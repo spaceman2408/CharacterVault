@@ -49,7 +49,7 @@ import { ChatBranchCanvas } from './ChatBranchCanvas';
 import { ChatBranchesPanel } from './ChatBranchesPanel';
 import { ChatPromptInspector, ChatTokenMeter, type InspectedMessage } from './ChatPromptInspector';
 import { showEphemeralToast } from '../../utils/ephemeralToast';
-import { addRecentGuide, loadRecentGuides, loadUnsavedSummary, loadUnsentText, saveUnsavedSummary, saveUnsentText } from '../../utils/chatUnsentText';
+import { addRecentGuide, loadRecentGuides, loadUnsavedSummary, loadUnsentText, saveAIText, saveUnsavedSummary, saveUnsentText } from '../../utils/chatUnsentText';
 import { openChat, releaseOpening } from './chatOpening';
 import { useChatSession, type GuideMode } from './useChatSession';
 import { DRAWN_WHOLE, useMessageWindow } from './useMessageWindow';
@@ -327,7 +327,7 @@ function ChatView({ characterId, chatId }: { characterId: string; chatId: string
     sendNow(input);
   };
 
-  const keepGuide = () => setRecentGuides((recent) => addRecentGuide(chatId, recent, input));
+  const keepGuide = () => setRecentGuides(addRecentGuide(chatId, recentGuides, input));
 
   /** Swaps the text in the box, keeping the old text recoverable. */
   const replaceInput = (text: string) => {
@@ -338,7 +338,9 @@ function ChatView({ characterId, chatId }: { characterId: string; chatId: string
 
   const handleImpersonate = async () => {
     const text = await session.impersonate(input);
-    if (text) replaceInput(text);
+    if (!text) return;
+    replaceInput(text);
+    saveAIText(chatId, text);
   };
 
   const handleGuide = (mode: GuideMode) => {

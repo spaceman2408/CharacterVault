@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { beforeEach, describe, expect, it } from 'vitest';
-import { addRecentGuide, clearUnsentText, loadRecentGuides, loadUnsavedEdit, loadUnsentText, saveUnsavedEdit, saveUnsentText } from '../../src/utils/chatUnsentText';
+import { addRecentGuide, clearUnsentText, loadRecentGuides, loadUnsavedEdit, loadUnsentText, saveAIText, saveUnsavedEdit, saveUnsentText } from '../../src/utils/chatUnsentText';
 
 describe('unsent chat text', () => {
   beforeEach(() => localStorage.clear());
@@ -38,5 +38,14 @@ describe('unsent chat text', () => {
     expect(loadRecentGuides('a')).toEqual(recent);
     clearUnsentText(['a']);
     expect(loadRecentGuides('a')).toEqual([]);
+  });
+
+  it('leaves out text the AI wrote, unless it was changed', () => {
+    saveAIText('a', 'The AI wrote this.\n');
+    expect(addRecentGuide('a', ['be brief'], 'The AI wrote this.')).toEqual(['be brief']);
+    expect(addRecentGuide('b', [], 'The AI wrote this.')).toEqual(['The AI wrote this.']);
+    expect(addRecentGuide('a', ['be brief'], 'I changed this.')).toEqual(['I changed this.', 'be brief']);
+    clearUnsentText(['a', 'b']);
+    expect(localStorage.length).toBe(0);
   });
 });
