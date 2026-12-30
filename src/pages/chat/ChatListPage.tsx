@@ -8,6 +8,7 @@ import { chatService } from '../../services/chat';
 import { ConfirmDialog } from '../../components/ui/ConfirmDialog';
 import { formatRelativeTime } from '../../components/vault/utils';
 import { showEphemeralToast } from '../../utils/ephemeralToast';
+import { CharactersButton } from './CharactersButton';
 import { ChatCharacterCard } from './ChatCharacterCard';
 import { ChatRowMenu } from './ChatRowMenu';
 import { useLiveCharacter } from './useLiveCharacter';
@@ -152,7 +153,7 @@ export function ChatListPage(): React.ReactElement {
       />
 
       <header className="shrink-0 border-b border-border bg-surface/80 backdrop-blur-xl">
-        <div className="mx-auto flex h-14 max-w-6xl items-center px-4 sm:px-6">
+        <div className="mx-auto flex h-16 max-w-6xl items-center px-4 sm:px-6">
           <button
             onClick={() => navigate('/')}
             className="-ml-2 flex items-center gap-2 rounded-lg px-2 py-1.5 text-sm font-medium text-fg-muted transition-colors hover:bg-accent-soft hover:text-accent"
@@ -160,6 +161,7 @@ export function ChatListPage(): React.ReactElement {
             <ArrowLeft className="w-4 h-4" />
             Library
           </button>
+          <CharactersButton className="ml-2" />
         </div>
       </header>
 

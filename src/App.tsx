@@ -14,6 +14,7 @@ import { StagingTesterNotes } from './components/StagingTesterNotes';
 import { ImportPage } from './pages/ImportPage';
 import { CompanionPage } from './pages/CompanionPage';
 import { AICreationStudio } from './pages/ai-creation-studio/AICreationStudio';
+import { ChatLayout } from './pages/chat/ChatLayout';
 import { ChatListPage } from './pages/chat/ChatListPage';
 import { ChatPage } from './pages/chat/ChatPage';
 import { blockStrayFileDrop } from './utils/strayFileDrop';
@@ -82,8 +83,10 @@ function App(): React.ReactElement {
             <Route path="/import" element={<ImportPage />} />
             <Route path="/companion" element={<CompanionPage />} />
             <Route path="/ai-create" element={<AICreationStudio />} />
-            <Route path="/chat/:characterId" element={<ChatListPage />} />
-            <Route path="/chat/:characterId/:chatId" element={<ChatPage />} />
+            <Route path="/chat/:characterId" element={<ChatLayout />}>
+              <Route index element={<ChatListPage />} />
+              <Route path=":chatId" element={<ChatPage />} />
+            </Route>
           </Routes>
         </Suspense>
         <AgentDock />

@@ -17,6 +17,8 @@ Chat needs an AI provider or a local model. Set one up in [Settings → AI](/con
 
 A character can have as many chats as you like. The character's chat page lists them all, where you can rename them, delete them, or **Select** several to delete at once. Inside a chat, click its name to switch to another.
 
+To switch to another **character** without leaving, open the **Characters** panel at the top left. On a phone, tap the chat's name and choose **Switch character**. The characters you chatted with most recently come first. Clicking one opens your last chat with them, or starts a new one. If a reply is still being written, it stops, and what was written so far is kept.
+
 The pencil, book, and person icons beside the character's name open the card, its lorebook, and your persona.
 
 ## Replies and messages

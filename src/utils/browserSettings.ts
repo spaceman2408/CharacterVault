@@ -19,6 +19,7 @@ const KEYS = [
   'charactervault.ui.aiChatPanelWidth',
   'lorebookChatPanelWidth',
   'cv-chat-branches-view',
+  'cv-chat-characters-open',
   'cv.chat.inspectorDetail',
   'cv.companion.introHidden',
 ];

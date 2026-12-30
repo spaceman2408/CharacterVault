@@ -340,6 +340,8 @@ function ChatView({ characterId, chatId }: { characterId: string; chatId: string
     const text = await session.impersonate(input);
     if (!text) return;
     replaceInput(text);
+    // The box is gone when the chat was left meanwhile, so keep the text for the next visit.
+    saveUnsentText(chatId, text);
     saveAIText(chatId, text);
   };
 

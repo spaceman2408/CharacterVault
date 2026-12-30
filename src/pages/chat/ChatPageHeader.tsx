@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { ArrowLeft, Book, GitBranch, House, Pencil } from 'lucide-react';
+import { CharactersButton } from './CharactersButton';
 import { ChatAvatar } from './ChatAvatar';
 import { ChatPersonaEditButton } from './ChatPersonaEditButton';
 import { ChatSwitcher } from './ChatSwitcher';
@@ -75,6 +76,7 @@ export function ChatPageHeader({
         <Link to="/" className={`-ml-1 sm:-ml-3 ${navButtonClass}`} title="Library" aria-label="Library">
           <House className="w-4 h-4" />
         </Link>
+        <CharactersButton className="-ml-3 max-sm:hidden" />
         <ChatAvatar id={characterId} name={title} src={thumbnail} tone="character" className="w-10 h-10 rounded-xl max-sm:hidden" />
         <div className="min-w-0 flex-1">
           <div className="flex items-center gap-0.5">

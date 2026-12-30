@@ -1,9 +1,10 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { useLiveQuery } from 'dexie-react-hooks';
-import { Check, ChevronDown, MessageSquarePlus, Pencil } from 'lucide-react';
+import { Check, ChevronDown, MessageSquarePlus, PanelLeft, Pencil } from 'lucide-react';
 import { chatService } from '../../services/chat';
 import { formatRelativeTime } from '../../components/vault/utils';
+import { useCharactersToggle } from './useCharactersToggle';
 
 interface ChatSwitcherProps {
   characterId: string;
@@ -24,6 +25,7 @@ export function ChatSwitcher({ characterId, characterName, chatId, title, onOpen
   const buttonRef = useRef<HTMLButtonElement>(null);
   const menuRef = useRef<HTMLDivElement>(null);
   const open = position !== null;
+  const characters = useCharactersToggle();
   const chats = useLiveQuery(
     () => (open ? chatService.listChatPreviews(characterId, characterName) : undefined),
     [open, characterId, characterName],
@@ -52,7 +54,7 @@ export function ChatSwitcher({ characterId, characterName, chatId, title, onOpen
       }
       if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
         event.preventDefault();
-        const items = [...(menuRef.current?.querySelectorAll('button') ?? [])];
+        const items = [...(menuRef.current?.querySelectorAll('button') ?? [])].filter((item) => item.offsetParent);
         const step = event.key === 'ArrowDown' ? 1 : -1;
         const index = items.indexOf(document.activeElement as HTMLButtonElement);
         items[(index + step + items.length) % items.length]?.focus();
@@ -138,6 +140,11 @@ export function ChatSwitcher({ characterId, characterName, chatId, title, onOpen
               <button type="button" role="menuitem" onClick={() => pick(onRename)} className={itemClass}>
                 <Pencil aria-hidden="true" className="size-4 shrink-0 text-fg-muted" />
                 Rename this chat
+              </button>
+              {/* Phones have no room for the header button. */}
+              <button type="button" role="menuitem" onClick={() => pick(characters.toggle)} className={`${itemClass} sm:hidden`}>
+                <PanelLeft aria-hidden="true" className="size-4 shrink-0 text-fg-muted" />
+                Switch character
               </button>
             </div>
           </div>,
