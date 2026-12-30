@@ -47,7 +47,7 @@ Expand **Lorebook** at the top of the sidebar:
 
 ## Entry list
 
-Each row shows a title (entry title / memo, or a fallback), key count, the token count of its content, context eye, **Duplicate**, and delete.
+Each row shows a title (the entry title / memo, else its **Notes**, else its first key), key count, the token count of its content, context eye, **Duplicate**, and delete.
 
 **Duplicate** asks for confirmation, then creates a copy. The copy gets the **lowest free entry ID**, which the confirm dialog shows (SillyTavern entry ids are unique integers, not a list index). The list is ordered by ID, so the copy appears at that spot. Title, keys, content, flags, and other fields are copied.
 
@@ -112,7 +112,7 @@ Settings are grouped into cards, two columns when there is room. Each card shows
 | **Timing** | **Sticky**, **Cooldown**, and **Delay**, in messages |
 | **Recursion** | **Non-recursable**, **Prevent further recursion**, **Delay until recursion**, plus **Map** |
 | **Chance** | **Use probability** and **Probability %**: the chance the entry is inserted after it would activate |
-| **Notes** | Internal notes (stored as the entry name field; not ST memo). Not included in standalone lorebook JSON, so they are lost on re-import. In card exports they fill the title if the entry has no title. |
+| **Notes** | Optional notes (stored as the entry name field; not ST memo). Kept in card and lorebook exports, and they fill the SillyTavern title if the entry has no title. In the character editor, Orion and the AI toolbar see them when the lorebook is pinned as context. |
 
 **Timing** works as in SillyTavern: **Sticky** keeps the entry active for that many messages after it triggers, **Cooldown** blocks it for that many messages after it was active, and **Delay** keeps it from triggering until the chat has that many messages. 0 is off. All three are kept in SillyTavern JSON and card exports.
 
