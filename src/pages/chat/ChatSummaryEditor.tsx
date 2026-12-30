@@ -1,5 +1,6 @@
-import React, { useEffect, useRef, useState } from 'react';
+import React, { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { CHAT_TEXT } from './ChatMessageItem';
+import { fitTextBox } from './fitTextBox';
 
 interface ChatSummaryEditorProps {
   /** The saved text, empty for a new summary. */
@@ -9,22 +10,20 @@ interface ChatSummaryEditorProps {
   busy: boolean;
   /** Opens without taking the focus or moving the view. */
   quiet?: boolean;
+  /** Called when the editor opens; what it returns, when it closes. */
+  trackEdit?: () => () => void;
   onChange: (text: string) => void;
   onSave: (text: string) => void;
   onClose: () => void;
 }
 
-export function ChatSummaryEditor({ original, unsaved, busy, quiet = false, onChange, onSave, onClose }: ChatSummaryEditorProps): React.ReactElement {
+export function ChatSummaryEditor({ original, unsaved, busy, quiet = false, trackEdit, onChange, onSave, onClose }: ChatSummaryEditorProps): React.ReactElement {
   const [text, setText] = useState(unsaved ?? original);
   const [confirmDiscard, setConfirmDiscard] = useState(false);
   const ref = useRef<HTMLTextAreaElement>(null);
 
-  useEffect(() => {
-    const el = ref.current;
-    if (!el) return;
-    el.style.height = 'auto';
-    el.style.height = `${el.scrollHeight}px`;
-  }, [text]);
+  useLayoutEffect(() => fitTextBox(ref.current), [text]);
+  useEffect(() => trackEdit?.(), [trackEdit]);
 
   const [startedQuiet] = useState(quiet);
   useEffect(() => {

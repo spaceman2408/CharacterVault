@@ -18,6 +18,8 @@ vi.mock('../../../src/pages/chat/chatOpening', async (original) => {
   return { ...(await original<object>()), openChat: () => opening, releaseOpening: () => undefined };
 });
 
+Element.prototype.scrollIntoView = vi.fn();
+
 let setActiveSwipe: ReturnType<typeof vi.spyOn>;
 
 beforeEach(async () => {
@@ -60,6 +62,19 @@ it('leaves the reply alone while it is being edited', async () => {
   fireEvent.click(screen.getAllByRole('button', { name: 'Edit' }).at(-1)!);
   await left();
   expect(setActiveSwipe).not.toHaveBeenCalled();
+});
+
+it('blocks sending while a message is being edited', async () => {
+  const addNode = vi.spyOn(chatService, 'addNode').mockResolvedValue(null);
+  const box = screen.getByRole('textbox', { name: 'Message' });
+  const send = screen.getByRole<HTMLButtonElement>('button', { name: 'Send' });
+  fireEvent.change(box, { target: { value: 'Too soon' } });
+  fireEvent.click(screen.getAllByRole('button', { name: 'Edit' }).at(-1)!);
+  expect(send.disabled).toBe(true);
+  await act(async () => void fireEvent.keyDown(box, { key: 'Enter' }));
+  expect(addNode).not.toHaveBeenCalled();
+  fireEvent.click(screen.getByRole('button', { name: 'Cancel edit' }));
+  expect(send.disabled).toBe(false);
 });
 
 it('keeps the typed message when it could not be sent', async () => {

@@ -14,6 +14,7 @@ export interface ChatMessageActions
   openBranches: (parentId: string | null) => void;
   openGreetings: () => void;
   inspect: (nodeId: string) => void;
+  trackEdit: () => () => void;
   summarizeFrom: (nodeId: string) => void;
   summarizeTo: (nodeId: string) => void;
 }
@@ -97,6 +98,7 @@ export const ChatPathMessage = memo(function ChatPathMessage({
       stats={draft ? null : node.stats?.[node.activeSwipe]}
       rawText={activeText(node)}
       editRequest={editRequest}
+      trackEdit={actions.trackEdit}
       quiet={quiet}
       streaming={draft !== null}
       busy={busy}

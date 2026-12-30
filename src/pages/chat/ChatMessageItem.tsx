@@ -1,4 +1,4 @@
-import React, { useEffect, useRef, useState } from 'react';
+import React, { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import {
   ArrowDownFromLine,
   ArrowDownToLine,
@@ -22,6 +22,7 @@ import { StatsInfoButton } from '../../components/ai/components/StatsInfoButton'
 import { loadUnsavedEdit, saveUnsavedEdit } from '../../utils/chatUnsentText';
 import { ChatAvatar } from './ChatAvatar';
 import { formatChatText } from './formatChatText';
+import { fitTextBox } from './fitTextBox';
 import './chatScene.css';
 
 const iconBtn =
@@ -225,6 +226,8 @@ export interface ChatMessageItemProps {
   rawText: string;
   /** Changes to a new number to open this message for editing. */
   editRequest?: number;
+  /** Called when an edit opens; what it returns, when it closes. */
+  trackEdit?: () => () => void;
   /** Drawn because of a scroll: an unfinished edit in it must not pull the view or the focus. */
   quiet?: boolean;
 }
@@ -258,6 +261,7 @@ export function ChatMessageItem({
   rangeSpot,
   rawText,
   editRequest,
+  trackEdit,
   quiet = false,
 }: ChatMessageItemProps): React.ReactElement {
   const isUser = node.role === 'user';
@@ -280,12 +284,17 @@ export function ChatMessageItem({
   }
   const editorRef = useRef<HTMLTextAreaElement>(null);
 
-  useEffect(() => {
-    const el = editorRef.current;
-    if (!el || editing === null) return;
-    el.style.height = 'auto';
-    el.style.height = `${el.scrollHeight}px`;
-  }, [editing]);
+  const isEditing = editing !== null;
+  useLayoutEffect(() => fitTextBox(editorRef.current), [editing]);
+
+  // After the box has its full height: focusing sooner scrolls to where a two-line box would be.
+  useLayoutEffect(() => {
+    if (!isEditing || restored) return;
+    editorRef.current?.focus({ preventScroll: true });
+    editorRef.current?.parentElement?.scrollIntoView({ block: 'nearest' });
+  }, [isEditing, restored]);
+
+  useEffect(() => (isEditing ? trackEdit?.() : undefined), [isEditing, trackEdit]);
 
   useEffect(() => {
     if (!restored || quiet) return;
@@ -473,7 +482,7 @@ export function ChatMessageItem({
 
         {editing !== null ? (
           <div
-            className="w-full rounded-2xl border border-accent bg-surface p-2 ring-2 ring-accent/25"
+            className="w-full scroll-my-4 rounded-2xl border border-accent bg-surface p-2 ring-2 ring-accent/25"
             onKeyDown={(e) => {
               if (e.key !== 'Escape') return;
               e.preventDefault();
@@ -483,7 +492,6 @@ export function ChatMessageItem({
           >
             <textarea
               ref={editorRef}
-              autoFocus={!restored}
               value={editing}
               onChange={(e) => {
                 setEditing(e.target.value);

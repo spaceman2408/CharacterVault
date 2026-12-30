@@ -413,10 +413,16 @@ function ChatView({ characterId, chatId }: { characterId: string; chatId: string
   const {
     setSwipe, swipeNext, editMessage, editAndRegenerate, deleteMessage, deleteSwipe, setHidden, branchFrom, regenerate, continueLast,
   } = session;
+  const [openEdits, setOpenEdits] = useState(0);
+  const trackEdit = useCallback(() => {
+    setOpenEdits((count) => count + 1);
+    return () => setOpenEdits((count) => count - 1);
+  }, []);
   const actions = useMemo<ChatMessageActions>(
     () => ({
       setSwipe, swipeNext, editMessage, editAndRegenerate, deleteMessage, deleteSwipe, setHidden, branchFrom, regenerate, continueLast,
       runAtBottom,
+      trackEdit,
       openBranches: (parentId) => {
         setBranchFocus({ parentId });
         setPanel('branches');
@@ -429,7 +435,7 @@ function ChatView({ characterId, chatId }: { characterId: string; chatId: string
       summarizeFrom: (startId) => setRange((prev) => ({ startId, endId: prev?.endId ?? null })),
       summarizeTo: (endId) => setRange((prev) => prev && { ...prev, endId }),
     }),
-    [setSwipe, swipeNext, editMessage, editAndRegenerate, deleteMessage, deleteSwipe, setHidden, branchFrom, regenerate, continueLast, runAtBottom],
+    [setSwipe, swipeNext, editMessage, editAndRegenerate, deleteMessage, deleteSwipe, setHidden, branchFrom, regenerate, continueLast, runAtBottom, trackEdit],
   );
 
   const closeNewSummary = () => {
@@ -658,6 +664,7 @@ function ChatView({ characterId, chatId }: { characterId: string; chatId: string
                   <ChatSummaryBlock
                     key={row.key}
                     quiet={messageWindow.moved}
+                    trackEdit={trackEdit}
                     summary={item}
                     names={names}
                     style={style}
@@ -700,6 +707,7 @@ function ChatView({ characterId, chatId }: { characterId: string; chatId: string
                           original=""
                           unsaved={newSummary.text}
                           busy={busy}
+                          trackEdit={trackEdit}
                           onChange={(text) => saveUnsavedSummary(chatId, newSummary.startId, newSummary.endId, text)}
                           onSave={(text) => void saveNewSummary(text)}
                           onClose={closeNewSummary}
@@ -890,7 +898,7 @@ function ChatView({ characterId, chatId }: { characterId: string; chatId: string
                   const withModifier = e.ctrlKey || e.metaKey;
                   if (session.enterToSend ? !e.altKey : withModifier) {
                     e.preventDefault();
-                    handleSend();
+                    if (openEdits === 0) handleSend();
                   }
                 }}
                 rows={1}
@@ -924,9 +932,9 @@ function ChatView({ characterId, chatId }: { characterId: string; chatId: string
               ) : (
                 <button
                   onClick={handleSend}
-                  disabled={!session.chat || (!input.trim() && lastRole !== 'user')}
+                  disabled={openEdits > 0 || !session.chat || (!input.trim() && lastRole !== 'user')}
                   className="p-2.5 rounded-xl bg-accent text-accent-fg hover:opacity-90 disabled:opacity-40 transition-all active:scale-95"
-                  title="Send"
+                  title={openEdits > 0 ? 'Finish editing first' : 'Send'}
                   aria-label="Send"
                 >
                   <SendHorizontal className="w-4 h-4" />
