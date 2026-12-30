@@ -75,7 +75,7 @@ export const FIELD_HELP = {
     'Text inserted into the prompt when the entry activates. Titles and keys are not inserted; put everything the model should see here, written as standalone text. (SillyTavern: Entry Content.)',
 
   internalNotes:
-    'Optional internal notes (Character Vault stores this as the entry name field). Not used as ST’s memo/title and not part of activation.',
+    'Optional notes, saved as the entry’s name field. In the character editor, the AI sees them when the lorebook is in its context. They stand in as the title when it is empty, and never affect activation.',
 
   scanDepth:
     'How many recent chat messages are scanned for keys. 0 = only recursion / Author’s Note; 1 = last message only; 2 = last two, etc. (SillyTavern: Scan Depth.)',

@@ -383,7 +383,7 @@ export function EntryOptionsPanel({
                   type="text"
                   value={entry.name || ''}
                   onChange={(e) => onNameChange(e.target.value)}
-                  placeholder="Not used in output"
+                  placeholder="Optional notes"
                   aria-label="Internal notes"
                   className={FIELD_CLASS}
                 />
