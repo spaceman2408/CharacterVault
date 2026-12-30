@@ -1056,7 +1056,7 @@ function LorebookEditorInner({
                   onChange={(e) =>
                     handleEntryPersistUpdate({ ...selectedEntry, comment: e.target.value })
                   }
-                  placeholder={selectedEntry.name || `Entry #${selectedEntry.id}`}
+                  placeholder={entryDisplayName({ ...selectedEntry, comment: '' })}
                   aria-label="Entry title"
                   className="w-full min-w-0 truncate bg-transparent text-sm font-semibold text-fg outline-none placeholder:text-fg-subtle focus:ring-0"
                 />
@@ -1171,7 +1171,7 @@ function LorebookEditorInner({
           (() => {
             const pending = pendingDeleteId !== null ? entries.find((entry) => entry.id === pendingDeleteId) : undefined;
             return pending
-              ? `“${pending.comment || pending.name || `Entry ${pending.id}`}” will be removed immediately. This cannot be undone.`
+              ? `“${entryDisplayName(pending)}” will be removed immediately. This cannot be undone.`
               : 'This entry will be removed immediately. This cannot be undone.';
           })()
         }
@@ -1186,7 +1186,7 @@ function LorebookEditorInner({
             const pending = pendingDuplicateId !== null ? entries.find((entry) => entry.id === pendingDuplicateId) : undefined;
             const nextId = nextAvailableEntryId(entries);
             return pending
-              ? `A copy of “${pending.comment || pending.name || `Entry ${pending.id}`}” will be created as entry #${nextId}.`
+              ? `A copy of “${entryDisplayName(pending)}” will be created as entry #${nextId}.`
               : 'A copy will be created with the next available entry ID.';
           })()
         }

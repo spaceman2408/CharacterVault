@@ -12,6 +12,7 @@ import type {
 import { useLorebookContext } from '../../context';
 import { lorebookSnapshotService } from '../../services/LorebookSnapshotService';
 import { ConfirmDialog } from '../ui/ConfirmDialog';
+import { entryName } from '../../utils/lorebookEntryName';
 
 const SOURCE_LABELS: Record<string, string> = {
   open: 'Opened',
@@ -295,7 +296,7 @@ export function LorebookHistoryModal({
                 <ul className="max-h-48 space-y-1 overflow-y-auto rounded-lg border border-border bg-bg p-2 text-xs">
                   {(selected.payload.book.entries ?? []).slice(0, 40).map((entry) => (
                     <li key={entry.id} className="truncate text-fg-muted">
-                      {entry.comment || entry.name || `Entry ${entry.id}`}
+                      {entryName(entry) || `Entry ${entry.id}`}
                       {entry.keys?.length ? ` · ${entry.keys.slice(0, 3).join(', ')}` : ''}
                     </li>
                   ))}

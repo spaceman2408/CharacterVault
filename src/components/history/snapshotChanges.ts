@@ -2,6 +2,7 @@ import type { CharacterBook, LorebookEntry, SnapshotDiffEntry } from '../../db/c
 import { normalizeCardBook } from '../../services/LorebookConverter';
 import { snapshotValuesMatch } from '../../utils/snapshotCompare';
 import { DEPTH_ROLE_OPTIONS, POSITION_OPTIONS, SELECTIVE_LOGIC_OPTIONS } from '../editor/lorebook/constants';
+import { entryName } from '../../utils/lorebookEntryName';
 
 export type ChangeStatus = 'added' | 'deleted' | 'edited';
 
@@ -296,7 +297,7 @@ export function diffGreetings(beforeRaw: string[], afterRaw: string[]): Snapshot
 }
 
 function entryTitle(entry: LorebookEntry): string {
-  return entry.comment || entry.name || `Entry #${entry.id}`;
+  return entryName(entry) || `Entry #${entry.id}`;
 }
 
 const ENTRY_SKIP_KEYS: ReadonlySet<string> = new Set(['id', 'keys', 'content']);

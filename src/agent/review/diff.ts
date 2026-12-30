@@ -16,6 +16,7 @@ import type {
   LorebookReviewPayload,
   ReviewDecisions,
 } from './types';
+import { entryName } from '../../utils/lorebookEntryName';
 
 export const REVIEWABLE_SPEC_FIELDS: CharacterAgentFieldId[] = [
   'name',
@@ -51,7 +52,7 @@ export function parseTagsList(raw: string): string[] {
 }
 
 export function entryTitle(entry: LorebookEntry): string {
-  return entry.comment || entry.name || `Entry #${entry.id}`;
+  return entryName(entry) || `Entry #${entry.id}`;
 }
 
 function cloneBook(book: CharacterBook): CharacterBook {

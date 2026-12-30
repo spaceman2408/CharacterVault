@@ -854,7 +854,7 @@ export class CharacterImportService {
    *
    * SillyTavern may omit top-level `case_sensitive` (or set it to null)
    * and instead store the value in `extensions.case_sensitive`. This method
-   * resolves the field so our internal model always has a definitive value.
+   * resolves the field; null means SillyTavern's global setting applies.
    *
    * It also coerces `keys`/`secondary_keys` into arrays, since some card
    * editors serialize these as comma-delimited strings rather than arrays.
@@ -903,7 +903,7 @@ export class CharacterImportService {
           id: resolvedId,
           keys: this.coerceKeysArray(entry.keys),
           secondary_keys: this.coerceKeysArray(entry.secondary_keys),
-          case_sensitive: entry.case_sensitive ?? extCaseSensitive ?? false,
+          case_sensitive: entry.case_sensitive ?? extCaseSensitive ?? null,
         };
       }),
     };

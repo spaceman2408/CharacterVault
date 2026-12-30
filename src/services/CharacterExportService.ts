@@ -703,8 +703,8 @@ export class CharacterExportService {
    *   `insertion_order`, spec `position`) via `entryToCardBookEntry`
    * - Maps `name` → `comment` when `comment` is absent so SillyTavern
    *   (which reads `comment`, not `name`) can display the entry label
-   * - Coerces `case_sensitive` to a boolean for spec compliance
-   *   (ST may store it as null or omit it, using extensions.case_sensitive instead)
+   * - Omits a null `case_sensitive` (the spec allows a boolean or nothing);
+   *   extensions.case_sensitive keeps the null, which is ST's "use global"
    * - Strips empty character books (no name, description, entries, or extensions)
    *   to prevent SillyTavern from creating unnecessary lorebooks on import
    */
@@ -720,11 +720,13 @@ export class CharacterExportService {
 
     const entries = book.entries.map((entry: LorebookEntry) => {
       const extCaseSensitive = entry.extensions?.case_sensitive as boolean | null | undefined;
-      return entryToCardBookEntry({
+      const card = entryToCardBookEntry({
         ...entry,
         comment: entry.comment || entry.name || '',
-        case_sensitive: entry.case_sensitive ?? extCaseSensitive ?? false,
+        case_sensitive: entry.case_sensitive ?? extCaseSensitive ?? null,
       });
+      if (card.case_sensitive === null) delete card.case_sensitive;
+      return card;
     });
 
     return {

@@ -1,4 +1,5 @@
 import type { CharacterBook, CharacterSpec, LorebookEntry } from '../db/characterTypes';
+import { entryName } from '../utils/lorebookEntryName';
 
 export interface FindReplaceOptions {
   caseSensitive: boolean;
@@ -95,7 +96,7 @@ const ENTRY_FIELDS: Array<{ field: EntryField; label: string; list?: boolean }> 
 const MUST_NOT_EMPTY = new Set(['field:name', 'field:first_mes']);
 
 export function entryDisplayLabel(entry: LorebookEntry): string {
-  return entry.comment?.trim() || entry.name?.trim() || entry.keys?.[0]?.trim() || `Entry #${entry.id}`;
+  return entryName(entry) || `Entry #${entry.id}`;
 }
 
 function entryFieldText(entry: LorebookEntry, field: EntryField): string {

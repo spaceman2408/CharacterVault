@@ -48,6 +48,21 @@ describe('LorebookConverter', () => {
     expect(entry.extensions._st_position).toBe(4);
   });
 
+  it('keeps the global case setting, on and off through a SillyTavern round trip', () => {
+    const entry: LorebookEntry = { id: 1, keys: ['dock'], content: 'Salt.', extensions: {}, enabled: true };
+    for (const value of [null, true, false]) {
+      const st = convertToSTEntry({ ...entry, case_sensitive: value }, 0);
+      expect(st.caseSensitive).toBe(value);
+      expect(convertSTEntry(st).case_sensitive).toBe(value);
+    }
+  });
+
+  it('exports the notes as the SillyTavern title when an entry has no title', () => {
+    const entry: LorebookEntry = { id: 1, keys: ['dock'], content: 'Salt.', extensions: {}, enabled: true, name: 'Harbor' };
+    expect(convertToSTEntry(entry, 0).comment).toBe('Harbor');
+    expect(convertToSTEntry({ ...entry, comment: 'Docks' }, 0).comment).toBe('Docks');
+  });
+
   it('round-trips curated activation fields through ST export', () => {
     const original: LorebookEntry = {
       id: 7,

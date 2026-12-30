@@ -5,7 +5,7 @@ import {
 } from '../../../components/editor/lorebook/recursionGraph';
 import { estimateTokens } from '../../../services/AIService';
 import { recursiveScanningLabel } from './flags';
-import { entryName } from './entryName';
+import { entryName } from '../../../utils/lorebookEntryName';
 import { findCycle } from './recursion';
 
 function entryLabel(entry: LorebookEntry): string {

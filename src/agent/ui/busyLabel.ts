@@ -3,6 +3,7 @@ import { fieldLabel, isCharacterAgentFieldId } from '../hosts/character/fields';
 import { parseCommaList } from '../hosts/commaList';
 import { findEntryById, parseEntryId } from '../hosts/lorebook/tools';
 import type { AgentBusyAction } from './types';
+import { entryName } from '../../utils/lorebookEntryName';
 
 const BUSY_LABELS: Record<string, string> = {
   list_fields: 'Listing fields',
@@ -72,7 +73,7 @@ function entryTarget(raw: string | undefined, entries: LorebookEntry[]): string 
   const id = parseEntryId(raw);
   if (id == null) return 'entry';
   const entry = findEntryById(entries, id);
-  const name = entry?.name?.trim() || entry?.keys?.[0]?.trim();
+  const name = entry && entryName(entry);
   return name ? `entry ${quoted(name)}` : `entry #${id}`;
 }
 

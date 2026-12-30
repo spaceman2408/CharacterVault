@@ -2,7 +2,7 @@ import type { CharacterBook } from '../../../db/characterTypes';
 import type { ActionResult, ParsedAction } from '../../core/types';
 import { tokenCountLabel } from '../character/catalog';
 import { CHARACTER_AGENT_FIELD_IDS, fieldLabel, getFieldValue, parseCommaList } from '../character/fields';
-import { entryName } from '../lorebook/entryName';
+import { entryName } from '../../../utils/lorebookEntryName';
 import { findEntryById, findEntryByName, formatEntryRead } from '../lorebook/tools';
 import { createItem, MAX_CREATES_PER_RUN } from './create';
 import { flat, fold, itemName, sameName } from './names';

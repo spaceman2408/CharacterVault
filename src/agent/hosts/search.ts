@@ -1,7 +1,7 @@
 import type { CharacterBook } from '../../db/characterTypes';
 import type { ActionResult, ParsedAction } from '../core/types';
 import { parseCommaList } from './commaList';
-import { entryName } from './lorebook/entryName';
+import { entryName } from '../../utils/lorebookEntryName';
 import { parseReplaceAll, replaceText, replacementText, searchInText, searchText } from './replaceText';
 
 export const MAX_SEARCH_PLACES = 40;
@@ -46,10 +46,17 @@ export function collectBookTargets(book: CharacterBook): TextTarget[] {
         text: entry.keys.join(', '),
       });
     }
+    if (entry.comment?.trim()) {
+      targets.push({
+        id: `entry:${entry.id}:comment`,
+        loc: `${prefix} name`,
+        text: entry.comment,
+      });
+    }
     if (entry.name?.trim()) {
       targets.push({
         id: `entry:${entry.id}:name`,
-        loc: `${prefix} name`,
+        loc: `${prefix} ${entry.comment?.trim() ? 'notes' : 'name'}`,
         text: entry.name,
       });
     }
@@ -169,13 +176,15 @@ export function applyBookReplacements(
   const entries = (book.entries ?? []).map((entry) => {
     const contentHit = byId.get(`entry:${entry.id}:content`);
     const keysHit = byId.get(`entry:${entry.id}:keys`);
+    const commentHit = byId.get(`entry:${entry.id}:comment`);
     const nameHitEntry = byId.get(`entry:${entry.id}:name`);
     const filterHit = byId.get(`entry:${entry.id}:secondary_keys`);
-    if (!contentHit && !keysHit && !nameHitEntry && !filterHit) return entry;
+    if (!contentHit && !keysHit && !commentHit && !nameHitEntry && !filterHit) return entry;
     return {
       ...entry,
       content: contentHit ? contentHit.text : entry.content,
       keys: keysHit ? parseCommaList(keysHit.text) : entry.keys,
+      comment: commentHit ? commentHit.text : entry.comment,
       name: nameHitEntry ? nameHitEntry.text : entry.name,
       secondary_keys: filterHit ? parseCommaList(filterHit.text) : entry.secondary_keys,
     };

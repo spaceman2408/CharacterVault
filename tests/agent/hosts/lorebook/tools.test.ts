@@ -21,6 +21,7 @@ import {
   entryToCardBookEntry,
   normalizeCardBook,
 } from '../../../../src/services/LorebookConverter';
+import { entryName } from '../../../../src/utils/lorebookEntryName';
 
 function action(
   name: string,
@@ -673,7 +674,7 @@ describe('addEntry', () => {
     expect(next.entries).toHaveLength(2);
     const entry = next.entries[1];
     expect(entry.id).toBe(1);
-    expect(entry.name).toBe('Harbor');
+    expect(entry.comment).toBe('Harbor');
     expect(entry.keys).toEqual(['harbor', 'port']);
     expect(entry.content).toBe('A busy harbor.');
     expect(entry.enabled).toBe(true);
@@ -1000,7 +1001,7 @@ describe('createLorebookHost', () => {
     const added = await host.execute(action('add_entry', { name: 'Gamma', keys: 'g' }, 'G.'));
     expect(added.message).toBe('ok #2 Gamma');
     await host.flush?.();
-    expect(book.entries?.map((entry) => [entry.id, entry.name])).toEqual([[0, 'Alpha'], [2, 'Gamma']]);
+    expect(book.entries?.map((entry) => [entry.id, entryName(entry)])).toEqual([[0, 'Alpha'], [2, 'Gamma']]);
   });
 
   it('searches the in-run book after add_entry and persists replace_across on flush', async () => {
@@ -1384,7 +1385,7 @@ describe('readRecursion', () => {
   });
 });
 
-describe('entries with a title but no name', () => {
+describe('entry titles', () => {
   function titledBook() {
     const book = createEmptyCharacterBook('World');
     book.entries = [
@@ -1394,10 +1395,10 @@ describe('entries with a title but no name', () => {
     return book;
   }
 
-  it('reads and lists them by title, and keeps name first when both are set', () => {
+  it('reads and lists them by title, and keeps the title first when notes are set too', () => {
     const book = titledBook();
     expect(readEntry(book, action('read_entry', { id: '4' })).message).toContain('#4 Andreta La Parte');
-    expect(readEntry(book, action('read_entry', { id: '5' })).message).toContain('#5 Kiyomi\n');
+    expect(readEntry(book, action('read_entry', { id: '5' })).message).toContain('#5 Kiyomi (main)\n');
     const list = listEntries(book).message;
     expect(list).toContain('#4 Andreta La Parte');
     expect(list).not.toContain('(unnamed)');
@@ -1413,6 +1414,30 @@ describe('entries with a title but no name', () => {
     expect(result.message).toContain('exists: #4 Andreta La Parte');
     expect(next.entries).toHaveLength(2);
     expect(next.entries[0]).toMatchObject({ name: '', comment: 'Andreta La Parte' });
+  });
+
+  it('renames the title and keeps the notes', () => {
+    const { book } = updateEntry(titledBook(), action('update_entry', { id: '5', name: 'Kiyomi Sato' }));
+    expect(book.entries[1]).toMatchObject({ comment: 'Kiyomi Sato', name: 'Kiyomi' });
+  });
+
+  it('replaces notes that were standing in as the title', () => {
+    const start = titledBook();
+    start.entries[1].comment = '';
+    const { book } = updateEntry(start, action('update_entry', { id: '5', name: 'Kiyomi Sato' }));
+    expect(book.entries[1]).toMatchObject({ comment: 'Kiyomi Sato', name: '' });
+  });
+
+  it('still edits the content of entries that share a title', () => {
+    const start = titledBook();
+    start.entries[1].comment = 'Andreta La Parte';
+    const { result } = updateEntry(start, action('update_entry', { id: '5' }, 'New text.'));
+    expect(result.ok).toBe(true);
+  });
+
+  it('replaces text in titles and notes', () => {
+    const { book } = replaceAcrossBook(titledBook(), action('replace_across', { old: 'Kiyomi', new: 'Aiko' }));
+    expect(book.entries[1]).toMatchObject({ comment: 'Aiko (main)', name: 'Aiko' });
   });
 });
 

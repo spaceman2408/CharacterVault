@@ -94,11 +94,15 @@ function currentFilter(filter: unknown) {
   return items.length ? items : undefined;
 }
 
-/** SillyTavern 1.20 changes the stored filter without an edit, so compare every form of it as one. */
+/**
+ * SillyTavern 1.20 changes the stored filter without an edit, so compare every form of it as one.
+ * Links made before 2026-12-30 stored "use global" case matching as false, so null still counts as false.
+ */
 function comparable(book: CharacterBook): CharacterBook {
   return {
     ...book,
-    entries: book.entries.map(entry => {
+    entries: book.entries.map(source => {
+      const entry = source.case_sensitive === null ? { ...source, case_sensitive: false } : source;
       if (!entry.extensions || !('characterFilter' in entry.extensions)) return entry;
       const { characterFilter, ...extensions } = entry.extensions;
       const filter = currentFilter(characterFilter);

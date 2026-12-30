@@ -328,7 +328,7 @@ describe('createCharacterHost', () => {
     const update = state.persist.mock.calls[0][0];
     expect(update.spec?.description).toBe('Filled description.');
     expect(update.book?.entries).toHaveLength(1);
-    expect(update.book?.entries[0].name).toBe('Harbor');
+    expect(update.book?.entries[0].comment).toBe('Harbor');
   });
 
   it('serves cached field reads until update_field', async () => {

@@ -5,7 +5,7 @@ import {
   type RecursionEdge,
   type RecursionGraph,
 } from '../../../components/editor/lorebook/recursionGraph';
-import { entryName } from './entryName';
+import { entryName } from '../../../utils/lorebookEntryName';
 import { recursiveScanningLabel } from './flags';
 
 const MAX_SOURCE_LINES = 80;
