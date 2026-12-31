@@ -55,7 +55,7 @@ export function ChatCharactersPanel({ currentId, docked, onPick, onClose }: Chat
           className="h-9 min-w-0 flex-1 bg-transparent text-base text-fg outline-none! sm:text-sm"
         />
       </label>
-      <ul className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-2 pb-24">
+      <ul className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-2 pb-2">
         {rows?.map(({ item, chattedAt }) => (
           <li key={item.id} className="[contain-intrinsic-size:auto_3.5rem] [content-visibility:auto]">
             <button
