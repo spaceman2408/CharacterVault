@@ -86,7 +86,9 @@ export function ChatListPage(): React.ReactElement {
   useEffect(() => {
     if (!selected || pendingBulk) return;
     const onKey = (event: KeyboardEvent) => {
-      if (event.key === 'Escape') setSelected(null);
+      if (event.key !== 'Escape' || event.defaultPrevented) return;
+      event.preventDefault();
+      setSelected(null);
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
@@ -244,7 +246,9 @@ export function ChatListPage(): React.ReactElement {
                         value={renaming.title}
                         onChange={(e) => setRenaming({ id: chat.id, title: e.target.value })}
                         onKeyDown={(e) => {
-                          if (e.key === 'Escape') setRenaming(null);
+                          if (e.key !== 'Escape') return;
+                          e.preventDefault();
+                          setRenaming(null);
                         }}
                         className="flex-1 min-w-0 px-2 py-1 rounded-md bg-bg border border-border text-sm focus:outline-none focus:border-accent"
                         aria-label="Chat name"

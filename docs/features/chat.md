@@ -52,7 +52,7 @@ Replies from the character also have **Prompt sent**, which shows what the AI re
 | Key | Action |
 | :--- | :--- |
 | `Enter` | Send. `Shift+Enter` adds a line. |
-| `Esc` | Stop the reply. What was written so far is kept. |
+| `Esc` | Stop the reply. What was written so far is kept. When nothing is being written, it closes an open panel. |
 | `←` `→` | Swipe the latest reply, while the message box is empty |
 | `↑` | Edit your last message, while the message box is empty |
 

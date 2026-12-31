@@ -41,6 +41,22 @@ export function ChatLayout(): React.ReactElement {
     },
   }), [open, docked]);
 
+  const closeDock = docked && dockOpen ? outlet.toggle : undefined;
+  useEffect(() => {
+    if (!closeDock) return;
+    const onKey = (event: KeyboardEvent) => {
+      if (event.key !== 'Escape' || event.isComposing) return;
+      // Looked up first, since a dialog closing on this press would be gone by the time it is over.
+      if (document.querySelector('dialog[open], [aria-modal="true"]')) return;
+      // Anything else that uses Esc marks it as used, so the panel closes only when nothing did.
+      setTimeout(() => {
+        if (!event.defaultPrevented) closeDock();
+      });
+    };
+    window.addEventListener('keydown', onKey, true);
+    return () => window.removeEventListener('keydown', onKey, true);
+  }, [closeDock]);
+
   const pick = async (id: string) => {
     if (openingRef.current) return;
     openingRef.current = true;

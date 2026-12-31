@@ -208,6 +208,7 @@ function Dock({ rows, onOpen, here, quiet, needsModel, onAsk, parting, onHide, o
     };
     const onKeyDown = (event: KeyboardEvent) => {
       if (event.key !== 'Escape') return;
+      event.preventDefault();
       event.stopPropagation();
       setNote(null);
       buttonRef.current?.focus();
