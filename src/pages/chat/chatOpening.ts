@@ -1,17 +1,22 @@
 import { characterDb } from '../../db/CharacterDatabase';
-import type { Character, CharacterVaultSettings, PersonaEntry, VaultChatNode } from '../../db/characterTypes';
+import type { Character, CharacterVaultSettings, CharacterWithoutImage, PersonaEntry, VaultChatNode } from '../../db/characterTypes';
 import { chatService, normalizeChatSettings, type LoadedChat } from '../../services/chat';
 import { chatPersona } from '../../services/chat/personaLibrary';
-
-export type Portraits = ReadonlyMap<string, string | undefined>;
+import { readPersonaThumbnails, type PersonaThumbnails } from '../../services/chat/personaVault';
 
 /** Everything a chat's first paint shows. */
 export interface ChatOpening {
-  character: Character | null;
+  character: CharacterWithoutImage | null;
   loaded: LoadedChat | null;
   settingsRow: CharacterVaultSettings | undefined;
   attached: Awaited<ReturnType<typeof loadAttachedBooks>>;
-  portraits: Portraits;
+  portraits: PersonaThumbnails;
+}
+
+/** Chat shows only the sharp thumbnail, so the full image isn't kept while a chat is open. */
+export function withoutImage({ imageData: _imageData, ...character }: Character): CharacterWithoutImage {
+  void _imageData;
+  return character;
 }
 
 export async function loadAttachedBooks(characterId: string) {
@@ -27,11 +32,6 @@ export function portraitIdsFor(persona: PersonaEntry | undefined, nodes: VaultCh
   return [...ids];
 }
 
-export async function loadPortraits(ids: string[]): Promise<Portraits> {
-  const images = await characterDb.personaPortraits.bulkGet(ids);
-  return new Map(ids.map((id, i) => [id, images[i]]));
-}
-
 async function load(characterId: string, chatId: string): Promise<ChatOpening> {
   const [character, loaded, settingsRow, attached] = await Promise.all([
     characterDb.characters.get(characterId),
@@ -40,8 +40,8 @@ async function load(characterId: string, chatId: string): Promise<ChatOpening> {
     loadAttachedBooks(characterId),
   ]);
   const persona = settingsRow && chatPersona(normalizeChatSettings(settingsRow.chat).personaLibrary, loaded?.chat.personaId);
-  const portraits = await loadPortraits(portraitIdsFor(persona, loaded?.nodes ?? []));
-  return { character: character ?? null, loaded, settingsRow, attached, portraits };
+  const portraits = await readPersonaThumbnails(portraitIdsFor(persona, loaded?.nodes ?? []));
+  return { character: character ? withoutImage(character) : null, loaded, settingsRow, attached, portraits };
 }
 
 const ABANDONED_MS = 5000;

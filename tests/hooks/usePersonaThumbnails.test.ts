@@ -7,17 +7,17 @@ const { ensure, state } = vi.hoisted(() => ({
   state: { stored: undefined as unknown },
 }));
 vi.mock('dexie-react-hooks', () => ({ useLiveQuery: () => state.stored }));
-vi.mock('../../src/services/chat/personaVault', () => ({ ensurePersonaThumbnails: ensure }));
+vi.mock('../../src/services/chat/personaVault', () => ({ ensurePersonaThumbnails: ensure, readPersonaThumbnails: vi.fn() }));
 
 import { usePersonaThumbnails } from '../../src/hooks/usePersonaThumbnails';
 
 afterEach(cleanup);
 
 it('makes a thumbnail once a persona gets its first portrait', () => {
-  state.stored = { thumbnails: [{ image: 'T' }, undefined], portraits: ['a'] };
+  state.stored = { thumbnails: new Map([['a', 'T'], ['b', undefined]]), portraits: ['a'] };
   const { result, rerender } = renderHook(() => usePersonaThumbnails(['a', 'b']));
   expect(ensure).not.toHaveBeenCalled();
-  state.stored = { thumbnails: [{ image: 'T' }, undefined], portraits: ['a', 'b'] };
+  state.stored = { thumbnails: new Map([['a', 'T'], ['b', undefined]]), portraits: ['a', 'b'] };
   rerender();
   expect(ensure).toHaveBeenCalledExactlyOnceWith(['b']);
   expect(result.current.get('a')).toBe('T');

@@ -2,7 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useLiveQuery } from 'dexie-react-hooks';
 import { characterDb } from '../../db/CharacterDatabase';
 import type {
-  Character,
+  CharacterWithoutImage,
   ChatAuthorsNote,
   ChatPreset,
   ChatStyle,
@@ -28,7 +28,8 @@ import { AIService } from '../../services/AIService';
 import { applyModelBinding } from '../../services/resolveOperationConfig';
 import { characterSettingsService } from '../../services/CharacterSettingsService';
 import { chatPersona } from '../../services/chat/personaLibrary';
-import { loadAttachedBooks, loadPortraits, portraitIdsFor, type ChatOpening } from './chatOpening';
+import { usePersonaThumbnails } from '../../hooks/usePersonaThumbnails';
+import { loadAttachedBooks, portraitIdsFor, type ChatOpening } from './chatOpening';
 import {
   activeChatPreset,
   activeText,
@@ -208,7 +209,7 @@ function goneMessage(outcome: string): string {
   return `This was deleted in another tab, so ${outcome}.`;
 }
 
-export function useChatSession(opening: ChatOpening, character: Character | null | undefined): ChatSession {
+export function useChatSession(opening: ChatOpening, character: CharacterWithoutImage | null | undefined): ChatSession {
   const [chat, setChat] = useState<VaultChat | null>(opening.loaded?.chat ?? null);
   const [nodes, setNodes] = useState<VaultChatNode[]>(opening.loaded?.nodes ?? []);
   const notFound = !opening.loaded;
@@ -246,8 +247,8 @@ export function useChatSession(opening: ChatOpening, character: Character | null
   const persona = library ? chatPersona(library, chat?.personaId) : undefined;
   const userName = personaName(persona);
   const portraitIds = useMemo(() => portraitIdsFor(persona, nodes), [persona, nodes]);
-  const portraits = useLiveQuery(() => loadPortraits(portraitIds), [portraitIds], opening.portraits);
-  const personaAvatars = useMemo(() => new Map(library?.items.map(item => [item.id, portraits?.get(item.id) ?? item.avatar])), [library, portraits]);
+  const portraits = usePersonaThumbnails(portraitIds, true, opening.portraits);
+  const personaAvatars = useMemo(() => new Map(library?.items.map(item => [item.id, portraits.get(item.id)])), [library, portraits]);
 
   const serviceRef = useRef<AIService | null>(null);
   const stoppedRef = useRef(false);

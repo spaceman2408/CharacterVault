@@ -157,19 +157,10 @@ describe('useSettingsDraft', () => {
       expect(saved.chat?.persona.name).toBe('Sam');
     });
 
-    it('tracks portrait-only changes independently of the text settings', async () => {
-      const hook = await loaded();
-      const changePortrait = (avatar: string) => act(() => hook.result.current.setDraft((prev) => {
-        const library = prev.chat.personaLibrary;
-        const items = library.items.map((item) => ({ ...item, avatar }));
-        return { ...prev, chat: { ...prev.chat, personaLibrary: { ...library, items } } };
-      }));
-      changePortrait('data:image/png;base64,AAAA');
-      expect(hook.result.current.isDirty).toBe(true);
-      await act(async () => { await hook.result.current.flush(); });
-      expect(hook.result.current.isDirty).toBe(false);
-      changePortrait('data:image/png;base64,BBBB');
-      expect(hook.result.current.isDirty).toBe(true);
+    it('never loads persona portraits', async () => {
+      await loaded();
+      expect(characterSettingsService.getSettings).toHaveBeenCalled();
+      expect(characterSettingsService.getSettings).not.toHaveBeenCalledWith({ includePortraits: true });
     });
 
     it('is clean after load and dirty after an edit', async () => {

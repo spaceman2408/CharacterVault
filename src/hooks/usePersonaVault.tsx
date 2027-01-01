@@ -5,7 +5,7 @@ import { DEFAULT_CHAT_SETTINGS, type PersonaEntry } from '../db/characterTypes';
 import { PersonaEditor } from '../components/personas/PersonaEditor';
 import { PersonaTransfers } from '../components/companion/PersonaTransfers';
 import { ConfirmDialog } from '../components/ui/ConfirmDialog';
-import { commitPersonas, copyPersona, markPersonaOpened, readPersonaEntry, readPersonaVault, savePersona } from '../services/chat/personaVault';
+import { activatePersona, commitPersonas, copyPersona, markPersonaOpened, readPersonaEntry, readPersonaVault, savePersona } from '../services/chat/personaVault';
 import { useCompanion } from '../services/companion/connection';
 import { previewPersonas, sendPersona, type PersonaPreview } from '../services/companion/personas';
 import { showEphemeralToast } from '../utils/ephemeralToast';
@@ -67,10 +67,7 @@ export function usePersonaVault(visible: boolean, answersRequests = false) {
   function activate(id: string) {
     const item = find(id);
     if (!item) return;
-    void commitPersonas(current => {
-      if (!current.items.some(entry => entry.id === id)) throw new Error('This persona no longer exists.');
-      return { ...current, activeId: id };
-    }).then(() => showEphemeralToast({ title: `${item.name || 'User'} is active in all chats` })).catch(fail);
+    void activatePersona(id).then(() => showEphemeralToast({ title: `${item.name || 'User'} is active in all chats` })).catch(fail);
   }
 
   let dialogs: React.ReactNode = null;

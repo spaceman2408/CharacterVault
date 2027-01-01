@@ -1,13 +1,14 @@
 import React from 'react';
 import { Loader2, MessageCircleMore, MessageSquarePlus, Pencil } from 'lucide-react';
-import type { Character, VaultChat } from '../../db/characterTypes';
+import type { CharacterWithoutImage, VaultChat } from '../../db/characterTypes';
+import { useCharacterThumbnail } from '../../hooks/useCharacterThumbnail';
 import { PortraitCover } from '../../components/vault/PortraitCover';
 import { EditCharacterLink } from './EditCharacterLink';
 
 interface ChatCharacterCardProps {
   characterId: string;
   /** Undefined while loading. */
-  character: Character | undefined;
+  character: CharacterWithoutImage | undefined;
   /** The chat Continue opens; undefined when there are none. */
   latest: VaultChat | undefined;
   creating: boolean;
@@ -29,7 +30,7 @@ export function ChatCharacterCard({
   onContinue,
   onNewChat,
 }: ChatCharacterCardProps): React.ReactElement {
-  const image = character?.imageData || character?.thumbnailData;
+  const image = useCharacterThumbnail({ id: characterId, thumbnailData: character?.thumbnailData ?? '' });
 
   return (
     <section

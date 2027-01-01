@@ -445,6 +445,9 @@ export interface VaultChatNode {
   createdAt: Timestamp;
 }
 
+/** A card for reading only. Never save one: it would erase the image. */
+export type CharacterWithoutImage = Omit<Character, 'imageData'>;
+
 export interface StoredThumbnail {
   image: string;
   /** Characters: the card's `thumbnailData` when this was made. Any other value there means the picture changed. */

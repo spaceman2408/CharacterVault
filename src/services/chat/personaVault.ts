@@ -86,11 +86,28 @@ export async function readPersonaEntry(id: string): Promise<PersonaEntry | undef
   return entry && (avatar ? { ...entry, avatar } : entry);
 }
 
+/** Changes only the settings row, so no portraits are loaded for it. */
+export async function activatePersona(id: string) {
+  await characterDb.transaction('rw', characterDb.settings, async () => {
+    const settings = await characterSettingsService.getSettings();
+    const chat = normalizeChatSettings(settings.chat);
+    if (!chat.personaLibrary.items.some(item => item.id === id)) throw new Error('This persona no longer exists.');
+    await characterSettingsService.saveSettings({ ...settings, chat: withPersonaLibrary(chat, { ...chat.personaLibrary, activeId: id }) });
+  });
+}
+
 export async function markPersonaOpened(id: string) {
   await characterDb.settings.update('app-settings', row => {
     const entry = row.chat?.personaLibrary?.items.find(item => item.id === id);
     if (entry) entry.lastOpenedAt = new Date().toISOString();
   });
+}
+
+export type PersonaThumbnails = ReadonlyMap<string, string | undefined>;
+
+export async function readPersonaThumbnails(ids: string[]): Promise<PersonaThumbnails> {
+  const stored = await characterDb.thumbnails.bulkGet(ids.map(id => thumbnailKey('persona', id)));
+  return new Map(ids.map((id, index) => [id, stored[index]?.image]));
 }
 
 const generating = new Set<string>();

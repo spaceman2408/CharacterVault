@@ -1,7 +1,7 @@
 import { v4 as uuidv4 } from 'uuid';
 import { characterDb } from '../../db';
 import type {
-  Character,
+  CharacterWithoutImage,
   ChatAuthorsNote,
   StoredChatResponseStats,
   VaultChat,
@@ -103,7 +103,7 @@ export class ChatService {
     return lastOpenedChat(await this.listChats(characterId))?.id;
   }
 
-  async createChat(character: Character): Promise<VaultChat> {
+  async createChat(character: CharacterWithoutImage): Promise<VaultChat> {
     const now = new Date().toISOString();
     const existing = await characterDb.chats.where('characterId').equals(character.id).toArray();
     const chat: VaultChat = {

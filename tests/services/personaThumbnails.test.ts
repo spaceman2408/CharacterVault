@@ -4,7 +4,7 @@ vi.mock('../../src/utils/thumbnail', () => ({ generatePortraitThumbnail: vi.fn(a
 
 const { generatePortraitThumbnail } = await import('../../src/utils/thumbnail');
 const { characterDb } = await import('../../src/db/CharacterDatabase');
-const { commitPersonas, ensurePersonaThumbnails, savePersona } = await import('../../src/services/chat/personaVault');
+const { activatePersona, commitPersonas, ensurePersonaThumbnails, savePersona } = await import('../../src/services/chat/personaVault');
 const { characterSettingsService } = await import('../../src/services/CharacterSettingsService');
 const { DEFAULT_CHARACTER_VAULT_SETTINGS } = await import('../../src/db/characterTypes');
 
@@ -71,4 +71,18 @@ it('drops thumbnails of removed or replaced portraits when settings save', async
   const settings = { ...DEFAULT_CHARACTER_VAULT_SETTINGS, chat: { ...DEFAULT_CHARACTER_VAULT_SETTINGS.chat, personaLibrary: { ...before, items } } };
   await characterSettingsService.saveSettings(settings as never, before);
   expect(dropped).toHaveBeenCalledWith(['persona:b', 'persona:gone']);
+});
+
+it('switches the active persona without loading portraits', async () => {
+  runTransactions();
+  const items = [{ id: 'a', name: 'A', description: '' }, { id: 'b', name: 'B', description: '' }];
+  const chat = { ...DEFAULT_CHARACTER_VAULT_SETTINGS.chat, personaLibrary: { version: 1 as const, activeId: 'a', items } };
+  vi.spyOn(characterDb.settings, 'get').mockResolvedValue({ ...DEFAULT_CHARACTER_VAULT_SETTINGS, id: 'app-settings', chat } as never);
+  const portraits = vi.spyOn(characterDb.personaPortraits, 'bulkGet');
+  const put = vi.spyOn(characterDb.settings, 'put').mockResolvedValue('app-settings');
+
+  await activatePersona('b');
+  expect(put.mock.calls.at(-1)?.[0].chat).toMatchObject({ persona: { name: 'B' }, personaLibrary: { activeId: 'b', items } });
+  expect(portraits).not.toHaveBeenCalled();
+  await expect(activatePersona('gone')).rejects.toThrow('no longer exists');
 });

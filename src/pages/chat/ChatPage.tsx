@@ -54,7 +54,7 @@ import { openChat, releaseOpening } from './chatOpening';
 import { useChatSession, type GuideMode } from './useChatSession';
 import { DRAWN_WHOLE, useMessageWindow } from './useMessageWindow';
 import { useLiveCharacter } from './useLiveCharacter';
-import { useSharpPortrait } from './useSharpPortrait';
+import { useCharacterThumbnail } from '../../hooks/useCharacterThumbnail';
 
 const WIDTH_STEPS = ['max-w-xl', 'max-w-2xl', 'max-w-3xl', 'max-w-4xl', 'max-w-5xl', 'max-w-6xl', 'max-w-7xl'];
 /** Each style's own column, as an index into WIDTH_STEPS. */
@@ -192,8 +192,7 @@ function ChatView({ characterId, chatId }: { characterId: string; chatId: string
   const impersonating = draft?.mode === 'impersonate';
   const { showReasoning } = session;
   const style = session.style;
-  const sharpPortrait = useSharpPortrait(style === 'cv' ? character?.imageData : undefined);
-  const portrait = sharpPortrait ?? character?.thumbnailData;
+  const portrait = useCharacterThumbnail({ id: characterId, thumbnailData: character?.thumbnailData ?? '' });
   const { roleplay } = session;
   const roleplayVars = (
     roleplay.enabled

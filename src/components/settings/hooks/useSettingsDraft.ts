@@ -123,20 +123,7 @@ function sortObjectKeys(_key: string, value: unknown): unknown {
 
 /** Comparable form of a draft; the model list is a fetched cache, not a setting. */
 function draftFingerprint(draft: SettingsDraft) {
-  // Compare portrait data directly to avoid serializing the entire image library on every keystroke.
-  const { personaLibrary } = draft.chat;
-  const items = personaLibrary.items.map((item) => ({ ...item, avatar: undefined }));
-  const chat = { ...draft.chat, personaLibrary: { ...personaLibrary, items } };
-  return {
-    settings: JSON.stringify({ ...draft, chat, ai: { ...draft.ai, availableModels: [] } }, sortObjectKeys),
-    avatars: personaLibrary.items.map((item) => item.avatar),
-  };
-}
-
-type DraftFingerprint = ReturnType<typeof draftFingerprint>;
-
-function fingerprintsMatch(left: DraftFingerprint, right: DraftFingerprint): boolean {
-  return left.settings === right.settings && left.avatars.every((avatar, i) => avatar === right.avatars[i]);
+  return JSON.stringify({ ...draft, ai: { ...draft.ai, availableModels: [] } }, sortObjectKeys);
 }
 
 function mergeLoadedAIConfig(config: AIConfig): AIConfig {
@@ -267,7 +254,7 @@ export function useSettingsDraft({ isOpen, reloadSettings, addToast, panelRef }:
   const [savedDraft, setSavedDraft] = useState<SettingsDraft | null>(null);
   const [isSaving, setIsSaving] = useState(false);
   /** Tied to the draft it was raised for, so an edit hides it until the next save attempt. */
-  const [saveError, setSaveError] = useState<{ fingerprint: DraftFingerprint; message: string } | null>(null);
+  const [saveError, setSaveError] = useState<{ fingerprint: string; message: string } | null>(null);
   const [isEditingText, setIsEditingText] = useState(false);
   const [lastSavedAt, setLastSavedAt] = useState<number | null>(null);
   const mountedRef = useRef(true);
@@ -314,7 +301,7 @@ export function useSettingsDraft({ isOpen, reloadSettings, addToast, panelRef }:
             characterSettingsService.getPromptModels(),
             characterSettingsService.getToolbarConfig(),
             characterSettingsService.getAgentModel(),
-            characterSettingsService.getSettings({ includePortraits: true }),
+            characterSettingsService.getSettings(),
             characterSettingsService.getSectionOrder(),
             characterSettingsService.getHiddenSections(),
             characterSettingsService.getSpellcheckSettings(),
@@ -461,16 +448,11 @@ export function useSettingsDraft({ isOpen, reloadSettings, addToast, panelRef }:
       chat: normalizeChatSettings(target.chat),
       agentSkills: storableAgentSkills(target.agentSkills),
     };
-    if (target.chat.personaLibrary.items === previous.chat.personaLibrary.items) {
-      // The Vault may have edited the library since settings opened, so keep the stored one.
-      const current = normalizeChatSettings(currentSettings.chat);
-      await characterSettingsService.saveSettings({
-        ...nextSettings,
-        chat: withPersonaLibrary(nextSettings.chat, current.personaLibrary),
-      });
-    } else {
-      await characterSettingsService.saveSettings(nextSettings, previous.chat.personaLibrary);
-    }
+    // Settings never changes personas, and the Vault may have since this opened, so keep the stored ones.
+    await characterSettingsService.saveSettings({
+      ...nextSettings,
+      chat: withPersonaLibrary(nextSettings.chat, normalizeChatSettings(currentSettings.chat).personaLibrary),
+    });
     if (contextChanged) loadedContextRef.current = [...target.contextSectionIds];
 
     const favoritesChanged =
@@ -498,7 +480,7 @@ export function useSettingsDraft({ isOpen, reloadSettings, addToast, panelRef }:
     // The draft is defaults or stale until a load succeeds; saving it would overwrite real settings.
     if (!readyRef.current || !previous) return null;
     const fingerprint = draftFingerprint(target);
-    if (fingerprintsMatch(fingerprint, draftFingerprint(previous))) return null;
+    if (fingerprint === draftFingerprint(previous)) return null;
 
     const validationError = validateDraft(target);
     if (validationError) {
@@ -555,7 +537,7 @@ export function useSettingsDraft({ isOpen, reloadSettings, addToast, panelRef }:
       !isLoading &&
       !loadFailed &&
       savedDraft !== null &&
-      !fingerprintsMatch(currentFingerprint, draftFingerprint(savedDraft)),
+      currentFingerprint !== draftFingerprint(savedDraft),
     [currentFingerprint, savedDraft, isLoading, loadFailed]
   );
 
@@ -594,7 +576,7 @@ export function useSettingsDraft({ isOpen, reloadSettings, addToast, panelRef }:
     isDirty,
     isSaving,
     isEditingText,
-    saveError: isDirty && saveError && fingerprintsMatch(saveError.fingerprint, currentFingerprint) ? saveError.message : null,
+    saveError: isDirty && saveError && saveError.fingerprint === currentFingerprint ? saveError.message : null,
     lastSavedAt,
     flush: saveNow,
     clearAISettings,
