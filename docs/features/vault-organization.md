@@ -134,7 +134,7 @@ The **Personas** tab has the same look, with a grid or list view and its own sor
 
 ## Loading
 
-When the library first loads, skeleton placeholders appear while character thumbnails are preloaded in the background. This prevents the grid from shifting as images load in.
+When the library first loads, skeleton placeholders appear while character thumbnails are preloaded in the background. This prevents the grid from shifting as images load in. The first time a card is shown, its picture can look soft for a moment until a sharp copy is made.
 
 ## Offline-First Storage
 

@@ -445,6 +445,12 @@ export interface VaultChatNode {
   createdAt: Timestamp;
 }
 
+export interface StoredThumbnail {
+  image: string;
+  /** Characters: the card's `thumbnailData` when this was made. Any other value there means the picture changed. */
+  source?: string;
+}
+
 /** Lightweight custom-context fields safe to keep in React state */
 export interface CustomContextMeta {
   enabled: boolean;

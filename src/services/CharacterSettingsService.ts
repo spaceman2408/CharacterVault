@@ -30,7 +30,7 @@ import {
   normalizeStudioSettings,
   normalizeToolbarConfig,
 } from '../db/characterTypes';
-import { characterDb } from '../db/CharacterDatabase';
+import { characterDb, thumbnailKey } from '../db/CharacterDatabase';
 import type { CharacterSection } from '../db/characterTypes';
 import { normalizeModelBinding, normalizePromptModelMap } from './resolveOperationConfig';
 import { normalizeChatSettings } from './chat/chatPresets';
@@ -235,12 +235,15 @@ export class CharacterSettingsService {
     });
     // Keep full portraits out of the settings row read by every AI operation.
     const table = characterDb.personaPortraits;
-    const thumbnails = characterDb.personaThumbnails;
-    const replaced = new Set(changed.map(item => item.id));
+    const thumbnails = characterDb.thumbnails;
+    const keys = (ids: Iterable<string>) => new Set([...ids].map(id => thumbnailKey('persona', id)));
+    const kept = keys(retained);
+    const replaced = keys(changed.map(item => item.id));
     await characterDb.transaction('rw', [table, thumbnails, characterDb.settings], async () => {
       const removed = (await table.toCollection().primaryKeys()).filter(id => !retained.has(id));
       if (removed.length) await table.bulkDelete(removed);
-      const stale = (await thumbnails.toCollection().primaryKeys()).filter(id => !retained.has(id) || replaced.has(id));
+      const stale = (await thumbnails.where(':id').startsWith(thumbnailKey('persona', '')).primaryKeys())
+        .filter(key => !kept.has(key) || replaced.has(key));
       if (stale.length) await thumbnails.bulkDelete(stale);
       if (changed.length) await table.bulkPut(changed.map(item => item.avatar!), changed.map(item => item.id));
       await characterDb.settings.put({

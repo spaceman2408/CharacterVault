@@ -1,5 +1,5 @@
 import { v4 as uuid } from 'uuid';
-import { characterDb } from '../../db/CharacterDatabase';
+import { characterDb, thumbnailKey } from '../../db/CharacterDatabase';
 import type { PersonaEntry, PersonaLibrary } from '../../db/characterTypes';
 import { characterSettingsService } from '../CharacterSettingsService';
 import { normalizeChatSettings } from './chatPresets';
@@ -19,7 +19,7 @@ export async function readPersonaVault(portraits: boolean): Promise<PersonaLibra
 }
 
 export function commitPersonas(update: (current: PersonaLibrary) => PersonaLibrary) {
-  const tables = [characterDb.settings, characterDb.personaPortraits, characterDb.personaThumbnails];
+  const tables = [characterDb.settings, characterDb.personaPortraits, characterDb.thumbnails];
   return characterDb.transaction('rw', tables, async () => {
     const settings = await characterSettingsService.getSettings({ includePortraits: true });
     const chat = normalizeChatSettings(settings.chat);
@@ -109,10 +109,10 @@ export async function ensurePersonaThumbnails(ids: string[]) {
           if (small.length < source.length) thumbnail = small;
         } catch { /* Keep the original when this browser cannot resize it. */ }
         // Goes again when the portrait was replaced meanwhile: calls for it were skipped by `generating`.
-        portrait = await characterDb.transaction('rw', characterDb.personaPortraits, characterDb.personaThumbnails, async () => {
+        portrait = await characterDb.transaction('rw', characterDb.personaPortraits, characterDb.thumbnails, async () => {
           const latest = await characterDb.personaPortraits.get(id);
           if (latest !== source) return latest;
-          await characterDb.personaThumbnails.put(thumbnail, id);
+          await characterDb.thumbnails.put({ image: thumbnail }, thumbnailKey('persona', id));
           return undefined;
         });
       }

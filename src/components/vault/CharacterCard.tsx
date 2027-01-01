@@ -17,6 +17,7 @@ import {
 import { formatTokenEstimate } from '../../services/AIService';
 import type { CharacterListItem } from '../../db';
 import type { CardExportFormat } from './types';
+import { useCharacterThumbnail } from '../../hooks/useCharacterThumbnail';
 import { useCompanion } from '../../services/companion/connection';
 import { formatRelativeTime } from './utils';
 import { CharacterCardDetailsSheet } from './CharacterCardDetailsSheet';
@@ -71,7 +72,7 @@ export function CharacterCard({
   const exportBtnRef = useRef<HTMLButtonElement>(null);
   const exportMenuRef = useRef<HTMLDivElement>(null);
 
-  const hasImage = Boolean(character.thumbnailData);
+  const image = useCharacterThumbnail(character);
   const isFavorite = character.favorite === true;
   const tags = character.tags ?? [];
 
@@ -175,9 +176,9 @@ export function CharacterCard({
       aria-checked={isSelecting ? isSelected : undefined}
     >
       <div className="relative aspect-3/4 w-full overflow-hidden bg-muted">
-        {hasImage ? (
+        {image ? (
           <img
-            src={character.thumbnailData}
+            src={image}
             alt={character.name}
             className="w-full h-full object-cover transition-transform duration-500 ease-out group-hover:scale-105"
             decoding="async"

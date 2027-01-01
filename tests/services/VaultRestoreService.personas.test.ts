@@ -11,6 +11,7 @@ const portraits = new Map<string, string>();
 const thumbnails = new Set(['pilot']);
 
 vi.mock('../../src/db/CharacterDatabase', () => ({
+  thumbnailKey: (type: string, id: string) => `${type}:${id}`,
   characterDb: {
     transaction: (_mode: string, _tables: unknown[], run: () => unknown) => run(),
     getSettings: async () => structuredClone(settings),
@@ -20,8 +21,8 @@ vi.mock('../../src/db/CharacterDatabase', () => ({
       bulkPut: async (images: string[], ids: string[]) => ids.forEach((id, i) => portraits.set(id, images[i])),
       bulkGet: async (ids: string[]) => ids.map(id => portraits.get(id)),
     },
-    personaThumbnails: {
-      toCollection: () => ({ primaryKeys: async () => [...thumbnails] }),
+    thumbnails: {
+      where: () => ({ startsWith: () => ({ primaryKeys: async () => [...thumbnails] }) }),
       bulkDelete: async (ids: string[]) => ids.forEach(id => thumbnails.delete(id)),
     },
   },

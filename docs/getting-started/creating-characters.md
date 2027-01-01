@@ -91,7 +91,7 @@ On the **Image** tab you can:
 
 Any image format works. PNG export converts JPEG or WebP images to PNG.
 
-Character Vault generates a 128×192 JPEG thumbnail for the library grid view automatically.
+Character Vault makes its own smaller copy of the image for the library automatically. The full image is kept for exports.
 
 ## Lorebook / World Info
 

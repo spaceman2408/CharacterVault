@@ -14,10 +14,10 @@ import { usePersonaThumbnails } from '../../src/hooks/usePersonaThumbnails';
 afterEach(cleanup);
 
 it('makes a thumbnail once a persona gets its first portrait', () => {
-  state.stored = { thumbnails: ['T', undefined], portraits: ['a'] };
+  state.stored = { thumbnails: [{ image: 'T' }, undefined], portraits: ['a'] };
   const { result, rerender } = renderHook(() => usePersonaThumbnails(['a', 'b']));
   expect(ensure).not.toHaveBeenCalled();
-  state.stored = { thumbnails: ['T', undefined], portraits: ['a', 'b'] };
+  state.stored = { thumbnails: [{ image: 'T' }, undefined], portraits: ['a', 'b'] };
   rerender();
   expect(ensure).toHaveBeenCalledExactlyOnceWith(['b']);
   expect(result.current.get('a')).toBe('T');

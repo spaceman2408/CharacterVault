@@ -20,6 +20,7 @@ import type {
   CharacterListItem,
   SpellDictionaryCacheEntry,
   StoredImage,
+  StoredThumbnail,
   CharacterCustomContext,
   LorebookCustomContext,
   TavernLorebookLink,
@@ -138,6 +139,8 @@ async function computeCompactSnapshotHash(payload: CharacterSnapshot['payload'],
   const serializedPayload = stableSerialize(normalizedPayload);
   return digestParts(imageHash ? [serializedPayload, ':', imageHash] : [serializedPayload]);
 }
+
+export const thumbnailKey = (type: 'character' | 'persona', id: string) => `${type}:${id}`;
 
 /**
  * Build a lightweight vault-list row from a full character.
@@ -324,7 +327,8 @@ export class CharacterDatabase extends Dexie {
 
   chatNodes!: Table<VaultChatNode, string>;
   personaPortraits!: Table<string, string>;
-  personaThumbnails!: Table<string, string>;
+  /** Sharp, display-sized pictures, made when first shown. Keys come from `thumbnailKey`. */
+  thumbnails!: Table<StoredThumbnail, string>;
   agentReviews!: Table<StoredAgentReview, [string, string]>;
 
   constructor() {
@@ -665,6 +669,8 @@ export class CharacterDatabase extends Dexie {
     this.version(18).stores({ personaPortraits: '' });
     this.version(19).stores({ personaThumbnails: '' });
     this.version(20).stores({ agentReviews: '[ownerType+ownerId]' });
+    // Persona thumbnails are made again in the shared table.
+    this.version(21).stores({ thumbnails: '', personaThumbnails: null });
   }
 
   private async syncLorebookListIndex(lorebook: VaultLorebook): Promise<void> {
@@ -915,6 +921,7 @@ export class CharacterDatabase extends Dexie {
         this.agentReviews,
         this.storedImages,
         this.settings,
+        this.thumbnails,
       ],
       async () => {
         const chatIds = await this.chats.where('characterId').equals(id).primaryKeys();
@@ -930,6 +937,7 @@ export class CharacterDatabase extends Dexie {
         );
         await this.characters.delete(id);
         await this.characterListIndex.delete(id);
+        await this.thumbnails.delete(thumbnailKey('character', id));
         await this.snapshots.where('characterId').equals(id).delete();
         await this.snapshotIndex.where('characterId').equals(id).delete();
         await this.characterCustomContext.delete(id);

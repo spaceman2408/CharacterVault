@@ -34,7 +34,7 @@ export async function generateThumbnail(imageDataUrl: string): Promise<string> {
   });
 }
 
-/** Sharp, display-sized copy of a persona portrait. Throws where canvas decoding is unavailable. */
+/** Sharp, display-sized copy of a picture. Throws where canvas decoding is unavailable. */
 export async function generatePortraitThumbnail(imageDataUrl: string, maxWidth = 480, maxHeight = 960): Promise<string> {
   const bitmap = await createImageBitmap(await (await fetch(imageDataUrl)).blob());
   try {
@@ -46,7 +46,9 @@ export async function generatePortraitThumbnail(imageDataUrl: string, maxWidth =
     if (!ctx) throw new Error('Canvas is unavailable.');
     ctx.imageSmoothingQuality = 'high';
     ctx.drawImage(bitmap, 0, 0, canvas.width, canvas.height);
-    return canvas.toDataURL('image/webp', 0.85);
+    const webp = canvas.toDataURL('image/webp', 0.85);
+    // Safari can't write WebP and returns a PNG several times the size.
+    return webp.startsWith('data:image/webp') ? webp : canvas.toDataURL('image/jpeg', 0.85);
   } finally {
     bitmap.close();
   }
