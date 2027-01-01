@@ -1,7 +1,7 @@
-import { afterEach, expect, it, vi } from 'vitest';
+import { describe, afterEach, expect, it, vi } from 'vitest';
 import { characterDb } from '../../src/db';
 import { chatService } from '../../src/services/chat';
-import { nextChatTitle } from '../../src/services/chat/ChatService';
+import { firstMessageTitle, nextChatTitle } from '../../src/services/chat/ChatService';
 
 afterEach(() => vi.restoreAllMocks());
 
@@ -89,4 +89,22 @@ it('numbers a new chat past every existing one', () => {
   expect(titled()).toBe('Chat 1');
   expect(titled('Chat 2', 'Chat 3')).toBe('Chat 4');
   expect(titled('Rooftop', 'Chat 12', 'Chat 7 copy')).toBe('Chat 13');
+});
+
+describe('firstMessageTitle', () => {
+  const message = (text: string, role: 'user' | 'character' = 'user') => ({
+    id: text, chatId: 'chat', parentId: null, role, swipes: [text], activeSwipe: 0, createdAt: '',
+  });
+  const title = (text: string, chatTitle = 'Chat 2', before = [message('Hi.', 'character')]) =>
+    firstMessageTitle({ title: chatTitle }, before, message(text), { char: 'Faye', user: 'Sam' });
+
+  it('uses the first message, without formatting and cut at a word', () => {
+    expect(title('*waves* Hello, {{char}}!')).toBe('waves Hello, Faye!');
+    expect(title('I push open the tavern door and look around for anyone I know.')).toBe('I push open the tavern door and look around for…');
+  });
+
+  it('leaves a name you chose, and a chat you already wrote in', () => {
+    expect(title('Hello', 'My chat')).toBeUndefined();
+    expect(title('Hello', 'Chat 2', [message('Earlier')])).toBeUndefined();
+  });
 });

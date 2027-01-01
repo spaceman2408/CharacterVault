@@ -44,6 +44,7 @@ import {
   isSummary,
   joinContinuation,
   moveLeaf,
+  firstMessageTitle,
   normalizeChatSettings,
   personaName,
   readSummaryReply,
@@ -675,6 +676,15 @@ export function useChatSession(opening: ChatOpening, character: Character | null
     await run('reply');
   }, [run]);
 
+  const renameChat = useCallback(async (title: string) => {
+    const currentChat = chatRef.current;
+    const trimmed = title.trim();
+    if (!currentChat || !trimmed) return;
+    chatRef.current = { ...currentChat, title: trimmed };
+    setChat(chatRef.current);
+    await chatService.renameChat(currentChat.id, trimmed);
+  }, []);
+
   const send = useCallback(
     async (text: string) => {
       if (busyRef.current) return false;
@@ -691,13 +701,18 @@ export function useChatSession(opening: ChatOpening, character: Character | null
           if (mountedRef.current) setError(goneMessage("your message wasn't sent"));
           return false;
         }
-        if (!mountedRef.current) return true;
+        const title = firstMessageTitle(currentChat, nodesRef.current, node, { char: character?.name ?? '', user: userName });
+        if (!mountedRef.current) {
+          if (title) await chatService.renameChat(currentChat.id, title);
+          return true;
+        }
         commit([...nodesRef.current, node], node.id);
+        if (title) await renameChat(title);
       }
       await run('reply');
       return true;
     },
-    [commit, currentPath, refresh, run, library],
+    [character?.name, commit, currentPath, refresh, renameChat, run, library, userName],
   );
 
   const stop = useCallback(() => {
@@ -920,15 +935,6 @@ export function useChatSession(opening: ChatOpening, character: Character | null
     chatRef.current = { ...currentChat, personaId };
     setChat(chatRef.current);
     await chatService.setPersona(currentChat.id, personaId);
-  }, []);
-
-  const renameChat = useCallback(async (title: string) => {
-    const currentChat = chatRef.current;
-    const trimmed = title.trim();
-    if (!currentChat || !trimmed) return;
-    chatRef.current = { ...currentChat, title: trimmed };
-    setChat(chatRef.current);
-    await chatService.renameChat(currentChat.id, trimmed);
   }, []);
 
   const resumeBranch = useCallback(async () => {

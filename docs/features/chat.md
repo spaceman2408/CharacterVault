@@ -13,7 +13,7 @@ Chat needs an AI provider or a local model. Set one up in [Settings → AI](/con
 1. Click the **chat bubble** on a character's card, or **Chat** at the top of the editor.
 2. Click **New chat**. It opens with the card's first message.
 3. If the card has alternate greetings, use the arrows below the message, or **All greetings** to see them side by side. You can choose until you send your first message.
-4. Type and press **Enter**.
+4. Type and press **Enter**. The chat is named after this first message, unless you already named it.
 
 A character can have as many chats as you like. The character's chat page lists them all, where you can rename them, delete them, or **Select** several to delete at once. Inside a chat, click its name to switch to another.
 

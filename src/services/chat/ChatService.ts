@@ -12,7 +12,7 @@ import { clearUnsentText } from '../../utils/chatUnsentText';
 import { startsBranch, unmarkedBranches } from './chatBranches';
 import { buildChatTree, greetingsFromSpec, moveLeaf, restoredLeafState, type ChatLeafState } from './chatTree';
 import { normalizeChatSettings } from './chatPresets';
-import { DEFAULT_USER_NAME, messageSnippet, personaName } from './macros';
+import { DEFAULT_USER_NAME, messageSnippet, personaName, type MacroNames } from './macros';
 
 export interface ChatPreview extends VaultChat {
   /** Messages on every branch. */
@@ -40,6 +40,19 @@ export function lastOpenedChat<T extends VaultChat>(chats: readonly T[]): T | un
 export function nextChatTitle(chats: readonly Pick<VaultChat, 'title'>[]): string {
   const numbers = chats.map((chat) => Number(/^Chat (\d+)$/.exec(chat.title)?.[1] ?? 0));
   return `Chat ${Math.max(0, ...numbers) + 1}`;
+}
+
+/** A name from the first message you send, or undefined when the chat should keep the one it has. */
+export function firstMessageTitle(
+  chat: Pick<VaultChat, 'title'>,
+  before: readonly VaultChatNode[],
+  message: VaultChatNode,
+  names: MacroNames,
+): string | undefined {
+  if (!/^Chat \d+$/.test(chat.title) || before.some((node) => node.role === 'user')) return undefined;
+  const text = [...messageSnippet(message, names)];
+  const title = text.length > 50 ? `${text.slice(0, 50).join('').replace(/\s+\S*$/, '')}…` : text.join('');
+  return title || undefined;
 }
 
 async function currentIdentity() {

@@ -40,12 +40,22 @@ beforeEach(() => {
   vi.spyOn(characterDb.lorebooks, 'bulkGet').mockResolvedValue([]);
   vi.spyOn(characterDb.chats, 'get').mockResolvedValue(chat);
   vi.spyOn(chatService, 'loadChanges').mockResolvedValue(null);
+  vi.spyOn(chatService, 'renameChat').mockResolvedValue();
   vi.spyOn(chatService, 'addNode').mockImplementation(async (_chat, parentId, role, text) => node('new', parentId, role, text));
 });
 
 afterEach(() => {
   cleanup();
   vi.restoreAllMocks();
+});
+
+it('names a new chat after the first message, before the reply', async () => {
+  vi.spyOn(AIService.prototype, 'chat').mockRejectedValue(new Error('offline'));
+  const started = { ...opening, loaded: { chat: { ...chat, activeLeafId: 'a' }, nodes: [nodes[0]] } };
+  const { result } = renderHook(() => useChatSession(started, character));
+  await act(() => result.current.send('Is *anyone* there?'));
+  expect(chatService.renameChat).toHaveBeenCalledExactlyOnceWith('chat', 'Is anyone there?');
+  expect(result.current.chat?.title).toBe('Is anyone there?');
 });
 
 it('keeps the part of a reply that arrived before the connection dropped', async () => {

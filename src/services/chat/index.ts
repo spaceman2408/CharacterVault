@@ -1,4 +1,4 @@
-export { chatService, ChatService, type LoadedChat } from './ChatService';
+export { chatService, ChatService, firstMessageTitle, type LoadedChat } from './ChatService';
 export {
   buildChatTree,
   resolveActivePath,
