@@ -20,7 +20,7 @@ JSON imports are flexible. CharacterVault recognizes several formats:
 - **Wrapped V2 or V3** — the same fields nested inside a structure that declares the specification version
 - **Older CharacterVault full-data JSON files** — includes everything the app stored about a character
 
-All three load cleanly into your vault. V3-only fields (such as group-only greetings, nickname, and assets) are dropped on import. Card `extensions` (depth prompt, talkativeness, regex, and so on) are kept.
+All three load cleanly into your vault. V3-only fields (such as group-only greetings, nickname, and assets) are kept and go back out when you export. CharacterVault doesn't show them in the editor. Card `extensions` (depth prompt, talkativeness, regex, and so on) are kept.
 
 ### From SillyTavern
 
@@ -94,7 +94,7 @@ PNG export needs a character image. JPEG, WebP, and other formats are converted 
 
 ### JSON
 
-Exports a JSON file in the V3 wrapper (`chara_card_v3`) with V2 fields. Includes name, description, personality, scenario, greetings, lorebook, creator information, tags, and notes. V3-only fields (group-only greetings, nickname, assets, and so on) aren't kept.
+Exports a JSON file in the V3 wrapper (`chara_card_v3`) with V2 fields. Includes name, description, personality, scenario, greetings, lorebook, creator information, tags, and notes. V3-only fields the card came with (group-only greetings, nickname, assets, and so on) are included too.
 
 ### Check before export {#check-before-export}
 
