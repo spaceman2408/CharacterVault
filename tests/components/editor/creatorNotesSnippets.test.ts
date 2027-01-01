@@ -7,17 +7,17 @@ import { renderCreatorNotesLikeSillyTavern } from '../../../src/utils/creatorNot
 const render = (notes: string) => renderCreatorNotesLikeSillyTavern(notes, { charName: 'Aria' });
 
 describe('CREATOR_NOTES_SNIPPETS', () => {
-  it.each(CREATOR_NOTES_SNIPPETS.map((s) => [s.label, s.code]))('%s survives SillyTavern untouched', (_label, code) => {
-    const { bodyContent, notices } = render(code);
+  it.each(CREATOR_NOTES_SNIPPETS.map((s) => [s.label, s.code]))('%s survives SillyTavern untouched', async (_label, code) => {
+    const { bodyContent, notices } = await render(code);
     expect(notices).toEqual([]);
     expect(bodyContent).not.toMatch(/CSS ERROR|<pre|<code/);
     expect(bodyContent).toContain('#creator_notes_spoiler .custom-cv-');
     expect(bodyContent).not.toContain('{{char}}');
   });
 
-  it('all render together after other notes', () => {
+  it('all render together after other notes', async () => {
     const notes = ['Intro **text**', ...CREATOR_NOTES_SNIPPETS.map((s) => s.code)].join('\n');
-    const { bodyContent, notices } = render(notes);
+    const { bodyContent, notices } = await render(notes);
     expect(notices).toEqual([]);
     expect(bodyContent).not.toMatch(/<pre|<code|&lt;div/);
   });

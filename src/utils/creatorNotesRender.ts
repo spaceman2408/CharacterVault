@@ -1,8 +1,9 @@
-import { parse as parseCss, stringify as stringifyCss } from '@adobe/css-tools';
 import createDOMPurify, { type Config, type DOMPurify } from 'dompurify';
-import showdown from 'showdown';
+import { NotesTooComplexError, runNotesJobHere, type RunNotesJob } from './creatorNotesJobs';
+import { SILLYTAVERN_NOTES_ID } from './creatorNotesText';
 
-const SILLYTAVERN_NOTES_ID = 'creator_notes_spoiler';
+/** Up to a second of work. One wrapper around megabytes of embedded images stays well under it. */
+const MAX_UNWRAP_COST = 30_000_000;
 
 export interface SillyTavernRenderOptions {
   charName: string;
@@ -16,50 +17,11 @@ export interface SillyTavernRenderResult {
   notices: string[];
 }
 
-const SCOPE_PREFIX = `#${SILLYTAVERN_NOTES_ID} `;
-const PAGE_SELECTOR = /(?:^|[\s>+~,(])(?::root|html|body)(?![\w-])/i;
-
-let converter: showdown.Converter | null = null;
 let purifier: DOMPurify | null = null;
 
-interface RenderTally {
-  removedMedia: number;
-  removedCssUrls: number;
-  removedImports: number;
-  pageSelectors: boolean;
-  cssError: boolean;
-  commentInRule: boolean;
-}
-
-let tally: RenderTally | null = null;
+let removedMedia = 0;
+let unwrapCost = 0;
 let externalMediaAllowed = false;
-
-function underscoreItalicsExtension(): showdown.ShowdownExtension[] {
-  return [{
-    type: 'output',
-    regex: /(<code(?:\s+[^>]*)?>[\s\S]*?<\/code>|<style(?:\s+[^>]*)?>[\s\S]*?<\/style>)|\b(?<!_)_(?!_)(.*?)(?<!_)_(?!_)\b/gi,
-    replace: (match: string, tagContent?: string, italicContent?: string) => {
-      if (tagContent) return match;
-      if (italicContent) return `<em>${italicContent}</em>`;
-      return match;
-    },
-  }];
-}
-
-function getConverter(): showdown.Converter {
-  converter ??= new showdown.Converter({
-    emoji: true,
-    literalMidWordUnderscores: true,
-    parseImgDimensions: true,
-    tables: true,
-    underline: true,
-    simpleLineBreaks: true,
-    strikethrough: true,
-    disableForced4SpacesIndentedSublists: true,
-    extensions: [underscoreItalicsExtension()],
-  });
-  return converter;
-}
 
 function isExternalUrl(url: string): boolean {
   return (url.indexOf('://') > 0 || url.indexOf('//') === 0) && !url.startsWith(window.location.origin);
@@ -84,7 +46,13 @@ function getPurifier(): DOMPurify {
       .join(' ');
   });
 
-  instance.addHook('uponSanitizeElement', (node) => {
+  instance.addHook('uponSanitizeElement', (node, data) => {
+    // DOMPurify copies everything inside each tag it removes, so nesting them multiplies the work.
+    if (node instanceof Element && !data.allowedTags[data.tagName]) {
+      unwrapCost += node.innerHTML.length + node.getElementsByTagName('*').length * 100;
+      if (unwrapCost > MAX_UNWRAP_COST) throw new NotesTooComplexError();
+    }
+
     if (node instanceof HTMLUnknownElement) {
       node.innerHTML = node.innerHTML.trim();
       const candidates: Text[] = [];
@@ -127,7 +95,7 @@ function getPurifier(): DOMPurify {
         if (!blocked && data && isExternalUrl(data)) blocked = true;
         if (blocked) {
           node.remove();
-          if (tally) tally.removedMedia++;
+          removedMedia++;
         }
         break;
       }
@@ -136,90 +104,6 @@ function getPurifier(): DOMPurify {
 
   purifier = instance;
   return instance;
-}
-
-function substituteMacros(text: string, charName: string, userName: string): string {
-  return text
-    .replace(/<USER>/gi, () => userName)
-    .replace(/<BOT>/gi, () => charName)
-    .replace(/<CHAR>/gi, () => charName)
-    .replace(/{{user}}/gi, () => userName)
-    .replace(/{{char}}/gi, () => charName);
-}
-
-function encodeStyleTags(text: string): string {
-  return text.replaceAll(/<style>(.+?)<\/style>/gims, (_, match: string) =>
-    `<custom-style>${encodeURIComponent(match)}</custom-style>`,
-  );
-}
-
-type CssNode = {
-  type?: string;
-  selectors?: string[];
-  declarations?: Array<{ type?: string; value?: string }>;
-  rules?: CssNode[];
-};
-
-function sanitizeSimpleSelector(selector: string): string {
-  return selector
-    .split(/\s+/)
-    .map((part) => part.replace(/\.([\w-]+)/g, (match, className: string) =>
-      className.startsWith('custom-') ? match : `.custom-${className}`,
-    ))
-    .join(' ');
-}
-
-function sanitizeSelector(selector: string): string {
-  const pseudoRegex = /:(has|not|where|is|matches|any)\(([^)]+)\)/g;
-  const nested = selector.replace(pseudoRegex, (_match, pseudoClass: string, content: string) =>
-    `:${pseudoClass}(${sanitizeSimpleSelector(content)})`,
-  );
-  return sanitizeSimpleSelector(nested);
-}
-
-function sanitizeRule(rule: CssNode): void {
-  if (Array.isArray(rule.selectors)) {
-    for (let i = 0; i < rule.selectors.length; i++) {
-      const selector = rule.selectors[i];
-      if (!selector) continue;
-      if (tally && PAGE_SELECTOR.test(selector)) tally.pageSelectors = true;
-      rule.selectors[i] = SCOPE_PREFIX + sanitizeSelector(selector);
-    }
-  }
-  if (!externalMediaAllowed && Array.isArray(rule.declarations) && rule.declarations.length > 0) {
-    const before = rule.declarations.length;
-    if (tally && rule.declarations.some((d) => d.value === undefined)) tally.commentInRule = true;
-    // ST calls value.includes on every node, so a comment inside a rule throws and the
-    // whole block renders as "CSS ERROR". Reproduced on purpose.
-    rule.declarations = rule.declarations.filter((d) => !(d.value as string).includes('://'));
-    if (tally) tally.removedCssUrls += before - rule.declarations.length;
-  }
-}
-
-function sanitizeRuleSet(ruleSet: CssNode): void {
-  if (Array.isArray(ruleSet.selectors) || Array.isArray(ruleSet.declarations)) {
-    sanitizeRule(ruleSet);
-  }
-  if (Array.isArray(ruleSet.rules)) {
-    const before = ruleSet.rules.length;
-    ruleSet.rules = ruleSet.rules.filter((rule) => rule.type !== 'import');
-    if (tally) tally.removedImports += before - ruleSet.rules.length;
-    for (const child of ruleSet.rules) sanitizeRuleSet(child);
-  }
-}
-
-function decodeStyleTags(text: string): string {
-  return text.replaceAll(/<custom-style>(.+?)<\/custom-style>/gms, (_, style: string) => {
-    try {
-      const cleaned = decodeURIComponent(style).replaceAll(/<br\/>/g, '');
-      const ast = parseCss(cleaned);
-      if (ast?.stylesheet) sanitizeRuleSet(ast.stylesheet as unknown as CssNode);
-      return `<style>${stringifyCss(ast)}</style>`;
-    } catch (error) {
-      if (tally) tally.cssError = true;
-      return `CSS ERROR: ${String(error)}`;
-    }
-  });
 }
 
 function describeRemoved(removed: DOMPurify['removed']): string | null {
@@ -269,12 +153,18 @@ function trimBlankEdges(html: string): string {
  * DOMPurify with ST's hooks, then `<style>` selectors scoped to `#creator_notes_spoiler`
  * with classes renamed to `custom-*`. Keep its quirks; matching ST is the point.
  */
-export function renderCreatorNotesLikeSillyTavern(
+export async function renderCreatorNotesLikeSillyTavern(
   text: string,
   { charName, userName = 'User', allowExternalMedia = false }: SillyTavernRenderOptions,
-): SillyTavernRenderResult {
+  run: RunNotesJob = runNotesJobHere,
+): Promise<SillyTavernRenderResult> {
   if (!text) return { bodyContent: '', notices: [] };
 
+  const dirty = await run('toHtml', text, charName, userName);
+
+  removedMedia = 0;
+  unwrapCost = 0;
+  externalMediaAllowed = allowExternalMedia;
   const purify = getPurifier();
   const config: Config = {
     RETURN_DOM: false,
@@ -282,27 +172,19 @@ export function renderCreatorNotesLikeSillyTavern(
     RETURN_TRUSTED_TYPE: false,
     ADD_TAGS: ['custom-style'],
   };
+  const clean = purify.sanitize(dirty, config) as string;
+  const removed = describeRemoved(purify.removed);
+  const mediaHidden = removedMedia > 0;
 
-  tally = { removedMedia: 0, removedCssUrls: 0, removedImports: 0, pageSelectors: false, cssError: false, commentInRule: false };
-  externalMediaAllowed = allowExternalMedia;
-  try {
-    let html = getConverter().makeHtml(substituteMacros(text, charName, userName));
-    html = encodeStyleTags(html);
-    html = purify.sanitize(html, config) as string;
-    const removed = describeRemoved(purify.removed);
-    html = trimBlankEdges(decodeStyleTags(html));
+  const { html, tally } = await run('scopeStyles', clean, allowExternalMedia);
 
-    const notices: string[] = [];
-    if (tally.pageSelectors) notices.push(':root, html, and body styles won’t apply');
-    if (tally.removedImports > 0) notices.push('@import removed');
-    if (tally.removedMedia > 0) notices.push('Remote images and media hidden');
-    if (tally.removedCssUrls > 0) notices.push('Styles with remote URLs removed');
-    if (tally.commentInRule) notices.push('Comments inside CSS rules break the style block');
-    else if (tally.cssError) notices.push('CSS error: a style block shows as text');
-    if (removed) notices.push(removed);
-    return { bodyContent: `<div id="${SILLYTAVERN_NOTES_ID}">${html}</div>`, notices };
-  } finally {
-    tally = null;
-    externalMediaAllowed = false;
-  }
+  const notices: string[] = [];
+  if (tally.pageSelectors) notices.push(':root, html, and body styles won’t apply');
+  if (tally.removedImports > 0) notices.push('@import removed');
+  if (mediaHidden) notices.push('Remote images and media hidden');
+  if (tally.removedCssUrls > 0) notices.push('Styles with remote URLs removed');
+  if (tally.commentInRule) notices.push('Comments inside CSS rules break the style block');
+  else if (tally.cssError) notices.push('CSS error: a style block shows as text');
+  if (removed) notices.push(removed);
+  return { bodyContent: `<div id="${SILLYTAVERN_NOTES_ID}">${trimBlankEdges(html)}</div>`, notices };
 }

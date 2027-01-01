@@ -3,8 +3,8 @@ import { describe, expect, it } from 'vitest';
 import { creatorNotesCssFormatChanges, formatCreatorNotesCss, formatCss } from '../../src/utils/creatorNotesCssFormat';
 import { renderCreatorNotesLikeSillyTavern } from '../../src/utils/creatorNotesRender';
 
-const render = (notes: string) =>
-  renderCreatorNotesLikeSillyTavern(notes, { charName: 'Aria', allowExternalMedia: true }).bodyContent;
+const render = async (notes: string) =>
+  (await renderCreatorNotesLikeSillyTavern(notes, { charName: 'Aria', allowExternalMedia: true })).bodyContent;
 
 describe('formatCss', () => {
   it('puts each declaration on its own line and indents blocks', () => {
@@ -58,9 +58,9 @@ describe('formatCreatorNotesCss', () => {
     expect(formatCreatorNotesCss(once)).toBe(once);
   });
 
-  it('renders the same in SillyTavern before and after formatting', () => {
+  it('renders the same in SillyTavern before and after formatting', async () => {
     const minified = '<style>.card{background:#123;padding:8px}.card h2{color:#fff;margin:0}@keyframes p{from{opacity:0}to{opacity:1}}</style>\n<div class="card"><h2>Hi</h2></div>';
     const strip = (html: string) => html.replace(/\s+/g, '');
-    expect(strip(render(formatCreatorNotesCss(minified)))).toBe(strip(render(minified)));
+    expect(strip(await render(formatCreatorNotesCss(minified)))).toBe(strip(await render(minified)));
   });
 });

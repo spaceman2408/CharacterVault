@@ -5,7 +5,9 @@
 
 import React from 'react';
 import { Columns2, Grid2x2, Maximize2, Monitor, Moon, PanelRight, RotateCcw, Smartphone, Sun } from 'lucide-react';
-import { hasRemoteReference } from '../../utils/creatorNotesRemote';
+import { NotesTooComplexError } from '../../utils/creatorNotesJobs';
+import { parseForScan } from '../../utils/creatorNotesRemote';
+import { runNotesJob } from '../../utils/creatorNotesRunner';
 import {
   CREATOR_NOTES_PREVIEW_WIDTHS,
   DEFAULT_SPLIT_RATIO,
@@ -14,16 +16,16 @@ import {
   type CreatorNotesPreviewWidth,
 } from './useCreatorNotesPreviewPrefs';
 
-type SillyTavernRenderer = typeof import('../../utils/creatorNotesRender').renderCreatorNotesLikeSillyTavern;
+const loadRenderer = () => import('../../utils/creatorNotesRender');
 
-let sillyTavernRendererPromise: Promise<SillyTavernRenderer> | null = null;
-
-function loadSillyTavernRenderer(): Promise<SillyTavernRenderer> {
-  sillyTavernRendererPromise ??= import('../../utils/creatorNotesRender').then(
-    (module) => module.renderCreatorNotesLikeSillyTavern,
-  );
-  return sillyTavernRendererPromise;
+interface Preview {
+  bodyContent: string;
+  notices: string[];
+  hasRemote: boolean;
+  error?: string;
 }
+
+const EMPTY_PREVIEW: Preview = { bodyContent: '', notices: [], hasRemote: false };
 
 interface CreatorNotesPreviewPaneProps {
   content: string;
@@ -49,7 +51,7 @@ function escapeHtml(value: string): string {
 
 function buildBodyContent(content: string): string {
   const trimmedContent = content.trim();
-  const containsMarkup = /<[^>]+>/.test(trimmedContent);
+  const containsMarkup = /<[^<>]+>/.test(trimmedContent);
   return containsMarkup
     ? trimmedContent
     : `<pre class="creator-notes-plain">${escapeHtml(content)}</pre>`;
@@ -185,26 +187,41 @@ export function CreatorNotesPreviewPane({
 }: CreatorNotesPreviewPaneProps): React.ReactElement {
   const iframeRef = React.useRef<HTMLIFrameElement>(null);
   const isLoadedRef = React.useRef(false);
-  const deferredContent = React.useDeferredValue(content);
-  const [renderSillyTavern, setRenderSillyTavern] = React.useState<SillyTavernRenderer | null>(null);
+  const renderingRef = React.useRef<Promise<void>>(Promise.resolve());
+  const [preview, setPreview] = React.useState(EMPTY_PREVIEW);
   const { matchSillyTavern, allowRemoteMedia, width, backdrop } = prefs;
+  const { bodyContent, notices, hasRemote, error } = preview;
 
   React.useEffect(() => {
-    if (!matchSillyTavern || renderSillyTavern) return;
+    if (!content.trim()) return;
     let cancelled = false;
-    void loadSillyTavernRenderer().then((render) => {
-      if (!cancelled) setRenderSillyTavern(() => render);
+    const render = async (): Promise<Preview> => {
+      const built = matchSillyTavern
+        ? await (await loadRenderer()).renderCreatorNotesLikeSillyTavern(
+            content,
+            { charName, allowExternalMedia: allowRemoteMedia },
+            runNotesJob,
+          )
+        : { bodyContent: buildBodyContent(content), notices: [] };
+      const remote = showRemoteWarning
+        && await runNotesJob('hasRemoteReference', built.bodyContent, parseForScan(built.bodyContent));
+      return { ...built, hasRemote: remote };
+    };
+    // Waits for the render before it, so fast typing skips straight to the newest text.
+    renderingRef.current = renderingRef.current.then(async () => {
+      if (cancelled) return;
+      const next = await render().catch((reason: unknown): Preview => ({
+        ...EMPTY_PREVIEW,
+        error: reason instanceof NotesTooComplexError
+          ? 'These notes are too complex to preview.'
+          : 'The preview couldn’t load. Reload the page to try again.',
+      }));
+      if (!cancelled) setPreview(next);
     });
     return () => {
       cancelled = true;
     };
-  }, [matchSillyTavern, renderSillyTavern]);
-
-  const { bodyContent, notices } = React.useMemo(() => {
-    if (!matchSillyTavern) return { bodyContent: buildBodyContent(deferredContent), notices: [] };
-    if (!renderSillyTavern) return { bodyContent: '', notices: [] };
-    return renderSillyTavern(deferredContent, { charName, allowExternalMedia: allowRemoteMedia });
-  }, [deferredContent, matchSillyTavern, charName, renderSillyTavern, allowRemoteMedia]);
+  }, [content, matchSillyTavern, charName, allowRemoteMedia, showRemoteWarning]);
 
   const getFrameDocument = React.useCallback((): Document | null => {
     const doc = iframeRef.current?.contentDocument;
@@ -228,11 +245,6 @@ export function CreatorNotesPreviewPane({
     const doc = getFrameDocument();
     if (doc) doc.body.innerHTML = bodyContent;
   };
-
-  const hasRemote = React.useMemo(
-    () => showRemoteWarning && hasRemoteReference(bodyContent),
-    [showRemoteWarning, bodyContent],
-  );
 
   if (!content.trim()) {
     return (
@@ -313,6 +325,11 @@ export function CreatorNotesPreviewPane({
           These notes load images, fonts, or styles from other websites. Those sites can see
           your IP address and that you opened this card. Scripts never run. Turn this warning
           off in Settings → Editor.
+        </div>
+      )}
+      {error && (
+        <div role="alert" className="shrink-0 border-b border-warning/40 bg-warning-soft px-4 py-2 text-xs text-warning-soft-fg">
+          {error}
         </div>
       )}
       <div className={`min-h-0 flex-1 overflow-hidden ${frameWidth ? 'bg-muted py-3' : ''}`}>
