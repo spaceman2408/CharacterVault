@@ -67,3 +67,23 @@ describe('chatService.restoreNodes', () => {
     expect(put).not.toHaveBeenCalled();
   });
 });
+
+it('puts a deleted swipe back in its place with its extras', async () => {
+  let saved: VaultChatNode = {
+    ...node('b', 'a'), role: 'character', swipes: ['one', 'two', 'three'], activeSwipe: 1,
+    activations: [null, ['book:1'], null], reasoning: [null, 'why', 'so'],
+  };
+  const before = saved;
+  vi.spyOn(characterDb, 'transaction')
+    .mockImplementation((async (...args: unknown[]) => (args.at(-1) as () => Promise<unknown>)()) as never);
+  vi.spyOn(characterDb.chatNodes, 'get').mockImplementation((async () => saved) as never);
+  vi.spyOn(characterDb.chatNodes, 'update').mockImplementation((async (_id: string, patch: Partial<VaultChatNode>) => {
+    saved = { ...saved, ...patch };
+  }) as never);
+  vi.spyOn(characterDb.chats, 'update').mockResolvedValue(1);
+
+  await chatService.deleteSwipe('b', 1);
+  expect(saved.swipes).toEqual(['one', 'three']);
+  await chatService.restoreSwipe(before);
+  expect(saved).toEqual({ ...before, stats: [null, null, null] });
+});

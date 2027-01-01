@@ -169,6 +169,10 @@ export interface ChatSession {
   undoDelete: () => Promise<void>;
   dismissDeleted: () => void;
   deleteSwipe: (nodeId: string) => Promise<void>;
+  /** True while the last deleted swipe can be brought back. */
+  canUndoSwipe: boolean;
+  undoDeleteSwipe: () => Promise<void>;
+  dismissDeletedSwipe: () => void;
   setHidden: (nodeId: string, hidden: boolean) => Promise<void>;
   /** Saves a summary on the last message of its range; undefined restores the originals. */
   setSummary: (nodeId: string, summary: VaultChatNode['summary']) => Promise<void>;
@@ -212,6 +216,8 @@ export function useChatSession(opening: ChatOpening, character: Character | null
   const [summaryDraft, setSummaryDraft] = useState<SummaryDraft | null>(null);
   const [summaryError, setSummaryError] = useState<string | null>(null);
   const [deleted, setDeleted] = useState<DeletedMessages | null>(null);
+  /** The message as it was before its swipe was deleted. */
+  const [deletedSwipe, setDeletedSwipe] = useState<VaultChatNode | null>(null);
   const [replaced, setReplaced] = useState<ReplacedSwipe | null>(null);
   const [overflow, setOverflow] = useState(0);
   const characterId = character?.id;
@@ -413,6 +419,7 @@ export function useChatSession(opening: ChatOpening, character: Character | null
       setOverflow(0);
       setNeedsSetup(false);
       setDeleted(null);
+      setDeletedSwipe(null);
       setReplaced(null);
       setIsGenerating(true);
       stoppedRef.current = false;
@@ -875,9 +882,18 @@ export function useChatSession(opening: ChatOpening, character: Character | null
       const node = nodesRef.current.find((n) => n.id === nodeId);
       if (!node || busyRef.current) return;
       replaceNode(await chatService.deleteSwipe(nodeId, node.activeSwipe));
+      setDeletedSwipe(node);
     },
     [replaceNode],
   );
+
+  const undoDeleteSwipe = useCallback(async () => {
+    if (!deletedSwipe || busyRef.current) return;
+    setDeletedSwipe(null);
+    replaceNode(await chatService.restoreSwipe(deletedSwipe));
+  }, [deletedSwipe, replaceNode]);
+
+  const dismissDeletedSwipe = useCallback(() => setDeletedSwipe(null), []);
 
   const branchFrom = useCallback((nodeId: string) => setLeaf(nodeId, true), [setLeaf]);
 
@@ -984,6 +1000,9 @@ export function useChatSession(opening: ChatOpening, character: Character | null
     undoDelete,
     dismissDeleted,
     deleteSwipe,
+    canUndoSwipe: !!deletedSwipe && path.some((node) => node.id === deletedSwipe.id),
+    undoDeleteSwipe,
+    dismissDeletedSwipe,
     setHidden,
     setSummary,
     writeSummary,

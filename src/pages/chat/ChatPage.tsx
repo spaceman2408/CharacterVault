@@ -811,6 +811,11 @@ function ChatView({ characterId, chatId }: { characterId: string; chatId: string
                 <ChatDeletedBar label={`Deleted ${countMessages(session.deletedCount)}`} onUndo={undoDelete} onDismiss={session.dismissDeleted} />
               </div>
             )}
+            {session.canUndoSwipe && !busy && (
+              <div className={`${width} mx-auto px-4 sm:px-6 pt-2`}>
+                <ChatDeletedBar label="Swipe deleted" onUndo={() => void session.undoDeleteSwipe()} onDismiss={session.dismissDeletedSwipe} />
+              </div>
+            )}
             {session.canUndoReplace && !busy && (
               <div className={`${width} mx-auto px-4 sm:px-6 pt-2`}>
                 <ChatDeletedBar label="Reply replaced" onUndo={() => void session.undoReplace()} onDismiss={session.dismissReplaced} />

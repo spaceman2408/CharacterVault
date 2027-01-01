@@ -30,7 +30,7 @@ The pencil, book, and person icons beside the character's name open the card, it
 | **Arrows (swipe)** | Go back to earlier versions of this reply. Going past the last one writes a new version. The old ones stay. |
 | **Regenerate** | Writes a new version, same as swiping past the last one. |
 | **Continue** | Adds to the reply where it stopped. |
-| **Delete this swipe** | Removes only this version. |
+| **Delete this swipe** | Removes only this version. Choose **Undo** above the message box to bring it back. |
 
 ### On any message
 

@@ -336,6 +336,22 @@ export class ChatService {
     });
   }
 
+  /** Undoes `deleteSwipe`, given the message from before it. Swipes written since are kept. */
+  restoreSwipe(before: VaultChatNode): Promise<VaultChatNode | null> {
+    const from = before.activeSwipe;
+    return this.patchNode(before.id, (node) => {
+      const length = node.swipes.length;
+      const index = Math.min(from, length);
+      return {
+        swipes: [...node.swipes.slice(0, index), before.swipes[from], ...node.swipes.slice(index)],
+        activeSwipe: index,
+        activations: withInserted(node.activations, length, index, before.activations?.[from]),
+        reasoning: withInserted(node.reasoning, length, index, before.reasoning?.[from]),
+        stats: withInserted(node.stats, length, index, before.stats?.[from]),
+      };
+    });
+  }
+
   async deleteNodes(chatId: string, ids: string[], nextLeafId: string | null): Promise<ChatLeafState | null> {
     return characterDb.transaction('rw', [characterDb.chats, characterDb.chatNodes], async () => {
       await characterDb.chatNodes.bulkDelete(ids);
@@ -385,6 +401,12 @@ function snapshot({ chat, nodes }: LoadedChat): string {
 function withSwipeValue<T>(list: (T | null)[] | undefined, length: number, index: number, value: T | null): (T | null)[] {
   const next: (T | null)[] = Array.from({ length: Math.max(length, index + 1) }, (_, i) => list?.[i] ?? null);
   next[index] = value;
+  return next;
+}
+
+function withInserted<T>(list: (T | null)[] | undefined, length: number, index: number, value: T | null | undefined): (T | null)[] {
+  const next = Array.from({ length }, (_, i) => list?.[i] ?? null);
+  next.splice(index, 0, value ?? null);
   return next;
 }
 

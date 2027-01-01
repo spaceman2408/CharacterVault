@@ -272,6 +272,25 @@ describe('guides', () => {
     expect(session.current.canUndoReplace).toBe(false);
   });
 
+  it('offers a deleted swipe back until it is restored, dismissed or a new reply starts', async () => {
+    answer('Third.');
+    const session = openReply();
+    vi.spyOn(chatService, 'deleteSwipe').mockImplementation(async () => ({ ...reply, swipes: ['First.'], activeSwipe: 0 }));
+    const restore = vi.spyOn(chatService, 'restoreSwipe').mockImplementation(async (before) => before);
+
+    await act(() => session.current.deleteSwipe('c'));
+    expect(session.current.path.at(-1)?.swipes).toEqual(['First.']);
+    expect(session.current.canUndoSwipe).toBe(true);
+    await act(() => session.current.undoDeleteSwipe());
+    expect(restore).toHaveBeenCalledWith(expect.objectContaining({ id: 'c', activeSwipe: 1, swipes: ['First.', 'Second.'] }));
+    expect(session.current.path.at(-1)?.swipes).toEqual(['First.', 'Second.']);
+    expect(session.current.canUndoSwipe).toBe(false);
+
+    await act(() => session.current.deleteSwipe('c'));
+    await act(() => session.current.regenerate());
+    expect(session.current.canUndoSwipe).toBe(false);
+  });
+
   it.each(['stopped', 'cut off'])('keeps the old reply when the new one is %s', async (end) => {
     const session = openReply();
     vi.spyOn(AIService.prototype, 'chat').mockImplementation(async (_messages, _tools, onChunk?: OnChunk) => {
