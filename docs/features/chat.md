@@ -58,7 +58,7 @@ Replies from the character also have **Prompt sent**, which shows what the AI re
 
 If you prefer `Enter` to add a line, turn off **Settings → Chat → Enter sends**. Then `Ctrl+Enter` sends.
 
-Images linked in a message don't load on their own. Click **Load image** to fetch one from its site.
+Images linked in a message, as Markdown or as an HTML `<img>` tag, don't load on their own. Click **Load image** to fetch one from its site.
 
 ## Branches {#branches}
 

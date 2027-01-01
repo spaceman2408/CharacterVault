@@ -1,5 +1,5 @@
 import type { ChatPersona, VaultChatNode } from '../../db/characterTypes';
-import { findMarkdownImages } from '../../editor/markdownImage/findMarkdownImages';
+import { findChatImages } from './chatImages';
 import { activeText } from './chatTree';
 
 export interface MacroNames {
@@ -30,7 +30,7 @@ export function messageContext(node: VaultChatNode, context: MacroContext): Macr
 export function messageSnippet(node: VaultChatNode | undefined, names: MacroNames): string {
   if (!node) return '';
   const text = applyChatMacros(activeText(node), messageContext(node, names));
-  const withoutUrls = findMarkdownImages(text).reduceRight(
+  const withoutUrls = findChatImages(text).reduceRight(
     (out, { from, to, alt }) => `${out.slice(0, from)}[${alt.trim() || 'Image'}]${out.slice(to)}`,
     text,
   );

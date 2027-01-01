@@ -1,6 +1,7 @@
 import React from 'react';
 import { findRoleplayRanges } from '../../editor/extensions/roleplayHighlight';
-import { findMarkdownImages, isOpenableHttpUrl } from '../../editor/markdownImage/findMarkdownImages';
+import { isOpenableHttpUrl } from '../../editor/markdownImage/findMarkdownImages';
+import { findChatImages } from '../../services/chat/chatImages';
 import { ChatImage } from './ChatImage';
 
 /** `**bold**`, then `*italic*` or `_italic_` (an underscore inside a word doesn't count), each kept on one line. */
@@ -10,11 +11,11 @@ const INLINE = /\*\*([^*\n]+?)\*\*|\*([^*\n]+?)\*|(?<![\p{L}\p{N}])_([^_\n]+?)_(
 const DIALOGUE_CLASS = 'text-(--rp-dialogue)';
 
 /**
- * Roleplay markdown without HTML: actions in italics, emphasis in bold, quotes marked as dialogue
+ * Roleplay markdown without HTML, apart from images: actions in italics, emphasis in bold, quotes marked as dialogue
  * (found the same way as the editor's roleplay colors), web images behind a button. Everything else stays as typed.
  */
 export function formatChatText(text: string): React.ReactNode[] {
-  const images = findMarkdownImages(text).filter((image) => isOpenableHttpUrl(image.url));
+  const images = findChatImages(text).filter((image) => isOpenableHttpUrl(image.url));
   // Same length, so offsets still match: marks inside a URL must not count as emphasis or quotes.
   const prose = images.reduce(
     (out, { from, to }) => out.slice(0, from) + '\uFFFC'.repeat(to - from) + out.slice(to),
