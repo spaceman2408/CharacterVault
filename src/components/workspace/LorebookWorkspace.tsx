@@ -4,7 +4,7 @@
  */
 
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { useLocation } from 'react-router-dom';
+import { useLocation, useNavigate } from 'react-router-dom';
 import {
   ArrowLeft,
   Download,
@@ -116,7 +116,13 @@ export function LorebookWorkspace(): React.ReactElement {
   const [lorebookFocusEntry, setLorebookFocusEntry] = useState<{ id: number; nonce: number } | null>(
     null,
   );
-  const openEntry = (useLocation().state as { openEntry?: { bookId: string; id: number } } | null)?.openEntry;
+  const requested = (useLocation().state as { openEntry?: { bookId: string; id: number } } | null)?.openEntry;
+  const [openEntry] = useState(requested);
+  const navigate = useNavigate();
+  // Only for this visit: left in the history, the book would open on it every time.
+  useEffect(() => {
+    if (requested) void navigate('/', { replace: true });
+  }, [navigate, requested]);
   const openAgentTarget = useCallback((target: AgentToolTarget) => {
     if (target.type !== 'entry') return;
     setLorebookFocusEntry({ id: target.id, nonce: Date.now() });

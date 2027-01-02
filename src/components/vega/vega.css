@@ -361,7 +361,12 @@
   opacity: 1;
 }
 
-.vega .zz {
+/* These only run while they show, and stay out of sight while their group fades away. */
+.vega :is(.zz, .ray, .puff) {
+  opacity: 0;
+}
+
+:where(.vega[data-action="doze"] .p-z, .vega[data-action="dance"] .p-note) .zz {
   animation: vega-zz 3.4s linear infinite;
 }
 
@@ -784,7 +789,7 @@
   transform: none;
 }
 
-.vega .ray {
+.vega:is([data-action="wave"], [data-action="notice"]) .ray {
   animation: vega-ray 0.9s ease-in-out infinite;
 }
 
@@ -989,7 +994,7 @@
   opacity: 0.55;
 }
 
-.vega .puff {
+.vega[data-action="stop"] .puff {
   animation: vega-puff 4.2s infinite;
 }
 
@@ -2579,6 +2584,10 @@
 
   .vega .p-puff {
     opacity: 0 !important;
+  }
+
+  .vega :is(.zz, .ray) {
+    opacity: 1;
   }
 
   .vega-bubble,

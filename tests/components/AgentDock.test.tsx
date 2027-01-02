@@ -266,6 +266,7 @@ it('can be hidden from his text box, and says where to find him before he goes',
   fireEvent.change(box(), { target: { value: 'a blacksmith' } });
   expect(screen.getByText(`Hide ${AGENT_NAME}`).className).toContain('invisible');
   fireEvent.change(box(), { target: { value: '' } });
+  click();
   fireEvent.click(screen.getByRole('button', { name: `Hide ${AGENT_NAME}` }));
   expect(localStorage.getItem('cv.mascotHidden')).toBe('1');
   expect(screen.getByRole('status').textContent).toBe('Bring me back anytime in Settings → Vega.');

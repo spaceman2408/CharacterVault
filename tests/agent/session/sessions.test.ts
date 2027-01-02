@@ -13,6 +13,7 @@ import {
 import { heldReview, holdReview } from '../../../src/agent/session/heldReviews';
 import { RUN_INTERRUPTED_TOOL } from '../../../src/agent/ui/notices';
 import { readRunMarker } from '../../../src/agent/ui/runMarker';
+import { composerDraft, composerKey } from '../../../src/components/ai/composerDrafts';
 import { reviewStore } from '../../../src/services/agentReviewStore';
 import { DEFAULT_SETTINGS, type ChatOwnerType } from '../../../src/db/characterTypes';
 import { fakeChatDisk, fakeHost, row, say, scriptModel, useTool as toolCall } from '../ui/agentSessionHarness';
@@ -93,13 +94,16 @@ describe('deleting an item while it is worked on', () => {
     model.steps.push(model.hold(['Never finished']).step);
     const { session, flush, run } = await working('doomed', undefined, type);
     closeSession(session);
+    await session.ask('And the gate');
     const deleted = await discardAgentRun(type, 'doomed');
+    expect(composerDraft(composerKey('agent', type, 'doomed'))).toBe('And the gate');
     await run;
     expect(model.abort).toHaveBeenCalled();
     expect(flush).not.toHaveBeenCalled();
     expect(isAgentWorking(type, 'doomed')).toBe(false);
     deleted();
     expect(readRunMarker(thread('doomed', type))).toBeNull();
+    expect(composerDraft(composerKey('agent', type, 'doomed'))).toBe('');
     expect(leaveBlocked()).toBe(false);
   });
 

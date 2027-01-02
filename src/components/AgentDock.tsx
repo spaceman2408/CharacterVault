@@ -269,6 +269,7 @@ function Dock({ rows, onOpen, here, quiet, needsModel, onAsk, onOpenEntry, parti
   }, [exits]);
 
   const hide = () => {
+    clearTimeout(burstRef.current.timer);
     setNote({ kind: 'bye' });
     onHide();
   };

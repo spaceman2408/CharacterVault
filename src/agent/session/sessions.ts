@@ -1,3 +1,4 @@
+import { composerKey, setComposerDraft } from '../../components/ai/composerDrafts';
 import type { ChatOwnerType } from '../../db/characterTypes';
 import { chatThreadKey, type ChatThreadRef } from '../../services/ChatHistoryService';
 import { clearRunMarker } from '../ui/runMarker';
@@ -140,6 +141,7 @@ export async function discardAgentRun(ownerType: ChatOwnerType, ownerId: string)
     clearRunMarker(thread);
     dropHeldReview(thread);
     dismissEndedRun(ownerType, ownerId);
+    setComposerDraft(composerKey('agent', ownerType, ownerId), '');
   };
 }
 
