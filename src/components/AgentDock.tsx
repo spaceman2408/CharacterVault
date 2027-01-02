@@ -190,10 +190,10 @@ function Dock({ rows, onOpen, here, quiet, needsModel, onAsk, onOpenEntry, parti
   });
   const open = isOpenNote(note);
   const close = () => setNote(null);
-  const { look, news, notices } = useChatLook();
+  const { look, news, notices, replying, replies } = useChatLook();
   const showsLore = !!look && !dragging && (note?.kind === 'lore' || note?.kind === 'ask' || note?.kind === 'list');
   if (note?.kind === 'lore' && !showsLore) setNote(null);
-  const action = useVegaAction(mood, dragging || flying, pokes, notices, showsLore);
+  const action = useVegaAction(mood, dragging || flying, pokes, { notices, showing: showsLore, replying, replies });
   useEffect(() => {
     if (showsLore) markChatLookSeen();
   }, [look, showsLore]);
@@ -282,7 +282,7 @@ function Dock({ rows, onOpen, here, quiet, needsModel, onAsk, onOpenEntry, parti
     } else if (needsModel) {
       setNote({ kind: 'setup' });
     } else {
-      setNote({ kind: 'ask', line: vegaGreeting({ name: here?.name, woken: action === 'doze', turn: pokes }), focus: event.detail === 0 || byMouse });
+      setNote({ kind: 'ask', line: vegaGreeting({ name: here?.name, woken: action === 'doze' || action === 'stretch', turn: pokes }), focus: event.detail === 0 || byMouse });
       markVegaMet();
     }
   };

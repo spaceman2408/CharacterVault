@@ -23,9 +23,13 @@ interface State {
   news: number;
   /** Goes up with each piece of news. */
   notices: number;
+  /** A character is writing. */
+  replying: boolean;
+  /** Goes up with each reply that came in. */
+  replies: number;
 }
 
-let state: State = { look: null, news: 0, notices: 0 };
+let state: State = { look: null, news: 0, notices: 0, replying: false, replies: 0 };
 const listeners = new Set<() => void>();
 
 function update(next: Partial<State>): void {
@@ -37,6 +41,10 @@ function update(next: Partial<State>): void {
 export function setChatLook(look: ChatLook | null, news?: number): void {
   if (!look && !state.look) return;
   update({ look, news: look ? news ?? state.news : 0, notices: state.notices + (look && news ? 1 : 0) });
+}
+
+export function setChatReplying(replying: boolean, arrived = false): void {
+  if (state.replying !== replying) update({ replying, replies: state.replies + (arrived ? 1 : 0) });
 }
 
 export function markChatLookSeen(): void {

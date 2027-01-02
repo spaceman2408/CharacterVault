@@ -2,11 +2,11 @@ import { useEffect, useRef } from 'react';
 import type { StoredChatPromptSummary, VaultChatNode } from '../../db/characterTypes';
 import { foldSummaries, isSummary } from '../../services/chat';
 import { replyLore } from '../../services/chat/replyLore';
-import { setChatLook } from '../../utils/chatLook';
+import { setChatLook, setChatReplying } from '../../utils/chatLook';
 
-/** Tells the mascot what each new reply brought in, and when a summary was made. */
+/** Tells the mascot when a reply is being written, what each new reply brought in, and when a summary was made. */
 export function useShareChatLook(characterId: string, path: readonly VaultChatNode[], isGenerating: boolean): void {
-  const beforeRef = useRef<{ prompt?: StoredChatPromptSummary; summaries: Set<unknown> } | null>(null);
+  const beforeRef = useRef<{ prompt?: StoredChatPromptSummary; summaries: Set<unknown>; last?: VaultChatNode } | null>(null);
   const shownRef = useRef<StoredChatPromptSummary | undefined>(undefined);
   const madeRef = useRef<{ leafId?: string; count: number } | null>(null);
 
@@ -14,12 +14,15 @@ export function useShareChatLook(characterId: string, path: readonly VaultChatNo
     const { prompt, rows, alwaysOn, stillOn } = replyLore(path);
     const before = beforeRef.current;
     if (isGenerating) {
-      beforeRef.current ??= { prompt, summaries: new Set(path.map((node) => node.summary)) };
+      beforeRef.current ??= { prompt, summaries: new Set(path.map((node) => node.summary)), last: path.at(-1) };
+      setChatReplying(true);
       return;
     }
     beforeRef.current = null;
 
-    const leafId = path.at(-1)?.id;
+    const last = path.at(-1);
+    setChatReplying(false, last?.role === 'character' && last !== before?.last);
+    const leafId = last?.id;
     const made = before && foldSummaries(path).find((item) => isSummary(item) && !before.summaries.has(item.node.summary));
     if (made && isSummary(made)) madeRef.current = { leafId, count: made.nodes.length };
     else if (madeRef.current?.leafId !== leafId) madeRef.current = null;
@@ -31,5 +34,8 @@ export function useShareChatLook(characterId: string, path: readonly VaultChatNo
     setChatLook(rows.length > 0 || summarized ? { characterId, rows, alwaysOn, stillOn, summarized } : null, news);
   }, [characterId, isGenerating, path]);
 
-  useEffect(() => () => setChatLook(null), []);
+  useEffect(() => () => {
+    setChatLook(null);
+    setChatReplying(false);
+  }, []);
 }

@@ -22,6 +22,8 @@ function start(path: VaultChatNode[]) {
     news: () => look.result.current.news,
     notices: () => look.result.current.notices,
     look: () => look.result.current.look,
+    replying: () => look.result.current.replying,
+    replies: () => look.result.current.replies,
   };
 }
 
@@ -64,4 +66,21 @@ it('tells when a summary is made, until the chat goes on', () => {
   expect(chat.look()?.summarized).toBe(2);
   chat.set([...summed, { ...mine, id: 'u2' }]);
   expect(chat.look()).toBeNull();
+});
+
+it('tells when a reply is on its way, and whether it came', () => {
+  const path = [reply('1'), mine];
+  const chat = start(path);
+  const before = chat.replies();
+  chat.set(path, true);
+  expect(chat.replying()).toBe(true);
+  chat.set(path);
+  expect(chat.replying()).toBe(false);
+  expect(chat.replies()).toBe(before);
+  chat.set(path, true);
+  chat.set([...path, reply('2')]);
+  expect(chat.replies()).toBe(before + 1);
+  chat.set(path, true);
+  chat.leave();
+  expect(chat.replying()).toBe(false);
 });

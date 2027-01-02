@@ -198,7 +198,7 @@
 }
 
 .vega[data-action="idle"] .glance {
-  animation: vega-glance 7.5s infinite;
+  animation: vega-glance 5s infinite;
 }
 
 @keyframes vega-glance {
@@ -221,7 +221,7 @@
 }
 
 .vega[data-action="idle"] .head > .an {
-  animation: vega-idleh 7.5s ease-in-out infinite;
+  animation: vega-idleh 5s ease-in-out infinite;
 }
 
 @keyframes vega-idleh {
@@ -1410,7 +1410,6 @@
   transform-origin: 48px 51px;
 }
 
-/* What he says. The colors come from the theme, like his robe. */
 /* Noticed something: he perks up and his star flashes. */
 .vega[data-action="notice"] .root > .an {
   animation: vega-perk 1.6s both;
@@ -1517,6 +1516,472 @@
   }
 }
 
+/* Watching you write: he leans toward the text and his eyes go along the line. */
+.vega[data-action="watch"] .head,
+.vega[data-action="listen"] .head {
+  transform: translateY(-2px) rotate(var(--tilt, 6deg));
+}
+
+.vega[data-action="watch"] .glance {
+  animation: vega-along 1.8s ease-in-out infinite;
+}
+
+@keyframes vega-along {
+  0%,
+  100% {
+    transform: translateX(-2.5px);
+  }
+  80% {
+    transform: translateX(2.5px);
+  }
+}
+
+.vega[data-action="watch"] .armL {
+  transform: translate(3px, -1px) rotate(-26deg);
+}
+
+.vega[data-action="watch"] .armR {
+  transform: translate(-3px, -1px) rotate(26deg);
+}
+
+.vega[data-action="watch"] .star {
+  transform: translate(16px, 20px);
+}
+
+/* A reply is coming: he can hardly wait. */
+.vega[data-action="listen"] .root > .an {
+  animation: vega-eager 2.4s ease-in-out infinite;
+}
+
+@keyframes vega-eager {
+  0%,
+  40%,
+  100% {
+    transform: none;
+  }
+  10%,
+  30% {
+    transform: scale(0.98, 1.04);
+  }
+  20% {
+    transform: scale(1.03, 0.95);
+  }
+  70% {
+    transform: scale(1.018, 0.975);
+  }
+}
+
+.vega[data-action="listen"] .e-open > g {
+  transform: scale(1.12);
+  transform-origin: 48px 51px;
+}
+
+.vega[data-action="listen"] .armL {
+  transform: translate(4px, -2px) rotate(-34deg);
+}
+
+.vega[data-action="listen"] .armR {
+  transform: translate(-4px, -2px) rotate(34deg);
+}
+
+.vega[data-action="listen"] .star > .an {
+  animation: vega-hover 2.4s ease-in-out infinite;
+}
+
+@keyframes vega-hover {
+  25% {
+    transform: translate(3px, -6px);
+  }
+  50% {
+    transform: translate(7px, -1px);
+  }
+  75% {
+    transform: translate(2px, 4px);
+  }
+}
+
+.vega[data-action="listen"] .star .tw {
+  animation: vega-spin 2.4s linear infinite;
+}
+
+/* The reply came in: two happy nods. */
+.vega[data-action="nod"] .head > .an {
+  animation: vega-nod 1.4s ease-in-out both;
+}
+
+@keyframes vega-nod {
+  0%,
+  36%,
+  72%,
+  100% {
+    transform: none;
+  }
+  18%,
+  54% {
+    transform: translateY(5px) rotate(3deg);
+  }
+}
+
+.vega[data-action="nod"] .star .tw {
+  animation: vega-spin 0.7s ease-in-out 2;
+}
+
+.vega:is([data-action="nod"], [data-action="dance"]) .e-happy,
+.vega[data-action="stretch"] :is(.e-shut, .yawn) {
+  opacity: 1;
+}
+
+.vega:is([data-action="nod"], [data-action="dance"], [data-action="stretch"]) .e-open {
+  opacity: 0;
+}
+
+/* Waking up, or just a good stretch. */
+.vega[data-action="stretch"] .root > .an {
+  animation: vega-reach 2.8s ease-in-out both;
+}
+
+@keyframes vega-reach {
+  0%,
+  100% {
+    transform: none;
+  }
+  12% {
+    transform: scale(1.06, 0.92);
+  }
+  34%,
+  62% {
+    transform: scale(0.94, 1.1);
+  }
+}
+
+.vega[data-action="stretch"] .armL > .an {
+  animation: vega-reach-l 2.8s ease-in-out both;
+}
+
+.vega[data-action="stretch"] .armR > .an {
+  animation: vega-reach-r 2.8s ease-in-out both;
+}
+
+@keyframes vega-reach-l {
+  0%,
+  100% {
+    transform: none;
+  }
+  34%,
+  62% {
+    transform: translate(-8px, 2px) rotate(112deg) scaleY(1.35);
+  }
+}
+
+@keyframes vega-reach-r {
+  0%,
+  100% {
+    transform: none;
+  }
+  34%,
+  62% {
+    transform: translate(8px, 2px) rotate(-112deg) scaleY(1.35);
+  }
+}
+
+.vega .yawn {
+  transform: scale(0);
+  transform-origin: 48px 60px;
+}
+
+.vega[data-action="stretch"] .yawn {
+  animation: vega-yawn 2.8s ease-in-out both;
+}
+
+@keyframes vega-yawn {
+  0%,
+  12%,
+  78%,
+  100% {
+    transform: scale(0);
+  }
+  34%,
+  62% {
+    transform: none;
+  }
+}
+
+/* Dancing: a step to each side on the beat. */
+.vega[data-action="dance"] .root > .an {
+  animation: vega-step 1.2s ease-in-out infinite;
+}
+
+@keyframes vega-step {
+  0%,
+  50%,
+  100% {
+    transform: scale(1.04, 0.95);
+  }
+  25% {
+    transform: translate(-6px, -4px) rotate(-7deg);
+  }
+  75% {
+    transform: translate(6px, -4px) rotate(7deg);
+  }
+}
+
+.vega[data-action="dance"] .head > .an {
+  animation: vega-groove 1.2s ease-in-out infinite;
+}
+
+@keyframes vega-groove {
+  25% {
+    transform: rotate(9deg);
+  }
+  75% {
+    transform: rotate(-9deg);
+  }
+}
+
+.vega[data-action="dance"] .armL {
+  transform: translate(-5px, -2px) rotate(86deg);
+}
+
+.vega[data-action="dance"] .armR {
+  transform: translate(5px, -2px) rotate(-86deg);
+}
+
+.vega[data-action="dance"] :is(.armL, .armR) > .an {
+  animation: vega-groove-arm 1.2s ease-in-out infinite;
+}
+
+@keyframes vega-groove-arm {
+  25% {
+    transform: rotate(30deg);
+  }
+  75% {
+    transform: rotate(-30deg);
+  }
+}
+
+.vega[data-action="dance"] .star {
+  transform: translate(48px, -4px);
+}
+
+.vega[data-action="dance"] .star > .an {
+  animation: vega-disco 1.2s ease-in-out infinite;
+}
+
+@keyframes vega-disco {
+  25% {
+    transform: translate(16px, 3px);
+  }
+  75% {
+    transform: translate(-16px, 3px);
+  }
+}
+
+.vega[data-action="dance"] .p-note {
+  opacity: 1;
+}
+
+/* His star runs off, and he hops after it. */
+.vega[data-action="chase"] .star {
+  transform: translate(48px, 42px);
+}
+
+.vega[data-action="chase"] .star > .an {
+  animation: vega-loop 2.4s linear infinite;
+}
+
+@keyframes vega-loop {
+  0%,
+  100% {
+    transform: translate(-36px, -12px);
+  }
+  12% {
+    transform: translate(-27px, -38px);
+  }
+  25% {
+    transform: translate(0, -50px);
+  }
+  37% {
+    transform: translate(28px, -38px);
+  }
+  50% {
+    transform: translate(38px, -12px);
+  }
+  62% {
+    transform: translate(30px, -32px);
+  }
+  75% {
+    transform: translate(2px, -46px);
+  }
+  88% {
+    transform: translate(-26px, -34px);
+  }
+}
+
+.vega[data-action="chase"] .star .tw {
+  animation: vega-spin 1.2s linear infinite;
+}
+
+.vega[data-action="chase"] .glance {
+  animation: vega-chase-look 2.4s ease-in-out infinite;
+}
+
+@keyframes vega-chase-look {
+  0%,
+  100% {
+    transform: translate(-5px, -1px);
+  }
+  25%,
+  75% {
+    transform: translate(0, -5px);
+  }
+  50% {
+    transform: translate(5px, -1px);
+  }
+}
+
+.vega[data-action="chase"] .head > .an {
+  animation: vega-chase-head 2.4s ease-in-out infinite;
+}
+
+@keyframes vega-chase-head {
+  0%,
+  100% {
+    transform: rotate(-8deg);
+  }
+  50% {
+    transform: rotate(8deg);
+  }
+}
+
+.vega[data-action="chase"] .root > .an {
+  animation: vega-leap 1.2s infinite;
+}
+
+@keyframes vega-leap {
+  0%,
+  30%,
+  80%,
+  100% {
+    transform: none;
+  }
+  38% {
+    transform: scale(1.06, 0.91);
+  }
+  54% {
+    transform: translateY(-9px) scale(0.96, 1.05);
+  }
+  70% {
+    transform: scale(1.05, 0.93);
+  }
+}
+
+.vega[data-action="chase"] .armL {
+  transform: translate(-6px, -3px) rotate(118deg) scaleY(1.15);
+}
+
+.vega[data-action="chase"] .armR {
+  transform: translate(6px, -3px) rotate(-118deg) scaleY(1.15);
+}
+
+/* A sneeze builds up, and blows his star away. */
+.vega[data-action="sneeze"] .head > .an {
+  animation: vega-achoo 3s ease-in-out both;
+}
+
+@keyframes vega-achoo {
+  0%,
+  70%,
+  100% {
+    transform: none;
+  }
+  14% {
+    transform: translateY(-2px) rotate(5deg);
+  }
+  20% {
+    transform: rotate(3deg);
+  }
+  38% {
+    transform: translateY(-5px) rotate(11deg);
+  }
+  43% {
+    transform: translate(-4px, 9px) rotate(-16deg);
+  }
+  54% {
+    transform: translate(-2px, 5px) rotate(-8deg);
+  }
+}
+
+.vega[data-action="sneeze"] .root > .an {
+  animation: vega-achoo-body 3s ease-in-out both;
+}
+
+@keyframes vega-achoo-body {
+  0%,
+  65%,
+  100% {
+    transform: none;
+  }
+  38% {
+    transform: scale(0.95, 1.07);
+  }
+  43% {
+    transform: scale(1.12, 0.84);
+  }
+  52% {
+    transform: scale(0.98, 1.03);
+  }
+}
+
+.vega[data-action="sneeze"] .e-open {
+  animation: vega-achoo-open 3s step-end both;
+}
+
+.vega[data-action="sneeze"] .e-sq {
+  animation: vega-achoo-sq 3s step-end both;
+}
+
+@keyframes vega-achoo-open {
+  0%,
+  58% {
+    opacity: 1;
+  }
+  28% {
+    opacity: 0;
+  }
+}
+
+@keyframes vega-achoo-sq {
+  0%,
+  58% {
+    opacity: 0;
+  }
+  28% {
+    opacity: 1;
+  }
+}
+
+.vega[data-action="sneeze"] .star > .an {
+  animation: vega-blown 3s ease-out both;
+}
+
+@keyframes vega-blown {
+  0%,
+  41% {
+    transform: none;
+  }
+  52% {
+    transform: translate(-16px, -14px) rotate(-300deg);
+  }
+  66% {
+    transform: translate(-16px, -12px) rotate(-340deg);
+  }
+  88%,
+  100% {
+    transform: rotate(-360deg);
+  }
+}
+
+/* What he says. The colors come from the theme, like his robe. */
 .vega-bubble {
   --tint: var(--accent);
   --face: color-mix(in oklab, var(--tint) 9%, var(--surface));

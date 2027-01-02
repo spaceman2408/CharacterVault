@@ -7,13 +7,14 @@ beforeEach(() => { vi.useFakeTimers(); });
 afterEach(() => {
   vi.useRealTimers();
   vi.unstubAllGlobals();
+  vi.restoreAllMocks();
 });
 
 const pass = (ms: number) => act(() => { vi.advanceTimersByTime(ms); });
 
 function start(mood: VegaMood) {
-  let props = { mood, carried: false, pokes: 0, notices: 0, showing: false };
-  const view = renderHook((p: typeof props) => useVegaAction(p.mood, p.carried, p.pokes, p.notices, p.showing), { initialProps: props });
+  let props = { mood, carried: false, pokes: 0, notices: 0, showing: false, replying: false, replies: 0 };
+  const view = renderHook((p: typeof props) => useVegaAction(p.mood, p.carried, p.pokes, p), { initialProps: props });
   return {
     now: () => view.result.current,
     set: (next: Partial<typeof props>) => {
@@ -45,20 +46,21 @@ it('celebrates work that ended well, not work that broke', () => {
 });
 
 it('flinches when clicked or put down, then carries on where he was', () => {
+  vi.spyOn(Math, 'random').mockReturnValue(0.99);
   const vega = start('idle');
-  pass(7500);
-  expect(vega.now()).toBe('play');
+  pass(5000);
+  expect(vega.now()).toBe('dance');
   vega.set({ pokes: 1 });
   expect(vega.now()).toBe('poke');
   pass(900);
-  expect(vega.now()).toBe('play');
+  expect(vega.now()).toBe('dance');
   vega.set({ carried: true });
-  pass(60000);
+  pass(30000);
   expect(vega.now()).toBe('drag');
   vega.set({ carried: false });
   expect(vega.now()).toBe('poke');
   pass(900);
-  expect(vega.now()).toBe('play');
+  expect(vega.now()).toBe('dance');
 });
 
 it('holds one pose when the system asks for less motion', () => {
@@ -79,4 +81,53 @@ it('perks up at news, and holds his page for as long as it is shown', () => {
   expect(vega.now()).toBe('show');
   vega.set({ showing: false });
   expect(vega.now()).not.toBe('show');
+});
+
+const move = () => act(() => { window.dispatchEvent(new Event('pointermove')); });
+
+it('does not bring back either of his last two tricks', () => {
+  const vega = start('idle');
+  const tricks: string[] = [];
+  for (let i = 0; i < 1200; i += 1) {
+    move();
+    pass(100);
+    if (vega.now() !== (tricks.at(-1) ?? '')) tricks.push(vega.now());
+  }
+  const done = tricks.filter((name) => name !== 'idle');
+  expect(new Set(done).size).toBeGreaterThan(1);
+  expect(done.some((name, i) => name === done[i + 1] || name === done[i + 2])).toBe(false);
+});
+
+it('sleeps only when nobody is there, and stretches when they come back', () => {
+  const vega = start('idle');
+  pass(175000);
+  move();
+  pass(175000);
+  expect(vega.now()).not.toBe('doze');
+  pass(5000);
+  expect(vega.now()).toBe('doze');
+  pass(600000);
+  expect(vega.now()).toBe('doze');
+  move();
+  expect(vega.now()).toBe('stretch');
+  pass(2800);
+  expect(vega.now()).not.toBe('stretch');
+});
+
+it('watches the user type, waits for the reply and nods when it comes', () => {
+  const vega = start('idle');
+  const type = () => act(() => { window.dispatchEvent(new InputEvent('input')); });
+  act(() => { window.dispatchEvent(new Event('input')); });
+  expect(vega.now()).toBe('idle');
+  type();
+  expect(vega.now()).toBe('watch');
+  vega.set({ replying: true });
+  pass(120000);
+  expect(vega.now()).toBe('listen');
+  vega.set({ replying: false, replies: 1 });
+  expect(vega.now()).toBe('nod');
+  vega.set({ mood: 'working' });
+  pass(2500);
+  type();
+  expect(vega.now()).toBe('read');
 });

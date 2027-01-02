@@ -1,6 +1,6 @@
 import { memo, useId, useRef } from 'react';
 import { star } from './star';
-import { useVegaGaze, type VegaAction } from './useVegaAction';
+import { useVegaGaze, useVegaPose, type VegaAction } from './useVegaAction';
 import './vega.css';
 
 const LINE = { fill: 'none', strokeLinecap: 'round', strokeLinejoin: 'round' } as const;
@@ -8,6 +8,7 @@ const LINE = { fill: 'none', strokeLinecap: 'round', strokeLinejoin: 'round' } a
 const HOOD = 'M20 51C18 32 30 17.5 48 17.5C66 17.5 78 32 76 51C75 65.5 63 71 48 71C33 71 21 65.5 20 51Z';
 const STAR = star(8);
 const MOTE = star(4.5);
+const NOTE = 'M-1 5A2.4 2 0 1 1 -1 4.9V-6Q4 -5 4 -1';
 
 const stop = (offset: number, color: string) => <stop offset={offset} style={{ stopColor: `var(${color})` }} />;
 
@@ -28,12 +29,13 @@ function Arm({ side, x }: { side: 'armL' | 'armR'; x: number }) {
 /** The mascot. Every pose is always drawn; `vega.css` shows and moves the parts that `data-action` asks for. */
 export const Vega = memo(function Vega({ action }: { action: VegaAction }) {
   const svgRef = useRef<SVGSVGElement>(null);
-  useVegaGaze(svgRef, action === 'idle');
+  useVegaPose(svgRef, action);
+  useVegaGaze(svgRef, action);
   const id = `vega${useId().replace(/\W/g, '')}`;
   const hood = `url(#${id}hood)`;
 
   return (
-    <svg ref={svgRef} viewBox="0 0 96 96" aria-hidden="true" data-action={action} className="vega">
+    <svg ref={svgRef} viewBox="0 0 96 96" aria-hidden="true" className="vega">
       <defs>
         <linearGradient id={`${id}hood`} gradientUnits="userSpaceOnUse" x1="34" y1="8" x2="60" y2="72">
           {stop(0, '--hi')}
@@ -91,6 +93,7 @@ export const Vega = memo(function Vega({ action }: { action: VegaAction }) {
                         <path className="eye e-sad" d="M34 54.5Q38 53.5 43 50.5M62 54.5Q58 53.5 53 50.5" />
                         <path className="eye e-sq" d="M35 47L42.5 51.5L35 56M61 47L53.5 51.5L61 56" />
                       </g>
+                      <ellipse className="eye yawn" cx="48" cy="60" rx="3.6" ry="3.8" fill="var(--pale)" />
                     </g>
                   </g>
                 </g>
@@ -149,6 +152,14 @@ export const Vega = memo(function Vega({ action }: { action: VegaAction }) {
         <svg x="17" y="22" overflow="visible">
           <path className="zz" d={star(4)} />
           <path className="zz n2" d={star(3)} />
+        </svg>
+      </g>
+      <g className="prop p-note" {...LINE} stroke="var(--hi)" strokeWidth="2.2">
+        <svg x="12" y="18" overflow="visible">
+          <path className="zz" d={NOTE} />
+        </svg>
+        <svg x="88" y="24" overflow="visible">
+          <path className="zz n2" d={NOTE} />
         </svg>
       </g>
       <g className="prop p-mote" fill="var(--sf)" stroke="var(--ss)">
