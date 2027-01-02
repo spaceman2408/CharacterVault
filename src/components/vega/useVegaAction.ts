@@ -1,9 +1,9 @@
 import { useEffect, useState } from 'react';
 
 export type VegaMood = 'idle' | 'working' | 'waiting' | 'stopped';
-type Moment = 'appear' | 'done' | 'poke';
+type Moment = 'appear' | 'done' | 'poke' | 'notice';
 export type VegaAction =
-  | 'idle' | 'play' | 'doze' | 'read' | 'write' | 'conjure' | 'wave' | 'knock' | 'stop' | 'drag' | Moment;
+  | 'idle' | 'play' | 'doze' | 'read' | 'write' | 'conjure' | 'wave' | 'knock' | 'stop' | 'drag' | 'show' | Moment;
 
 const ROUTINE: Record<VegaMood, [VegaAction, number][]> = {
   idle: [['idle', 7500], ['play', 4800], ['idle', 7500], ['doze', 10000]],
@@ -11,25 +11,25 @@ const ROUTINE: Record<VegaMood, [VegaAction, number][]> = {
   waiting: [['wave', 5400], ['knock', 6000]],
   stopped: [['stop', 9000]],
 };
-const MOMENT_MS: Record<Moment, number> = { appear: 2500, done: 1900, poke: 900 };
+const MOMENT_MS: Record<Moment, number> = { appear: 2500, done: 1900, poke: 900, notice: 1600 };
 
 const prefersStill = () => window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ?? false;
 
 /** Walks through the routine of a mood, with a short moment in between when something happens to him. */
-export function useVegaAction(mood: VegaMood, carried: boolean, pokes: number): VegaAction {
-  const [seen, setSeen] = useState({ mood, carried, pokes });
+export function useVegaAction(mood: VegaMood, carried: boolean, pokes: number, notices = 0, showing = false): VegaAction {
+  const [seen, setSeen] = useState({ mood, carried, pokes, notices });
   const [now, setNow] = useState<{ step: number; moment: Moment | null }>({
     step: 0,
     moment: mood === 'working' ? 'appear' : null,
   });
 
-  if (seen.mood !== mood || seen.carried !== carried || seen.pokes !== pokes) {
-    setSeen({ mood, carried, pokes });
+  if (seen.mood !== mood || seen.carried !== carried || seen.pokes !== pokes || seen.notices !== notices) {
+    setSeen({ mood, carried, pokes, notices });
     if (seen.mood !== mood) {
       const finished = seen.mood === 'working' && mood !== 'stopped';
       setNow({ step: 0, moment: mood === 'working' ? 'appear' : finished ? 'done' : null });
     } else if (!carried) {
-      setNow({ step: now.step, moment: 'poke' });
+      setNow({ step: now.step, moment: seen.notices !== notices ? 'notice' : 'poke' });
     }
   }
 
@@ -45,7 +45,7 @@ export function useVegaAction(mood: VegaMood, carried: boolean, pokes: number): 
     return () => clearTimeout(timer);
   }, [carried, duration, now, routine]);
 
-  return carried ? 'drag' : now.moment ?? action;
+  return carried ? 'drag' : now.moment ?? (showing ? 'show' : action);
 }
 
 /** His eyes follow the pointer. */

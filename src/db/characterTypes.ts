@@ -327,7 +327,17 @@ export interface StoredChatPromptSummary {
   worldInfo: {
     tokens: number;
     budget: number;
-    entries: { label: string; reason: string; tokens: number; source?: string; recursionLevel?: number }[];
+    entries: {
+      /** `card:<entry id>` or `<lorebook id>:<entry id>`. Missing on older replies, like `parent`. */
+      key?: string;
+      label: string;
+      reason: string;
+      tokens: number;
+      source?: string;
+      recursionLevel?: number;
+      /** Key of the entry whose text triggered this one. */
+      parent?: string;
+    }[];
   } | null;
 }
 

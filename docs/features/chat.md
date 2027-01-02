@@ -131,6 +131,8 @@ Summaries are inspired by [Inline Summary](https://github.com/Kristyku/InlineSum
 
 The card's own lorebook and any [vault lorebooks linked to it](/features/lorebook-vault) work in chat. An entry is added when its keywords come up in recent messages, or always if it's constant. Position, recursion, probability, and timers such as Sticky and Cooldown work too. See [Lorebook Editor](/features/lorebook-editor).
 
+When a reply brings in entries that the reply before it didn't have, [Vega](/features/ai-agent#leaving-mid-run) in the corner perks up and shows how many. Point at him, or tap him on a phone, to see each new entry and the word that triggered it. Entries set off by another entry are listed under it with ↳. Click an entry to open it in the editor. He also tells you when an AI summary is made. None of this uses an AI request.
+
 How far back to look and how much room lore may take are in **Settings → Chat → World info**.
 
 ### Author's note

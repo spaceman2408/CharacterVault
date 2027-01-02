@@ -52,6 +52,7 @@ import { showEphemeralToast } from '../../utils/ephemeralToast';
 import { addRecentGuide, loadRecentGuides, loadUnsavedSummary, loadUnsentText, saveAIText, saveUnsavedSummary, saveUnsentText } from '../../utils/chatUnsentText';
 import { openChat, releaseOpening } from './chatOpening';
 import { useChatSession, type GuideMode } from './useChatSession';
+import { useShareChatLook } from './useShareChatLook';
 import { DRAWN_WHOLE, useMessageWindow } from './useMessageWindow';
 import { useLiveCharacter } from './useLiveCharacter';
 import { useCharacterThumbnail } from '../../hooks/useCharacterThumbnail';
@@ -112,6 +113,7 @@ function ChatView({ characterId, chatId }: { characterId: string; chatId: string
   const composerResizedRef = useRef(false);
 
   const { tree, path, items, draft, summaryDraft, suggestedRange } = session;
+  useShareChatLook(characterId, path, session.isGenerating);
   const charName = character?.name ?? '';
   const { userName } = session;
   const names = useMemo<MacroNames>(() => ({ char: charName, user: userName }), [charName, userName]);

@@ -6,6 +6,8 @@ import { characterDb } from '../db';
 import type { ChatOwnerType } from '../db/characterTypes';
 import { readPersonaEntry } from '../services/chat/personaVault';
 import { queueSave, settleEditors } from '../services/itemSaves';
+import { rememberEditorEntry } from '../utils/editorEntry';
+import { visitEditorSection } from '../utils/editorSection';
 import { flushChatSessions } from '../utils/chatSessionFlush';
 import { showEphemeralToast } from '../utils/ephemeralToast';
 
@@ -14,6 +16,10 @@ interface OpenOptions {
   showAgent?: boolean;
   /** Sent in the agent chat once it shows. */
   message?: string;
+  /** Opens the editor on this lorebook entry. */
+  entryId?: number;
+  /** Set when coming from a chat, so the card's editor leads back to it. */
+  fromChat?: string;
   onMissing: () => void;
 }
 
@@ -51,7 +57,7 @@ export function useOpenVaultItem() {
   const navigate = useNavigate();
   const openingRef = useRef(false);
 
-  return useCallback(async (type: ChatOwnerType, id: string, { showAgent = false, message, onMissing }: OpenOptions): Promise<boolean> => {
+  return useCallback(async (type: ChatOwnerType, id: string, { showAgent = false, message, entryId, fromChat, onMissing }: OpenOptions): Promise<boolean> => {
     if (openingRef.current) return false;
     openingRef.current = true;
     try {
@@ -70,6 +76,10 @@ export function useOpenVaultItem() {
         return false;
       }
       if (showAgent) requestAgentChat(type, id, message);
+      if (isCard && entryId !== undefined) {
+        visitEditorSection(id, 'lorebook');
+        rememberEditorEntry(id, { id: entryId, open: true });
+      }
       const alreadyOpen = (isCard ? currentCharacter : currentLorebook)?.id === id;
       if (!alreadyOpen) {
         await saveOpenItem();
@@ -77,7 +87,7 @@ export function useOpenVaultItem() {
         if (pathname === '/personas') await navigate('/');
         await (isCard ? openCharacter : openLorebook)(id);
       }
-      if (pathname !== '/') await navigate('/');
+      if (pathname !== '/') await navigate('/', { state: { fromChat, openEntry: !isCard && entryId !== undefined ? { bookId: id, id: entryId } : undefined } });
       return true;
     } catch (error) {
       console.error('Failed to open an item:', error);

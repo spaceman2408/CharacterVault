@@ -118,6 +118,15 @@ export const Vega = memo(function Vega({ action }: { action: VegaAction }) {
               </g>
             </g>
           </g>
+          <g className="prop p-sheet">
+            <g>
+              <path fill="var(--pale)" stroke="var(--r2)" strokeWidth="1.5" strokeLinejoin="round" d="M33 66H58L65 73V91H33Z" />
+              <path fill="var(--mitt)" stroke="var(--r2)" strokeWidth="1.5" strokeLinejoin="round" d="M58 66V73H65Z" />
+              <path {...LINE} stroke="var(--a)" strokeWidth="2.2" d="M38 73H51M38 79H59M38 85H54" />
+              <circle cx="32" cy="82" r="4.3" fill="var(--mitt)" />
+              <circle cx="66" cy="82" r="4.3" fill="var(--mitt)" />
+            </g>
+          </g>
           <g className="prop p-knock">
             <g>
               <path {...LINE} className="tap" stroke="var(--hi)" strokeWidth="2.2" d="M89 53L93 48.5M92 62H98M81 50V44" />

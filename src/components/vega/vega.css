@@ -1411,6 +1411,112 @@
 }
 
 /* What he says. The colors come from the theme, like his robe. */
+/* Noticed something: he perks up and his star flashes. */
+.vega[data-action="notice"] .root > .an {
+  animation: vega-perk 1.6s both;
+}
+
+@keyframes vega-perk {
+  0%,
+  62%,
+  100% {
+    transform: none;
+  }
+  10% {
+    transform: scale(1.07, 0.88);
+  }
+  26% {
+    transform: translateY(-9px) scale(0.94, 1.1);
+  }
+  42% {
+    transform: scale(1.05, 0.94);
+  }
+}
+
+.vega[data-action="notice"] .head {
+  transform: translateY(-3px) rotate(-5deg);
+}
+
+.vega[data-action="notice"] .head > .an,
+.vega[data-action="notice"] .blink {
+  animation: none;
+}
+
+.vega[data-action="notice"] .tip {
+  transform: rotate(10deg);
+}
+
+.vega[data-action="notice"] .glance {
+  transform: translate(-3px, -3px);
+}
+
+.vega[data-action="notice"] .e-open > g {
+  transform: scale(1.18);
+  transform-origin: 48px 51px;
+}
+
+.vega[data-action="notice"] .star {
+  transform: translate(12px, 37px) scale(1.4);
+}
+
+.vega[data-action="notice"] .star .tw {
+  animation: vega-spin 0.8s ease-out;
+}
+
+.vega[data-action="notice"] .p-ray,
+.vega[data-action="show"] .p-sheet {
+  opacity: 1;
+}
+
+.vega[data-action="notice"] .p-ray > g,
+.vega[data-action="show"] .p-sheet > g {
+  transform: none;
+}
+
+/* Showing you: he holds a page up for as long as the bubble is open. */
+.vega[data-action="show"] .armL {
+  transform: rotate(-10deg);
+}
+
+.vega[data-action="show"] .armR {
+  transform: rotate(10deg);
+}
+
+.vega[data-action="show"] .head {
+  transform: translateY(-3px);
+}
+
+.vega[data-action="show"] .p-sheet > g {
+  transform-origin: 48px 88px;
+  animation: vega-present 2.8s ease-in-out infinite;
+}
+
+@keyframes vega-present {
+  0%,
+  100% {
+    transform: rotate(-2.5deg);
+  }
+  50% {
+    transform: translateY(-2px) rotate(2.5deg);
+  }
+}
+
+.vega[data-action="show"] .glance {
+  animation: vega-present-look 5.6s infinite;
+}
+
+@keyframes vega-present-look {
+  0%,
+  46%,
+  100% {
+    transform: none;
+  }
+  54%,
+  88% {
+    transform: translate(0, 5px);
+  }
+}
+
 .vega-bubble {
   --tint: var(--accent);
   --face: color-mix(in oklab, var(--tint) 9%, var(--surface));

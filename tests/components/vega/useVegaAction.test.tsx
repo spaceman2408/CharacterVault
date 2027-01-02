@@ -12,8 +12,8 @@ afterEach(() => {
 const pass = (ms: number) => act(() => { vi.advanceTimersByTime(ms); });
 
 function start(mood: VegaMood) {
-  let props = { mood, carried: false, pokes: 0 };
-  const view = renderHook((p: typeof props) => useVegaAction(p.mood, p.carried, p.pokes), { initialProps: props });
+  let props = { mood, carried: false, pokes: 0, notices: 0, showing: false };
+  const view = renderHook((p: typeof props) => useVegaAction(p.mood, p.carried, p.pokes, p.notices, p.showing), { initialProps: props });
   return {
     now: () => view.result.current,
     set: (next: Partial<typeof props>) => {
@@ -66,4 +66,17 @@ it('holds one pose when the system asks for less motion', () => {
   const vega = start('waiting');
   pass(60000);
   expect(vega.now()).toBe('wave');
+});
+
+it('perks up at news, and holds his page for as long as it is shown', () => {
+  const vega = start('idle');
+  vega.set({ notices: 1 });
+  expect(vega.now()).toBe('notice');
+  vega.set({ showing: true });
+  pass(1600);
+  expect(vega.now()).toBe('show');
+  pass(60000);
+  expect(vega.now()).toBe('show');
+  vega.set({ showing: false });
+  expect(vega.now()).not.toBe('show');
 });

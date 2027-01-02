@@ -4,6 +4,7 @@
  */
 
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useLocation } from 'react-router-dom';
 import {
   ArrowLeft,
   Download,
@@ -115,6 +116,7 @@ export function LorebookWorkspace(): React.ReactElement {
   const [lorebookFocusEntry, setLorebookFocusEntry] = useState<{ id: number; nonce: number } | null>(
     null,
   );
+  const openEntry = (useLocation().state as { openEntry?: { bookId: string; id: number } } | null)?.openEntry;
   const openAgentTarget = useCallback((target: AgentToolTarget) => {
     if (target.type !== 'entry') return;
     setLorebookFocusEntry({ id: target.id, nonce: Date.now() });
@@ -813,6 +815,7 @@ export function LorebookWorkspace(): React.ReactElement {
             markdownImageOpenLinks={markdownImageOpenLinks}
             roleplayHighlight={roleplayHighlight}
             focusEntry={lorebookFocusEntry}
+            initialEntry={openEntry?.bookId === currentLorebook.id ? { id: openEntry.id, open: true } : undefined}
             customContext={{
               ownerId: currentLorebook.id,
               meta: customContextMeta,

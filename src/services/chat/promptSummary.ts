@@ -22,8 +22,8 @@ export function summarizePrompt(prompt: AssembledChatPrompt): StoredChatPromptSu
       ? {
           tokens: scan.tokens,
           budget: scan.budget,
-          entries: scan.activated.map(({ entry, reason, tokens, source, recursionLevel }) => ({
-            label: entry.label, reason, tokens, source, recursionLevel,
+          entries: scan.activated.map(({ entry, reason, tokens, source, recursionLevel, parent }) => ({
+            key: entry.key, label: entry.label, reason, tokens, source, recursionLevel, ...(parent && { parent }),
           })),
         }
       : null,

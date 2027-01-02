@@ -129,7 +129,7 @@ describe('world info scan', () => {
       'The castle has a moat.',
     ]);
     expect(scan(entries, chat('the king')).activated[1]).toMatchObject({
-      reason: '"castle"', source: 'Entry “king”', recursionLevel: 1,
+      reason: '"castle"', source: 'Entry “king”', recursionLevel: 1, parent: `card:${entries[0].id}`,
     });
     expect(fired(scan(entries, chat('the king'), { settings: settings({ recursive: false }) }))).toEqual([
       'The king lives in the castle.',

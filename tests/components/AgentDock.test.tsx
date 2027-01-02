@@ -67,6 +67,7 @@ vi.mock('../../src/utils/chatSessionFlush', () => ({ flushChatSessions: async ()
 
 import { AgentDock } from '../../src/components/AgentDock';
 import { setMascotShown } from '../../src/utils/mascotShown';
+import { setChatLook } from '../../src/utils/chatLook';
 import { AGENT_NAME } from '../../src/utils/agentName';
 import { landVega } from '../../src/components/vega/flight';
 
@@ -371,4 +372,40 @@ it('takes a message for the open item while he works on it', async () => {
   fireEvent.change(box, { target: { value: 'Make it shorter' } });
   await act(async () => { fireEvent.submit(box); });
   expect(state.log).toContain('ask character a: Make it shorter');
+});
+
+const lore = (count: number) => ({
+  characterId: 'a', alwaysOn: 3, stillOn: 0,
+  rows: Array.from({ length: count }, (_, index) => ({ key: `card:${index}`, label: `Entry ${index}`, reason: '"harbor"', depth: index ? 1 : 0 })),
+});
+
+it('shows new lore on hover until the pointer leaves, and counts it until it is seen', async () => {
+  vi.useFakeTimers();
+  show('/chat/a');
+  act(() => setChatLook(lore(7), 7));
+  expect(button()!.getAttribute('aria-label')).toContain('7 new in this chat');
+  expect(screen.queryByText('New lore')).toBeNull();
+  fireEvent.pointerEnter(button()!.parentElement!, { pointerType: 'mouse' });
+  expect(screen.getByText('New lore')).toBeTruthy();
+  expect(screen.getAllByText(/^Entry/)).toHaveLength(5);
+  expect(screen.getByText('+2 more · 3 always on')).toBeTruthy();
+  expect(button()!.getAttribute('aria-label')).not.toContain('new');
+  fireEvent.pointerLeave(button()!.parentElement!, { pointerType: 'mouse' });
+  act(() => { vi.advanceTimersByTime(300); });
+  act(() => { vi.advanceTimersByTime(1500); });
+  expect(screen.queryByText('New lore')).toBeNull();
+  act(() => setChatLook(null));
+});
+
+it('puts the lore above his text box on a tap, and opens an entry you click', async () => {
+  show('/chat/a');
+  act(() => setChatLook(lore(1), 1));
+  fireEvent.pointerEnter(button()!.parentElement!, { pointerType: 'touch' });
+  expect(screen.queryByText('New lore')).toBeNull();
+  fireEvent.click(button()!);
+  expect(screen.getByRole('textbox')).toBeTruthy();
+  await act(async () => { fireEvent.click(screen.getByText('Entry 0')); });
+  expect(state.log).toContain('open a');
+  expect(JSON.parse(sessionStorage.getItem('cv.editor.entry.a')!)).toEqual({ id: 0, open: true });
+  act(() => setChatLook(null));
 });

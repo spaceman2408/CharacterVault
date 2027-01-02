@@ -30,6 +30,8 @@ export interface WorldInfoActivation {
   reason: string;
   source?: string;
   recursionLevel?: number;
+  /** Key of the entry whose text matched. */
+  parent?: string;
   /** False when it stayed on from an earlier message (sticky), so it starts no new timer. */
   fresh: boolean;
   content: string;
@@ -52,7 +54,7 @@ export interface WorldInfoScanResult {
   tokens: number;
 }
 
-interface Candidate extends Pick<WorldInfoActivation, 'entry' | 'reason' | 'source' | 'recursionLevel'> {
+interface Candidate extends Pick<WorldInfoActivation, 'entry' | 'reason' | 'source' | 'recursionLevel' | 'parent'> {
   sticky: boolean;
   score: number;
 }
@@ -99,7 +101,7 @@ export function scanWorldInfo(input: WorldInfoScanInput): WorldInfoScanResult {
   const activated = new Map<string, WorldInfoActivation>();
   const skipped = new Map<string, WorldInfoSkip>();
   const failedChance = new Set<string>();
-  type ScanText = { text: string; source: string };
+  type ScanText = { text: string; source: string; parent?: string };
   const recursionBuffer: ScanText[] = [];
   const budget = worldInfoBudget(settings, input.contextLength);
   const maxDelayLevel = Math.max(0, ...sorted.map((e) => e.delayUntilRecursion));
@@ -137,7 +139,7 @@ export function scanWorldInfo(input: WorldInfoScanInput): WorldInfoScanResult {
     };
     const filled = macro(key);
     const hit = texts.find(({ text }) => contentMatchesKey(text, filled, options));
-    return hit && { key: filled, source: hit.source };
+    return hit && { key: filled, source: hit.source, parent: hit.parent };
   };
 
   for (;;) {
@@ -210,6 +212,7 @@ export function scanWorldInfo(input: WorldInfoScanInput): WorldInfoScanResult {
         reason: `"${primary.key}"`,
         source: sources.join(' · '),
         recursionLevel: recursing ? recursionLevel : undefined,
+        parent: primary.parent,
         sticky: false,
         score: primaryMatches.length + secondaryHits,
       });
@@ -234,8 +237,8 @@ export function scanWorldInfo(input: WorldInfoScanInput): WorldInfoScanResult {
         continue;
       }
       tokens += entryTokens;
-      const { reason, source, recursionLevel: level } = candidate;
-      const activation = { entry, reason, source, recursionLevel: level, fresh: !candidate.sticky, content, tokens: entryTokens };
+      const { reason, source, recursionLevel: level, parent } = candidate;
+      const activation = { entry, reason, source, recursionLevel: level, parent, fresh: !candidate.sticky, content, tokens: entryTokens };
       activated.set(entry.key, activation);
       skipped.delete(entry.key);
       added.push(activation);
@@ -247,7 +250,7 @@ export function scanWorldInfo(input: WorldInfoScanInput): WorldInfoScanResult {
     if (canRecurse && dropped === 0 && sources.length > 0) {
       recursing = true;
       recursionLevel += 1;
-      recursionBuffer.push(...sources.map((a) => ({ text: a.content, source: `Entry “${a.entry.label}”` })));
+      recursionBuffer.push(...sources.map((a) => ({ text: a.content, source: `Entry “${a.entry.label}”`, parent: a.entry.key })));
       continue;
     }
     if (canRecurse && dropped === 0 && recursionLevel < maxDelayLevel) {

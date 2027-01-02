@@ -17,6 +17,7 @@ import { useDraggableSpot } from '../hooks/useDraggableSpot';
 import { sayItemDeleted } from '../services/agentReviewStore';
 import { readPersonaVault } from '../services/chat/personaVault';
 import { applyModelBinding } from '../services/resolveOperationConfig';
+import { loreTitle, markChatLookSeen, useChatLook, type ChatLook } from '../utils/chatLook';
 import { setMascotShown, useMascotShown } from '../utils/mascotShown';
 import { CharacterSettingsPanel } from './settings/CharacterSettingsPanel';
 import { ConfirmDialog } from './ui/ConfirmDialog';
@@ -25,12 +26,14 @@ import { PortraitCover } from './vault/PortraitCover';
 import { Vega } from './vega/Vega';
 import { useVegaAction, type VegaAction, type VegaMood } from './vega/useVegaAction';
 import { HideVega, VegaAsk, type AskTarget } from './vega/VegaAsk';
+import { VegaLore } from './vega/VegaLore';
 import { BusyLine, VegaBubble, type BubbleLook } from './vega/VegaBubble';
 import { useVegaLanding } from './vega/flight';
 import { markVegaMet, vegaGreeting } from './vega/greetings';
 import { AGENT_NAME } from '../utils/agentName';
 import { labeledName } from '../utils/vaultLabel';
 
+const LIST_TITLE = "Here's what I've got";
 const NOTHING = 'Nothing running';
 /** As long as the slowest way out in `vega.css`. */
 const LEAVE_MS = 1150;
@@ -39,6 +42,8 @@ const NEWS_FADE_MS = 8000;
 const TICKLE_FADE_MS = 3000;
 const GOODBYE = 'Bring me back anytime in Settings → Vega.';
 const GOODBYE_MS = 5000;
+/** Time to cross the gap between him and his bubble. */
+const HOVER_LEAVE_MS = 250;
 const TICKLE_CLICKS = 5;
 const TICKLE_WINDOW_MS = 2200;
 
@@ -118,7 +123,7 @@ function SessionRow({ row, onOpen, onDiscard }: { row: NamedRow; onOpen: () => v
 
 type Note =
   | { kind: 'ask'; line: string; focus: boolean }
-  | { kind: 'setup' | 'list' | 'tickle' | 'landed' | 'busy' | 'dream' | 'bye' }
+  | { kind: 'lore' | 'setup' | 'list' | 'tickle' | 'landed' | 'busy' | 'dream' | 'bye' }
   | { kind: 'news'; row: NamedRow };
 
 // What he acts out while busy runs on a timer, so the label must not claim it is what the run is doing.
@@ -161,13 +166,14 @@ interface DockProps {
   needsModel: boolean;
   /** Null makes a new card. Resolves false when it could not be sent. */
   onAsk: (target: AskTarget | null, message: string) => Promise<boolean>;
+  onOpenEntry: (look: ChatLook, key: string) => void;
   /** Switched off, but still here to say goodbye. */
   parting: boolean;
   onHide: () => void;
   onGone: () => void;
 }
 
-function Dock({ rows, onOpen, here, quiet, needsModel, onAsk, parting, onHide, onGone }: DockProps) {
+function Dock({ rows, onOpen, here, quiet, needsModel, onAsk, onOpenEntry, parting, onHide, onGone }: DockProps) {
   const { buttonRef, spot, dragging, endsDrag, dragHandlers } = useDraggableSpot('cv.agentDockSpot', HEADER_HEIGHT);
   const rootRef = useRef<HTMLDivElement>(null);
   const clicksRef = useRef<number[]>([]);
@@ -182,9 +188,26 @@ function Dock({ rows, onOpen, here, quiet, needsModel, onAsk, parting, onHide, o
     markVegaMet();
     setNote((current) => current ?? { kind: 'landed' });
   });
-  const action = useVegaAction(mood, dragging || flying, pokes);
   const open = isOpenNote(note);
   const close = () => setNote(null);
+  const { look, news, notices } = useChatLook();
+  const showsLore = !!look && !dragging && (note?.kind === 'lore' || note?.kind === 'ask' || note?.kind === 'list');
+  if (note?.kind === 'lore' && !showsLore) setNote(null);
+  const action = useVegaAction(mood, dragging || flying, pokes, notices, showsLore);
+  useEffect(() => {
+    if (showsLore) markChatLookSeen();
+  }, [look, showsLore]);
+
+  const hoverTimerRef = useRef<ReturnType<typeof setTimeout>>(undefined);
+  useEffect(() => () => clearTimeout(hoverTimerRef.current), []);
+  const hover = (event: React.PointerEvent) => {
+    clearTimeout(hoverTimerRef.current);
+    if (event.pointerType === 'mouse' && event.buttons === 0 && look && !note && !flying && !parting) setNote({ kind: 'lore' });
+  };
+  const unhover = () => {
+    clearTimeout(hoverTimerRef.current);
+    hoverTimerRef.current = setTimeout(() => setNote((current) => (current?.kind === 'lore' ? null : current)), HOVER_LEAVE_MS);
+  };
 
   const states = rows.map((row) => `${rowKey(row)}=${row.state}`).join(' ');
   const [seen, setSeen] = useState({ states, rows });
@@ -272,10 +295,16 @@ function Dock({ rows, onOpen, here, quiet, needsModel, onAsk, parting, onHide, o
     }
   };
 
-  const summary = STATES
+  const openEntry = (key: string) => {
+    close();
+    if (look) onOpenEntry(look, key);
+  };
+  const lore = look && <VegaLore look={look} onOpen={openEntry} />;
+
+  const summary = [...STATES
     .map((state) => ({ state, total: rows.filter((row) => row.state === state).length }))
     .filter(({ total }) => total > 0)
-    .map(({ state, total }) => `${total} ${STATE[state].count}`)
+    .map(({ state, total }) => `${total} ${STATE[state].count}`), ...(news > 0 ? [`${news} new in this chat`] : [])]
     .join(' · ');
 
   const ask = {
@@ -289,6 +318,8 @@ function Dock({ rows, onOpen, here, quiet, needsModel, onAsk, parting, onHide, o
   const bubble = (current: Note): ReactNode => {
     const common = { mascotRef: buttonRef, leaving, onClose: close };
     switch (current.kind) {
+      case 'lore':
+        return look && <VegaBubble key="main" {...common} look="talk" label={loreTitle(look)} title={loreTitle(look)}>{lore}</VegaBubble>;
       case 'busy':
         return <VegaBubble key="busy" {...common} look="busy" title={<BusyLine>{STATE.working.label}</BusyLine>} />;
       case 'dream':
@@ -333,19 +364,22 @@ function Dock({ rows, onOpen, here, quiet, needsModel, onAsk, parting, onHide, o
       case 'ask':
         return (
           <VegaBubble
-            key="ask"
+            key="main"
             {...common}
             look="talk"
             label={AGENT_NAME}
-            fadeMs={draft.trim() ? undefined : ASK_FADE_MS}
-            title={<p className="line-clamp-3">{current.line}</p>}
+            fadeMs={draft.trim() || look ? undefined : ASK_FADE_MS}
+            title={<p className="line-clamp-3">{look ? loreTitle(look) : current.line}</p>}
           >
+            {lore}
             <VegaAsk {...ask} focusOnOpen={current.focus} onHide={hide} />
           </VegaBubble>
         );
       case 'list':
         return (
-          <VegaBubble key="list" {...common} look="talk" label={`${AGENT_NAME} sessions`} title="Here's what I've got">
+          <VegaBubble key="main" {...common} look="talk" label={`${AGENT_NAME} sessions`} title={look ? loreTitle(look) : LIST_TITLE}>
+            {lore}
+            {look && <p className="mt-2 font-medium">{LIST_TITLE}</p>}
             <ul className="-mx-2 mt-1 max-h-[45dvh] min-h-0 overflow-y-auto overscroll-contain">
               {rows.map((row) => (
                 <SessionRow
@@ -372,6 +406,8 @@ function Dock({ rows, onOpen, here, quiet, needsModel, onAsk, parting, onHide, o
     <>
       <div
         ref={rootRef}
+        onPointerEnter={hover}
+        onPointerLeave={unhover}
         className={`vega-dock fixed ${note?.kind === 'ask' || note?.kind === 'list' ? '' : 'kb-open:hidden'} ${flying ? 'z-120' : open ? 'z-50' : 'z-20'} ${spot ? '' : 'bottom-20 left-4'}`}
         style={spot ?? undefined}
       >
@@ -383,7 +419,7 @@ function Dock({ rows, onOpen, here, quiet, needsModel, onAsk, parting, onHide, o
           style={{ touchAction: 'none' }}
           aria-expanded={open}
           aria-label={`${AGENT_NAME} sessions: ${summary || NOTHING}`}
-          title={summary || undefined}
+          title={look ? undefined : summary || undefined}
           className={`relative block size-16 rounded-2xl select-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent ${
             dragging ? 'cursor-grabbing' : 'cursor-pointer'
           }`}
@@ -392,12 +428,12 @@ function Dock({ rows, onOpen, here, quiet, needsModel, onAsk, parting, onHide, o
           <span className={`block size-full transition duration-500 ease-in ${exits ? 'opacity-0 motion-safe:scale-0' : ''}`}>
             <Vega action={saysBye ? 'wave' : action} />
           </span>
-          {rows.length > 0 ? (
+          {rows.length > 0 || news > 0 ? (
             <span
               aria-hidden="true"
               className={`absolute top-0 -right-1 flex h-5 min-w-5 items-center justify-center rounded-full px-1 text-xs font-semibold ring-2 ring-bg ${BADGE[mood]}`}
             >
-              {rows.length}
+              {rows.length || news}
             </span>
           ) : null}
         </button>
@@ -483,6 +519,17 @@ export function AgentDock(): React.ReactElement | null {
       onAsk={(target, message) => (target
         ? openItem(target.type, target.id, { showAgent: true, message, onMissing: () => sayItemDeleted(target.type) })
         : askForNewCard(message))}
+      onOpenEntry={({ characterId }, key) => {
+        const split = key.lastIndexOf(':');
+        const source = key.slice(0, split);
+        const inCard = source === 'card';
+        const type = inCard ? 'character' : 'lorebook';
+        void openItem(type, inCard ? characterId : source, {
+          entryId: Number(key.slice(split + 1)),
+          fromChat: characterId,
+          onMissing: () => sayItemDeleted(type),
+        });
+      }}
       parting={parting}
       onHide={() => {
         setFarewell(true);
