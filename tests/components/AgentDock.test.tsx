@@ -211,7 +211,16 @@ it('says so when the item is gone', async () => {
 });
 
 const box = () => screen.getByRole<HTMLInputElement>('textbox', { name: `Tell ${AGENT_NAME} what you want` });
-const tap = () => fireEvent.click(button()!, { detail: 1 });
+const click = () => fireEvent.click(button()!, { detail: 1 });
+/** Waits until it is clear that no other click follows. */
+function settled(press: () => void) {
+  const faked = vi.isFakeTimers();
+  if (!faked) vi.useFakeTimers();
+  press();
+  act(() => { vi.advanceTimersByTime(300); });
+  if (!faked) vi.useRealTimers();
+}
+const tap = () => settled(click);
 const bubble = () => screen.queryByRole('dialog', { name: AGENT_NAME });
 const pass = (ms: number) => act(() => { vi.advanceTimersByTime(ms); });
 
@@ -241,7 +250,7 @@ it('is ready to type in after a mouse click, but brings up no keyboard on touch'
   const press = (pointerType: string) => {
     const event = createEvent.click(button()!, { detail: 1 });
     Object.defineProperty(event, 'pointerType', { value: pointerType });
-    fireEvent(button()!, event);
+    settled(() => fireEvent(button()!, event));
   };
   press('touch');
   expect(document.activeElement).not.toBe(box());
@@ -260,7 +269,7 @@ it('can be hidden from his text box, and says where to find him before he goes',
   fireEvent.click(screen.getByRole('button', { name: `Hide ${AGENT_NAME}` }));
   expect(localStorage.getItem('cv.mascotHidden')).toBe('1');
   expect(screen.getByRole('status').textContent).toBe('Bring me back anytime in Settings → Vega.');
-  tap();
+  click();
   expect(bubble()).toBeNull();
   pass(4900);
   expect(button()).not.toBeNull();
@@ -357,10 +366,45 @@ it('does not claim to know which step a run is on', () => {
   }
 });
 
-it('giggles when poked over and over', () => {
-  show();
-  for (let i = 0; i < 5; i++) tap();
+it('giggles when poked over and over, and does nothing else first', () => {
+  const { container } = show();
+  vi.useFakeTimers();
+  for (let i = 0; i < 3; i++) {
+    expect(bubble()).toBeNull();
+    expect(container.querySelector('.vega')?.getAttribute('data-action')).toBe('idle');
+    click();
+    if (i < 2) pass(200);
+  }
+  expect(container.querySelector('.vega')?.getAttribute('data-action')).toBe('giggle');
   expect(screen.getByText('Hey! That tickles.')).toBeTruthy();
+  pass(300);
+  expect(bubble()).toBeNull();
+});
+
+it('takes a double click as one click', () => {
+  show();
+  vi.useFakeTimers();
+  click();
+  pass(200);
+  click();
+  pass(299);
+  expect(bubble()).toBeNull();
+  pass(1);
+  expect(bubble()).not.toBeNull();
+});
+
+it('reacts to a click that opens his box, not to one that closes it', () => {
+  const { container } = show();
+  const pose = () => container.querySelector('.vega')?.getAttribute('data-action');
+  vi.useFakeTimers();
+  tap();
+  expect(pose()).toBe('hello');
+  pass(1800);
+  expect(pose()).toBe('idle');
+  tap();
+  expect(pose()).toBe('idle');
+  pass(1200);
+  expect(bubble()).toBeNull();
 });
 
 it('takes a message for the open item while he works on it', async () => {

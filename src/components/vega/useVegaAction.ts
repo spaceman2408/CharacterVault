@@ -2,7 +2,8 @@ import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 
 export type VegaMood = 'idle' | 'working' | 'waiting' | 'stopped';
 type Trick = 'play' | 'stretch' | 'dance' | 'chase' | 'sneeze';
-type Moment = 'appear' | 'done' | 'poke' | 'notice' | 'nod' | 'stretch';
+type Click = 'hello' | 'bonk' | 'giggle' | 'flip' | 'poke' | 'hide';
+type Moment = 'appear' | 'done' | 'notice' | 'nod' | 'stretch' | Click;
 export type VegaAction =
   | 'idle' | 'doze' | 'watch' | 'listen' | 'read' | 'write' | 'conjure' | 'wave' | 'knock' | 'stop' | 'drag' | 'show' | Trick | Moment;
 
@@ -14,7 +15,12 @@ const ROUTINE: Record<Exclude<VegaMood, 'idle'>, [VegaAction, number][]> = {
 /** With nothing to do he rests, does a trick, and rests again. Each lasts a whole number of rounds of its animation. */
 const REST: [VegaAction, number] = ['idle', 5000];
 const TRICKS: [Trick, number][] = [['play', 4800], ['stretch', 2800], ['dance', 4800], ['chase', 4800], ['sneeze', 3000]];
-const MOMENT_MS: Record<Moment, number> = { appear: 2500, done: 1900, poke: 900, notice: 1600, nod: 1400, stretch: 2800 };
+/** Each click gets the next one. */
+const CLICKS: Click[] = ['hello', 'bonk', 'giggle', 'flip', 'poke', 'hide'];
+const MOMENT_MS: Record<Moment, number> = {
+  appear: 2500, done: 1900, notice: 1600, nod: 1400, stretch: 2800,
+  hello: 1800, bonk: 1700, giggle: 1600, flip: 1300, poke: 900, hide: 2000,
+};
 const TYPING_MS = 1500;
 /** Long enough to read a long reply without touching anything. */
 const AWAY_MS = 180_000;
@@ -63,6 +69,8 @@ interface Surroundings {
   replying?: boolean;
   /** Goes up with each reply that came in. */
   replies?: number;
+  /** Clicked many times in a row. */
+  tickled?: boolean;
 }
 
 /** Walks through the routine of a mood, and reacts when something happens to him or around him. */
@@ -70,47 +78,57 @@ export function useVegaAction(
   mood: VegaMood,
   carried: boolean,
   pokes: number,
-  { notices = 0, showing = false, replying = false, replies = 0 }: Surroundings = {},
+  { notices = 0, showing = false, replying = false, replies = 0, tickled = false }: Surroundings = {},
 ): VegaAction {
   const { typing, away } = useUserActivity();
   const [seen, setSeen] = useState({ mood, carried, pokes, notices, replies, away });
-  const [now, setNow] = useState<{ step: number; trick: number; moment: Moment | null }>({
+  const [now, setNow] = useState<{ step: number; trick: number; moment: Moment | null; queued: Moment | null; restarts: number }>({
     step: 0,
     trick: 0,
     moment: mood === 'working' ? 'appear' : null,
+    queued: null,
+    restarts: 0,
   });
+
+  const routine = mood === 'idle' ? [REST, TRICKS[now.trick]] : ROUTINE[mood];
+  const [action, duration] = routine[now.step % routine.length];
+  // A trick is always finished before he turns to something else.
+  const calm = action === 'idle';
 
   const next = { mood, carried, pokes, notices, replies, away };
   if ((Object.keys(next) as (keyof typeof next)[]).some((key) => seen[key] !== next[key])) {
     setSeen(next);
     if (seen.mood !== mood) {
       const finished = seen.mood === 'working' && mood !== 'stopped';
-      setNow({ ...now, step: 0, moment: mood === 'working' ? 'appear' : finished ? 'done' : null });
+      setNow({ ...now, step: 0, moment: mood === 'working' ? 'appear' : finished ? 'done' : null, queued: null });
     } else if (!carried) {
-      const calm = mood === 'idle' && !now.moment;
       const moment = seen.notices !== notices ? 'notice'
-        : seen.pokes !== pokes || seen.carried ? 'poke'
-          : calm && seen.replies !== replies ? 'nod'
-            : calm && seen.away && !away ? 'stretch' : null;
-      if (moment) setNow({ ...now, moment });
+        : seen.carried ? 'poke'
+          : seen.pokes !== pokes ? (tickled ? 'giggle' : CLICKS[(pokes - 1) % CLICKS.length])
+            : calm && !now.moment && seen.replies !== replies ? 'nod'
+              : calm && !now.moment && seen.away && !away ? 'stretch' : null;
+      // A reaction to a click is always finished. Only laughing and news are worth coming back to after it.
+      const reacting = !seen.carried && now.moment !== moment && CLICKS.some((click) => click === now.moment);
+      if (moment && !reacting) setNow({ ...now, moment, restarts: now.restarts + 1 });
+      else if (moment === 'giggle' || moment === 'notice') setNow({ ...now, queued: moment });
     }
   }
 
-  const reaction = showing ? 'show' : mood !== 'idle' ? null : replying ? 'listen' : typing ? 'watch' : away ? 'doze' : null;
-  const routine = mood === 'idle' ? [REST, TRICKS[now.trick]] : ROUTINE[mood];
-  const [action, duration] = routine[now.step % routine.length];
+  const reaction = showing ? 'show' : !calm ? null : replying ? 'listen' : typing ? 'watch' : away ? 'doze' : null;
   const wait = now.moment ? MOMENT_MS[now.moment] : duration;
   const paused = carried || (!now.moment && (reaction !== null || routine.length === 1));
 
   useEffect(() => {
     if (paused || (!now.moment && prefersStill())) return;
     const timer = setTimeout(() => {
-      if (now.moment) setNow({ ...now, moment: null });
       // Skips ahead by one or two, so the last two tricks never come right back.
-      else setNow({ ...now, step: now.step + 1, trick: action === 'idle' ? (now.trick + 1 + Math.floor(Math.random() * 2)) % TRICKS.length : now.trick });
+      const skip = action === 'idle' ? 1 + Math.floor(Math.random() * 2) : 0;
+      setNow((last) => (last.moment
+        ? { ...last, moment: last.queued, queued: null }
+        : { ...last, step: last.step + 1, trick: (last.trick + skip) % TRICKS.length }));
     }, wait);
     return () => clearTimeout(timer);
-  }, [action, now, paused, wait]);
+  }, [action, now.moment, now.restarts, now.step, paused, wait]);
 
   return carried ? 'drag' : now.moment ?? reaction ?? action;
 }

@@ -44,8 +44,9 @@ const GOODBYE = 'Bring me back anytime in Settings → Vega.';
 const GOODBYE_MS = 5000;
 /** Time to cross the gap between him and his bubble. */
 const HOVER_LEAVE_MS = 250;
-const TICKLE_CLICKS = 5;
-const TICKLE_WINDOW_MS = 2200;
+const TICKLE_CLICKS = 3;
+/** Another click within this time belongs to the same burst, so he waits this long before he does anything. */
+const CLICK_BUFFER_MS = 300;
 
 const STATE: Record<AgentRow['state'], { label: string; count: string; className: string }> = {
   working: { label: 'Working…', count: 'working', className: 'text-accent' },
@@ -176,7 +177,7 @@ interface DockProps {
 function Dock({ rows, onOpen, here, quiet, needsModel, onAsk, onOpenEntry, parting, onHide, onGone }: DockProps) {
   const { buttonRef, spot, dragging, endsDrag, dragHandlers } = useDraggableSpot('cv.agentDockSpot', HEADER_HEIGHT);
   const rootRef = useRef<HTMLDivElement>(null);
-  const clicksRef = useRef<number[]>([]);
+  const burstRef = useRef<{ clicks: number; timer?: ReturnType<typeof setTimeout> }>({ clicks: 0 });
   const [note, setNote] = useState<Note | null>(null);
   const [draft, setDraft] = useState('');
   const [picked, setPicked] = useState<AskTarget | null>(null);
@@ -193,13 +194,19 @@ function Dock({ rows, onOpen, here, quiet, needsModel, onAsk, onOpenEntry, parti
   const { look, news, notices, replying, replies } = useChatLook();
   const showsLore = !!look && !dragging && (note?.kind === 'lore' || note?.kind === 'ask' || note?.kind === 'list');
   if (note?.kind === 'lore' && !showsLore) setNote(null);
-  const action = useVegaAction(mood, dragging || flying, pokes, { notices, showing: showsLore, replying, replies });
+  const action = useVegaAction(mood, dragging || flying, pokes, { notices, showing: showsLore, replying, replies, tickled: note?.kind === 'tickle' });
   useEffect(() => {
     if (showsLore) markChatLookSeen();
   }, [look, showsLore]);
 
   const hoverTimerRef = useRef<ReturnType<typeof setTimeout>>(undefined);
-  useEffect(() => () => clearTimeout(hoverTimerRef.current), []);
+  useEffect(() => {
+    const burst = burstRef.current;
+    return () => {
+      clearTimeout(hoverTimerRef.current);
+      clearTimeout(burst.timer);
+    };
+  }, []);
   const hover = (event: React.PointerEvent) => {
     clearTimeout(hoverTimerRef.current);
     if (event.pointerType === 'mouse' && event.buttons === 0 && look && !note && !flying && !parting) setNote({ kind: 'lore' });
@@ -270,20 +277,34 @@ function Dock({ rows, onOpen, here, quiet, needsModel, onAsk, onOpenEntry, parti
     if (endsDrag() || parting) return;
     // On a touch screen focus would bring up the keyboard.
     const byMouse = (event.nativeEvent as PointerEvent).pointerType === 'mouse';
-    setPokes((count) => count + 1);
-    clicksRef.current = [...clicksRef.current.filter((time) => event.timeStamp - time < TICKLE_WINDOW_MS), event.timeStamp];
-    if (clicksRef.current.length >= TICKLE_CLICKS) {
-      clicksRef.current = [];
+    const byKeyboard = event.detail === 0;
+    const toggle = () => {
+      burstRef.current.clicks = 0;
+      if (open) {
+        close();
+        return;
+      }
+      setPokes((count) => count + 1);
+      if (rows.length > 0) {
+        setNote({ kind: 'list' });
+      } else if (needsModel) {
+        setNote({ kind: 'setup' });
+      } else {
+        setNote({ kind: 'ask', line: vegaGreeting({ name: here?.name, woken: action === 'doze' || action === 'stretch', turn: pokes }), focus: byKeyboard || byMouse });
+        markVegaMet();
+      }
+    };
+    const burst = burstRef.current;
+    clearTimeout(burst.timer);
+    burst.clicks += 1;
+    if (byKeyboard) {
+      toggle();
+    } else if (burst.clicks >= TICKLE_CLICKS) {
+      setPokes((count) => count + 1);
       setNote({ kind: 'tickle' });
-    } else if (open) {
-      close();
-    } else if (rows.length > 0) {
-      setNote({ kind: 'list' });
-    } else if (needsModel) {
-      setNote({ kind: 'setup' });
+      burst.timer = setTimeout(() => { burst.clicks = 0; }, CLICK_BUFFER_MS);
     } else {
-      setNote({ kind: 'ask', line: vegaGreeting({ name: here?.name, woken: action === 'doze' || action === 'stretch', turn: pokes }), focus: event.detail === 0 || byMouse });
-      markVegaMet();
+      burst.timer = setTimeout(toggle, CLICK_BUFFER_MS);
     }
   };
 
