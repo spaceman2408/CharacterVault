@@ -378,6 +378,7 @@ export interface StoredChatMessage {
   stats?: StoredChatResponseStats;
   toolEvents?: StoredChatToolEvent[];
   error?: string;
+  midRun?: boolean;
 }
 
 export interface VaultChat {

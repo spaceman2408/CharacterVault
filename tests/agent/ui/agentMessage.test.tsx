@@ -7,6 +7,7 @@ const state = vi.hoisted(() => ({
   isProcessing: false,
   isHydrating: false,
   elsewhere: false,
+  review: null as unknown,
   handleAsk: vi.fn(async () => true),
   toast: vi.fn(),
 }));
@@ -16,7 +17,7 @@ vi.mock('../../../src/hooks/useOpenVaultItem', () => ({ useOpenVaultItem: () => 
 vi.mock('../../../src/utils/ephemeralToast', () => ({ showEphemeralToast: state.toast }));
 vi.mock('../../../src/agent/ui/AgentChatPanel', () => ({ AgentChatPanel: () => null }));
 vi.mock('../../../src/agent/ui/useOtherReviews', () => ({ useOtherReviews: () => [] }));
-vi.mock('../../../src/agent/ui/usePendingReview', () => ({ usePendingReview: () => ({ review: null, open: false }) }));
+vi.mock('../../../src/agent/ui/usePendingReview', () => ({ usePendingReview: () => ({ review: state.review, open: false }) }));
 vi.mock('../../../src/agent/ui/useAgentWorking', () => ({
   useWorkingInAnotherTab: () => state.elsewhere,
   useChangedFromAnotherChat: () => false,
@@ -31,26 +32,23 @@ import { requestAgentChat } from '../../../src/agent/session/showAgent';
 import { AgentChat } from '../../../src/agent/ui/AgentChat';
 import { composerDraft, setComposerDraft } from '../../../src/components/ai/composerDrafts';
 
-const item = { type: 'character', id: 'a', entries: [] } as unknown as AgentItem<unknown>;
+const item = { type: 'character', id: 'a', entries: [], changes: () => [] } as unknown as AgentItem<unknown>;
 const chat = () => <AgentChat item={item} />;
 
 beforeEach(() => {
-  Object.assign(state, { isProcessing: false, isHydrating: false, elsewhere: false });
+  Object.assign(state, { isProcessing: false, isHydrating: false, elsewhere: false, review: null });
   state.handleAsk.mockClear();
   state.toast.mockClear();
   setComposerDraft('agent:character:a', '');
 });
 afterEach(cleanup);
 
-it('sends a waiting message once, when the chat has loaded and is free', () => {
+it('sends a waiting message once, when the chat has loaded, even while he works', () => {
   state.isHydrating = true;
   requestAgentChat('character', 'a', 'hello');
   const view = render(chat());
   expect(state.handleAsk).not.toHaveBeenCalled();
   Object.assign(state, { isHydrating: false, isProcessing: true });
-  view.rerender(chat());
-  expect(state.handleAsk).not.toHaveBeenCalled();
-  state.isProcessing = false;
   view.rerender(chat());
   view.rerender(chat());
   expect(state.handleAsk.mock.calls).toEqual([['hello']]);
@@ -81,4 +79,12 @@ it('puts it in the message box, after what is typed there, when the run is refus
   requestAgentChat('character', 'a', 'hello');
   await act(async () => { render(chat()); });
   expect(composerDraft('agent:character:a')).toBe('typed before\n\nhello');
+});
+
+it('puts it in the message box while changes wait for review', () => {
+  state.review = { id: 'a', own: {}, others: [] };
+  requestAgentChat('character', 'a', 'hello');
+  render(chat());
+  expect(state.handleAsk).not.toHaveBeenCalled();
+  expect(composerDraft('agent:character:a')).toBe('hello');
 });

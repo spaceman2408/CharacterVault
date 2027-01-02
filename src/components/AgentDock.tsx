@@ -278,6 +278,14 @@ function Dock({ rows, onOpen, here, quiet, needsModel, onAsk, parting, onHide, o
     .map(({ state, total }) => `${total} ${STATE[state].count}`)
     .join(' · ');
 
+  const ask = {
+    text: draft,
+    onText: setDraft,
+    target: here ?? picked,
+    onTarget: here ? undefined : setPicked,
+    onSend: () => void send(),
+  };
+
   const bubble = (current: Note): ReactNode => {
     const common = { mascotRef: buttonRef, leaving, onClose: close };
     switch (current.kind) {
@@ -332,15 +340,7 @@ function Dock({ rows, onOpen, here, quiet, needsModel, onAsk, parting, onHide, o
             fadeMs={draft.trim() ? undefined : ASK_FADE_MS}
             title={<p className="line-clamp-3">{current.line}</p>}
           >
-            <VegaAsk
-              text={draft}
-              onText={setDraft}
-              target={here ?? picked}
-              onTarget={here ? undefined : setPicked}
-              focusOnOpen={current.focus}
-              onSend={() => void send()}
-              onHide={hide}
-            />
+            <VegaAsk {...ask} focusOnOpen={current.focus} onHide={hide} />
           </VegaBubble>
         );
       case 'list':
@@ -362,6 +362,7 @@ function Dock({ rows, onOpen, here, quiet, needsModel, onAsk, parting, onHide, o
                 />
               ))}
             </ul>
+            {!needsModel && <VegaAsk {...ask} focusOnOpen={false} />}
           </VegaBubble>
         );
     }
@@ -371,7 +372,7 @@ function Dock({ rows, onOpen, here, quiet, needsModel, onAsk, parting, onHide, o
     <>
       <div
         ref={rootRef}
-        className={`vega-dock fixed ${note?.kind === 'ask' ? '' : 'kb-open:hidden'} ${flying ? 'z-120' : open ? 'z-50' : 'z-20'} ${spot ? '' : 'bottom-20 left-4'}`}
+        className={`vega-dock fixed ${note?.kind === 'ask' || note?.kind === 'list' ? '' : 'kb-open:hidden'} ${flying ? 'z-120' : open ? 'z-50' : 'z-20'} ${spot ? '' : 'bottom-20 left-4'}`}
         style={spot ?? undefined}
       >
         <button

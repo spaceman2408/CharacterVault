@@ -534,3 +534,29 @@ Castle
     expect(retry).not.toContain(body);
   });
 });
+
+it('keeps the first request when a message comes in during the run and the context is tight', async () => {
+  const { host } = fakeHost(async (action) => ({ ok: true, toolName: action.name, message: 'x'.repeat(400) }));
+  const prompts: AgentMessage[][] = [];
+  const replies = scriptedComplete([addEntry('A'), addEntry('B'), addEntry('C'), addEntry('D'), 'done']);
+  let waiting: string | null = 'and make it dark';
+  await runLoop({
+    host,
+    complete: async (messages) => {
+      prompts.push([...messages]);
+      return replies(messages);
+    },
+    userMessage: 'write the town',
+    history: [{ role: 'user', content: 'old request' }, { role: 'assistant', content: 'old reply' }],
+    maxInputTokens: 900,
+    measurePrompt: (messages) => messages.reduce((sum, message) => sum + (message.content?.length ?? 0), 0),
+    takeMessage: (finishing) => {
+      if (finishing) return null;
+      const next = waiting;
+      waiting = null;
+      return next;
+    },
+  });
+  const asked = prompts.at(-1)!.filter((message) => message.role === 'user').map((message) => message.content);
+  expect(asked).toEqual(['write the town', 'and make it dark']);
+});

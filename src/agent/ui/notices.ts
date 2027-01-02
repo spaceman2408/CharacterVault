@@ -240,7 +240,7 @@ export function messageNotices(runError: string | undefined, events: AgentToolEv
 
 /** Messages of runs whose writes never landed, so their write rows must not read as applied. */
 export function interruptedRunMessageIds(
-  history: { id: string; role: string }[],
+  history: { id: string; role: string; midRun?: boolean }[],
   toolEventsByMessageId: Record<string, AgentToolEvent[]>,
 ): Set<string> {
   const ids = new Set<string>();
@@ -253,7 +253,7 @@ export function interruptedRunMessageIds(
   };
   for (const message of history) {
     if (message.role === 'user') {
-      endRun();
+      if (!message.midRun) endRun();
       continue;
     }
     run.push(message.id);
@@ -310,7 +310,7 @@ export function toAgentToolEvent(
 
 /** Edits and new items of the last run that are in the vault, whatever happens to its messages. */
 export function lastRunKeptEdits(
-  history: { id: string; role: string }[],
+  history: { id: string; role: string; midRun?: boolean }[],
   toolEventsByMessageId: Record<string, AgentToolEvent[]>,
 ): boolean {
   const lost = interruptedRunMessageIds(history, toolEventsByMessageId);

@@ -1,4 +1,5 @@
-import type { ChatMessage, ResponseStats } from '../../components/ai/types';
+import { composerKey, returnToComposer } from '../../components/ai/composerDrafts';
+import type { ChatMessage, QueuedMessage, ResponseStats } from '../../components/ai/types';
 import {
   abortResponseStats,
   accumulateResponseStats,
@@ -56,6 +57,8 @@ export interface AgentRunView {
   streamingContent: string;
   streamingReasoning: string;
   livePromptTokens: number | null;
+  /** Waits for the run to get to it. */
+  queued: QueuedMessage | null;
 }
 
 export interface AgentSessionView {
@@ -77,6 +80,7 @@ const IDLE: AgentRunView = {
   streamingContent: '',
   streamingReasoning: '',
   livePromptTokens: null,
+  queued: null,
 };
 
 function toServiceMessages(messages: AgentMessage[]): ServiceChatMessage[] {
@@ -205,6 +209,7 @@ export class AgentSession {
   // itself, so a quick Send cannot start from the unsaved card or wipe the next run's marker.
   readonly stop = () => {
     this.aborted = true;
+    this.returnQueued();
     this.cancelStreamFlush();
     this.service?.abort();
     this.setRun({ isStreaming: false, busyAction: null });
@@ -236,6 +241,7 @@ export class AgentSession {
 
   /** Unlike `stop`, the run may not touch the chat again; it still saves its finished edits. */
   private cutRun() {
+    this.returnQueued();
     this.runId += 1;
     this.aborted = true;
     this.service?.abort();
@@ -247,6 +253,33 @@ export class AgentSession {
     this.callTiming = null;
     this.lastAssistantId = null;
     this.setRun({ ...IDLE, livePromptTokens: this.view.run.livePromptTokens });
+  }
+
+  /** Adds to a message that already waits. False when the run is ending and can't take it. */
+  private queue(text: string): boolean {
+    if (this.aborted) return false;
+    const { queued } = this.view.run;
+    this.setRun({ queued: { now: false, ...queued, text: queued ? `${queued.text}\n\n${text}` : text } });
+    return true;
+  }
+
+  readonly sendQueuedNow = () => {
+    const { queued } = this.view.run;
+    if (queued) this.setRun({ queued: { ...queued, now: true } });
+  };
+
+  /** Takes the waiting message back before the run gets to it. */
+  readonly unqueue = (): string => {
+    const text = this.view.run.queued?.text ?? '';
+    if (text) this.setRun({ queued: null });
+    return text;
+  };
+
+  /** A run that was stopped or failed must not start up again by itself. */
+  private returnQueued() {
+    const text = this.unqueue();
+    const { panel, ownerType, ownerId } = this.thread;
+    if (text) returnToComposer(composerKey(panel, ownerType, ownerId), text);
   }
 
   readonly regenerate = async () => {
@@ -289,13 +322,14 @@ export class AgentSession {
     }
   }
 
-  /** Resolves false when nothing was sent, so the text can go back in the box. */
+  /** While a run is going, the message waits for it. Resolves false when nothing was sent, so the text can go back in the box. */
   readonly ask = async (question: string): Promise<boolean> => {
     const trimmed = question.trim();
     if (!trimmed) {
       await this.regenerate();
       return true;
     }
+    if (this.isWorking) return this.queue(trimmed);
     let sent = false;
     const ran = await this.claimed(async () => {
       // Edit-and-send deletes first; let the older rows that delete pages back land before the new turn.
@@ -456,6 +490,14 @@ export class AgentSession {
         maxInputTokens: AIService.inputTokenBudget(sampler),
         measurePrompt: estimatePromptTokens,
         toolTokens: estimateToolTokens(host.tools),
+        takeMessage: (finishing) => {
+          const { queued } = this.view.run;
+          if (!isLive() || !queued || !(finishing || queued.now)) return null;
+          this.setRun({ queued: null, busyAction: null });
+          chat.commit({ id: generateMessageId(), role: 'user', content: queued.text, timestamp: Date.now(), midRun: true });
+          this.lastAssistantId = null;
+          return queued.text;
+        },
         onPrompt: (prompt, toolTokens) => {
           if (isLive()) this.setRun({ livePromptTokens: estimatePromptTokens(prompt) + toolTokens });
         },
@@ -518,6 +560,7 @@ export class AgentSession {
       if (isCurrent()) {
         this.service = null;
         this.clearStreamDraft();
+        this.returnQueued();
         if (!this.aborted) this.lastOutcome = failed ? 'failed' : 'finished';
         this.setRun({ isProcessing: false, isStreaming: false, busyAction: null });
         if (!this.aborted) noteRunFinished();

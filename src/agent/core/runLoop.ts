@@ -15,6 +15,8 @@ import { AGENT_NAME } from '../../utils/agentName';
 export const DEFAULT_MAX_TURNS = 32;
 export const DEFAULT_MAX_ACTIONS_PER_TURN = 24;
 export const AGENT_MAX_OUTPUT_TOKENS = 16384;
+/** Strict providers reject a user message straight after a tool result. */
+export const MESSAGE_RECEIVED_REPLY = "I'm not finished yet. I'll take the new message into account.";
 
 function formatIncompleteNative(call: NativeToolCall, applied: ActionResult[]): ActionResult {
   const stub = call.arguments.replace(/\s+/g, ' ').trim().slice(0, 240);
@@ -70,6 +72,7 @@ export async function runLoop(options: RunLoopOptions): Promise<RunLoopResult> {
     maxInputTokens,
     measurePrompt,
     toolTokens = 0,
+    takeMessage = () => null,
   } = options;
 
   const emit = onEvent ?? (() => undefined);
@@ -79,10 +82,12 @@ export async function runLoop(options: RunLoopOptions): Promise<RunLoopResult> {
   const messageBudget = (limit: number) => Math.max(1, limit - sentToolTokens());
 
   const extra = await host.extraContextChunks();
+  const request: AgentMessage = { role: 'user', content: userMessage };
+  const requests = new Set([request]);
   const messages: AgentMessage[] = [
     { role: 'system', content: host.buildSystemPrompt({ extraChunks: extra }) },
     ...history.filter((message) => message.role !== 'system'),
-    { role: 'user', content: userMessage },
+    request,
   ];
   // Re-pruning from the full list every turn would move the cut each time and miss the prompt cache.
   const holdBudget = () => {
@@ -90,6 +95,7 @@ export async function runLoop(options: RunLoopOptions): Promise<RunLoopResult> {
     const budget = messageBudget(maxInputTokens);
     const pruned = pruneMessagesToBudget(messages, budget, measurePrompt, {
       dropTo: Math.floor(budget * PRUNE_HOLD_SHARE),
+      keep: requests,
     });
     if (pruned !== messages) messages.splice(0, messages.length, ...pruned);
   };
@@ -101,6 +107,13 @@ export async function runLoop(options: RunLoopOptions): Promise<RunLoopResult> {
     await host.flush?.();
     emit({ type: 'done', reason });
     return { reason };
+  };
+
+  const goOnWith = (text: string, reply: string) => {
+    const added: AgentMessage = { role: 'user', content: text };
+    if (reply) messages.push({ role: 'assistant', content: reply });
+    messages.push(added);
+    requests.add(added);
   };
 
   for (let turn = 0; turn < maxTurns; turn += 1) {
@@ -191,7 +204,12 @@ export async function runLoop(options: RunLoopOptions): Promise<RunLoopResult> {
     }
 
     if (results.length === 0) {
-      return finish('complete');
+      const next = takeMessage(true);
+      if (next === null) return finish('complete');
+      requests.clear();
+      goOnWith(next, content);
+      turn = -1;
+      continue;
     }
 
     messages.push({
@@ -216,6 +234,11 @@ export async function runLoop(options: RunLoopOptions): Promise<RunLoopResult> {
         tool_call_id: nativeIncomplete.id || 'incomplete',
         content: incompleteResult.message,
       });
+    }
+    const added = takeMessage(false);
+    if (added !== null) {
+      goOnWith(added, MESSAGE_RECEIVED_REPLY);
+      turn = -1;
     }
     notifyPrompt();
   }

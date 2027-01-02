@@ -1,4 +1,4 @@
-import React, { useId, useState, useRef, useCallback, useLayoutEffect, type ReactNode } from 'react';
+import React, { useId, useState, useRef, useCallback, useEffect, useLayoutEffect, type ReactNode } from 'react';
 import {
   MessageSquare,
   MessageSquarePlus,
@@ -12,7 +12,8 @@ import {
   RotateCcw,
 } from 'lucide-react';
 import { StreamingText } from './StreamingText';
-import type { ChatMessage, SetComposerText } from './types';
+import type { ChatMessage, QueuedMessage, SetComposerText } from './types';
+import { QueuedBubble } from './QueuedBubble';
 import { composerDraft, useComposerDraft } from './composerDrafts';
 import { ChatMessage as ChatMessageComponent, FoldedText } from './components';
 import { useAutoScroll } from './hooks';
@@ -54,6 +55,13 @@ export interface AIChatViewProps {
   handleNewChat: () => void;
   handleDeleteMessage: (messageId: string) => void;
   handleAbort: () => void;
+  /** Pass when `handleAsk` also takes messages while processing. They wait here until they are sent. */
+  queue?: {
+    message: QueuedMessage | null;
+    sendNow: () => void;
+    /** Removes the message and returns its text. */
+    takeBack: () => string;
+  };
   clearError: () => void;
   onClose?: () => void;
   isHydrating?: boolean;
@@ -79,6 +87,9 @@ export interface AIChatViewProps {
     status: 'good' | 'warning' | 'danger';
   };
 }
+
+const composerButtonClass =
+  'shrink-0 h-10 w-10 flex items-center justify-center rounded-xl transition-all disabled:opacity-40 disabled:pointer-events-none';
 
 function fitComposerHeight(input: HTMLTextAreaElement): void {
   input.style.height = 'auto';
@@ -113,6 +124,7 @@ export function AIChatView({
   handleNewChat,
   handleDeleteMessage,
   handleAbort,
+  queue,
   clearError,
   onClose,
   isHydrating = false,
@@ -151,6 +163,19 @@ export function AIChatView({
   useLayoutEffect(() => {
     if (inputRef.current) fitComposerHeight(inputRef.current);
   }, [askQuestion]);
+  // The panel opens from no width at all, where any text takes many lines.
+  useEffect(() => {
+    const input = inputRef.current;
+    if (!input || typeof ResizeObserver === 'undefined') return;
+    let width = input.clientWidth;
+    const observer = new ResizeObserver(() => {
+      if (input.clientWidth === width) return;
+      width = input.clientWidth;
+      fitComposerHeight(input);
+    });
+    observer.observe(input);
+    return () => observer.disconnect();
+  }, []);
 
   const focusComposer = useCallback(() => {
     inputRef.current?.focus();
@@ -184,6 +209,7 @@ export function AIChatView({
   const retriesOnSend = canRetry && !askQuestion.trim();
   const effectiveHint = composerDisabled
     ? (composerDisabledHint ?? composerHint)
+    : isProcessing && queue ? 'Enter to queue · Esc to stop'
     : retriesOnSend && !isProcessing ? 'Send to try again' : composerHint;
 
   const handleRetry = async () => {
@@ -195,7 +221,7 @@ export function AIChatView({
   const handleSubmit = async () => {
     if (composerDisabled) return;
     if (!askQuestion.trim()) {
-      if (canRetry) await handleRetry();
+      if (canRetry && !isProcessing) await handleRetry();
       return;
     }
 
@@ -206,7 +232,7 @@ export function AIChatView({
     if ((await ask) === false) setComposerText(draft);
   };
 
-  const canSend = isProcessing || (!composerDisabled && (!!askQuestion.trim() || canRetry));
+  const canSend = !composerDisabled && (isProcessing ? !!queue && !!askQuestion.trim() : !!askQuestion.trim() || canRetry);
 
   return (
     <div className="h-full flex flex-col bg-bg border-l border-border animate-fade-in-slow">
@@ -445,6 +471,14 @@ export function AIChatView({
       </div>
 
       <div className="p-3 border-t border-border bg-muted/50 shrink-0">
+        {queue?.message && (
+          <QueuedBubble
+            message={queue.message}
+            onSendNow={() => { queue.sendNow(); focusComposer(); }}
+            onEdit={() => setComposerText([queue.takeBack(), askQuestion].filter((text) => text.trim()).join('\n\n'))}
+            onRemove={() => { queue.takeBack(); focusComposer(); }}
+          />
+        )}
         <div className="relative flex items-end gap-2">
           {mentions.matches.length > 0 && (
             <ul
@@ -500,9 +534,7 @@ export function AIChatView({
                 if (
                   e.key === 'Enter'
                   && !e.shiftKey
-                  && !isProcessing
-                  && !composerDisabled
-                  && (askQuestion.trim() || canRetry)
+                  && canSend
                 ) {
                   e.preventDefault();
                   void handleSubmit();
@@ -511,38 +543,30 @@ export function AIChatView({
             />
             <MentionHighlights inputRef={inputRef} text={askQuestion} ranges={mentionRanges} />
           </div>
-          <button
-            type="button"
-            onClick={() => {
-              if (isProcessing) {
+          {isProcessing && (
+            <button
+              type="button"
+              onClick={() => {
                 handleAbort();
                 focusComposer();
-                return;
-              }
-              void handleSubmit();
-            }}
-            disabled={!canSend}
-            className={`
-              shrink-0 h-10 w-10 flex items-center justify-center rounded-xl transition-all
-              disabled:opacity-40 disabled:pointer-events-none
-              ${
-                isProcessing
-                  ? 'bg-danger text-danger-fg hover:opacity-90'
-                  : 'bg-accent text-accent-fg hover:opacity-90 active:scale-[0.98]'
-              }
-            `}
-            title={
-              isProcessing
-                ? 'Stop'
-                : composerDisabled
-                  ? effectiveHint
-                  : retriesOnSend
-                    ? 'Retry'
-                    : 'Send'
-            }
-          >
-            {isProcessing ? <Square className="w-4 h-4" /> : <Send className="w-4 h-4" />}
-          </button>
+              }}
+              className={`${composerButtonClass} bg-danger text-danger-fg hover:opacity-90`}
+              title="Stop"
+            >
+              <Square className="w-4 h-4" />
+            </button>
+          )}
+          {(!isProcessing || queue) && (
+            <button
+              type="button"
+              onClick={() => void handleSubmit()}
+              disabled={!canSend}
+              className={`${composerButtonClass} bg-accent text-accent-fg hover:opacity-90 active:scale-[0.98]`}
+              title={composerDisabled ? effectiveHint : isProcessing ? 'Queue message' : retriesOnSend ? 'Retry' : 'Send'}
+            >
+              <Send className="w-4 h-4" />
+            </button>
+          )}
         </div>
         <p className="mt-1.5 text-[11px] text-fg-subtle px-0.5">{effectiveHint}</p>
       </div>

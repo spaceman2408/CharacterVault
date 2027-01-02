@@ -20,12 +20,15 @@ export interface UseAgentSessionReturn extends AgentRunView {
   toolEventsByMessageId: Record<string, AgentToolEvent[]>;
   errorByMessageId: Record<string, string>;
   error: string | null;
-  /** Resolves false when nothing was sent. */
+  /** Queued while a run is going. Resolves false when nothing was sent. */
   handleAsk: (question: string) => Promise<boolean>;
   handleRegenerate: () => Promise<void>;
   handleNewChat: () => void;
   handleDeleteMessage: (messageId: string) => void;
   handleAbort: () => void;
+  sendQueuedNow: () => void;
+  /** Takes the queued message back and returns its text. */
+  unqueue: () => string;
   /** Loads the chat again, for what another tab added. */
   reload: () => void;
   clearError: () => void;
@@ -51,6 +54,8 @@ function sessionActions(session: AgentSession) {
     handleNewChat: session.newChat,
     handleDeleteMessage: session.deleteMessage,
     handleAbort: session.stop,
+    sendQueuedNow: session.sendQueuedNow,
+    unqueue: session.unqueue,
     reload: session.reload,
     clearError: () => chat.setError(null),
     noteReviewOutcome: (note: string) => chat.noteReviewOutcome(note),

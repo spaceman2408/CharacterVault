@@ -37,6 +37,14 @@ export interface ChatMessage {
   timestamp: number;
   stats?: ResponseStats;
   suppressInitialAnimation?: boolean;
+  /** Sent while the agent worked, so it is part of the run before it. */
+  midRun?: boolean;
+}
+
+export interface QueuedMessage {
+  text: string;
+  /** Goes in after the current step instead of when the agent is done. */
+  now: boolean;
 }
 
 export interface SelectionInfo {

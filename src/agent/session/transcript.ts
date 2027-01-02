@@ -1,5 +1,5 @@
 import type { ChatMessage } from '../../components/ai/types';
-import { generateMessageId, lastUserMessageIndex } from '../../components/ai/utils';
+import { generateMessageId, lastRunStartIndex, lastUserMessageIndex } from '../../components/ai/utils';
 import { reviewStore } from '../../services/agentReviewStore';
 import {
   allocateSeq,
@@ -227,12 +227,20 @@ export class AgentTranscript {
     const fromSeq = dropped ? this.seqById.get(dropped.id) : undefined;
     const kept = history.slice(0, index);
     const keepIds = new Set(kept.map((message) => message.id));
+    const keptEvents = pickIds(toolEvents, keepIds);
+    // How the run ended is noted on its last message, and still holds for the part that stays.
+    const runEnd = history.findIndex((message, i) => i >= index && message.role === 'user' && !message.midRun);
+    const fate = history.slice(index, runEnd < 0 ? undefined : runEnd).flatMap(({ id }) => toolEvents[id] ?? [])
+      .filter(({ toolName }) => toolName === REVIEW_NOTE_TOOL || toolName === RUN_INTERRUPTED_TOOL);
+    const heir = fate.length > 0 && kept.slice(lastRunStartIndex(kept) + 1).filter(({ role }) => role === 'assistant').at(-1);
+    if (heir) keptEvents[heir.id] = [...(keptEvents[heir.id] ?? []), ...fate];
     pruneSeqById(this.seqById, keepIds);
     this.set({
       history: kept,
-      toolEvents: pickIds(toolEvents, keepIds),
+      toolEvents: keptEvents,
       errors: pickIds(errors, keepIds),
     });
+    if (heir) this.persist(heir);
     if (fromSeq != null && this.thread) void chatHistoryService.deleteFrom(this.thread, fromSeq);
     return fromSeq;
   }
@@ -255,7 +263,13 @@ export class AgentTranscript {
     if (lastUser < 0) return null;
     this.cutAt(lastUser + 1);
     const { history } = this.view;
-    return { question: history[lastUser].content, prior: history.slice(0, lastUser) };
+    const { midRun, ...question } = history[lastUser];
+    const prior = history.slice(0, lastUser);
+    if (midRun) {
+      this.replaceHistory([...prior, question]);
+      this.persist(question);
+    }
+    return { question: question.content, prior };
   }
 
   /** Rows a delete is still paging back in; null when there are none to wait for. */
@@ -334,7 +348,7 @@ export class AgentTranscript {
 
   private updateRunEvents(update: (events: AgentToolEvent[]) => AgentToolEvent[]) {
     const { history } = this.view;
-    for (const message of history.slice(lastUserMessageIndex(history) + 1)) {
+    for (const message of history.slice(lastRunStartIndex(history) + 1)) {
       const events = this.view.toolEvents[message.id];
       if (!events) continue;
       const next = update(events);
@@ -346,14 +360,15 @@ export class AgentTranscript {
 
   private noteInterruptedRun(reviewWaiting: boolean, lookupToolNames: ReadonlySet<string>) {
     const { history, toolEvents } = this.view;
-    const lastUser = lastUserMessageIndex(history);
-    if (lastUser < 0) return;
-    const run = history.slice(lastUser + 1);
+    const start = lastRunStartIndex(history);
+    if (start < 0) return;
+    const run = history.slice(start + 1);
     const writes = run.flatMap((message) =>
       visibleToolEvents(toolEvents[message.id] ?? [], lookupToolNames).filter((event) => event.ok));
     const created = writes.some(outlivesRun);
     const wrote = writes.some((event) => !outlivesRun(event));
-    let targetId = run.at(-1)?.id;
+    const last = run.at(-1);
+    let targetId = last?.role === 'assistant' ? last.id : undefined;
     if (!targetId) {
       targetId = generateMessageId();
       this.commit({

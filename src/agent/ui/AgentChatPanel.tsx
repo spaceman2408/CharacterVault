@@ -120,13 +120,13 @@ export function AgentChatPanel({
 
   const handleComposerAsk = useCallback(
     (question: string) => {
-      if (!review) {
+      if (!review && !session.isProcessing) {
         if (editingId) sayEditsStay();
         commitEdit();
       }
       return handleAskGuarded(question);
     },
-    [commitEdit, editingId, handleAskGuarded, review, sayEditsStay],
+    [commitEdit, editingId, handleAskGuarded, review, sayEditsStay, session.isProcessing],
   );
 
   const lostMessageIds = useMemo(
@@ -262,6 +262,7 @@ export function AgentChatPanel({
       handleNewChat={session.handleNewChat}
       handleDeleteMessage={handleDeleteGuarded}
       handleAbort={session.handleAbort}
+      queue={{ message: session.queued, sendNow: session.sendQueuedNow, takeBack: session.unqueue }}
       clearError={session.clearError}
       isHydrating={session.isHydrating}
       hasOlderMessages={session.hasOlderMessages}

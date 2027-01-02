@@ -361,3 +361,14 @@ it('giggles when poked over and over', () => {
   for (let i = 0; i < 5; i++) tap();
   expect(screen.getByText('Hey! That tickles.')).toBeTruthy();
 });
+
+it('takes a message for the open item while he works on it', async () => {
+  state.rows = [row('a', 'working', true)];
+  state.current = { id: 'a', name: 'Ada' };
+  show();
+  fireEvent.click(button()!);
+  const box = screen.getByRole('textbox');
+  fireEvent.change(box, { target: { value: 'Make it shorter' } });
+  await act(async () => { fireEvent.submit(box); });
+  expect(state.log).toContain('ask character a: Make it shorter');
+});

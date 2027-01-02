@@ -58,6 +58,14 @@ export function lastUserMessageIndex(history: ReadonlyArray<{ role: string }>): 
   return -1;
 }
 
+/** The message that started the latest run, skipping those sent while it worked. */
+export function lastRunStartIndex(history: ReadonlyArray<{ role: string; midRun?: boolean }>): number {
+  for (let i = history.length - 1; i >= 0; i -= 1) {
+    if (history[i].role === 'user' && !history[i].midRun) return i;
+  }
+  return -1;
+}
+
 export function canRetryEmptySend(
   chatHistory: ReadonlyArray<{ role: string; content?: string }>,
   showRegenerate: boolean,

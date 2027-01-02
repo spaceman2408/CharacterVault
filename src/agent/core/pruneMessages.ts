@@ -22,6 +22,8 @@ export interface PruneMessagesOptions {
   hogFraction?: number;
   /** Keep dropping older exchanges down to this size. Trimming the newest exchange still only fits `budget`. */
   dropTo?: number;
+  /** Never dropped: everything the user asked for in this run. */
+  keep?: ReadonlySet<AgentMessage>;
 }
 
 function messageTokens(message: AgentMessage, measure: PromptMeasure): number {
@@ -144,7 +146,7 @@ export function pruneMessagesToBudget(
   groups = capHogs(groups, hogCap, true);
   while (measure(assemble(groups)) > dropTarget) {
     const oldest = groups.findIndex(
-      (group, index) => index < groups.length - 1 && group[0] !== pinnedRequest,
+      (group, index) => index < groups.length - 1 && group[0] !== pinnedRequest && !options.keep?.has(group[0]),
     );
     if (oldest === -1) {
       // At run start the pinned request is an earlier run's (the current one is

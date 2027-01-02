@@ -204,10 +204,12 @@ export function AgentChat<P>({
   const busy = session.isProcessing || !!review;
   const controls: AgentChatControls = { ready: !busy && !elsewhere && !session.isHydrating, busy, ask: session.handleAsk };
   const { ready } = controls;
+  const takesMessage = ready || (session.isProcessing && !elsewhere);
+  const refusal = elsewhere || (review ? `Check ${AGENT_NAME}'s changes first` : undefined);
   const { handleAsk } = session;
   const draftKey = composerKey('agent', item.type, item.id);
   useEffect(() => {
-    if (!ready && !elsewhere) return;
+    if (!takesMessage && !refusal) return;
     const send = () => {
       const message = takeAgentMessage(item.type, item.id);
       if (!message) return;
@@ -215,12 +217,12 @@ export function AgentChat<P>({
         returnToComposer(draftKey, message);
         showEphemeralToast({ type: 'error', title: "Your message wasn't sent", message: `${reason}. It's in the message box.` });
       };
-      if (!ready) refuse(elsewhere);
+      if (!takesMessage) refuse(refusal);
       else void handleAsk(message).then((sent) => { if (!sent) refuse(); });
     };
     send();
     return subscribeAgentRequests(send);
-  }, [draftKey, elsewhere, handleAsk, item.id, item.type, ready]);
+  }, [draftKey, handleAsk, item.id, item.type, refusal, takesMessage]);
 
   return (
     <>

@@ -271,7 +271,8 @@ The thread is stored in the browser with the vault. Long threads keep a small wi
 
 ### Chat controls
 
-- **Stop** (square while it is working) cancels the current run. Writes that already finished in that run still flush.
+- **Messages while it works:** type and press **Enter** to queue a message. It waits above the box, where you can edit or remove it, and goes in when Vega is done. **Send now** puts it in after the current step instead. Vega keeps the edits it has made either way, and everything is saved or reviewed together at the end.
+- **Stop** (square while it is working) cancels the current run. Writes that already finished in that run still flush. A queued message goes back in the box.
 - **Send** with an empty box retries the last request if Vega had not said anything yet. The hint under the box then reads *Send to try again*.
 - **New chat** asks first, then clears the saved thread for this panel only. The card stays as last written. If Vega is working, it stops and none of its edits are saved; items it already created stay in your vault. Closing the panel or leaving the card keeps the conversation. It is hidden while a review is pending.
 - While a review is pending, the composer is disabled. Apply or discard the proposal first.
@@ -289,7 +290,7 @@ A small **hooded mascot** sits in the corner of every page except the Creation S
 
 What clicking him does depends on what Vega is doing:
 
-- **Something is working or waiting:** he lists it. Click an item to open it with Vega showing. You can also stop a run, or dismiss one that has ended.
+- **Something is working or waiting:** he lists it. Click an item to open it with Vega showing. You can also stop a run, dismiss one that has ended, or send a message from the box under the list. A message for an item Vega is working on is queued.
 - **Nothing is going on:** he opens a small text box. Type what you want and press **Enter**. If a card or lorebook is open, the message is about that one. Otherwise pick what it's for with the button under the box, which starts on **New card**. **New card** makes a card and Vega starts writing it. The message goes to that item's own Vega chat.
 - **No AI model yet:** he offers to set one up.
 

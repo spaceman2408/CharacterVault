@@ -61,6 +61,7 @@ export function storedToChatMessage(row: StoredChatMessage): ChatMessage {
     reasoning: row.reasoning,
     timestamp: row.timestamp,
     stats: row.stats,
+    ...(row.midRun && { midRun: true }),
   };
 }
 
@@ -113,5 +114,6 @@ export function chatMessageToStored(
     row.toolEvents = extras.toolEvents;
   }
   if (extras?.error) row.error = extras.error;
+  if (message.midRun) row.midRun = true;
   return row;
 }

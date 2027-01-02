@@ -87,6 +87,11 @@ export interface RunLoopOptions {
   maxInputTokens?: number;
   /** Token estimator for budget pruning (e.g. estimatePromptTokens). */
   measurePrompt?: (messages: readonly AgentMessage[]) => number;
+  /**
+   * A message the user sent during the run, asked for after each step and, with `finishing`, when the
+   * model is done. The run then goes on with it.
+   */
+  takeMessage?: (finishing: boolean) => string | null;
   /** Estimated size of the `tools` payload. Taken off `maxInputTokens`. */
   toolTokens?: number;
 }

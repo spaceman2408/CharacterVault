@@ -104,6 +104,16 @@ function replayRun(
   ];
 }
 
+/** How the run around `from` ended. It is noted on the run's last message, after any the user sent meanwhile. */
+function runFate(history: ChatMessage[], from: number, toolEventsByMessageId: Record<string, AgentToolEvent[]>) {
+  const end = history.findIndex((message, index) => index >= from && message.role === 'user' && !message.midRun);
+  const events = history.slice(from, end < 0 ? undefined : end).flatMap(({ id }) => toolEventsByMessageId[id] ?? []);
+  return {
+    review: events.filter((event) => event.toolName === REVIEW_NOTE_TOOL).map((event) => event.message),
+    interrupted: events.some((event) => event.toolName === RUN_INTERRUPTED_TOOL),
+  };
+}
+
 /**
  * Prior chat as the model sees it. Each run becomes one assistant message
  * with `[App note: …]` lines naming what it changed, how review went, and
@@ -125,9 +135,8 @@ export function toLoopHistory(
   let deletes: string[] = [];
   let writes: AgentToolEvent[] = [];
   let reasoning: string[] = [];
-  let review: string[] = [];
+  let { review, interrupted } = runFate(history, 0, toolEventsByMessageId);
   let hitTurnLimit = false;
-  let interrupted = false;
   let callCount = 0;
   const nextId = () => keptCallId(++callCount);
 
@@ -138,14 +147,14 @@ export function toLoopHistory(
     deletes = [];
     writes = [];
     reasoning = [];
-    review = [];
     hitTurnLimit = false;
-    interrupted = false;
   };
 
-  const flushRun = () => {
+  /** With `goesOn`, the run continued after a message from the user. */
+  const flushRun = (goesOn = false) => {
     const notes: string[] = [];
-    if (review.length > 0) notes.push(`[App note: review: ${review.join(' ')}]`);
+    const tellsFate = !goesOn || writes.length > 0;
+    if (tellsFate && review.length > 0) notes.push(`[App note: review: ${review.join(' ')}]`);
     if (hitTurnLimit) notes.push(`[App note: ${TURN_LIMIT_NOTICE}]`);
 
     const canReplay =
@@ -166,7 +175,7 @@ export function toLoopHistory(
     }
 
     const parts = [...speech];
-    if (interrupted) parts.push(`[App note: ${RUN_INTERRUPTED_NOTE}]`);
+    if (interrupted && tellsFate) parts.push(`[App note: ${RUN_INTERRUPTED_NOTE}]`);
     else if (edits.length > 0) parts.push(`[App note: edits this run: ${edits.join('; ')}]`);
     if (created.length > 0) parts.push(`[App note: already saved in the vault, whatever happened to the edits: ${created.join('; ')}]`);
     if (deletes.length > 0) parts.push(`[App note: the user may have confirmed or ignored these, check with find_items: ${deletes.join('; ')}]`);
@@ -175,9 +184,10 @@ export function toLoopHistory(
     reset();
   };
 
-  for (const message of history) {
+  for (const [index, message] of history.entries()) {
     if (message.role === 'user') {
-      flushRun();
+      flushRun(message.midRun);
+      if (!message.midRun) ({ review, interrupted } = runFate(history, index + 1, toolEventsByMessageId));
       messages.push({ role: 'user', content: message.content });
       continue;
     }
@@ -185,10 +195,6 @@ export function toLoopHistory(
     if (text) speech.push(text);
     if (errorByMessageId[message.id] === TURN_LIMIT_NOTICE) hitTurnLimit = true;
     const events = toolEventsByMessageId[message.id] ?? [];
-    for (const event of events) {
-      if (event.toolName === REVIEW_NOTE_TOOL) review.push(event.message);
-      if (event.toolName === RUN_INTERRUPTED_TOOL) interrupted = true;
-    }
     for (const event of visibleToolEvents(events, lookupToolNames)) {
       if (event.ok) (isCreatedItem(event) ? created : isDeleteRequest(event) ? deletes : edits).push(formatToolEvent(event));
     }

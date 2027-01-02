@@ -135,7 +135,7 @@ describe('sending', () => {
     expect(readRunMarker(thread)).toBeNull();
   });
 
-  it('is busy, marked as unsaved and showing text while it runs, and ignores a second send', async () => {
+  it('is busy, marked as unsaved and showing text while it runs', async () => {
     const disk = fakeChatDisk();
     const model = scriptModel();
     const held = model.hold(['Half a ', 'sentence']);
@@ -147,7 +147,6 @@ describe('sending', () => {
     expect(session.now().livePromptTokens).toBeGreaterThan(0);
     expect(readRunMarker(thread)).toEqual({ reviewWaiting: false });
 
-    await session.ask('Me too');
     act(() => session.now().handleDeleteMessage(session.now().chatHistory[0].id));
     expect(session.shown()).toEqual(['Go']);
     held.release({ content: 'Half a sentence, finished.' });

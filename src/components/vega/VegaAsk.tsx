@@ -72,7 +72,7 @@ interface VegaAskProps {
   onTarget?: (target: AskTarget | null) => void;
   focusOnOpen: boolean;
   onSend: () => void;
-  onHide: () => void;
+  onHide?: () => void;
 }
 
 export function HideVega({ onHide, className = '' }: { onHide: () => void; className?: string }) {
@@ -127,7 +127,7 @@ export function VegaAsk({ text, onText, target, onTarget, focusOnOpen, onSend, o
             inputRef.current?.focus();
           }}
         />
-      ) : (
+      ) : (onTarget || onHide) && (
         <div className="mt-2 flex shrink-0 items-center gap-2">
           {onTarget && (
             <button
@@ -141,7 +141,7 @@ export function VegaAsk({ text, onText, target, onTarget, focusOnOpen, onSend, o
             </button>
           )}
           {/* Hiding him would lose what is typed. */}
-          <HideVega onHide={onHide} className={`-mr-1 ml-auto ${text.trim() ? 'invisible' : ''}`} />
+          {onHide && <HideVega onHide={onHide} className={`-mr-1 ml-auto ${text.trim() ? 'invisible' : ''}`} />}
         </div>
       )}
     </>
